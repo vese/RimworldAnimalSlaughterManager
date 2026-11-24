@@ -44,7 +44,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
     public void Clear()
     {
         rules.Clear();
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public void Swap(int from, int to)
@@ -67,7 +67,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
             rules.Insert(to, item);
         }
 
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public T Get(int i) => rules[i];
@@ -75,19 +75,19 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
     public void Add(List<HediffDef> traits)
     {
         rules.AddRange(traits.Select(t => (T)Activator.CreateInstance(typeof(T), t)));
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public void CopyAt(int i)
     {
         rules.Insert(i + 1, (T)rules[i].Copy());
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public void RemoveAt(int i)
     {
         rules.RemoveAt(i);
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public void ReplaceAt(int i, List<HediffDef> traits)
@@ -95,7 +95,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
         if (traits.Count == 1)
         {
             rules[i].SetTrait(traits.First());
-            SettingsChanges.Raise();
+            SettingsChangeTracker.Raise();
 
             return;
         }
@@ -110,7 +110,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
 
         rules.RemoveAt(i);
         rules.InsertRange(i, newRules);
-        SettingsChanges.Raise();
+        SettingsChangeTracker.Raise();
     }
 
     public void ExposeData(string label)
@@ -130,19 +130,19 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
 /// Stored opaquely by the core under <see cref="SettingsKey"/>; in kind presets they ride as the
 /// integration's own section (the legacy flat children of earlier versions also read).
 /// </summary>
-public class KindTraitsSettings : IKindIntegrationSettings
+public class KindTraitsSettings : IKindSettings
 {
     public const string SettingsKey = "atsTraits";
 
     /// <summary>The storage provider: registered unconditionally, so the settings survive ATS
     /// being disabled.</summary>
-    public sealed class Provider : IKindIntegrationSettingsProvider
+    public sealed class Provider : IKindSettingsProvider
     {
         public static readonly Provider Instance = new();
 
-        public string KindSettingsKey => SettingsKey;
+        public string Key => SettingsKey;
 
-        public IKindIntegrationSettings CreateKindSettings() => new KindTraitsSettings();
+        public IKindSettings Create() => new KindTraitsSettings();
     }
 
     /// <summary>The kind's ATS settings, created on first use.</summary>

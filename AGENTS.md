@@ -8,20 +8,32 @@ About/                         — метаданные мода
 Languages/                     — переводы
 Defs/                          — PawnColumnDef (колонка защиты)
 Textures/                      — иконки (щит, шестерёнка)
-Source/AnimalSlaughterManager/                  — главный проект: движок, окна, патчи, пресеты-браузеры
-Source/AnimalSlaughterManager.Core/            — ядро (фичи): Integrations/ (DI-реестр),
-                                                 Slaughter/ (.Shared контракты движка забоя),
-                                                 Settings/ (Global/Kind/Priorities), Presets/ (IO),
-                                                 Legacy/ (устаревшее по фичам), Ui/ (общие контролы)
+Source/AnimalSlaughterManager/                  — точки входа: ASMMod, ASMSettings,
+                                                 HarmonyInit (применяет патчи Core), GlobalSuppressions
+Source/AnimalSlaughterManager.Core/            — ядро, фичи: Slaughter/ (движок забоя: MapComp,
+                                                 ListBuilder, Patches/, Windows/, Columns/),
+                                                 Settings/ (BasePreferenceSettings/ (база+панель
+                                                 предпочтений, Common-энумы),
+                                                 GlobalSettings/, KindSettings/ (KindPrioritySettings/
+                                                 — Rules/, Validation/, Presets/, Alerts/;
+                                                 KindPreferenceSettings/; SpecialSettings/ — вкладка
+                                                 «Особые правила» + контракты секций; Interfaces/,
+                                                 Presets/), Dialog/ (окно вида + Interfaces/ контракта
+                                                 таба, каркас вкладок, GeneralTab/, PrioritiesTab/)),
+                                                 Presets/ (IO + браузеры), Integrations/ (DI-реестр),
+                                                 Legacy/, Ui/ (Dropdown, ReorderableList), Translations/ (ASMKeys)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core)
 ```
 
-Core: верхний уровень — фичи, внутри — по типам. Общее модуля/фичи и их внешние интерфейсы —
-в `.Shared/` соответствующего уровня; контракт лежит в `.Shared/` фичи-потребителя
-(`Slaughter/.Shared/` — движок, `Settings/Kind/.Shared/` — окно вида и данные интеграций,
-`Settings/Priorities/.Shared/` — меню правил, `Legacy/.Shared/` — легаси-конвертер).
-Устаревшее — в `Legacy/` по фичам. Дефолтные глобы `**/*.cs` не заходят в точечные папки —
-в Core.csproj добавлен явный `Compile Include="**/.Shared/**/*.cs"`.
+Core: верхний уровень — фичи, внутри фичи — по функциональности (настройки, пресеты, окна,
+UI-элементы фичи). Интерфейсы фичи — в `Interfaces/` соответствующего уровня; контракт лежит
+в `Interfaces/` фичи-потребителя (`Slaughter/Interfaces/` — движок, `KindSettings/Interfaces/` —
+данные интеграций в настройках вида, `KindSettings/SpecialSettings/Interfaces/` — секции вкладки
+«Особые правила», `Settings/Dialog/Interfaces/` — табы окна вида,
+`KindSettings/KindPrioritySettings/Interfaces/` — меню правил,
+`Presets/Interfaces/`, `Legacy/Interfaces/`). Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами `LegacyPresets`/`LegacyKindPriority`: снаружи — три вызова в Core (`PresetSerializer.ReadCarrier`, `PresetRepository.ListPresets`/`ApplyConditions`, `KindPrioritySettings.ExposeData`) и реализация `ILegacyConditionConverter` в ATS; удаление папки = убрать эти точки (+ ATS-`LegacyTraitConditions`). Патчи лежат
+в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит только свою
+сборку).
 
 ## Сборка
 
@@ -59,7 +71,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 
 ## Animal Slaughter Manager (`namespace ASM`)
 
-Структура `Source/AnimalSlaughterManager/`: `Comps/` (`ASM_MapComp`, `SlaughterListBuilder`), `Patches/` (Harmony), `Windows/` (диалоги, вкладки, `PresetWindows`), `Columns/` (колонки вкладки Питомцы), `Alerts/` (Alert для конфликтов); в корне — `ASMMod`, `ASMSettings`.
+Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
 
 Ключевое:
 - **`ASM_MapComp.Recompute`** порядок: (1) vanilla per-config cull по лимитам с приоритетами по корзинам; (2) ATS force-cull; (3) forceCull-черты; (4) keep-trait защита (резервируется до забоя, входит в порог). Защита перевешивает forceCull.

@@ -6,18 +6,18 @@
 (`IntegrationServices.GetServices<T>()`) и никогда не знает конкретные типы. Регистрация — из
 класса `[StaticConstructorOnStartup]` в папке самой интеграции (или сторонним модом).
 
-## Сервисные контракты (по одному на файл в `.Shared/` фичи-потребителя)
+## Сервисные контракты (по одному на файл в `Interfaces/` фичи-потребителя)
 
 | Контракт | Где лежит (в Core) | Точка потребления | Что даёт |
 |---|---|---|---|
-| `IRuleOptionsSource` | `Settings/Priorities/.Shared/` | меню добавления правил приоритетов | свои опции, свои правила |
-| `ISettingsTabSource` | `Settings/Kind/.Shared/` | окно настроек вида | своя вкладка |
-| `IPawnSlaughterSignals` | `Slaughter/.Shared/` | сортировка корзин забоя | тай-брейкер сигналы (good/bad) животного |
-| `IKeepReserveSource` | `Slaughter/.Shared/` | резервация племенного ядра | кого держать от забоя (в пороге), подсчёт, наличие правил |
-| `IKindForceCullSource` | `Slaughter/.Shared/` | принудительный забой по правилам | кого забивать вопреки лимитам |
-| `IExternalForceCullSource` | `Slaughter/.Shared/` | принудительный забой чужим модом | решения чужого мода (его UI), гейт прохода |
-| `IKindIntegrationSettingsProvider` | `Settings/Kind/.Shared/` | настройки вида | свои данные в сейве/пресетах — своим ключом и XML-секцией |
-| `ILegacyConditionConverter` | `Legacy/.Shared/` | чтение легаси-сейвов/пресетов | условия чужой концепции — в правила интеграции |
+| `IRuleOptionsSource` | `KindSettings/KindPrioritySettings/Interfaces/` | меню добавления правил приоритетов | свои опции, свои правила |
+| `ISpecialSettingsSectionSource` | `KindSettings/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида | своя секция; без мода — уведомление, ниже секций |
+| `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя | тай-брейкер сигналы (good/bad) животного |
+| `IKeepReserveSource` | `Slaughter/Interfaces/` | резервация племенного ядра | кого держать от забоя (в пороге), подсчёт, наличие правил |
+| `IKindForceCullSource` | `Slaughter/Interfaces/` | принудительный забой по правилам | кого забивать вопреки лимитам |
+| `IExternalForceCullSource` | `Slaughter/Interfaces/` | принудительный забой чужим модом | решения чужого мода (его UI), гейт прохода |
+| `IKindSettingsProvider` | `KindSettings/Interfaces/` | настройки вида | свои данные в сейве/пресетах — своим ключом и XML-секцией |
+| `ILegacyConditionConverter` | `Legacy/Interfaces/` | чтение легаси-сейвов/пресетов | условия чужой концепции — в правила интеграции |
 
 Ядро суммирует/объединяет ответы всех реализаций (сигналы складываются, опции меню и выборки
 делегируются всем, одиночные вопросы — «хоть одна»). Ничего не зарегистрировано — вызовы
@@ -34,12 +34,12 @@
 3. Класс регистрации `[StaticConstructorOnStartup]`: при активном чужом моде —
    `IntegrationServices.Add<Контракт>(adapter)` для каждого контракта; провайдер настроек
    вида — безусловно (данные переживают выключение чужого мода).
-4. Свои настройки вида: `IKindIntegrationSettings` (`WriteXml/ReadXml` — своя секция пресета)
+4. Свои настройки вида: `IKindSettings` (`WriteXml/ReadXml` — своя секция пресета)
    + `PresetSectionSerialization` (сериализация секций).
 
 ## Правила расположения
 
-- реестр — `Core/Integrations/`; контракт — по одному на файл в `.Shared/` своей фичи-потребителя
+- реестр — `Core/Integrations/`; контракт — по одному на файл в `Interfaces/` своей фичи-потребителя
   (колонка «Где лежит» выше); реализации — только в своём проекте интеграции;
 - описание конкретной интеграции — в её `README.md`, не в общей доке;
 - общая спека механизма — `Specs/integrations.md`; специфика интеграции — в её папке.
