@@ -24,17 +24,16 @@ public class TrainingGeneralPriorityRule : BasePriorityRule, ICoversRule<Trainin
 
     public override string DtoName => "TrainingGeneral";
 
-    public override void WriteXml(System.Xml.XmlElement parent) => PresetSectionSerialization.Serialize(parent, new TrainingGeneralRuleDto { type = type.ToString() });
+    public override BasePriorityRulePreset ToPreset() => new TrainingGeneralRulePreset { Type = type.ToString() };
 
-    public override void ReadXml(System.Xml.XmlElement element)
+    public override void FromPreset(BasePriorityRulePreset preset)
     {
-        var dto = PresetSectionSerialization.Deserialize<TrainingGeneralRuleDto>(element);
-
-        if (dto != null && System.Enum.TryParse(dto.type, out TrainingGeneralType parsed))
+        if (preset is TrainingGeneralRulePreset p)
         {
-            type = parsed;
+            if (System.Enum.TryParse(p.Type, out TrainingGeneralType parsed)) { type = parsed; };
         }
     }
+
 
     public override bool Matches(Pawn? p) => type switch
     {

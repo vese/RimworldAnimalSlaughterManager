@@ -6,7 +6,7 @@ using Verse;
 
 namespace ASM;
 
-public class KindPrioritySettings : IPresettable
+public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 {
     private const int currentDataVersion = 1;
 
@@ -94,34 +94,35 @@ public class KindPrioritySettings : IPresettable
         }
     }
 
-    public void Save(KindPresetDto dto)
+    public PrioritySettingsPreset ToPreset()
     {
-        dto.SetBucket((true, true), Get(true, true));
-        dto.SetBucket((true, false), Get(true, false));
-        dto.SetBucket((false, true), Get(false, true));
-        dto.SetBucket((false, false), Get(false, false));
+        var preset = new PrioritySettingsPreset();
+
+        foreach (var key in keys)
+        {
+            preset.SetBucket(key, Get(key.Male, key.Adult).Select(r => r.ToPreset()).ToList());
+        }
+
+        return preset;
     }
 
-    /// <summary>One bucket's rules as a list preset (the payload is the bucket element).</summary>
-    public ListPresetDto ToPreset((bool Male, bool Adult) bucket)
+    public void FromPreset(PrioritySettingsPreset preset)
     {
-        var dto = new ListPresetDto();
-        PriorityRuleXml.WriteRulesInto(dto, Get(bucket.Male, bucket.Adult));
-        return dto;
+        foreach (var key in keys)
+        {
+            ruleSets[key].ReplaceAll(PriorityRuleXml.ToRules(preset.GetBucket(key)));
+        }
     }
 
-    public void FromPreset(ListPresetDto dto, (bool Male, bool Adult) bucket)
+    /// <summary>One bucket's rules as a list preset.</summary>
+    public List<BasePriorityRulePreset> ToPreset((bool Male, bool Adult) bucket) =>
+        Get(bucket.Male, bucket.Adult).Select(r => r.ToPreset()).ToList();
+
+    public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket)
     {
-        ruleSets[bucket].ReplaceAll(PriorityRuleXml.ReadRules(dto.Content?.FirstOrDefault()));
+        ruleSets[bucket].ReplaceAll(PriorityRuleXml.ToRules(rules));
     }
 
-    public void Load(KindPresetDto dto)
-    {
-        ruleSets[(true, true)].ReplaceAll(PriorityRuleXml.ReadRules(dto.BucketOf((true, true))));
-        ruleSets[(true, false)].ReplaceAll(PriorityRuleXml.ReadRules(dto.BucketOf((true, false))));
-        ruleSets[(false, true)].ReplaceAll(PriorityRuleXml.ReadRules(dto.BucketOf((false, true))));
-        ruleSets[(false, false)].ReplaceAll(PriorityRuleXml.ReadRules(dto.BucketOf((false, false))));
-    }
 
     public void ExposeData()
     {

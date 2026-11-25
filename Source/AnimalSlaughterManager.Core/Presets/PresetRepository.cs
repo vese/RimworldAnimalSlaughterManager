@@ -94,7 +94,7 @@ public static class PresetRepository
         Serialize(name, ScopeFolder(scope), dto);
 
     /// <summary>Writes a list preset into its subfolder of the List scope.</summary>
-    public static void SaveList(string name, string subfolder, ListPresetDto dto) =>
+    public static void SaveList(string name, string subfolder, ListPresetFile dto) =>
         Serialize(name, Path.Combine(ScopeFolder(PresetScope.List), subfolder), dto);
 
     // ---- Condition list presets ----------------------------------------------------------
@@ -117,31 +117,34 @@ public static class PresetRepository
     // ---- Read (dispatch by root: the current formats, or the version-1 machinery) ---------
 
     /// <summary>The full preset; the version-1 unified format migrates into the model.</summary>
-    public static AllPresetDto? ReadAll(PresetEntry entry)
+    public static AllPresetFile? ReadAll(PresetEntry entry)
     {
         var text = Store.ReadText(entry.path);
 
-        return PresetSerializer.RootElementOf(text) switch
+        if (PresetSerializer.RootElementOf(text) == PresetSerializer.AllPresetRoot)
         {
-            PresetSerializer.AllPresetRoot => PresetSerializer.DeserializePreset<AllPresetDto>(text),
-            _ => AllPresetDto.FromV1(PresetSerializer.ReadPreset(text)),
-        };
+            return PresetSerializer.DeserializePreset<AllPresetFile>(text);
+        }
+
+        var v1 = PresetSerializer.ReadV1Kinds(text);
+
+        return v1 == null ? null : new AllPresetFile { Kinds = [.. v1.Select(k => new KindPresetFile { Kind = k })] };
     }
 
     /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope
     /// presets the slice matching the target def. The caller applies it to the settings itself.</summary>
-    public static KindPresetDto? ReadKind(PresetEntry entry, ThingDef targetDef)
+    public static KindPresetFile? ReadKind(PresetEntry entry, ThingDef targetDef)
     {
         var text = Store.ReadText(entry.path);
 
         if (PresetSerializer.RootElementOf(text) == PresetSerializer.KindPresetRoot)
         {
-            return PresetSerializer.DeserializePreset<KindPresetDto>(text);
+            return PresetSerializer.DeserializePreset<KindPresetFile>(text);
         }
 
-        var dto = PresetSerializer.ReadPreset(text);
+        var kinds = PresetSerializer.ReadV1Kinds(text);
 
-        if (dto?.Kinds == null || dto.Kinds.Count == 0)
+        if (kinds == null || kinds.Count == 0)
         {
             return null;
         }
@@ -149,31 +152,31 @@ public static class PresetRepository
         if (entry.scope == PresetScope.All)
         {
             // Find the slice for the target kind; if absent, nothing applies.
-            return dto.Kinds.FirstOrDefault(k => k.animal == targetDef.defName);
+            return new KindPresetFile { Kind = kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName) };
         }
 
         // Kind- and List-scope presets store a single kind whose defName is the SOURCE kind —
         // on apply we ignore it and use the list/settings for the TARGET kind.
-        return dto.Kinds[0];
+        return new KindPresetFile { Kind = kinds[0] };
     }
 
     /// <summary>A rule list of a List-scope preset, or the list slice of a Kind/All preset
     /// (cross-scope import); the version-1 formats migrate into the model. The payload is
     /// opaque — the owning settings class reads it. Null when nothing readable.</summary>
-    public static ListPresetDto? ReadList(PresetEntry entry)
+    public static ListPresetFile? ReadList(PresetEntry entry)
     {
         var text = Store.ReadText(entry.path);
 
         switch (PresetSerializer.RootElementOf(text))
         {
             case PresetSerializer.ListPresetRoot:
-                return PresetSerializer.DeserializePreset<ListPresetDto>(text);
+                return PresetSerializer.DeserializePreset<ListPresetFile>(text);
             case PresetSerializer.KindPresetRoot:
-                return FromSlice(PresetSerializer.DeserializePreset<KindPresetDto>(text));
+                return FromSliceV1(text, PresetSerializer.KindPresetRoot);
             case PresetSerializer.AllPresetRoot:
-                return FromSlice(PresetSerializer.DeserializePreset<AllPresetDto>(text)?.Kinds?.FirstOrDefault());
+                return FromSliceV1(text, PresetSerializer.AllPresetRoot);
             case PresetSerializer.PresetRoot:
-                return FromSlice(PresetSerializer.ReadPreset(text)?.Kinds?.FirstOrDefault());
+                return FromSliceV1(text, PresetSerializer.PresetRoot);
             case PresetSerializer.RulePresetRoot:
                 return FromRules(V1Rules(PresetSerializer.ReadRulePreset(text)));
             default:
@@ -183,39 +186,44 @@ public static class PresetRepository
         }
     }
 
-    // The list payload of a v1 kind slice: the first non-empty rule bucket, or the raw
-    // integration sections (a special-settings list).
-    private static ListPresetDto? FromSlice(KindPresetDto? kd)
+    // The list payload of a kind slice: the first non-empty rule bucket, or the raw
+    // integration sections (a special-settings list); both the current and the v1 kind forms.
+    private static ListPresetFile? FromSliceV1(string? text, string root)
     {
+        if (root == PresetSerializer.KindPresetRoot)
+        {
+            var file = PresetSerializer.DeserializePreset<KindPresetFile>(text);
+
+            if (file == null)
+            {
+                return null;
+            }
+
+            var typed = new[] { file.Kind.Priorities.PrioRulesAdultMale, file.Kind.Priorities.PrioRulesYoungMale, file.Kind.Priorities.PrioRulesAdultFemale, file.Kind.Priorities.PrioRulesYoungFemale }
+                .FirstOrDefault(rules => rules.Count > 0);
+
+            return typed != null ? new ListPresetFile { Rules = typed }
+                : ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(file));
+        }
+
+        var kd = PresetSerializer.ReadV1Kinds(text)?.FirstOrDefault();
+
         if (kd == null)
         {
             return null;
         }
 
-        var bucket = new[] { (true, true), (true, false), (false, true), (false, false) }
-            .Select(kd.BucketOf).FirstOrDefault(el => el?.HasChildNodes == true);
+        var kdTyped = new[] { kd.Priorities.PrioRulesAdultMale, kd.Priorities.PrioRulesYoungMale, kd.Priorities.PrioRulesAdultFemale, kd.Priorities.PrioRulesYoungFemale }
+            .FirstOrDefault(rules => rules.Count > 0);
 
-        if (bucket != null)
-        {
-            return new ListPresetDto { Content = [bucket] };
-        }
-
-        return kd.IntegrationSections.Count > 0 ? new ListPresetDto { Content = [.. kd.IntegrationSections] } : null;
+        return kdTyped != null ? new ListPresetFile { Rules = kdTyped }
+            : kd.SpecialSettings.Count > 0 ? ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(new KindPresetFile { Kind = kd })) : null;
     }
 
 #pragma warning disable CS0618
     // The pre-unification RulePresetDto format still yields attribute-form rules.
-    private static ListPresetDto? FromRules(List<BasePriorityRule>? rules)
-    {
-        if (rules == null)
-        {
-            return null;
-        }
-
-        var dto = new ListPresetDto();
-        PriorityRuleXml.WriteRulesInto(dto, rules);
-        return dto;
-    }
+    private static ListPresetFile? FromRules(List<BasePriorityRule>? rules) =>
+        rules == null ? null : new ListPresetFile { Rules = rules.Select(r => r.ToPreset()).ToList() };
 
     private static List<BasePriorityRule>? V1Rules(List<PriorityRuleDto>? dtos) =>
         dtos?.Select(r => r.ToRule()).Where(r => r != null).ToList();

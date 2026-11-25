@@ -9,20 +9,21 @@ namespace ASM;
 /// Slaughter priority is split into four sex×age buckets (matching vanilla's buckets), plus
 /// the integration-owned settings stored opaquely under their providers' keys.
 /// </summary>
-public class KindSettings : IExposable, IPresettable
+public class KindSettings : IExposable
 {
     private const int currentDataVersion = 2;
 
     private int dataVersion = currentDataVersion;
 
     // v1 bridge: the traits settings read from their legacy flat keys await their PostLoadInit move.
-    private IKindSettings? pendingLegacy;
+    private ISpecialSettings? pendingLegacy;
 
     public KindPreferenceSettings preferenceSettings;
     public KindPrioritySettings prioritySettings = new();
 
+    //TODO: rename to SpecialSettings
     /// <summary>Integration-owned settings by provider key; the core never names their types.</summary>
-    public Dictionary<string, IKindSettings> integrationsSettings = [];
+    public Dictionary<string, ISpecialSettings> integrationsSettings = [];
 
     public KindSettings()
     {
@@ -38,8 +39,12 @@ public class KindSettings : IExposable, IPresettable
     public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || integrationsSettings.Values.Any(s => s.Customized);
 
     /// <summary>The integration's settings under the provider's key, created on first use.</summary>
+
+    private static IKindSettingsProvider? ProviderOf(string key) =>
+        IntegrationServices.GetServices<IKindSettingsProvider>().FirstOrDefault(p => p.Key == key);
+
     public T GetOrCreateIntegration<T>(IKindSettingsProvider provider)
-        where T : class, IKindSettings
+        where T : class, ISpecialSettings
     {
         if (!integrationsSettings.TryGetValue(provider.Key, out var settings))
         {
@@ -78,6 +83,7 @@ public class KindSettings : IExposable, IPresettable
 
         if (dataVersion == 1)
         {
+            // TODO: используется только первый провайдер, legacy стоит вынести в отдельный класс
             // v1: the integration settings were a flat field of this node. The (single, the
             // traits) provider's settings read the same keys right here, then move under their
             // own key at PostLoadInit; the save is rewritten in the current format.
@@ -106,47 +112,52 @@ public class KindSettings : IExposable, IPresettable
     }
 
     /// <summary>The kind's slice of a preset.</summary>
-    public KindPresetDto ToPreset(ThingDef def)
+    public KindPreset ToPreset(ThingDef def) => new()
     {
-        var dto = new KindPresetDto { animal = def.defName };
-        Save(dto);
-        return dto;
-    }
+        AnimalDefName = def.defName,
+        Preferences = preferenceSettings.ToPreset(),
+        Priorities = prioritySettings.ToPreset(),
+        SpecialSettings = ToSpecialPresets()
+    };
 
-    public void FromPreset(KindPresetDto dto)
+    public void FromPreset(KindPreset preset)
     {
         Reset();
-        Load(dto);
+
+        preferenceSettings.FromPreset(preset.Preferences);
+        prioritySettings.FromPreset(preset.Priorities);
+
+        FromSpecialPresets(preset);
     }
 
-    public void Save(KindPresetDto dto)
+    private Dictionary<string, BaseSpecialSettingsPreset> ToSpecialPresets()
     {
-        preferenceSettings.Save(dto);
-        prioritySettings.Save(dto);
+        var presets = new Dictionary<string, BaseSpecialSettingsPreset>();
 
-        var holder = PresetSectionSerialization.Holder();
-
-        foreach (var settings in integrationsSettings.Values)
+        foreach (var (key, settings) in integrationsSettings)
         {
-            settings.WriteXml(holder);
+            if (settings.ToPreset() is { } preset)
+            {
+                presets[key] = preset;
+            }
         }
 
-        foreach (var el in PresetSectionSerialization.Children(holder))
-        {
-            dto.IntegrationSections.Add(el);
-        }
+        return presets;
     }
 
-    public void Load(KindPresetDto dto)
+    private void FromSpecialPresets(KindPreset preset)
     {
-        preferenceSettings.Load(dto);
-        prioritySettings.Load(dto);
+        integrationsSettings = [];
 
-        var kind = PresetSectionSerialization.Wrap(dto.IntegrationSections);
-
-        foreach (var settings in integrationsSettings.Values)
+        foreach (var kv in preset.SpecialSettings)
         {
-            settings.ReadXml(kind);
+            var settings = ProviderOf(kv.Key)?.Create();
+
+            if (settings != null)
+            {
+                settings.FromPreset(kv.Value);
+                integrationsSettings[kv.Key] = settings;
+            }
         }
     }
 }

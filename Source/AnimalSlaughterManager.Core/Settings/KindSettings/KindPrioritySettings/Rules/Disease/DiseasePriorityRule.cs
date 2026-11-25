@@ -19,18 +19,16 @@ public class DiseasePriorityRule : BasePriorityRule, ICoversRule<DiseaseAnyPrior
 
     public override string DtoName => "Disease";
 
-    public override void WriteXml(System.Xml.XmlElement parent) => PresetSectionSerialization.Serialize(parent, new DiseaseRuleDto { has = has, disease = disease?.defName });
+    public override BasePriorityRulePreset ToPreset() => new DiseaseRulePreset { Has = has, Disease = disease?.defName };
 
-    public override void ReadXml(System.Xml.XmlElement element)
+    public override void FromPreset(BasePriorityRulePreset preset)
     {
-        var dto = PresetSectionSerialization.Deserialize<DiseaseRuleDto>(element);
-
-        if (dto != null)
+        if (preset is DiseaseRulePreset p)
         {
-            has = dto.has;
-            disease = (HediffDef?)RuleDtoDefs.ByName(typeof(HediffDef), dto.disease);
+            has = p.Has; disease = (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), p.Disease, false);
         }
     }
+
 
     public override bool Matches(Pawn? p) => disease != null && (p?.health?.hediffSet?.HasHediff(disease) ?? false) == has;
 

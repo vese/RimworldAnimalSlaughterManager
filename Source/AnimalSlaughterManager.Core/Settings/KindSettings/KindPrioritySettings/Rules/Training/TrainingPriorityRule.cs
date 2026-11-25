@@ -19,18 +19,16 @@ public class TrainingPriorityRule : BasePriorityRule, ICoversRule<TrainingGenera
 
     public override string DtoName => "Training";
 
-    public override void WriteXml(System.Xml.XmlElement parent) => PresetSectionSerialization.Serialize(parent, new TrainingRuleDto { has = has, trainable = trainable?.defName });
+    public override BasePriorityRulePreset ToPreset() => new TrainingRulePreset { Has = has, Trainable = trainable?.defName };
 
-    public override void ReadXml(System.Xml.XmlElement element)
+    public override void FromPreset(BasePriorityRulePreset preset)
     {
-        var dto = PresetSectionSerialization.Deserialize<TrainingRuleDto>(element);
-
-        if (dto != null)
+        if (preset is TrainingRulePreset p)
         {
-            has = dto.has;
-            trainable = (TrainableDef?)RuleDtoDefs.ByName(typeof(TrainableDef), dto.trainable);
+            has = p.Has; trainable = (RimWorld.TrainableDef?)Verse.GenDefDatabase.GetDef(typeof(RimWorld.TrainableDef), p.Trainable, false);
         }
     }
+
 
     public override bool Matches(Pawn? p) => trainable != null && (p?.training?.HasLearned(trainable) ?? false) == has;
 

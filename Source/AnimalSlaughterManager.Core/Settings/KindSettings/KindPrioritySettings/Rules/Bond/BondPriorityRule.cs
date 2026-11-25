@@ -16,17 +16,16 @@ public class BondPriorityRule : BasePriorityRule
 
     public override string DtoName => "Bond";
 
-    public override void WriteXml(System.Xml.XmlElement parent) => PresetSectionSerialization.Serialize(parent, new BondRuleDto { has = has });
+    public override BasePriorityRulePreset ToPreset() => new BondRulePreset { Has = has };
 
-    public override void ReadXml(System.Xml.XmlElement element)
+    public override void FromPreset(BasePriorityRulePreset preset)
     {
-        var dto = PresetSectionSerialization.Deserialize<BondRuleDto>(element);
-
-        if (dto != null)
+        if (preset is BondRulePreset p)
         {
-            has = dto.has;
+            has = p.Has;
         }
     }
+
 
     public override bool Matches(Pawn? p) => (p?.relations?.GetDirectRelationsCount(PawnRelationDefOf.Bond) ?? 0) > 0 == has;
 

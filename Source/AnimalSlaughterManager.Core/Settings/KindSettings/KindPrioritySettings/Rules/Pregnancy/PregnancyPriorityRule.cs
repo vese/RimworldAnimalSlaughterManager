@@ -16,17 +16,16 @@ public class PregnancyPriorityRule : BasePriorityRule
 
     public override string DtoName => "Pregnancy";
 
-    public override void WriteXml(System.Xml.XmlElement parent) => PresetSectionSerialization.Serialize(parent, new PregnancyRuleDto { has = has });
+    public override BasePriorityRulePreset ToPreset() => new PregnancyRulePreset { Has = has };
 
-    public override void ReadXml(System.Xml.XmlElement element)
+    public override void FromPreset(BasePriorityRulePreset preset)
     {
-        var dto = PresetSectionSerialization.Deserialize<PregnancyRuleDto>(element);
-
-        if (dto != null)
+        if (preset is PregnancyRulePreset p)
         {
-            has = dto.has;
+            has = p.Has;
         }
     }
+
 
     public override bool Matches(Pawn? p) => PregnancyUtility.IsPregnantOrCarryingEgg(p) == has;
 

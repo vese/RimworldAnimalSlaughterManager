@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Xml;
 using System.Xml.Serialization;
@@ -28,6 +30,18 @@ public static class PresetSerializer
 
     private static readonly Dictionary<Type, XmlSerializer> serializers = new();
 
+    /// <summary>Cached serializer of a preset model type (the DTO element name is its root).</summary>
+    public static XmlSerializer SerializerOf(Type type)
+    {
+        if (!serializers.TryGetValue(type, out var ser))
+        {
+            ser = new XmlSerializer(type);
+            serializers[type] = ser;
+        }
+
+        return ser;
+    }
+
     public static XmlSerializer Serializer<T>() where T : class
     {
         if (!serializers.TryGetValue(typeof(T), out var ser))
@@ -39,43 +53,6 @@ public static class PresetSerializer
         return ser;
     }
 
-    public static PresetDto? ReadPreset(string? text)
-    {
-        var dto = Deserialize<PresetDto>(text);
-
-        if (dto != null && dto.version > PresetFormat.CurrentVersion)
-        {
-            Log.Warning("ASM: skipped a preset saved by a newer mod version.");
-            return null;
-        }
-
-        if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Length > 0 || k.PrioRulesYoungMale?.Length > 0
-            || k.PrioRulesAdultFemale?.Length > 0 || k.PrioRulesYoungFemale?.Length > 0) == true)
-        {
-            return Migrate(dto);
-        }
-
-#pragma warning disable CS0618
-        // An old format has no rule lists — convert it; a current prefs-only preset stays
-        // as parsed.
-        return LegacyPresets.TryReadPreset(text) ?? (dto == null ? null : Migrate(dto));
-#pragma warning restore CS0618
-    }
-
-    /// <summary>Brings a preset of an older version up to the current model. Version 0 is
-    /// the shape at the introduction of versioning — nothing to migrate yet; add a step per
-    /// bump of PresetFormat.CurrentVersion.</summary>
-    private static PresetDto Migrate(PresetDto dto)
-    {
-        switch (dto.version)
-        {
-            case 0:
-                break;
-        }
-
-        dto.version = PresetFormat.CurrentVersion;
-        return dto;
-    }
 
 #pragma warning disable CS0618
     public static List<PriorityRuleDto>? ReadRulePreset(string? text)
@@ -84,6 +61,8 @@ public static class PresetSerializer
         return dto?.rules?.ToList();
 #pragma warning restore CS0618
     }
+
+    private static KindPreset? V1ToCurrent(KindPresetDto v1) => KindPresetFile.FromV1(v1)?.Kind;
 
     private static T? Deserialize<T>(string? text) where T : class
     {
@@ -137,7 +116,7 @@ public static class PresetSerializer
     /// root element is the DTO's own).</summary>
     public static string SerializePreset<T>(T dto) where T : class, IVersionedPresetDto
     {
-        dto.version = PresetFormat.CurrentVersion;
+        dto.Version = PresetFormat.CurrentVersion;
 
         var sb = new StringBuilder();
         using (var w = new StringWriter(sb))
@@ -148,6 +127,37 @@ public static class PresetSerializer
         return sb.ToString();
     }
 
-    /// <summary>Reads a preset DTO of the current format; null when the text is not one.</summary>
-    public static T? DeserializePreset<T>(string? text) where T : class, IVersionedPresetDto => Deserialize<T>(text);
+    /// <summary>Reads a preset DTO of the current format; refuses versions above the current
+    /// one (a preset saved by a newer mod), null when the text is not one.</summary>
+    public static T? DeserializePreset<T>(string? text) where T : class, IVersionedPresetDto
+    {
+        var dto = Deserialize<T>(text);
+
+        if (dto != null && dto.Version > PresetFormat.CurrentVersion)
+        {
+            Log.Warning("ASM: skipped a preset saved by a newer mod version.");
+            return null;
+        }
+
+        return dto;
+    }
+
+    /// <summary>The kind slices of a version-1 or older preset: the v1 carrier's own, or the
+    /// old format's converted; null when the text is not a preset.</summary>
+    public static List<KindPreset>? ReadV1Kinds(string? text)
+    {
+        var dto = Deserialize<PresetDto>(text);
+
+        if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Length > 0 || k.PrioRulesYoungMale?.Length > 0
+            || k.PrioRulesAdultFemale?.Length > 0 || k.PrioRulesYoungFemale?.Length > 0) == true)
+        {
+            return [.. dto.Kinds.Select(V1ToCurrent).Where(k => k != null)];
+        }
+
+#pragma warning disable CS0618
+        // An old format has no rule lists — its kinds come converted; a current prefs-only
+        // v1 preset stays as parsed.
+        return LegacyPresets.TryReadPreset(text) ?? (dto == null ? null : [.. dto.Kinds.Select(V1ToCurrent).Where(k => k != null)]);
+#pragma warning restore CS0618
+    }
 }

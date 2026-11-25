@@ -4,7 +4,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>Age-direction preferences for the four sex×age buckets; descendants provide the save keys.</summary>
-public abstract class BasePreferenceSettings : IPresettable
+public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPreset>
 {
     public BasePreferenceSettings() { }
 
@@ -95,19 +95,19 @@ public abstract class BasePreferenceSettings : IPresettable
         Scribe_Values.Look(ref femaleYoungPref, FemaleYoungPrefKey, SlaughterPreference.OldestFirst);
     }
 
-    public void Save(KindPresetDto dto)
+    public PreferenceSettingsPreset ToPreset() => new()
     {
-        dto.malePref = malePref.ToString();
-        dto.femalePref = femalePref.ToString();
-        dto.maleYoungPref = maleYoungPref.ToString();
-        dto.femaleYoungPref = femaleYoungPref.ToString();
-    }
+        MalePref = malePref,
+        FemalePref = femalePref,
+        MaleYoungPref = maleYoungPref,
+        FemaleYoungPref = femaleYoungPref
+    };
 
-    public void Load(KindPresetDto dto)
+    public void FromPreset(PreferenceSettingsPreset preset)
     {
-        Enum.TryParse(dto.malePref, out malePref);
-        Enum.TryParse(dto.femalePref, out femalePref);
-        Enum.TryParse(dto.maleYoungPref, out maleYoungPref);
-        Enum.TryParse(dto.femaleYoungPref, out femaleYoungPref);
+        malePref = preset.MalePref;
+        femalePref = preset.FemalePref;
+        maleYoungPref = preset.MaleYoungPref;
+        femaleYoungPref = preset.FemaleYoungPref;
     }
 }

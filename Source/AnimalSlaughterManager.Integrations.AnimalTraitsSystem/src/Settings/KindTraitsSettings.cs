@@ -20,9 +20,9 @@ public interface IEditableTraitsRuleSet<T> : IPresettableRuleSet where T : ITrai
     void RemoveAt(int i);
     void ReplaceAt(int i, List<HediffDef> items);
 
-    ListPresetDto ToPreset();
+    ListPresetFile ToPreset();
 
-    bool FromPreset(ListPresetDto dto);
+    bool FromPreset(ListPresetFile dto);
 }
 
 public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T : ITraitRule
@@ -38,16 +38,16 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
     public abstract ITraitRulesListSection<T> GetEditor();
 
     /// <summary>The rule set as a list preset: the section element is the payload.</summary>
-    public ListPresetDto ToPreset()
+    public ListPresetFile ToPreset()
     {
         var holder = PresetSectionSerialization.Holder();
         WriteXml(holder);
-        return new ListPresetDto { Content = [.. PresetSectionSerialization.Children(holder)] };
+        return ListPresetFile.OfSections(PresetSectionSerialization.Children(holder));
     }
 
-    public bool FromPreset(ListPresetDto dto)
+    public bool FromPreset(ListPresetFile dto)
     {
-        var kind = PresetSectionSerialization.Wrap(dto.Content ?? []);
+        var kind = PresetSectionSerialization.Wrap([.. dto.Sections]);
         return ReadXml(kind);
     }
 
@@ -149,19 +149,71 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
 /// Stored opaquely by the core under <see cref="SettingsKey"/>; in kind presets they ride as the
 /// integration's own section (the legacy flat children of earlier versions also read).
 /// </summary>
-public class KindTraitsSettings : IKindSettings
+public class TraitsPreset : BaseSpecialSettingsPreset
+{
+    public List<TraitDto> KeepTraits = [];
+    public List<TraitDto> ForceCullTraits = [];
+}
+
+public class KindTraitsSettings : ISpecialSettings
 {
     public const string SettingsKey = "atsTraits";
 
     /// <summary>The storage provider: registered unconditionally, so the settings survive ATS
-    /// being disabled.</summary>
+    /// being disabled. Owns the model's behavior: queries, reset, save scribing, the preset
+    /// XML section.</summary>
     public sealed class Provider : IKindSettingsProvider
     {
         public static readonly Provider Instance = new();
 
         public string Key => SettingsKey;
 
-        public IKindSettings Create() => new KindTraitsSettings();
+        public ISpecialSettings Create() => new KindTraitsSettings();
+
+        public void WriteSection(BaseSpecialSettingsPreset preset, XmlElement parent)
+        {
+            if (preset is not TraitsPreset p)
+            {
+                return;
+            }
+
+            PresetSectionSerialization.Serialize(parent, new TraitsSectionDto
+            {
+                KeepTraits = p.KeepTraits,
+                ForceCullTraits = p.ForceCullTraits
+            });
+        }
+
+        public BaseSpecialSettingsPreset? ReadSection(XmlElement kind)
+        {
+            var section = kind[SettingsKey];
+
+            if (section != null)
+            {
+                return new TraitsPreset
+                {
+                    KeepTraits = PresetSectionSerialization.Deserialize<TraitsSectionDto>(section)?.KeepTraits ?? [],
+                    ForceCullTraits = PresetSectionSerialization.Deserialize<TraitsSectionDto>(section)?.ForceCullTraits ?? []
+                };
+            }
+
+            // Presets saved before the section format carried the lists as direct children.
+            var legacyKeep = kind[nameof(TraitsSectionDto.KeepTraits)];
+            var legacyCull = kind[nameof(TraitsSectionDto.ForceCullTraits)];
+
+            if (legacyKeep == null && legacyCull == null)
+            {
+                return null;
+            }
+
+            return new TraitsPreset
+            {
+                KeepTraits = PresetSectionSerialization.Deserialize<KeepTraitsListDto>(legacyKeep)?.Trait ?? [],
+                ForceCullTraits = PresetSectionSerialization.Deserialize<ForceCullTraitsListDto>(legacyCull)?.Trait ?? []
+            };
+        }
+
+
     }
 
     /// <summary>The kind's ATS settings, created on first use.</summary>
@@ -174,7 +226,6 @@ public class KindTraitsSettings : IKindSettings
     // (protection still wins at intersections).
     public ForceCullRuleSet forceCullRuleSet = new();
 
-    /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
     public bool Customized =>
         protectRuleSet.HasRules ||
         forceCullRuleSet.HasRules;
@@ -191,49 +242,20 @@ public class KindTraitsSettings : IKindSettings
         forceCullRuleSet.ExposeData("forceCullTraits");
     }
 
-    public void WriteXml(XmlElement parent)
+    public BaseSpecialSettingsPreset ToPreset() => new TraitsPreset()
     {
-        var section = new TraitsSectionDto
-        {
-            KeepTraits = protectRuleSet.rules.Select(TraitDto.From).ToList(),
-            ForceCullTraits = forceCullRuleSet.rules.Select(TraitDto.From).ToList(),
-        };
+        KeepTraits = protectRuleSet.rules.Select(TraitDto.From).ToList(),
+        ForceCullTraits = forceCullRuleSet.rules.Select(TraitDto.From).ToList()
+    };
 
-        PresetSectionSerialization.Serialize(parent, section);
-    }
-
-    public void ReadXml(XmlElement kind)
+    public void FromPreset(BaseSpecialSettingsPreset preset)
     {
         protectRuleSet.rules.Clear();
         forceCullRuleSet.rules.Clear();
 
-        var section = kind[SettingsKey];
-
-        if (section != null)
+        if (preset is TraitsPreset p)
         {
-            var dto = PresetSectionSerialization.Deserialize<TraitsSectionDto>(section);
-
-            if (dto != null)
-            {
-                FillRules(dto.KeepTraits, dto.ForceCullTraits);
-            }
-
-            return;
-        }
-
-        // Presets saved before the section format carried the lists as direct children.
-        var legacyKeep = kind[nameof(TraitsSectionDto.KeepTraits)];
-
-        if (legacyKeep != null)
-        {
-            FillRules(PresetSectionSerialization.Deserialize<KeepTraitsListDto>(legacyKeep)?.Trait, null);
-        }
-
-        var legacyCull = kind[nameof(TraitsSectionDto.ForceCullTraits)];
-
-        if (legacyCull != null)
-        {
-            FillRules(null, PresetSectionSerialization.Deserialize<ForceCullTraitsListDto>(legacyCull)?.Trait);
+            FillRules(p.KeepTraits, p.ForceCullTraits);
         }
     }
 
@@ -245,6 +267,7 @@ public class KindTraitsSettings : IKindSettings
             {
                 if (t != null)
                 {
+                    protectRuleSet.rules.Add(t);
                     protectRuleSet.rules.Add(t);
                 }
             }
