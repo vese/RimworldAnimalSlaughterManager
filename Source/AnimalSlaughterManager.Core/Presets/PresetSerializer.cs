@@ -5,21 +5,26 @@ using System.Linq;
 using System.Text;
 using System.Xml;
 using System.Xml.Serialization;
+using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// The preset format layer, pure BCL: (de)serialization of the DTO carriers, root-element
-/// dispatch between the current and historical formats, and the condition-bucket mapping.
-/// No RimWorld types here — this is the unit-testable core under <see cref="PresetRepository"/>.
+/// The preset format layer: (de)serialization of the preset DTOs, root-element dispatch
+/// between the current and historical formats, and the versioning — the preset is stamped
+/// with PresetFormat.CurrentVersion on save, versions above the current are refused, older
+/// ones migrate in ReadPreset. RimWorld is touched only by the refusal warning.
 /// </summary>
 public static class PresetSerializer
 {
     // XmlSerializer generates a serialization assembly on first use — cache the instances.
-    /// <summary>Root element names pairing the [XmlRoot] values of the DTO carriers; the
+    /// <summary>Root element names pairing the [XmlRoot] values of the preset DTOs; the
     /// dispatcher matches them against a file root.</summary>
-    public const string CarrierRoot = "SlaughterPreset";
+    public const string PresetRoot = "SlaughterPreset";
     public const string RulePresetRoot = "RulePresetDto";
+    public const string AllPresetRoot = "AllPreset";
+    public const string KindPresetRoot = "KindPreset";
+    public const string ListPresetRoot = "ListPreset";
 
     private static readonly Dictionary<Type, XmlSerializer> serializers = new();
 
@@ -34,38 +39,50 @@ public static class PresetSerializer
         return ser;
     }
 
-    public static string SerializeToText(SlaughterPresetDto dto)
+    public static PresetDto? ReadPreset(string? text)
     {
-        var sb = new StringBuilder();
-        using (var w = new StringWriter(sb))
+        var dto = Deserialize<PresetDto>(text);
+
+        if (dto != null && dto.version > PresetFormat.CurrentVersion)
         {
-            Serializer<SlaughterPresetDto>().Serialize(w, dto);
+            Log.Warning("ASM: skipped a preset saved by a newer mod version.");
+            return null;
         }
 
-        return sb.ToString();
-    }
-
-    public static SlaughterPresetDto? ReadCarrier(string? text)
-    {
-        var dto = Deserialize<SlaughterPresetDto>(text);
-
-        if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Count > 0 || k.PrioRulesYoungMale?.Count > 0
-            || k.PrioRulesAdultFemale?.Count > 0 || k.PrioRulesYoungFemale?.Count > 0) == true)
+        if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Length > 0 || k.PrioRulesYoungMale?.Length > 0
+            || k.PrioRulesAdultFemale?.Length > 0 || k.PrioRulesYoungFemale?.Length > 0) == true)
         {
-            return dto;
+            return Migrate(dto);
         }
 
 #pragma warning disable CS0618
-        // An old carrier has no rule lists — convert it; a current prefs-only preset stays
+        // An old format has no rule lists — convert it; a current prefs-only preset stays
         // as parsed.
-        return LegacyPresets.TryReadCarrier(text) ?? dto;
+        return LegacyPresets.TryReadPreset(text) ?? (dto == null ? null : Migrate(dto));
 #pragma warning restore CS0618
     }
 
+    /// <summary>Brings a preset of an older version up to the current model. Version 0 is
+    /// the shape at the introduction of versioning — nothing to migrate yet; add a step per
+    /// bump of PresetFormat.CurrentVersion.</summary>
+    private static PresetDto Migrate(PresetDto dto)
+    {
+        switch (dto.version)
+        {
+            case 0:
+                break;
+        }
+
+        dto.version = PresetFormat.CurrentVersion;
+        return dto;
+    }
+
+#pragma warning disable CS0618
     public static List<PriorityRuleDto>? ReadRulePreset(string? text)
     {
         var dto = Deserialize<RulePresetDto>(text);
         return dto?.rules?.ToList();
+#pragma warning restore CS0618
     }
 
     private static T? Deserialize<T>(string? text) where T : class
@@ -115,4 +132,22 @@ public static class PresetSerializer
 
         return null;
     }
+
+    /// <summary>Writes a preset DTO of the current version (the caller picks the folder; the
+    /// root element is the DTO's own).</summary>
+    public static string SerializePreset<T>(T dto) where T : class, IVersionedPresetDto
+    {
+        dto.version = PresetFormat.CurrentVersion;
+
+        var sb = new StringBuilder();
+        using (var w = new StringWriter(sb))
+        {
+            Serializer<T>().Serialize(w, dto);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>Reads a preset DTO of the current format; null when the text is not one.</summary>
+    public static T? DeserializePreset<T>(string? text) where T : class, IVersionedPresetDto => Deserialize<T>(text);
 }

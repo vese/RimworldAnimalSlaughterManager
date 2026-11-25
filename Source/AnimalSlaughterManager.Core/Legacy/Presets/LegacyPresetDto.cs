@@ -8,35 +8,35 @@ using System.Xml.Serialization;
 
 namespace ASM;
 
-/// <summary>The carrier shape saved by older versions: condition lists instead of rule lists.
-/// Deserializes an old file and converts it into the current carrier; delete together with the
+/// <summary>The preset shape saved by older versions: condition lists instead of rule lists.
+/// Deserializes an old file and converts it into the current format; delete together with the
 /// rest of the Legacy folder when the save-compatibility horizon allows.</summary>
 [Obsolete]
 [XmlRoot("SlaughterPreset")]
-public class LegacySlaughterPresetDto
+public class LegacyPresetDto
 {
     [XmlElement("Kind")]
     public List<LegacyKindDto> Kinds = new List<LegacyKindDto>();
 
     /// <summary>The same preset in the current format: prefs and integration sections copied,
     /// condition lists converted into rule lists.</summary>
-    public SlaughterPresetDto ToCurrent()
+    public PresetDto ToCurrent()
     {
-        var dto = new SlaughterPresetDto();
+        var dto = new PresetDto();
 
         foreach (var k in Kinds)
         {
-            var kd = new KindDto
+            var kd = new KindPresetDto
             {
                 animal = k.animal,
                 malePref = k.malePref,
                 femalePref = k.femalePref,
                 maleYoungPref = k.maleYoungPref,
                 femaleYoungPref = k.femaleYoungPref,
-                PrioRulesAdultMale = ToRules(k.PrioAdultMale),
-                PrioRulesYoungMale = ToRules(k.PrioYoungMale),
-                PrioRulesAdultFemale = ToRules(k.PrioAdultFemale),
-                PrioRulesYoungFemale = ToRules(k.PrioYoungFemale)
+                PrioRulesAdultMale = ToBucket(nameof(KindPresetDto.PrioRulesAdultMale), k.PrioAdultMale),
+                PrioRulesYoungMale = ToBucket(nameof(KindPresetDto.PrioRulesYoungMale), k.PrioYoungMale),
+                PrioRulesAdultFemale = ToBucket(nameof(KindPresetDto.PrioRulesAdultFemale), k.PrioAdultFemale),
+                PrioRulesYoungFemale = ToBucket(nameof(KindPresetDto.PrioRulesYoungFemale), k.PrioYoungFemale)
             };
             kd.IntegrationSections.AddRange(k.IntegrationSections);
             dto.Kinds.Add(kd);
@@ -50,9 +50,9 @@ public class LegacySlaughterPresetDto
         Kinds.Any(k => k.PrioAdultMale?.Count > 0 || k.PrioYoungMale?.Count > 0
             || k.PrioAdultFemale?.Count > 0 || k.PrioYoungFemale?.Count > 0);
 
-    private static List<PriorityRuleDto> ToRules(List<ConditionDto>? conditions)
+    private static XmlElement[]? ToBucket(string name, List<ConditionDto>? conditions)
     {
-        var rules = new List<PriorityRuleDto>();
+        var rules = new List<BasePriorityRule>();
 
         if (conditions != null)
         {
@@ -62,12 +62,12 @@ public class LegacySlaughterPresetDto
 
                 if (rule != null)
                 {
-                    rules.Add(PriorityRuleDto.From(rule));
+                    rules.Add(rule);
                 }
             }
         }
 
-        return rules;
+        return rules.Count > 0 ? [PriorityRuleXml.Bucket(name, rules)] : null;
     }
 }
 
