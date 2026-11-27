@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 
-using RimWorld;
-using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -10,42 +8,37 @@ namespace ASM;
 /// Preset browser for one condition-list bucket (age×sex). Lists the condition presets of all
 /// four buckets plus Kind/All presets (their bucket slice is taken on apply); cross-bucket rows
 /// carry the bucket's mark. Saving writes the current bucket's list. The frame lives in
-/// <see cref="Dialog_PresetBrowserBase"/>.
+/// <see cref="BasePresetBrowserDialog"/>.
 /// </summary>
-public class Dialog_ConditionPresetBrowser : Dialog_PresetBrowserBase
+public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
 {
     private readonly KindPrioritySettings prioritySettings;
     private readonly bool male;
     private readonly bool adult;
 
-    public Dialog_ConditionPresetBrowser(ASM_MapComp comp, bool male, bool adult, KindPrioritySettings prioritySettings)
+    protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.List, PresetScope.Kind, PresetScope.All];
+
+    protected override IEnumerable<PresetEntry> GetEntries(PresetScope scope) =>
+        scope == PresetScope.List ? PresetRepository.ListConditionPresets() : PresetRepository.ListPresets(scope);
+
+    protected override bool HasData => prioritySettings.Get(male, adult).Count > 0;
+
+    public KindPrioritiesListPresetBrowserDialog(bool male, bool adult, KindPrioritySettings prioritySettings)
     {
-        this.prioritySettings = prioritySettings;
         this.male = male;
         this.adult = adult;
-        optionalTitle = ASMKeys.CondPresetTitle.Translate(BucketLabel(male, adult));
+        this.prioritySettings = prioritySettings;
+        targetLabel = GetBucketLabel(male, adult);
+        optionalTitle = ASMKeys.CondPresetTitle.Translate(targetLabel);
     }
 
-    private static string BucketLabel(bool male, bool adult)
+    private static TaggedString GetBucketLabel(bool male, bool adult) => (male, adult) switch
     {
-        switch (male, adult)
-        {
-            case (true, true):
-                return ASMKeys.AdultMales.Translate();
-            case (true, false):
-                return ASMKeys.YoungMales.Translate();
-            case (false, true):
-                return ASMKeys.AdultFemales.Translate();
-            default:
-                return ASMKeys.YoungFemales.Translate();
-        }
-    }
-
-    // ---- Policy ---------------------------------------------------------------------------
-
-    protected override IEnumerable<PresetEntry> ListEntries() => PresetRepository.ListConditionPresets();
-
-    protected override bool HasData() => prioritySettings.Get(male, adult).Count > 0;
+        (true, true) => ASMKeys.AdultMales.Translate(),
+        (true, false) => ASMKeys.YoungMales.Translate(),
+        (false, true) => ASMKeys.AdultFemales.Translate(),
+        _ => ASMKeys.YoungFemales.Translate(),
+    };
 
     protected override void Save(string name) =>
         PresetRepository.SaveList(name, PresetRepository.ConditionsFolder((male, adult)), ListPresetFile.OfRules(prioritySettings.ToPreset((male, adult))));
@@ -65,11 +58,9 @@ public class Dialog_ConditionPresetBrowser : Dialog_PresetBrowserBase
         return true;
     }
 
-    protected override string NoSliceLabel() => BucketLabel(male, adult);
-
     // Kind/All rows carry their scope mark; a condition preset saved in another bucket —
     // that bucket's label.
-    protected override string? MarkOf(PresetEntry entry)
+    protected override string? GetRowMark(PresetEntry entry)
     {
         if (entry.scope == PresetScope.All)
         {
@@ -83,17 +74,17 @@ public class Dialog_ConditionPresetBrowser : Dialog_PresetBrowserBase
 
         if (entry.scope == PresetScope.List && entry.condBucket is { } b && b != (male, adult))
         {
-            return BucketLabel(b.Male, b.Adult);
+            return GetBucketLabel(b.Male, b.Adult);
         }
 
         return null;
     }
 
-    protected override string? RowTip(PresetEntry entry) =>
+    protected override string? GetRowTip(PresetEntry entry) =>
         entry.scope == PresetScope.Kind || entry.scope == PresetScope.All
             ? ASMKeys.CondPresetCrossBucket.Translate(entry.scope.ToString())
             : null;
 
     protected override bool CanOverwrite(PresetEntry entry) =>
-        entry.scope == PresetScope.List && entry.condBucket == (male, adult) && HasData();
+        entry.scope == PresetScope.List && entry.condBucket == (male, adult) && HasData;
 }

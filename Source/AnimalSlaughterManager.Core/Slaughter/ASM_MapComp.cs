@@ -39,7 +39,7 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
     // True if this kind has per-kind pref overrides or condition lists (differs from the global defaults).
     public bool KindHasCustomPrefs(ThingDef def)
     {
-        if (!kindSettings.TryGetValue(def, out var ks) || ks == null)
+        if (!kindSettings.TryGetValue(def, out var ks))
         {
             return false;
         }
@@ -57,39 +57,39 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
         return s;
     }
 
-    GlobalSettings ISettingsProvider.GlobalSettings => globalSettings;
+    public GlobalSettings GlobalSettings => globalSettings;
 
-    IEnumerable<KeyValuePair<ThingDef, KindSettings>> ISettingsProvider.AllKindSettings => kindSettings;
+    public IEnumerable<KeyValuePair<ThingDef, KindSettings>> AllKindSettings => kindSettings;
 
 
     /// <summary>The full preset: every customized kind's slice.</summary>
-    public AllPresetFile ToPreset()
+    public AllPreset ToPreset()
     {
-        var dto = new AllPresetFile();
+        var preset = new AllPreset();
 
         foreach (var kv in kindSettings)
         {
-            if (kv.Value != null && kv.Value.Customized)
+            if (kv.Value.Customized)
             {
-                dto.Kinds.Add(new KindPresetFile { Kind = kv.Value.ToPreset(kv.Key) });
+                preset.Kinds.Add(kv.Value.ToPreset(kv.Key));
             }
         }
 
-        return dto;
+        return preset;
     }
 
-    public void FromPreset(AllPresetFile dto)
+    public void FromPreset(AllPreset preset)
     {
-        foreach (var file in dto.Kinds)
+        foreach (var kind in preset.Kinds)
         {
-            var def = DefDatabase<ThingDef>.GetNamed(file.Kind.AnimalDefName, false);
+            var def = DefDatabase<ThingDef>.GetNamed(kind.AnimalDefName, false);
 
             if (def == null)
             {
                 continue;
             }
 
-            GetSettings(def).FromPreset(file.Kind);
+            GetSettings(def).FromPreset(kind);
         }
 
         MarkDirty();
@@ -131,6 +131,14 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
             {
                 kindSettings = new Dictionary<ThingDef, KindSettings>();
             }
+
+            // Scribe leaves a null value when a KindSettings fails to load (its ExposeData threw
+            // or its Class type did not resolve); the kind then gets fresh settings on demand.
+            foreach (var def in kindSettings.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList())
+            {
+                kindSettings.Remove(def);
+            }
+
             if (protectedPawnIDs == null)
             {
                 protectedPawnIDs = new HashSet<int>();

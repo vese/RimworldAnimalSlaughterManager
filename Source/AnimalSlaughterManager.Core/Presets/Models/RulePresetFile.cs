@@ -7,7 +7,7 @@ namespace ASM;
 /// serialized as the payload. The DTO types are plain (no shared base): XmlSerializer takes
 /// the concrete type, the name routes the payload on read.</summary>
 [XmlRoot("Rule")]
-public class RulePreset
+public class RulePresetFile
 {
     [XmlAttribute]
     public string Type = "";

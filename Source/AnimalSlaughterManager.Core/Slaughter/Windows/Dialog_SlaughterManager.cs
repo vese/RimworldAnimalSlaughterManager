@@ -46,7 +46,7 @@ namespace ASM
         public Dialog_SlaughterManager(ASM_MapComp comp)
         {
             this.comp = comp;
-            this.map = Find.CurrentMap;
+            map = Find.CurrentMap;
             doCloseX = true;
             draggable = true;
             resizeable = true;
@@ -59,7 +59,7 @@ namespace ASM
             DrawTable(outRect);
 
             if (Widgets.ButtonText(new Rect(inRect.x, inRect.yMax - 32f, inRect.width, 30f), ASMKeys.ManagePresets.Translate()))
-                Find.WindowStack.Add(new Dialog_PresetBrowser(comp, PresetScope.All, null));
+                Find.WindowStack.Add(new SettingsPresetBrowserDialog(comp));
         }
 
         private void DrawTable(Rect outRect)
@@ -163,7 +163,7 @@ namespace ASM
         private void DrawRow(Rect row, AutoSlaughterConfig config)
         {
             var def = config.animal;
-            bool hasKs = comp.kindSettings.TryGetValue(def, out var ks) && ks != null;
+            bool hasKs = comp.kindSettings.TryGetValue(def, out var ks);
             // Indicator categories. Individual protection is intentionally NOT indicated here
             // (it has its own column); only per-kind trait/priority settings are.
             bool hasProtection = hasKs && IntegrationServices.GetServices<IKeepReserveSource>().Any(s => s.HasKeepRules(ks));
