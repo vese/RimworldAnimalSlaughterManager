@@ -3,21 +3,23 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using Verse;
+using Verse.Noise;
 
 namespace ASM;
 
 /// <summary>
 /// Export/import slaughter configuration so it can be reused across games.
 ///
-/// Presets come in three scopes, stored in separate subfolders of
-/// <c>&lt;persistentDataPath&gt;/AnimalSlaughterManagerPresets/</c>:
+/// Presets come in scopes, stored in subfolders of
+/// <c>&lt;persistentDataPath&gt;/AnimalSlaughterManagerPresets/</c> named after the scope:
 /// <list type="bullet">
 /// <item><description><c>All/</c> — every configured kind (full settings). Also: legacy root
 /// <c>*.xml</c> files are treated as All-scope for backward compatibility.</description></item>
 /// <item><description><c>Kind/</c> — one kind's full settings (save for one kind, load into
 /// another).</description></item>
-/// <item><description><c>List/&lt;Keep|ForceCull|Conditions&gt;/…</c> — a single rule list for
-/// one kind (save a list, load the corresponding list into another kind).</description></item>
+/// <item><description><c>PriorityList/&lt;bucket&gt;/…</c> and <c>SpecialList/&lt;kind&gt;/…</c> —
+/// a single rule list (save a list, load the corresponding list into another kind). The
+/// version-1 shared <c>List/…</c> tree is still read.</description></item>
 /// </list>
 /// A higher-scope preset can be applied to a narrower target (All→kind, All→list, kind→list):
 /// only the target's slice is taken. Higher-scope presets cannot be deleted from a narrower
@@ -30,22 +32,23 @@ public static class PresetRepository
 {
     // Preset tree layout under the game persistentDataPath.
     private const string RootFolderName = "AnimalSlaughterManagerPresets";
-    private const string FolderConditions = "Conditions";
 
     /// <summary>File access of the preset subsystem; tests may substitute their own store.</summary>
     private static readonly IPresetStore Store = new FilePresetStore();
 
     private static string RootFolder => Path.Combine(Application.persistentDataPath, RootFolderName);
 
-    // The scope folder is the enum value's own name (All/Kind/List).
+    // The scope folder is the enum value's own name.
     private static string ScopeFolder(PresetScope scope) => Path.Combine(RootFolder, scope.ToString());
 
-    /// <summary>Presets of one scope (List covers every rule-set subfolder), newest-first by file write time.</summary>
+    /// <summary>Presets of one scope (the list scopes — every bucket subfolder, each entry
+    /// stamped with the folder name; both also read their version-1 folders), newest-first by
+    /// file write time.</summary>
     public static List<PresetEntry> ListPresets(PresetScope scope)
     {
         var result = new List<PresetEntry>();
 
-        void AddFolder(string dir)
+        void AddFolder(string dir, string? bucket = null)
         {
             foreach (var p in Store.GetFiles(dir))
             {
@@ -54,22 +57,31 @@ public static class PresetRepository
                     name = Path.GetFileNameWithoutExtension(p),
                     path = p,
                     date = Store.GetLastWriteTime(p),
-                    scope = scope
+                    scope = scope,
+                    bucket = bucket
                 });
             }
         }
-        
-        if (scope is PresetScope.List)
+
+        if (scope is PresetScope.PriorityList or PresetScope.SpecialList)
         {
-            // Every rule-list kind writes into its own PresetsFolder subfolder — list them as
-            // they are on disk, except the core's own conditions tree (it has its own browser).
+            // Every bucket folder (cross-bucket import).
             foreach (var sub in Store.GetFolders(ScopeFolder(scope)))
             {
-                if (Path.GetFileName(sub) != FolderConditions)
-                {
-                    AddFolder(sub);
-                }
+                AddFolder(sub, Path.GetFileName(sub));
             }
+
+            // The version-1 shared List root.
+#pragma warning disable CS0618
+            if (scope is PresetScope.SpecialList)
+            {
+                LegacyListPresets.AddSpecialListPresets(result, RootFolder, scope);
+            }
+            else
+            {
+                LegacyListPresets.AddConditionPresets(result, RootFolder, scope);
+            }
+#pragma warning restore CS0618
         }
         else
         {
@@ -89,50 +101,36 @@ public static class PresetRepository
 
     // ---- Save (the current-version serializer) -------------------------------------------
 
-    /// <summary>Writes a preset DTO of the current format into its scope folder.</summary>
-    public static void Save(string name, PresetScope scope, IVersionedPresetDto dto) =>
-        Serialize(name, ScopeFolder(scope), dto);
-
-    /// <summary>Writes the full-settings model as a preset of the All scope.</summary>
-    public static void Save(string name, PresetScope scope, AllPreset preset) =>
-        Serialize(name, ScopeFolder(scope), AllPresetFile.Of(preset));
-
-    /// <summary>Writes a list preset into its subfolder of the List scope.</summary>
-    public static void SaveList(string name, string subfolder, ListPresetFile dto) =>
-        Serialize(name, Path.Combine(ScopeFolder(PresetScope.List), subfolder), dto);
-
-    // ---- Condition list presets ----------------------------------------------------------
-
-    /// <summary>The conditions subfolder of the List scope (one folder per bucket).</summary>
-    public static string ConditionsFolder((bool Male, bool Adult) bucket) => Path.Combine(FolderConditions, BucketFolderName(bucket));
-
-    private static string CondFolder((bool Male, bool Adult) bucket) => Path.Combine(RootFolder, PresetScope.List.ToString(), FolderConditions, BucketFolderName(bucket));
-
-    // Folder names predate the tuple keys — same age×sex buckets as the settings themselves.
-    private static string BucketFolderName((bool Male, bool Adult) bucket) => bucket switch
+    /// <summary>Writes a preset of the current format (the content model in the file form) into
+    /// its scope folder; a list preset goes into its bucket subfolder.</summary>
+    public static void Save(string name, PresetScope scope, object content, string? bucket = null)
     {
-        (true, true) => "AdultMale",
-        (true, false) => "YoungMale",
-        (false, true) => "AdultFemale",
-        _ => "YoungFemale",
-    };
+        var folder = bucket == null ? ScopeFolder(scope) : Path.Combine(ScopeFolder(scope), bucket);
+        Store.WriteText(Path.Combine(folder, name + ".xml"), PresetSerializer.SerializePreset(content, scope));
+    }
 
 
-    // ---- Read (dispatch by root: the current formats, or the version-1 machinery) ---------
+    // ---- Read (the file's metadata, or the version-1 machinery by root) -------------------
 
     /// <summary>The full preset model; the version-1 unified format migrates into it.</summary>
-    public static AllPreset? ReadAll(PresetEntry entry)
+    public static AllKindsPreset? ReadAll(PresetEntry entry)
     {
         var text = Store.ReadText(entry.path);
+        var file = PresetSerializer.ReadPreset(text);
 
-        if (PresetSerializer.RootElementOf(text) == PresetSerializer.AllPresetRoot)
+        if (file != null)
         {
-            return PresetSerializer.DeserializePreset<AllPresetFile>(text)?.ToPreset();
+            if (file.Scope is not PresetScope.All)
+            {
+                return null;
+            }
+
+            return PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.ToPreset();
         }
 
-        var v1 = PresetSerializer.ReadV1Kinds(text);
-
-        return v1 == null ? null : new AllPreset { Kinds = v1 };
+#pragma warning disable CS0618
+        return LegacyPresets.TryReadAll(text);
+#pragma warning restore CS0618
     }
 
     /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope
@@ -140,28 +138,28 @@ public static class PresetRepository
     public static KindPresetFile? ReadKind(PresetEntry entry, ThingDef targetDef)
     {
         var text = Store.ReadText(entry.path);
+        var file = PresetSerializer.ReadPreset(text);
 
-        if (PresetSerializer.RootElementOf(text) == PresetSerializer.KindPresetRoot)
+        if (file != null)
         {
-            return PresetSerializer.DeserializePreset<KindPresetFile>(text);
-        }
+            if (file.Scope is PresetScope.Kind)
+            {
+                return PresetSerializer.ReadContent<KindPresetFile>(file);
+            }
+            else if (file.Scope is PresetScope.All)
+            {
+                var match = PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.Kinds
+                    .FirstOrDefault(k => k.Kind.AnimalDefName == targetDef.defName);
 
-        var kinds = PresetSerializer.ReadV1Kinds(text);
+                return match == null ? null : new KindPresetFile { Kind = match.Kind };
+            }
 
-        if (kinds == null || kinds.Count == 0)
-        {
             return null;
         }
 
-        if (entry.scope == PresetScope.All)
-        {
-            // Find the slice for the target kind; if absent, nothing applies.
-            return new KindPresetFile { Kind = kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName) };
-        }
-
-        // Kind- and List-scope presets store a single kind whose defName is the SOURCE kind —
-        // on apply we ignore it and use the list/settings for the TARGET kind.
-        return new KindPresetFile { Kind = kinds[0] };
+#pragma warning disable CS0618
+        return LegacyPresets.TryReadKind(entry, text, targetDef);
+#pragma warning restore CS0618
     }
 
     /// <summary>A rule list of a List-scope preset, or the list slice of a Kind/All preset
@@ -170,88 +168,38 @@ public static class PresetRepository
     public static ListPresetFile? ReadList(PresetEntry entry)
     {
         var text = Store.ReadText(entry.path);
+        var file = PresetSerializer.ReadPreset(text);
 
-        switch (PresetSerializer.RootElementOf(text))
+        if (file != null)
         {
-            case PresetSerializer.ListPresetRoot:
-                return PresetSerializer.DeserializePreset<ListPresetFile>(text);
-            case PresetSerializer.KindPresetRoot:
-                return FromSliceV1(text, PresetSerializer.KindPresetRoot);
-            case PresetSerializer.AllPresetRoot:
-                return FromSliceV1(text, PresetSerializer.AllPresetRoot);
-            case PresetSerializer.PresetRoot:
-                return FromSliceV1(text, PresetSerializer.PresetRoot);
-            case PresetSerializer.RulePresetRoot:
-                return FromRules(V1Rules(PresetSerializer.ReadRulePreset(text)));
-            default:
-#pragma warning disable CS0618
-                return FromRules(LegacyPresets.TryReadConditions(entry));
-#pragma warning restore CS0618
+            // The metadata routes the content: a list preset carries it directly, a Kind/All
+            // preset — its slice (cross-scope import).
+            if (file.Scope is PresetScope.PriorityList or PresetScope.SpecialList)
+            {
+                return PresetSerializer.ReadContent<ListPresetFile>(file);
+            }
+
+            var slice = file.Scope == PresetScope.Kind
+                ? PresetSerializer.ReadContent<KindPresetFile>(file)
+                : PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.Kinds.FirstOrDefault();
+
+            return slice == null ? null : ListSliceOf(slice);
         }
+
+#pragma warning disable CS0618
+        return LegacyPresets.TryReadList(entry, text);
+#pragma warning restore CS0618
     }
 
     // The list payload of a kind slice: the first non-empty rule bucket, or the raw
-    // integration sections (a special-settings list); both the current and the v1 kind forms.
-    private static ListPresetFile? FromSliceV1(string? text, string root)
+    // integration sections (a special-settings list); null when neither.
+    private static ListPresetFile? ListSliceOf(KindPresetFile file)
     {
-        if (root == PresetSerializer.KindPresetRoot)
-        {
-            var file = PresetSerializer.DeserializePreset<KindPresetFile>(text);
-
-            if (file == null)
-            {
-                return null;
-            }
-
-            var typed = new[] { file.Kind.Priorities.PrioRulesAdultMale, file.Kind.Priorities.PrioRulesYoungMale, file.Kind.Priorities.PrioRulesAdultFemale, file.Kind.Priorities.PrioRulesYoungFemale }
-                .FirstOrDefault(rules => rules.Count > 0);
-
-            return typed != null ? new ListPresetFile { Rules = typed }
-                : ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(file));
-        }
-
-        var kd = PresetSerializer.ReadV1Kinds(text)?.FirstOrDefault();
-
-        if (kd == null)
-        {
-            return null;
-        }
-
-        var kdTyped = new[] { kd.Priorities.PrioRulesAdultMale, kd.Priorities.PrioRulesYoungMale, kd.Priorities.PrioRulesAdultFemale, kd.Priorities.PrioRulesYoungFemale }
+        var typed = new[] { file.Kind.Priorities.PrioRulesAdultMale, file.Kind.Priorities.PrioRulesYoungMale, file.Kind.Priorities.PrioRulesAdultFemale, file.Kind.Priorities.PrioRulesYoungFemale }
             .FirstOrDefault(rules => rules.Count > 0);
 
-        return kdTyped != null ? new ListPresetFile { Rules = kdTyped }
-            : kd.SpecialSettings.Count > 0 ? ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(new KindPresetFile { Kind = kd })) : null;
-    }
-
-#pragma warning disable CS0618
-    // The pre-unification RulePresetDto format still yields attribute-form rules.
-    private static ListPresetFile? FromRules(List<BasePriorityRule>? rules) =>
-        rules == null ? null : new ListPresetFile { Rules = rules.Select(r => r.ToPreset()).ToList() };
-
-    private static List<BasePriorityRule>? V1Rules(List<PriorityRuleDto>? dtos) =>
-        dtos?.Select(r => r.ToRule()).Where(r => r != null).ToList();
-#pragma warning restore CS0618
-
-    public static List<PresetEntry> ListConditionPresets()
-    {
-        var result = new List<PresetEntry>();
-
-        void AddFolder(string dir, (bool Male, bool Adult)? bucket)
-        {
-            foreach (var p in Store.GetFiles(dir))
-            {
-                result.Add(new PresetEntry { name = Path.GetFileNameWithoutExtension(p), path = p, date = Store.GetLastWriteTime(p), scope = PresetScope.List, condBucket = bucket });
-            }
-        }
-
-        // Every condition bucket (cross-bucket import).
-        AddFolder(CondFolder((true, true)), (true, true));
-        AddFolder(CondFolder((true, false)), (true, false));
-        AddFolder(CondFolder((false, true)), (false, true));
-        AddFolder(CondFolder((false, false)), (false, false));
-
-        return result.OrderByDescending(e => e.date).ThenBy(e => e.name).ToList();
+        return typed != null ? new ListPresetFile { Rules = typed }
+            : file.Kind.SpecialSettings.Count > 0 ? ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(file)) : null;
     }
 
     public static void Delete(PresetEntry entry)
@@ -261,22 +209,5 @@ public static class PresetRepository
             return;
         }
         Store.Delete(entry.path);
-    }
-
-    // ---- Helpers -------------------------------------------------------------------------
-
-    private static void Serialize(string name, string folder, IVersionedPresetDto dto)
-    {
-        Store.WriteText(Path.Combine(folder, Sanitize(name) + ".xml"), PresetSerializer.SerializePreset(dto));
-    }
-
-    private static string Sanitize(string name)
-    {
-        foreach (char c in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(c, '_');
-        }
-
-        return name.Trim();
     }
 }

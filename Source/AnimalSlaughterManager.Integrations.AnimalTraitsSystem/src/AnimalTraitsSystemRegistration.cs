@@ -19,6 +19,7 @@ public static class AnimalTraitsSystemRegistration
         // The kind-settings provider is registered unconditionally: the settings data
         // survives ATS being disabled (the types live in this assembly).
         IntegrationServices.Add<IKindSettingsProvider>(new KindTraitsSettings.Provider());
+
 #pragma warning disable CS0618
         // Legacy save/preset conversion — goes away together with the Legacy folder.
         IntegrationServices.Add<ILegacyConditionConverter>(new LegacyTraitConditions());

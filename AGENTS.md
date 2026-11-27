@@ -32,7 +32,7 @@ UI-элементы фичи). Интерфейсы фичи — в `Interfaces/
 «Особые правила», `Settings/Dialog/Interfaces/` — табы окна вида,
 `KindSettings/KindPrioritySettings/Interfaces/` — меню правил,
 `Legacy/Interfaces/`). Пресеты — отдельные модели per скоуп (`AllPresetDto`/`KindPresetDto`/`ListPresetDto`): To/FromPreset у владельцев (ASM_MapComp — полный, KindSettings — вида, KindPrioritySettings и специальные настройки — списков); репозиторий пишет DTO сериализатором текущей версии (`IVersionedPresetDto.version`) и читает по корню файла: новые корни — текущий формат, старые корни — машина чтения v1 (`PresetSerializer.ReadPreset` + Legacy) с миграцией в модели. Смену модели сопровождать bump `PresetFormat.CurrentVersion` + шагом миграции.
-Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами `LegacyPresets`/`LegacyKindPriority`: снаружи — три вызова в Core (`PresetSerializer.ReadCarrier`, `PresetRepository.ListPresets`/`ApplyConditions`, `KindPrioritySettings.ExposeData`) и реализация `ILegacyConditionConverter` в ATS; удаление папки = убрать эти точки (+ ATS-`LegacyTraitConditions`). Патчи лежат
+Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами `LegacyPresets`/`LegacyListPresets`/`LegacyKindPriority` (v1-модели пресетов — там же, в `Legacy/Presets`): снаружи — вызовы в Core (`PresetRepository.ListPresets`/`ReadAll`/`ReadKind`/`ReadList`, `KindPrioritySettings.ExposeData`, `KindPresetFile.FromV1`) и реализация `ILegacyConditionConverter` в ATS; удаление Legacy = убрать эти точки (+ ATS-`LegacyTraitConditions`). Патчи лежат
 в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит только свою
 сборку).
 
@@ -83,7 +83,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **Трёхзначная колонка беременных**: Never (галка) / Defer (пауза) / Always (галка). Defer: учитываются в пороге, но забиваются после родов.
 - **Яйцекладущие** считаются «беременными» (`CompEggLayer.eggProgress > 0` через рефлексию).
 - **Защита** (keep) и **принудительный забой** (forceCull) — на вкладке «Особые правила».
-- **Пресеты трёх уровней** (All/Kind/List): по окну на скоуп (`Dialog_AllPresetBrowser`/`Dialog_KindPresetBrowser`/`Dialog_ListPresetBrowser`) на общем каркасе `Dialog_PresetBrowser`; списки условий — `Dialog_ConditionPresetBrowser`. Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
+- **Пресеты**: скоупы All/Kind + два вкуса списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-настроек; вкусы друг к другу не применяются). Папки — по имени значения скоупа (`PriorityList/<корзина>`, `SpecialList/<вид списка>`); v1-раскладка `List/…` (общий корень из main) читается, но не пишется. По окну на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
 
 ## Типичные правки / грабли
 

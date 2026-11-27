@@ -15,11 +15,9 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
     private readonly KindPrioritySettings prioritySettings;
     private readonly bool male;
     private readonly bool adult;
+    private readonly string bucket;
 
-    protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.List, PresetScope.Kind, PresetScope.All];
-
-    protected override IEnumerable<PresetEntry> GetEntries(PresetScope scope) =>
-        scope == PresetScope.List ? PresetRepository.ListConditionPresets() : PresetRepository.ListPresets(scope);
+    protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.PriorityList, PresetScope.Kind, PresetScope.All];
 
     protected override bool HasData => prioritySettings.Get(male, adult).Count > 0;
 
@@ -28,6 +26,7 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
         this.male = male;
         this.adult = adult;
         this.prioritySettings = prioritySettings;
+        bucket = PriorityPresetBuckets.GetBucket((male, adult));
         targetLabel = GetBucketLabel(male, adult);
         optionalTitle = ASMKeys.CondPresetTitle.Translate(targetLabel);
     }
@@ -40,8 +39,11 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
         _ => ASMKeys.YoungFemales.Translate(),
     };
 
-    protected override void Save(string name) =>
-        PresetRepository.SaveList(name, PresetRepository.ConditionsFolder((male, adult)), ListPresetFile.OfRules(prioritySettings.ToPreset((male, adult))));
+    protected override void Save(string name) => PresetRepository.Save(
+        name,
+        PresetScope.PriorityList,
+        ListPresetFile.OfRules(prioritySettings.ToPreset((male, adult))),
+        bucket);
 
     protected override bool Apply(PresetEntry entry)
     {
@@ -72,7 +74,7 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
             return ASMKeys.PresetKindMark.Translate();
         }
 
-        if (entry.scope == PresetScope.List && entry.condBucket is { } b && b != (male, adult))
+        if (entry.scope == PresetScope.PriorityList && entry.bucket != bucket && PriorityPresetBuckets.GetKey(entry.bucket) is { } b)
         {
             return GetBucketLabel(b.Male, b.Adult);
         }
@@ -86,5 +88,5 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
             : null;
 
     protected override bool CanOverwrite(PresetEntry entry) =>
-        entry.scope == PresetScope.List && entry.condBucket == (male, adult) && HasData;
+        entry.scope == PresetScope.PriorityList && entry.bucket == bucket && HasData;
 }

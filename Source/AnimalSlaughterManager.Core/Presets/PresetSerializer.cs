@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Xml;
 using System.Xml.Serialization;
@@ -12,22 +9,14 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The preset format layer: (de)serialization of the preset DTOs, root-element dispatch
-/// between the current and historical formats, and the versioning — the preset is stamped
-/// with PresetFormat.CurrentVersion on save, versions above the current are refused, older
-/// ones migrate in ReadPreset. RimWorld is touched only by the refusal warning.
+/// The preset format layer: every current-format preset is one file form (PresetFile — the
+/// version, the metadata and the serialized content model), so reading is two plain steps
+/// with no root-element guessing; versions above the current are refused. The historical
+/// formats live in Legacy. RimWorld is touched only by the refusal warning.
 /// </summary>
 public static class PresetSerializer
 {
     // XmlSerializer generates a serialization assembly on first use — cache the instances.
-    /// <summary>Root element names pairing the [XmlRoot] values of the preset DTOs; the
-    /// dispatcher matches them against a file root.</summary>
-    public const string PresetRoot = "SlaughterPreset";
-    public const string RulePresetRoot = "RulePresetDto";
-    public const string AllPresetRoot = "AllPreset";
-    public const string KindPresetRoot = "KindPreset";
-    public const string ListPresetRoot = "ListPreset";
-
     private static readonly Dictionary<Type, XmlSerializer> serializers = new();
 
     /// <summary>Cached serializer of a preset model type (the DTO element name is its root).</summary>
@@ -53,18 +42,8 @@ public static class PresetSerializer
         return ser;
     }
 
-
-#pragma warning disable CS0618
-    public static List<PriorityRuleDto>? ReadRulePreset(string? text)
-    {
-        var dto = Deserialize<RulePresetDto>(text);
-        return dto?.rules?.ToList();
-#pragma warning restore CS0618
-    }
-
-    private static KindPreset? V1ToCurrent(KindPresetDto v1) => KindPresetFile.FromV1(v1)?.Kind;
-
-    private static T? Deserialize<T>(string? text) where T : class
+    /// <summary>Deserialized text as T; null when the text is null or not parsable.</summary>
+    public static T? Deserialize<T>(string? text) where T : class
     {
         if (text == null)
         {
@@ -73,10 +52,8 @@ public static class PresetSerializer
 
         try
         {
-            using (var r = new StringReader(text))
-            {
-                return (T)Serializer<T>().Deserialize(r);
-            }
+            using var r = new StringReader(text);
+            return (T)Serializer<T>().Deserialize(r);
         }
         catch
         {
@@ -84,80 +61,56 @@ public static class PresetSerializer
         }
     }
 
-    /// <summary>Root element name of the file — identifies which of the historical formats it is.</summary>
-    public static string? RootElementOf(string? text)
+    /// <summary>Writes a preset of the current format: the content model wrapped in the file
+    /// form carrying the version and the metadata.</summary>
+    public static string SerializePreset(object content, PresetScope scope)
     {
-        if (text == null)
+        var file = new PresetFile
         {
-            return null;
-        }
-
-        try
-        {
-            using (var reader = XmlReader.Create(new StringReader(text)))
-            {
-                while (reader.Read())
-                {
-                    if (reader.NodeType == XmlNodeType.Element)
-                    {
-                        return reader.LocalName;
-                    }
-                }
-            }
-        }
-        catch
-        {
-        }
-
-        return null;
-    }
-
-    /// <summary>Writes a preset DTO of the current version (the caller picks the folder; the
-    /// root element is the DTO's own).</summary>
-    public static string SerializePreset<T>(T dto) where T : class, IVersionedPresetDto
-    {
-        dto.Version = PresetFormat.CurrentVersion;
+            Version = PresetFormat.CurrentVersion,
+            Scope = scope,
+            Type = content.GetType().Name,
+            Content = SerializeContent(content)
+        };
 
         var sb = new StringBuilder();
         using (var w = new StringWriter(sb))
         {
-            Serializer<T>().Serialize(w, dto);
+            SerializerOf(typeof(PresetFile)).Serialize(w, file);
         }
 
         return sb.ToString();
     }
 
-    /// <summary>Reads a preset DTO of the current format; refuses versions above the current
-    /// one (a preset saved by a newer mod), null when the text is not one.</summary>
-    public static T? DeserializePreset<T>(string? text) where T : class, IVersionedPresetDto
+    /// <summary>The file form of a current-format preset. A foreign root simply fails to
+    /// deserialize into it (the root lives in [XmlRoot] alone); versions above the current one
+    /// (a preset saved by a newer mod) are refused. Null when the text is not one.</summary>
+    public static PresetFile? ReadPreset(string? text)
     {
-        var dto = Deserialize<T>(text);
+        var file = Deserialize<PresetFile>(text);
 
-        if (dto != null && dto.Version > PresetFormat.CurrentVersion)
+        if (file != null && file.Version > PresetFormat.CurrentVersion)
         {
             Log.Warning("ASM: skipped a preset saved by a newer mod version.");
             return null;
         }
 
-        return dto;
+        return file;
     }
 
-    /// <summary>The kind slices of a version-1 or older preset: the v1 carrier's own, or the
-    /// old format's converted; null when the text is not a preset.</summary>
-    public static List<KindPreset>? ReadV1Kinds(string? text)
-    {
-        var dto = Deserialize<PresetDto>(text);
+    /// <summary>The file's content as the model; null when the type name does not match (the
+    /// preset is not of the expected shape).</summary>
+    public static T? ReadContent<T>(PresetFile file) where T : class =>
+        file.Type == typeof(T).Name ? Deserialize<T>(file.Content) : null;
 
-        if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Length > 0 || k.PrioRulesYoungMale?.Length > 0
-            || k.PrioRulesAdultFemale?.Length > 0 || k.PrioRulesYoungFemale?.Length > 0) == true)
+    private static string SerializeContent(object content)
+    {
+        var sb = new StringBuilder();
+        using (var w = new StringWriter(sb))
         {
-            return [.. dto.Kinds.Select(V1ToCurrent).Where(k => k != null)];
+            SerializerOf(content.GetType()).Serialize(w, content);
         }
 
-#pragma warning disable CS0618
-        // An old format has no rule lists — its kinds come converted; a current prefs-only
-        // v1 preset stays as parsed.
-        return LegacyPresets.TryReadPreset(text) ?? (dto == null ? null : [.. dto.Kinds.Select(V1ToCurrent).Where(k => k != null)]);
-#pragma warning restore CS0618
+        return sb.ToString();
     }
 }
