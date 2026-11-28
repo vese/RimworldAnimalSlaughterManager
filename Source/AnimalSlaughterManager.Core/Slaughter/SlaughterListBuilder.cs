@@ -128,7 +128,7 @@ public static class SlaughterListBuilder
         // signals, sickness) so the per-bucket sort doesn't re-scan hediffs per comparison.
         var signals = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
         var vitals = new Dictionary<Pawn, PawnVitals>();
-        PregnantMode pregMode = comp.ResolvePregnantMode(config.animal, config.allowSlaughterPregnant);
+        PregnantMode pregMode = comp.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         // Reserved (keep-trait-protected) animals of this kind count toward each threshold but
         // are never culled, so they stay out of the cullable buckets.

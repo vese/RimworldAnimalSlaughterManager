@@ -89,7 +89,7 @@ internal static class SlaughterTableRow
         MaxCol(row, SlaughterColumns.XYMM, ref config.maxMalesYoung, ref config.uiMaxMalesYoungBuffer, my, map);
         CurCol(row, SlaughterColumns.XYFC, fy, config.maxFemalesYoung != -1 && fy > config.maxFemalesYoung, absent);
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
-        var pregMode = comp.ResolvePregnantMode(def, config.allowSlaughterPregnant);
+        var pregMode = comp.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
         PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
         PregnantModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
@@ -300,7 +300,7 @@ internal static class SlaughterTableRow
         if (Widgets.ButtonInvisible(b))
         {
             var next = mode == PregnantMode.Never ? PregnantMode.Defer : mode == PregnantMode.Defer ? PregnantMode.Always : PregnantMode.Never;
-            comp.pregnantModes[def] = next;
+            comp.pregnantSlaughter.Set(def, next);
             config.allowSlaughterPregnant = next == PregnantMode.Always;
             NotifyChanged(map);
         }

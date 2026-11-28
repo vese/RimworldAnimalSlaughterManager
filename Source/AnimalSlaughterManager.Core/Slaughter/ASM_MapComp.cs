@@ -7,7 +7,8 @@ namespace ASM;
 
 /// <summary>
 /// Per-map settings and state for Animal Slaughter Manager: per-kind settings, individual
-/// protection (IndividualProtectionSettings), pregnant modes, global settings. The recomputed slaughter list itself is built
+/// protection (IndividualProtectionSettings), pregnant slaughter (PregnantSlaughterSettings),
+/// global settings. The recomputed slaughter list itself is built
 /// by <see cref="SlaughterListBuilder"/> and cached here, replacing the vanilla
 /// <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result when any customization is active.
 /// </summary>
@@ -16,7 +17,8 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
     public Dictionary<ThingDef, KindSettings> kindSettings = new Dictionary<ThingDef, KindSettings>();
     /// <summary>Individually protected pawns — the IndividualProtection feature's own settings.</summary>
     public IndividualProtectionSettings individualProtection = new();
-    public Dictionary<ThingDef, PregnantMode> pregnantModes = new Dictionary<ThingDef, PregnantMode>();
+    /// <summary>The pregnant-slaughter feature's own settings (the three-state toggle choices).</summary>
+    public PregnantSlaughterSettings pregnantSlaughter = new();
 
     // Global slaughter settings (General tab) — the counterpart of kindSettings.
     public GlobalSettings globalSettings = new();
@@ -35,7 +37,15 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
         SettingsChangeTracker.Changed -= MarkDirty;
     }
 
-    public bool AnyCustomization => individualProtection.Any || kindSettings.Values.Any(k => k.Customized) || pregnantModes.Count > 0;
+    /// <summary>After the whole map is loaded: adopt the vanilla pregnant flags as the mod's own
+    /// modes (the vanilla UI may have set them before the mod was installed).</summary>
+    public override void FinalizeInit()
+    {
+        base.FinalizeInit();
+        pregnantSlaughter.ImportVanilla(map.autoSlaughterManager?.configs ?? []);
+    }
+
+    public bool AnyCustomization => individualProtection.Any || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
     // True if this kind has per-kind pref overrides or condition lists (differs from the global defaults).
     public bool KindHasCustomPrefs(ThingDef def)
@@ -96,12 +106,6 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
         MarkDirty();
     }
 
-    // Resolve the pregnant mode for a kind: an explicit per-kind choice, otherwise fall back to
-    // the vanilla allowSlaughterPregnant flag (so existing saves keep their old behavior until
-    // the user picks a mode via the 3-state toggle).
-    public PregnantMode ResolvePregnantMode(ThingDef def, bool allowSlaughterPregnant)
-        => pregnantModes.TryGetValue(def, out var m) ? m : (allowSlaughterPregnant ? PregnantMode.Always : PregnantMode.Never);
-
     public void MarkDirty() => dirty = true;
 
     public override void ExposeData()
@@ -109,7 +113,7 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
         base.ExposeData();
         Scribe_Collections.Look(ref kindSettings, "kindSettings", LookMode.Def, LookMode.Deep);
         individualProtection.ExposeData();
-        Scribe_Collections.Look(ref pregnantModes, "pregnantModes", LookMode.Def, LookMode.Value);
+        pregnantSlaughter.ExposeData();
         globalSettings.ExposeData();
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
@@ -125,10 +129,6 @@ public class ASM_MapComp : MapComponent, ISettingsProvider
                 kindSettings.Remove(def);
             }
 
-            if (pregnantModes == null)
-            {
-                pregnantModes = new Dictionary<ThingDef, PregnantMode>();
-            }
         }
     }
 

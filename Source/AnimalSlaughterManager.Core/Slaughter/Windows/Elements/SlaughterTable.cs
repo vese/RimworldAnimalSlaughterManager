@@ -66,7 +66,7 @@ internal static class SlaughterTable
         total = m = my = f = fy = preg = bond = 0;
         // The total and sex×age counts reflect only animals that can be slaughtered: when the
         // pregnant/bonded toggle is off, those animals are not counted toward them.
-        bool countPregnant = comp.ResolvePregnantMode(def, config.allowSlaughterPregnant) != PregnantMode.Never;
+        bool countPregnant = comp.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant) != PregnantMode.Never;
         bool countBonded = config.allowSlaughterBonded;
 
         foreach (var pa in map.mapPawns.SpawnedColonyAnimals)
