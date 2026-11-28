@@ -44,7 +44,7 @@ namespace ASM
 
             var comp = __instance.Map.GetComponent<ASM_MapComp>();
             var def = __instance.def;
-            bool isProtected = comp.IsProtected(__instance);
+            bool isProtected = comp.individualProtection.IsProtected(__instance);
             __result = __result.Concat(new Gizmo[]
             {
                 new Command_Toggle
@@ -52,8 +52,8 @@ namespace ASM
                     defaultLabel = (isProtected ? ASMKeys.Unprotect : ASMKeys.Protect).Translate(),
                     defaultDesc = ASMKeys.ProtectedDesc.Translate(),
                     icon = ProtectIcon,
-                    isActive = () => comp.IsProtected(__instance),
-                    toggleAction = () => comp.ToggleProtected(__instance),
+                    isActive = () => comp.individualProtection.IsProtected(__instance),
+                    toggleAction = () => comp.individualProtection.Toggle(__instance),
                 },
                 new Command_Action
                 {

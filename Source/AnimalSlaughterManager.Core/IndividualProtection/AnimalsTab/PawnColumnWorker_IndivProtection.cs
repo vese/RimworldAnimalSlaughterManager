@@ -5,7 +5,7 @@ namespace ASM;
 
 /// <summary>
 /// Animals-tab checkbox column: toggle an animal's individual protection from
-/// auto-slaughter (ASM_MapComp.protectedPawnIDs). Header uses the shield texture
+/// auto-slaughter (the IndividualProtection settings). Header uses the shield texture
 /// (PawnColumnDef.headerIcon = UI/Icons/ASM/Shield).
 /// </summary>
 public class PawnColumnWorker_IndivProtection : PawnColumnWorker_Checkbox
@@ -14,15 +14,15 @@ public class PawnColumnWorker_IndivProtection : PawnColumnWorker_Checkbox
         pawn.RaceProps.Animal && pawn.Faction == Faction.OfPlayer && pawn.SpawnedOrAnyParentSpawned;
 
     protected override bool GetValue(Pawn pawn) =>
-        pawn.MapHeld?.GetComponent<ASM_MapComp>()?.IsProtected(pawn) ?? false;
+        pawn.MapHeld?.GetComponent<ASM_MapComp>()?.individualProtection.IsProtected(pawn) ?? false;
 
     protected override void SetValue(Pawn pawn, bool value, PawnTable table)
     {
         var comp = pawn.MapHeld?.GetComponent<ASM_MapComp>();
 
-        if (comp != null && value != comp.IsProtected(pawn))
+        if (comp != null && value != comp.individualProtection.IsProtected(pawn))
         {
-            comp.ToggleProtected(pawn);
+            comp.individualProtection.Toggle(pawn);
         }
     }
 

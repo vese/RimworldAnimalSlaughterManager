@@ -87,7 +87,7 @@ public static class SlaughterListBuilder
     // individually protected and is not reserved by a keep-trait breeding target.
     private static bool EligibleForSlaughter(ASM_MapComp comp, Pawn pawn, HashSet<Pawn> reserved) =>
         AutoSlaughterManager.CanAutoSlaughterNow(pawn)
-        && !comp.IsProtected(pawn)
+        && !comp.individualProtection.IsProtected(pawn)
         && !reserved.Contains(pawn);
 
     private static void AddForceCullTraits(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
@@ -124,7 +124,10 @@ public static class SlaughterListBuilder
         var femalesYoung = new List<Pawn>();
         var pregnant = new List<Pawn>();
         var all = new List<Pawn>();
-        // Precompute each pawn's slaughter tie-breaker signals once (pregnancy, good/bad        // signals, sickness) so the per-bucket sort doesn't re-scan hediffs per comparison.        var signals = ServiceRegistry.GetServices<IPawnSlaughterSignals>();        var vitals = new Dictionary<Pawn, PawnVitals>();
+        // Precompute each pawn's slaughter tie-breaker signals once (pregnancy, good/bad
+        // signals, sickness) so the per-bucket sort doesn't re-scan hediffs per comparison.
+        var signals = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
+        var vitals = new Dictionary<Pawn, PawnVitals>();
         PregnantMode pregMode = comp.ResolvePregnantMode(config.animal, config.allowSlaughterPregnant);
 
         // Reserved (keep-trait-protected) animals of this kind count toward each threshold but
@@ -229,7 +232,7 @@ public static class SlaughterListBuilder
         int n = 0;
         foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
         {
-            if (pa.def == def && comp.protectedPawnIDs.Contains(pa.thingIDNumber))
+            if (pa.def == def && comp.individualProtection.IsProtected(pa))
             {
                 n++;
             }
@@ -335,7 +338,15 @@ public static class SlaughterListBuilder
             return v;
         }
         v.pregnant = PregnancyUtility.IsPregnantOrCarryingEgg(p);
-        int pos = 0, neg = 0;        foreach (var source in signals)        {            var (good, bad) = source.SignalsOf(p);            pos += good;            neg += bad;        }        v.posTraits = pos;        v.negTraits = neg;
+        int pos = 0, neg = 0;
+        foreach (var source in signals)
+        {
+            var (good, bad) = source.SignalsOf(p);
+            pos += good;
+            neg += bad;
+        }
+        v.posTraits = pos;
+        v.negTraits = neg;
         v.sick = IsSick(hs);
         return v;
     }
@@ -358,5 +369,6 @@ public static class SlaughterListBuilder
         return false;
     }
 
-    private static bool HasForceCullTrait(Pawn p, KindSettings ks) =>        ServiceRegistry.GetServices<IKindForceCullSource>().Any(s => s.ShouldForceCull(p, ks));
+    private static bool HasForceCullTrait(Pawn p, KindSettings ks) =>
+        ServiceRegistry.GetServices<IKindForceCullSource>().Any(s => s.ShouldForceCull(p, ks));
 }
