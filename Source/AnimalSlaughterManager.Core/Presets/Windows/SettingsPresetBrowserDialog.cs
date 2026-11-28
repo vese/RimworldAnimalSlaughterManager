@@ -14,7 +14,7 @@ public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.All];
 
-    protected override bool HasData => comp.AllKindSettings.Any(k => k.Value.Customized);
+    protected override bool HasData => comp.settings.AllKindSettings.Any(k => k.Value.Customized);
 
     public SettingsPresetBrowserDialog(ASM_MapComp comp)
     {
@@ -23,7 +23,7 @@ public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
         targetLabel = optionalTitle;
     }
 
-    protected override void Save(string name) => PresetRepository.Save(name, PresetScope.All, comp.ToPreset());
+    protected override void Save(string name) => PresetRepository.Save(name, PresetScope.All, comp.settings.ToPreset());
 
     protected override bool Apply(PresetEntry entry)
     {
@@ -32,7 +32,7 @@ public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
             return false;
         }
 
-        comp.FromPreset(dto);
+        comp.settings.FromPreset(dto);
 
         return true;
     }

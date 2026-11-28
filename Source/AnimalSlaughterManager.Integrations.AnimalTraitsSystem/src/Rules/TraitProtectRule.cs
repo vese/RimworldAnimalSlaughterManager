@@ -58,7 +58,7 @@ public class TraitProtectRule : ITraitRule, IExposable
         SettingsChangeTracker.Raise();
     }
 
-    public string Label => trait is null ? Constants.MissingLabel : trait.LabelCap;
+    public string Label => trait is null ? RulesConstants.MissingLabel : trait.LabelCap;
 
     public virtual void ExposeData()
     {

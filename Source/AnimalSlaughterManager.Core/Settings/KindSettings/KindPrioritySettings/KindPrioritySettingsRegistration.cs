@@ -15,5 +15,6 @@ public static class KindPrioritySettingsRegistration
         ServiceRegistry.Add<IRuleOptionsSource>(new PregnancyRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new BondRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new DiseaseRuleOptionsSource());
-        ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());    }
+        ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());
+    }
 }

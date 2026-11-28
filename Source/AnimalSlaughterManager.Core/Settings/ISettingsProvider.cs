@@ -10,10 +10,10 @@ namespace ASM;
 /// </summary>
 public interface ISettingsProvider
 {
-    KindSettings GetSettings(ThingDef def);
+    KindSettings GetKindSettings(ThingDef def);
 
     GlobalSettings GlobalSettings { get; }
 
     /// <summary>Every configured kind with its settings.</summary>
-    IEnumerable<KeyValuePair<ThingDef, KindSettings>> AllKindSettings { get; }
+    Dictionary<ThingDef, KindSettings> AllKindSettings { get; }
 }

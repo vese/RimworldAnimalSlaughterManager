@@ -72,7 +72,7 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    private static string DefName(Def? d) => d == null ? Constants.MissingLabel : d.LabelCap.ToString();
+    private static string DefName(Def? d) => d == null ? RulesConstants.MissingLabel : d.LabelCap.ToString();
 
     private static bool InheritMatch(HediffDef trait, TraitInheritability mode) => mode switch
     {

@@ -29,7 +29,7 @@ public static class SlaughterListBuilder
             {
                 continue;
             }
-            comp.kindSettings.TryGetValue(config.animal, out var ks);
+            comp.settings.kindSettings.TryGetValue(config.animal, out var ks);
             CullForConfig(comp, config, ks, slaughter, reserved);
         }
 
@@ -46,7 +46,7 @@ public static class SlaughterListBuilder
     {
         var reserved = new HashSet<Pawn>();
 
-        foreach (var kv in comp.kindSettings)
+        foreach (var kv in comp.settings.kindSettings)
         {
             foreach (var source in ServiceRegistry.GetServices<IKeepReserveSource>())
             {
@@ -87,12 +87,12 @@ public static class SlaughterListBuilder
     // individually protected and is not reserved by a keep-trait breeding target.
     private static bool EligibleForSlaughter(ASM_MapComp comp, Pawn pawn, HashSet<Pawn> reserved) =>
         AutoSlaughterManager.CanAutoSlaughterNow(pawn)
-        && !comp.individualProtection.IsProtected(pawn)
+        && !comp.settings.individualProtection.IsProtected(pawn)
         && !reserved.Contains(pawn);
 
     private static void AddForceCullTraits(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
     {
-        foreach (var kv in comp.kindSettings)
+        foreach (var kv in comp.settings.kindSettings)
         {
             var ks = kv.Value;
 
@@ -128,7 +128,7 @@ public static class SlaughterListBuilder
         // signals, sickness) so the per-bucket sort doesn't re-scan hediffs per comparison.
         var signals = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
         var vitals = new Dictionary<Pawn, PawnVitals>();
-        PregnantMode pregMode = comp.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
+        PregnantMode pregMode = comp.settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         // Reserved (keep-trait-protected) animals of this kind count toward each threshold but
         // are never culled, so they stay out of the cullable buckets.
@@ -218,7 +218,7 @@ public static class SlaughterListBuilder
     /// <summary>Animals of this kind that match a breeding ("keep") trait target and are protected from slaughter.</summary>
     public static int CountKeptByTraits(ASM_MapComp comp, ThingDef def)
     {
-        if (!comp.kindSettings.TryGetValue(def, out var ks))
+        if (!comp.settings.kindSettings.TryGetValue(def, out var ks))
         {
             return 0;
         }
@@ -232,7 +232,7 @@ public static class SlaughterListBuilder
         int n = 0;
         foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
         {
-            if (pa.def == def && comp.individualProtection.IsProtected(pa))
+            if (pa.def == def && comp.settings.individualProtection.IsProtected(pa))
             {
                 n++;
             }

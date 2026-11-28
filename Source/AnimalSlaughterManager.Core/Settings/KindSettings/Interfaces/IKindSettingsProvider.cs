@@ -2,6 +2,7 @@ using System.Xml;
 
 namespace ASM;
 
+// TODO: refactoring, may be legacy/obsolete
 /// <summary>The integration's own per-kind special settings: the key and the factory of the
 /// runtime settings (everything about them lives on ISpecialSettings itself). The version-1
 /// reading seam — the preset model from its XML section among a kind element's children —

@@ -53,5 +53,5 @@ public class TrainingPriorityRule : BasePriorityRule, ICoversRule<TrainingGenera
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    private static string DefName(Def? d) => d == null ? Constants.MissingLabel : d.LabelCap.ToString();
+    private static string DefName(Def? d) => d == null ? RulesConstants.MissingLabel : d.LabelCap.ToString();
 }

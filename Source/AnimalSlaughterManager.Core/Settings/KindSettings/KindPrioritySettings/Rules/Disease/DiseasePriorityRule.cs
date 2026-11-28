@@ -58,7 +58,7 @@ public class DiseasePriorityRule : BasePriorityRule, ICoversRule<DiseaseAnyPrior
     {
         if (disease == null)
         {
-            return Constants.MissingLabel;
+            return RulesConstants.MissingLabel;
         }
 
         var label = disease.LabelCap.ToString();
