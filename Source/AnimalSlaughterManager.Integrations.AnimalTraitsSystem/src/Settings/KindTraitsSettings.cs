@@ -20,9 +20,9 @@ public interface IEditableTraitsRuleSet<T> : IPresettableRuleSet where T : ITrai
     void RemoveAt(int i);
     void ReplaceAt(int i, List<HediffDef> items);
 
-    ListPresetFile ToPreset();
+    SpecialListPreset ToPreset();
 
-    bool FromPreset(ListPresetFile dto);
+    bool FromPreset(SpecialListPreset dto);
 }
 
 public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T : ITraitRule
@@ -37,35 +37,38 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
 
     public abstract ITraitRulesListSection<T> GetEditor();
 
-    /// <summary>The rule set as a list preset: the section element is the payload.</summary>
-    public ListPresetFile ToPreset()
+    /// <summary>The rule set as a list preset: its own list of the provider's settings model
+    /// (the other lists stay untouched — the per-list semantics).</summary>
+    public SpecialListPreset ToPreset()
     {
-        var holder = PresetSectionSerialization.Holder();
-        WriteXml(holder);
-        return ListPresetFile.OfSections(PresetSectionSerialization.Children(holder));
+        var traits = new TraitsPreset();
+        WriteTraits(traits);
+
+        return new SpecialListPreset { Settings = { [KindTraitsSettings.SettingsKey] = traits } };
     }
 
-    public bool FromPreset(ListPresetFile dto)
+    public bool FromPreset(SpecialListPreset dto)
     {
-        var kind = PresetSectionSerialization.Wrap([.. dto.Sections]);
-
-        if (!ReadXml(kind))
+        if (dto.Settings.TryGetValue(KindTraitsSettings.SettingsKey, out var settings) && settings is TraitsPreset traits)
         {
-            return false;
+            ReadTraits(traits);
+            SettingsChangeTracker.Raise();
+
+            return true;
         }
 
-        SettingsChangeTracker.Raise();
-        return true;
+        return false;
     }
 
 
     public abstract string PresetsFolder { get; }
 
-    public abstract string ListElementName { get; }
 
-    public abstract void WriteXml(XmlElement parent);
+    /// <summary>Fills the settings model with this rule set's own list.</summary>
+    protected internal abstract void WriteTraits(TraitsPreset preset);
 
-    public abstract bool ReadXml(XmlElement kind);
+    /// <summary>Replaces this rule set's rules with its own list of the settings model.</summary>
+    protected internal abstract void ReadTraits(TraitsPreset preset);
 
     public void Clear()
     {
@@ -177,20 +180,7 @@ public class KindTraitsSettings : ISpecialSettings
 
         public ISpecialSettings Create() => new KindTraitsSettings();
 
-        public void WriteSection(BaseSpecialSettingsPreset preset, XmlElement parent)
-        {
-            if (preset is not TraitsPreset p)
-            {
-                return;
-            }
-
-            PresetSectionSerialization.Serialize(parent, new TraitsSectionDto
-            {
-                KeepTraits = p.KeepTraits,
-                ForceCullTraits = p.ForceCullTraits
-            });
-        }
-
+#pragma warning disable CS0612, CS0618
         public BaseSpecialSettingsPreset? ReadSection(XmlElement kind)
         {
             var section = kind[SettingsKey];
@@ -219,7 +209,7 @@ public class KindTraitsSettings : ISpecialSettings
                 ForceCullTraits = PresetSectionSerialization.Deserialize<ForceCullTraitsListDto>(legacyCull)?.Trait ?? []
             };
         }
-
+#pragma warning restore CS0612, CS0618
 
     }
 
@@ -275,7 +265,6 @@ public class KindTraitsSettings : ISpecialSettings
                 if (t != null)
                 {
                     protectRuleSet.rules.Add(t);
-                    protectRuleSet.rules.Add(t);
                 }
             }
         }
@@ -299,33 +288,22 @@ public class ProtectRuleSet() : KindTraitsRuleSet<TraitProtectRule>
 
     public override string PresetsFolder => "Keep";
 
-    public override string ListElementName => nameof(TraitsSectionDto.KeepTraits);
-
-    public override void WriteXml(XmlElement parent)
+    protected internal override void WriteTraits(TraitsPreset preset)
     {
-        PresetSectionSerialization.Serialize(parent, new KeepTraitsListDto { Trait = rules.Select(TraitDto.From).ToList() });
+        preset.KeepTraits = rules.Select(TraitDto.From).ToList();
     }
 
-    public override bool ReadXml(XmlElement kind)
+    protected internal override void ReadTraits(TraitsPreset preset)
     {
-        var list = kind[ListElementName];
-
-        if (list == null)
-        {
-            return false;
-        }
-
         rules.Clear();
 
-        foreach (var t in (PresetSectionSerialization.Deserialize<KeepTraitsListDto>(list)?.Trait ?? []).Select(t => t.ToTarget()))
+        foreach (var t in preset.KeepTraits.Select(t => t.ToTarget()))
         {
             if (t != null)
             {
                 rules.Add(t);
             }
         }
-
-        return true;
     }
 }
 
@@ -335,32 +313,21 @@ public class ForceCullRuleSet() : KindTraitsRuleSet<TraitRule>
 
     public override string PresetsFolder => "ForceCull";
 
-    public override string ListElementName => nameof(TraitsSectionDto.ForceCullTraits);
-
-    public override void WriteXml(XmlElement parent)
+    protected internal override void WriteTraits(TraitsPreset preset)
     {
-        PresetSectionSerialization.Serialize(parent, new ForceCullTraitsListDto { Trait = rules.Select(TraitDto.From).ToList() });
+        preset.ForceCullTraits = rules.Select(TraitDto.From).ToList();
     }
 
-    public override bool ReadXml(XmlElement kind)
+    protected internal override void ReadTraits(TraitsPreset preset)
     {
-        var list = kind[ListElementName];
-
-        if (list == null)
-        {
-            return false;
-        }
-
         rules.Clear();
 
-        foreach (var c in (PresetSectionSerialization.Deserialize<ForceCullTraitsListDto>(list)?.Trait ?? []).Select(t => t.ToCull()))
+        foreach (var c in preset.ForceCullTraits.Select(t => t.ToCull()))
         {
             if (c != null)
             {
                 rules.Add(c);
             }
         }
-
-        return true;
     }
 }

@@ -1,9 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 using Verse;
-using Verse.Noise;
 
 namespace ASM;
 
@@ -65,7 +65,8 @@ public static class PresetRepository
 
         if (scope is PresetScope.PriorityList or PresetScope.SpecialList)
         {
-            // Every bucket folder (cross-bucket import).
+            // Every bucket folder (cross-bucket import) — the bucket comes from the path, and
+            // rides in each file's metadata as well.
             foreach (var sub in Store.GetFolders(ScopeFolder(scope)))
             {
                 AddFolder(sub, Path.GetFileName(sub));
@@ -99,107 +100,16 @@ public static class PresetRepository
         return [.. result.OrderByDescending(e => e.date).ThenBy(e => e.name)];
     }
 
-    // ---- Save (the current-version serializer) -------------------------------------------
-
-    /// <summary>Writes a preset of the current format (the content model in the file form) into
-    /// its scope folder; a list preset goes into its bucket subfolder.</summary>
-    public static void Save(string name, PresetScope scope, object content, string? bucket = null)
+    /// <summary>Writes a Settings preset model as a preset of the current format into its
+    /// scope folder; a list preset goes into its bucket subfolder, and the bucket rides in the
+    /// file's metadata too.</summary>
+    public static void Save<TModel>(string name, PresetScope scope, TModel model, string? bucket = null) where TModel : BasePreset
     {
+        var file = PresetConverterFactory.GetConverter<TModel>(PresetFormat.CurrentVersion)?.ToFile(model, scope, bucket)
+            ?? throw new InvalidOperationException($"No converter registered for {typeof(TModel).Name}.");
+
         var folder = bucket == null ? ScopeFolder(scope) : Path.Combine(ScopeFolder(scope), bucket);
-        Store.WriteText(Path.Combine(folder, name + ".xml"), PresetSerializer.SerializePreset(content, scope));
-    }
-
-
-    // ---- Read (the file's metadata, or the version-1 machinery by root) -------------------
-
-    /// <summary>The full preset model; the version-1 unified format migrates into it.</summary>
-    public static AllKindsPreset? ReadAll(PresetEntry entry)
-    {
-        var text = Store.ReadText(entry.path);
-        var file = PresetSerializer.ReadPreset(text);
-
-        if (file != null)
-        {
-            if (file.Scope is not PresetScope.All)
-            {
-                return null;
-            }
-
-            return PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.ToPreset();
-        }
-
-#pragma warning disable CS0618
-        return LegacyPresets.TryReadAll(text);
-#pragma warning restore CS0618
-    }
-
-    /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope
-    /// presets the slice matching the target def. The caller applies it to the settings itself.</summary>
-    public static KindPresetFile? ReadKind(PresetEntry entry, ThingDef targetDef)
-    {
-        var text = Store.ReadText(entry.path);
-        var file = PresetSerializer.ReadPreset(text);
-
-        if (file != null)
-        {
-            if (file.Scope is PresetScope.Kind)
-            {
-                return PresetSerializer.ReadContent<KindPresetFile>(file);
-            }
-            else if (file.Scope is PresetScope.All)
-            {
-                var match = PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.Kinds
-                    .FirstOrDefault(k => k.Kind.AnimalDefName == targetDef.defName);
-
-                return match == null ? null : new KindPresetFile { Kind = match.Kind };
-            }
-
-            return null;
-        }
-
-#pragma warning disable CS0618
-        return LegacyPresets.TryReadKind(entry, text, targetDef);
-#pragma warning restore CS0618
-    }
-
-    /// <summary>A rule list of a List-scope preset, or the list slice of a Kind/All preset
-    /// (cross-scope import); the version-1 formats migrate into the model. The payload is
-    /// opaque — the owning settings class reads it. Null when nothing readable.</summary>
-    public static ListPresetFile? ReadList(PresetEntry entry)
-    {
-        var text = Store.ReadText(entry.path);
-        var file = PresetSerializer.ReadPreset(text);
-
-        if (file != null)
-        {
-            // The metadata routes the content: a list preset carries it directly, a Kind/All
-            // preset — its slice (cross-scope import).
-            if (file.Scope is PresetScope.PriorityList or PresetScope.SpecialList)
-            {
-                return PresetSerializer.ReadContent<ListPresetFile>(file);
-            }
-
-            var slice = file.Scope == PresetScope.Kind
-                ? PresetSerializer.ReadContent<KindPresetFile>(file)
-                : PresetSerializer.ReadContent<AllKindsPresetFile>(file)?.Kinds.FirstOrDefault();
-
-            return slice == null ? null : ListSliceOf(slice);
-        }
-
-#pragma warning disable CS0618
-        return LegacyPresets.TryReadList(entry, text);
-#pragma warning restore CS0618
-    }
-
-    // The list payload of a kind slice: the first non-empty rule bucket, or the raw
-    // integration sections (a special-settings list); null when neither.
-    private static ListPresetFile? ListSliceOf(KindPresetFile file)
-    {
-        var typed = new[] { file.Kind.Priorities.PrioRulesAdultMale, file.Kind.Priorities.PrioRulesYoungMale, file.Kind.Priorities.PrioRulesAdultFemale, file.Kind.Priorities.PrioRulesYoungFemale }
-            .FirstOrDefault(rules => rules.Count > 0);
-
-        return typed != null ? new ListPresetFile { Rules = typed }
-            : file.Kind.SpecialSettings.Count > 0 ? ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(file)) : null;
+        Store.WriteText(Path.Combine(folder, name + ".xml"), PresetSerializer.Serialize(file));
     }
 
     public static void Delete(PresetEntry entry)
@@ -208,6 +118,97 @@ public static class PresetRepository
         {
             return;
         }
+
         Store.Delete(entry.path);
+    }
+
+    /// <summary>The full preset model; the version-1 formats migrate into it.</summary>
+    public static AllKindsPreset? ReadAllKindsSettings(PresetEntry entry) => ReadAllKindsSettings(GetFile(entry));
+
+    /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope
+    /// presets the slice matching the target def. The caller applies it to the settings itself.</summary>
+    public static KindPreset? ReadKindSettings(PresetEntry entry, ThingDef targetDef) =>
+        ReadKindSettings(GetFile(entry), targetDef);
+
+    /// <summary>A priority rule list of a PriorityList preset, or the matching bucket's slice
+    /// of a Kind/All preset (cross-scope import); the version-1 formats migrate into the
+    /// model. Null when nothing readable.</summary>
+    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, (bool Male, bool Adult) bucket)
+    {
+        var file = GetFile(entry);
+
+        if (file.Scope is PresetScope.PriorityList)
+        {
+            return PresetConverterFactory.GetConverter<PriorityListPreset>(file.Version)?.ToModel(file);
+        }
+
+        if (file.Scope is PresetScope.All or PresetScope.Kind)
+        {
+            var kindSettings = ReadKindSettings(file, targetDef);
+
+            if (kindSettings is null)
+            {
+                return null;
+            }
+
+            var rules = bucket switch
+            {
+                (true, true) => kindSettings.Priorities.PriorityRulesAdultMale,
+                (true, false) => kindSettings.Priorities.PriorityRulesYoungMale,
+                (false, true) => kindSettings.Priorities.PriorityRulesAdultFemale,
+                (false, false) => kindSettings.Priorities.PriorityRulesYoungFemale
+            };
+
+            return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>A special-settings list of a SpecialList preset, or the sections slice of a
+    /// Kind/All preset (cross-scope import); the version-1 format migrates into the model.
+    /// Null when nothing readable.</summary>
+    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef)
+    {
+        var file = GetFile(entry);
+
+        if (file.Scope is PresetScope.SpecialList)
+        {
+            return PresetConverterFactory.GetConverter<SpecialListPreset>(file.Version)?.ToModel(file);
+        }
+
+        if (file.Scope is PresetScope.All or PresetScope.Kind)
+        {
+            var specials = ReadKindSettings(file, targetDef)?.SpecialSettings;
+
+            return specials is { Count: > 0 } ? new SpecialListPreset { Settings = specials } : null;
+        }
+
+        return null;
+    }
+
+    private static PresetFile GetFile(PresetEntry entry)
+    {
+        var text = Store.ReadText(entry.path);
+
+        return PresetSerializer.Deserialize(text) ?? new PresetFile { Version = 1, Scope = entry.scope, Content = text ?? string.Empty };
+    }
+
+    private static AllKindsPreset? ReadAllKindsSettings(PresetFile file) =>
+        PresetConverterFactory.GetConverter<AllKindsPreset>(file.Version)?.ToModel(file);
+
+    private static KindPreset? ReadKindSettings(PresetFile file, ThingDef targetDef)
+    {
+        if (file.Scope is PresetScope.Kind)
+        {
+            return PresetConverterFactory.GetConverter<KindPreset>(file.Version)?.ToModel(file, targetDef);
+        }
+
+        if (file.Scope is PresetScope.All)
+        {
+            return ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);
+        }
+
+        return null;
     }
 }

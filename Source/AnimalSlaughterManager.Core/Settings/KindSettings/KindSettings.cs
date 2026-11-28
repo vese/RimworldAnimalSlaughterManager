@@ -38,10 +38,10 @@ public class KindSettings : IExposable
     /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
     public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || integrationsSettings.Values.Any(s => s.Customized);
 
+    // TODO: refactoring
     /// <summary>The integration's settings under the provider's key, created on first use.</summary>
-
     private static IKindSettingsProvider? ProviderOf(string key) =>
-        IntegrationServices.GetServices<IKindSettingsProvider>().FirstOrDefault(p => p.Key == key);
+        ServiceRegistry.GetServices<IKindSettingsProvider>().FirstOrDefault(p => p.Key == key);
 
     public T GetOrCreateIntegration<T>(IKindSettingsProvider provider)
         where T : class, ISpecialSettings
@@ -87,7 +87,7 @@ public class KindSettings : IExposable
             // v1: the integration settings were a flat field of this node. The (single, the
             // traits) provider's settings read the same keys right here, then move under their
             // own key at PostLoadInit; the save is rewritten in the current format.
-            var providers = IntegrationServices.GetServices<IKindSettingsProvider>();
+            var providers = ServiceRegistry.GetServices<IKindSettingsProvider>();
 
             if (Scribe.mode == LoadSaveMode.LoadingVars && pendingLegacy == null && providers.Count > 0)
             {

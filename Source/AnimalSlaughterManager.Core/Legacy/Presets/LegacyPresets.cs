@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml;
+using System.Xml.Serialization;
 using Verse;
 
 namespace ASM;
@@ -20,6 +21,40 @@ namespace ASM;
 public static class LegacyPresets
 {
     private static readonly IPresetStore Store = new FilePresetStore();
+
+    /// <summary>Cached serializer of a legacy DTO type (no subtypes — the legacy forms are
+    /// monomorphic).</summary>
+    private static readonly Dictionary<Type, XmlSerializer> serializers = [];
+
+    private static XmlSerializer Serializer<T>() where T : class
+    {
+        if (!serializers.TryGetValue(typeof(T), out var ser))
+        {
+            ser = new XmlSerializer(typeof(T));
+            serializers[typeof(T)] = ser;
+        }
+
+        return ser;
+    }
+
+    /// <summary>Deserialized text as T; null when the text is null or not parsable.</summary>
+    private static T? Deserialize<T>(string? text) where T : class
+    {
+        if (text == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var r = new StringReader(text);
+            return (T)Serializer<T>().Deserialize(r);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     /// <summary>Adds root-folder presets to an All-scope listing (they have no scope folder).</summary>
     public static void AddRootPresets(List<PresetEntry> result, string rootFolder)
@@ -38,9 +73,9 @@ public static class LegacyPresets
 
     /// <summary>Condition rules of a legacy condition-preset file; null when the file is not
     /// one (the current-format reader falls back here).</summary>
-    public static List<BasePriorityRule>? TryReadConditions(PresetEntry entry)
+    public static List<BasePriorityRule>? TryReadConditions(string? text)
     {
-        var conditions = ReadConditionPreset(Store.ReadText(entry.path));
+        var conditions = ReadConditionPreset(text);
 
         if (conditions == null)
         {
@@ -74,7 +109,7 @@ public static class LegacyPresets
         try
         {
             using var reader = new StringReader(text);
-            var legacy = (LegacyPresetDto)PresetSerializer.Serializer<LegacyPresetDto>().Deserialize(reader);
+            var legacy = (LegacyPresetDto)Serializer<LegacyPresetDto>().Deserialize(reader);
 
             return legacy != null && legacy.HasConditions ? legacy.ToCurrent() : null;
         }
@@ -95,7 +130,7 @@ public static class LegacyPresets
     /// <summary>The rules of a RulePresetDto-rooted file; null when the text is not one.</summary>
     public static List<PriorityRuleDto>? ReadRulePreset(string? text)
     {
-        var dto = PresetSerializer.Deserialize<RulePresetDto>(text);
+        var dto = Deserialize<RulePresetDto>(text);
         return dto?.rules?.ToList();
     }
 
@@ -103,7 +138,7 @@ public static class LegacyPresets
     /// old format's converted; null when the text is not a preset.</summary>
     private static List<KindPreset>? ReadV1Kinds(string? text)
     {
-        var dto = PresetSerializer.Deserialize<PresetDto>(text);
+        var dto = Deserialize<PresetDto>(text);
 
         if (dto?.Kinds.Any(k => k.PrioRulesAdultMale?.Length > 0 || k.PrioRulesYoungMale?.Length > 0
             || k.PrioRulesAdultFemale?.Length > 0 || k.PrioRulesYoungFemale?.Length > 0) == true)
@@ -116,7 +151,7 @@ public static class LegacyPresets
         return TryReadPreset(text) ?? (dto == null ? null : [.. dto.Kinds.Select(V1ToCurrent).Where(k => k != null)]);
     }
 
-    private static KindPreset? V1ToCurrent(KindPresetDto v1) => KindPresetFile.FromV1(v1)?.Kind;
+    private static KindPreset? V1ToCurrent(KindPresetDto v1) => KindPresetDtoConversion.FromV1(v1);
 
     /// <summary>The version-1 preset as the current All model; null when the text is not a
     /// preset.</summary>
@@ -125,7 +160,7 @@ public static class LegacyPresets
 
     /// <summary>The version-1 preset's kind slice: from an All-scope file the kind matching
     /// the target, otherwise the single kind; null when nothing applies.</summary>
-    public static KindPresetFile? TryReadKind(PresetEntry entry, string? text, ThingDef targetDef)
+    public static KindPreset? TryReadKind(PresetScope scope, string? text, ThingDef targetDef)
     {
         var kinds = ReadV1Kinds(text);
 
@@ -134,53 +169,30 @@ public static class LegacyPresets
             return null;
         }
 
-        if (entry.scope == PresetScope.All)
+        if (scope == PresetScope.All)
         {
             // Find the slice for the target kind; if absent, nothing applies.
             var match = kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);
 
-            return match == null ? null : new KindPresetFile { Kind = match };
+            return match == null ? null : match;
         }
 
         // Kind- and List-scope presets store a single kind whose defName is the SOURCE kind —
         // on apply we ignore it and use the list/settings for the TARGET kind.
-        return new KindPresetFile { Kind = kinds[0] };
+        return kinds[0];
     }
 
-    /// <summary>A rule list of a legacy file: the RulePresetDto format, the v1 unified
-    /// carrier's kind slice, or the condition-preset format; null when nothing readable.</summary>
-    public static ListPresetFile? TryReadList(PresetEntry entry, string? text)
+    /// <summary>A special-settings list of a legacy file: the v1 unified carrier's sections
+    /// slice of the target kind; null when nothing readable.</summary>
+    public static SpecialListPreset? TryReadSpecialList(string? text)
     {
-        switch (RootElementOf(text))
-        {
-            case RuleRoot:
-                return FromRules(V1Rules(ReadRulePreset(text)));
-            case PresetRoot:
-                // The v1 unified carrier: the first kind's slice.
-                var kind = ReadV1Kinds(text)?.FirstOrDefault();
+        var kind = ReadV1Kinds(text)?.FirstOrDefault();
 
-                return kind == null ? null : ListSliceOf(new KindPresetFile { Kind = kind });
-            default:
-                return FromRules(TryReadConditions(entry));
-        }
-    }
-
-    private static ListPresetFile? FromRules(List<BasePriorityRule>? rules) =>
-        rules == null ? null : new ListPresetFile { Rules = rules.Select(r => r.ToPreset()).ToList() };
-
-    // A copy of the repository's kind-slice reader — Legacy stays self-contained and goes
-    // away together with this folder.
-    private static ListPresetFile? ListSliceOf(KindPresetFile file)
-    {
-        var typed = new[] { file.Kind.Priorities.PrioRulesAdultMale, file.Kind.Priorities.PrioRulesYoungMale, file.Kind.Priorities.PrioRulesAdultFemale, file.Kind.Priorities.PrioRulesYoungFemale }
-            .FirstOrDefault(rules => rules.Count > 0);
-
-        return typed != null ? new ListPresetFile { Rules = typed }
-            : file.Kind.SpecialSettings.Count > 0 ? ListPresetFile.OfSections(KindPresetFileSections.SectionsOf(file)) : null;
+        return kind == null ? null : new SpecialListPreset { Settings = kind.SpecialSettings };
     }
 
     /// <summary>Root element name of the file — identifies which of the historical formats it is.</summary>
-    private static string? RootElementOf(string? text)
+    public static string? RootElementOf(string? text)
     {
         if (text == null)
         {
@@ -217,7 +229,7 @@ public static class LegacyPresets
         try
         {
             using var reader = new StringReader(text);
-            var dto = (ConditionPresetDto)PresetSerializer.Serializer<ConditionPresetDto>().Deserialize(reader);
+            var dto = (ConditionPresetDto)Serializer<ConditionPresetDto>().Deserialize(reader);
 
             return dto?.conditions?.ToList();
         }

@@ -23,11 +23,11 @@ public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
         targetLabel = optionalTitle;
     }
 
-    protected override void Save(string name) => PresetRepository.Save(name, PresetScope.All, AllKindsPresetFile.Of(comp.ToPreset()));
+    protected override void Save(string name) => PresetRepository.Save(name, PresetScope.All, comp.ToPreset());
 
     protected override bool Apply(PresetEntry entry)
     {
-        if (PresetRepository.ReadAll(entry) is not { } dto)
+        if (PresetRepository.ReadAllKindsSettings(entry) is not { } dto)
         {
             return false;
         }

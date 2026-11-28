@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Xml;
 using Verse;
 
 namespace ASM;
@@ -24,9 +23,6 @@ public abstract class BasePriorityRule : IExposable
 
     /// <summary>The rule's own preset model (the concrete rule-preset type).</summary>
     public abstract BasePriorityRulePreset ToPreset();
-
-    /// <summary>Reads the rule from its preset model.</summary>
-    public abstract void FromPreset(BasePriorityRulePreset preset);
 
     public abstract string Label { get; }
     public abstract BasePriorityRule Clone();
