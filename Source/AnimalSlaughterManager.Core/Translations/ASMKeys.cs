@@ -84,6 +84,24 @@ public static class ASMKeys
     /// <summary>CondHasTip</summary>
     public const string CondHasTip = "ASM.CondHasTip";
 
+    /// <summary>CondInheritableNegativeHas</summary>
+    public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
+
+    /// <summary>CondInheritableNegativeMissing</summary>
+    public const string CondInheritableNegativeMissing = "ASM.CondInheritableNegativeMissing";
+
+    /// <summary>CondInheritablePositiveHas</summary>
+    public const string CondInheritablePositiveHas = "ASM.CondInheritablePositiveHas";
+
+    /// <summary>CondInheritablePositiveMissing</summary>
+    public const string CondInheritablePositiveMissing = "ASM.CondInheritablePositiveMissing";
+
+    /// <summary>CondInheritableTraitHas</summary>
+    public const string CondInheritableTraitHas = "ASM.CondInheritableTraitHas";
+
+    /// <summary>CondInheritableTraitMissing</summary>
+    public const string CondInheritableTraitMissing = "ASM.CondInheritableTraitMissing";
+
     /// <summary>CondMissing</summary>
     public const string CondMissing = "ASM.CondMissing";
 
@@ -98,6 +116,24 @@ public static class ASMKeys
 
     /// <summary>CondNegativeMissing</summary>
     public const string CondNegativeMissing = "ASM.CondNegativeMissing";
+
+    /// <summary>CondNonInheritableNegativeHas</summary>
+    public const string CondNonInheritableNegativeHas = "ASM.CondNonInheritableNegativeHas";
+
+    /// <summary>CondNonInheritableNegativeMissing</summary>
+    public const string CondNonInheritableNegativeMissing = "ASM.CondNonInheritableNegativeMissing";
+
+    /// <summary>CondNonInheritablePositiveHas</summary>
+    public const string CondNonInheritablePositiveHas = "ASM.CondNonInheritablePositiveHas";
+
+    /// <summary>CondNonInheritablePositiveMissing</summary>
+    public const string CondNonInheritablePositiveMissing = "ASM.CondNonInheritablePositiveMissing";
+
+    /// <summary>CondNonInheritableTraitHas</summary>
+    public const string CondNonInheritableTraitHas = "ASM.CondNonInheritableTraitHas";
+
+    /// <summary>CondNonInheritableTraitMissing</summary>
+    public const string CondNonInheritableTraitMissing = "ASM.CondNonInheritableTraitMissing";
 
     /// <summary>CondPositiveHas</summary>
     public const string CondPositiveHas = "ASM.CondPositiveHas";
@@ -132,6 +168,12 @@ public static class ASMKeys
     /// <summary>CondToggleTip</summary>
     public const string CondToggleTip = "ASM.CondToggleTip";
 
+    /// <summary>CondTraitHas</summary>
+    public const string CondTraitHas = "ASM.CondTraitHas";
+
+    /// <summary>CondTraitMissing</summary>
+    public const string CondTraitMissing = "ASM.CondTraitMissing";
+
     /// <summary>CondTrainingFull</summary>
     public const string CondTrainingFull = "ASM.CondTrainingFull";
 
@@ -152,6 +194,9 @@ public static class ASMKeys
 
     /// <summary>CondTrainingPartial</summary>
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
+
+    /// <summary>CondTrainingPartialOrFull</summary>
+    public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
 
     /// <summary>ConfigureKind</summary>
     public const string ConfigureKind = "ASM.ConfigureKind";

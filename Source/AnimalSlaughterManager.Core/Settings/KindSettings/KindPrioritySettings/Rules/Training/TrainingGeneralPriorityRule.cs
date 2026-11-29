@@ -15,7 +15,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule, ICoversRule<Trainin
     {
         TrainingGeneralType.None => ASMKeys.CondTrainingNone.Translate(),
         TrainingGeneralType.Partial => ASMKeys.CondTrainingPartial.Translate(),
-        TrainingGeneralType.PartialOrFull => throw new NotImplementedException(),
+        TrainingGeneralType.PartialOrFull => ASMKeys.CondTrainingPartialOrFull.Translate(),
         TrainingGeneralType.Full => ASMKeys.CondTrainingFull.Translate(),
         _ => throw new NotImplementedException(),
     };

@@ -64,11 +64,26 @@
   <ASM.CondTrainingNotSub>{0} — untrained</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
   <ASM.CondNegativeHas>With negative trait</ASM.CondNegativeHas>
   <ASM.CondNegativeMissing>Without negative traits</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>With any trait</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Without any traits</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>With inheritable trait</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Without inheritable traits</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>With non-inheritable trait</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Without non-inheritable traits</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>With inheritable positive trait</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Without inheritable positive traits</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>With non-inheritable positive trait</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Without non-inheritable positive traits</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>With inheritable negative trait</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Without inheritable negative traits</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>With non-inheritable negative trait</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Without non-inheritable negative traits</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Add condition</ASM.AddCondition>
   <ASM.CopyConditions>Copy</ASM.CopyConditions>
   <ASM.PasteConditions>Paste</ASM.PasteConditions>

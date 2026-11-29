@@ -12,5 +12,5 @@ public interface IProtectRule : ISpecialRule
     /// <summary>The animals this rule reserves among the kind's pawns. They come most worth
     /// keeping first — by the kind's age preferences — so the rule takes its stock in that
     /// order.</summary>
-    List<Pawn> SelectKeepReserved(List<Pawn> kindPawns);
+    List<Pawn> SelectProtected(List<Pawn> kindPawns);
 }

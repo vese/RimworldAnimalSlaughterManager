@@ -22,7 +22,7 @@ public static class SlaughterListBuilder
     public static List<Pawn> Build(ASM_MapComp comp, AutoSlaughterManager mgr)
     {
         var slaughter = new List<Pawn>();
-        var reserved = ReserveProtectRules(comp);
+        var reserved = GetProtectedPawns(comp);
 
         foreach (var config in mgr.configs)
         {
@@ -84,7 +84,7 @@ public static class SlaughterListBuilder
     // (it overrides even force-cull) AND they count toward the limits, so a reserved animal is
     // part of the limit rather than kept on top of it. Each rule selects its own stock
     // (see IProtectRule).
-    private static HashSet<Pawn> ReserveProtectRules(ASM_MapComp comp)
+    private static HashSet<Pawn> GetProtectedPawns(ASM_MapComp comp)
     {
         var reserved = new HashSet<Pawn>();
 
@@ -107,7 +107,7 @@ public static class SlaughterListBuilder
 
             foreach (var rule in rules)
             {
-                reserved.AddRange(rule.SelectKeepReserved(kindPawns));
+                reserved.AddRange(rule.SelectProtected(kindPawns));
             }
         }
 

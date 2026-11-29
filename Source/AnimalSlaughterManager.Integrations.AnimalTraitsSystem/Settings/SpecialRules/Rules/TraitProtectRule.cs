@@ -78,14 +78,14 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
 
     /// <summary>The first keepCount animals matching the rule, in the keep order the engine
     /// supplies (the kind's age preferences).</summary>
-    public List<Pawn> SelectKeepReserved(List<Pawn> kindPawns)
+    public List<Pawn> SelectProtected(List<Pawn> kindPawns)
     {
         if (trait == null || keepCount <= 0)
         {
             return [];
         }
 
-        return kindPawns.Where(Matches).Take(keepCount).ToList();
+        return [.. kindPawns.Where(Matches).Take(keepCount)];
     }
 
     public string Label => trait is null ? RulesConstants.MissingLabel : trait.LabelCap;

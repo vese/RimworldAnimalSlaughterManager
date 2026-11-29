@@ -64,11 +64,26 @@
   <ASM.CondTrainingNotSub>{0} — не обучено</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
   <ASM.CondNegativeHas>С отрицательной чертой</ASM.CondNegativeHas>
   <ASM.CondNegativeMissing>Без отрицательных черт</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>С любой чертой</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Без черт</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>С наследуемой чертой</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Без наследуемых черт</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>С ненаследуемой чертой</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Без ненаследуемых черт</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>С наследуемой положительной чертой</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Без наследуемых положительных черт</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>С ненаследуемой положительной чертой</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Без ненаследуемых положительных черт</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>С наследуемой отрицательной чертой</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Без наследуемых отрицательных черт</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>С ненаследуемой отрицательной чертой</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Без ненаследуемых отрицательных черт</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Добавить условие</ASM.AddCondition>
   <ASM.CopyConditions>Копировать</ASM.CopyConditions>
   <ASM.PasteConditions>Вставить</ASM.PasteConditions>
