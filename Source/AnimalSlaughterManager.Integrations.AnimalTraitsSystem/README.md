@@ -28,7 +28,7 @@
 - **`Presets/Models/V2/`** — файловые V2-модели DTO (как `Presets/Models/V2/` в Core).
 - **`Slaughter/`** — движковые контракты: `TraitSlaughterSignals` (тай-брейкеры сортировки),
   `AtsExternalForceCull` (гейт решений самого ATS). Движок спрашивает сами правила
-  (`TraitCullRule.Matches`, `TraitProtectRule.SelectKeepReserved`) — контрактов «источник правил» нет.
+  (`TraitCullRule.Matches`, `TraitProtectRule.SelectProtected`) — контрактов «источник правил» нет.
 - **`Ui/`** — `SpecialRules/` (секции вкладки «Особые правила»: keep/force-cull списки или
   уведомление, если черт нет; кнопка дефа) и `TraitTable/` (общая таблица черт, пикеры черт/флагов).
 - **`Common/`** — понятия ATS `TraitInheritability` и `TraitType` (живут здесь, Core их не

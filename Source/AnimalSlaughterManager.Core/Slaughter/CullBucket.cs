@@ -4,7 +4,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>One sex × age bucket of a kind's slaughter candidates: the vanilla limit (-1 =
-/// unlimited), how much of it the reserved protection already fills, and the candidates
+/// unlimited), how much of it the protected animals already fill, and the candidates
 /// themselves, ordered front = culled first.</summary>
 internal sealed class CullBucket(Gender gender, bool adult, int limit)
 {
@@ -12,7 +12,7 @@ internal sealed class CullBucket(Gender gender, bool adult, int limit)
     public bool Male => gender == Gender.Male;
     public bool Adult => adult;
     public int Limit => limit;
-    public int Reserved { get; set; }
+    public int ProtectedCount { get; set; }
 
     /// <summary>Whether the animal belongs to this bucket: its sex, and as the age group
     /// whether it is reproductive.</summary>

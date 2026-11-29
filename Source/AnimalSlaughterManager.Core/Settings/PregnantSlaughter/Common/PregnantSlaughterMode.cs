@@ -1,7 +1,7 @@
 namespace ASM;
 
 /// <summary>How pregnant/egg-carrying females are treated by the slaughter threshold.</summary>
-public enum PregnantMode
+public enum PregnantSlaughterMode
 {
     /// <summary>Never slaughter them; they are not counted toward the threshold.</summary>
     Never,

@@ -34,7 +34,7 @@ IPawnSlaughterSignals; `Settings/Dialog/Interfaces/` — табы окна ви�
 обязательный забой) — хранилище в Core (`SpecialRulesSettings`, инлайн-скрайб под лейблами
 main `keepTraits`/`forceCullTraits`; список защиты типизирован `SpecialRulesSet<IProtectRule>`,
 обязательного забоя — `SpecialRulesSet<ISpecialRule>`), элементы-правила поставляют интеграции
-(`ISpecialRule`: Matches/Copy/ToPreset; `IProtectRule`: SelectKeepReserved для защиты, его DTO —
+(`ISpecialRule`: Matches/Copy/ToPreset; `IProtectRule`: SelectProtected для защиты, его DTO —
 `BaseProtectRulePreset.ToProtectRule()`), движок спрашивает сами
 элементы — контрактов «источник правил» нет. Пресеты — модели per скоуп (`AllKindsPreset`/
 `KindPreset`/`PriorityListPreset`/`SpecialListPreset`) с To/FromPreset у владельцев; списковые
@@ -92,13 +92,13 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
 
 Ключевое:
-- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectKeepReserved`; кандидаты приходят упорядоченными по настройкам возраста вида — Core); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
+- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectProtected`; кандидаты приходят упорядоченными по настройкам возраста вида — Core); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
 - **4 настройки возраста×пола** (глобальные, вкладка «Общие»): `globalMalePref` и т.д. — применяются ко всем видам как дефолтные. Per-kind override — на вкладке «Приоритеты».
 - **Списки правил приоритетов** (4 корзины: взрослые/молодые × самцы/самки): упорядоченные списки `BasePriorityRule` (верх = сохранение, низ = забой). Ванильные правила: беременность, привязанность, болезнь, тренировка; правила черт — из ATS-интеграции. Легаси-формат `SlaughterCondition` (`CondType` + `has` + defs + `inheritMode`) конвертируется при загрузке сейва/пресета; неизвестные ядру условия отдаются контрактам `ILegacyConditionConverter`.
-- Ранжирование: позиция в списке = приоритет.
+- Ранжирование: позиция в списке = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым), а не «в середине». Забой по общему лимиту тоже ранжирует: каждое животное — по положению в списке правил своей корзины (ранг относительный: 0 — верх списка, 1 — не подходит ни под одно правило или правил нет), затем сигналы, затем старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт.
 - **Трёхзначная колонка беременных**: Never (галка) / Defer (пауза) / Always (галка). Defer: учитываются в пороге, но забиваются после родов.
-- **Яйцекладущие** считаются «беременными» (`CompEggLayer.eggProgress > 0` через рефлексию).
+- **Яйцекладущие** считаются «беременными» только с оплодотворённым яйцом (признак — публичный `CompEggLayer.NextEggType`, он отвечает по приватному счётчику оплодотворения). Неоплодотворённое яйцо не считается: оно формируется у несушки почти всегда. Прогресс яйца (`CompEggLayer.eggProgress`, приватный, читается через рефлексию) используется только для сортировки.
 - **Спец-правила** (защита/обязательный забой) — вкладка «Особые правила»: списки хранит Core (`KindSettings.specialRules`, формат main), элементы-правила и их редакторы — интеграции.
 - **Пресеты**: скоупы All/Kind + два вкуса списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-правил одного вида `SpecialListKind`; вкусы и виды списков друг к другу не применяются). Папки — по имени значения скоупа (`PriorityList/<корзина>`, `SpecialList/<вид списка>`); v1-раскладка `List/…` (общий корень из main) читается, но не пишется. По окну на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
 

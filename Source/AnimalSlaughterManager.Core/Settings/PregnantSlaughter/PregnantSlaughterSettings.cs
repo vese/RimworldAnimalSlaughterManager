@@ -9,11 +9,11 @@ namespace ASM;
 /// comp itself).</summary>
 public class PregnantSlaughterSettings : IExposable
 {
-    public Dictionary<ThingDef, PregnantMode> pregnantModes = [];
+    public Dictionary<ThingDef, PregnantSlaughterMode> pregnantModes = [];
 
     public bool Any => pregnantModes.Count > 0;
 
-    public void Set(ThingDef def, PregnantMode mode)
+    public void Set(ThingDef def, PregnantSlaughterMode mode)
     {
         pregnantModes[def] = mode;
         SettingsChangeTracker.Raise();
@@ -22,8 +22,8 @@ public class PregnantSlaughterSettings : IExposable
     /// <summary>The kind's mode: an explicit per-kind choice, otherwise fall back to the
     /// vanilla allowSlaughterPregnant flag (kinds configured in the vanilla window after the
     /// last load are not imported yet).</summary>
-    public PregnantMode Resolve(ThingDef def, bool allowSlaughterPregnant) =>
-        pregnantModes.TryGetValue(def, out var m) ? m : (allowSlaughterPregnant ? PregnantMode.Always : PregnantMode.Never);
+    public PregnantSlaughterMode Resolve(ThingDef def, bool allowSlaughterPregnant) =>
+        pregnantModes.TryGetValue(def, out var m) ? m : (allowSlaughterPregnant ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never);
 
     /// <summary>Adopts the vanilla pregnant flags of the loaded configs as the mod's own
     /// modes (a kind with an explicit choice keeps it). Called once after the map loads, so
@@ -38,7 +38,7 @@ public class PregnantSlaughterSettings : IExposable
                 continue;
             }
 
-            Set(config.animal, config.allowSlaughterPregnant ? PregnantMode.Always : PregnantMode.Never);
+            Set(config.animal, config.allowSlaughterPregnant ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never);
         }
     }
 

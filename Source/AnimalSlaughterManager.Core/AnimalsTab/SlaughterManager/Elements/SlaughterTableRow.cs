@@ -91,11 +91,11 @@ internal static class SlaughterTableRow
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
         var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
         PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
-        PregnantModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
+        PregnantSlaughterModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
         PaintToggle(row, SlaughterColumns.XBondT, 1, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
-        CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountKeptByRules(comp, def), absent);
-        CountCol(row, SlaughterColumns.XProtI, SlaughterListBuilder.CountIndividuallyProtected(comp, def), absent);
+        CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountProtectedByRules(map.mapPawns.SpawnedColonyAnimals, comp.settings, def), absent);
+        CountCol(row, SlaughterColumns.XProtI, SlaughterListBuilder.CountIndividuallyProtected(map.mapPawns.SpawnedColonyAnimals, comp.settings, def), absent);
 
         if (Widgets.ButtonText(new Rect(row.x + SlaughterColumns.XConfig, row.y + 2f, SlaughterColumns.WConfig, row.height - 4f), ASMKeys.ConfigureKind.Translate()))
         {
@@ -278,17 +278,17 @@ internal static class SlaughterTableRow
     // Three-state pregnant toggle centered in the whole "Беременные" column. All three states
     // use the same white 24px treatment (shape distinguishes them): X = Never, pause = Defer,
     // check = Always.
-    private static void PregnantModeButton(Rect row, float groupX, float groupW, ThingDef def, AutoSlaughterConfig config, PregnantMode mode, ASM_MapComp comp, Map map)
+    private static void PregnantSlaughterModeButton(Rect row, float groupX, float groupW, ThingDef def, AutoSlaughterConfig config, PregnantSlaughterMode mode, ASM_MapComp comp, Map map)
     {
         const float iconS = 24f;
         Rect b = new Rect(row.x + groupX + (groupW - iconS) / 2f, row.y + (row.height - iconS) / 2f, iconS, iconS);
-        TooltipHandler.TipRegion(b, PregnantModeTip(mode));
+        TooltipHandler.TipRegion(b, PregnantSlaughterModeTip(mode));
 
-        if (mode == PregnantMode.Always)
+        if (mode == PregnantSlaughterMode.Always)
         {
             Widgets.CheckboxDraw(b.x, b.y, true, false, iconS);
         }
-        else if (mode == PregnantMode.Defer)
+        else if (mode == PregnantSlaughterMode.Defer)
         {
             GUI.DrawTexture(b, TexButton.Suspend);
         }
@@ -299,17 +299,17 @@ internal static class SlaughterTableRow
 
         if (Widgets.ButtonInvisible(b))
         {
-            var next = mode == PregnantMode.Never ? PregnantMode.Defer : mode == PregnantMode.Defer ? PregnantMode.Always : PregnantMode.Never;
+            var next = mode == PregnantSlaughterMode.Never ? PregnantSlaughterMode.Defer : mode == PregnantSlaughterMode.Defer ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never;
             comp.settings.pregnantSlaughter.Set(def, next);
-            config.allowSlaughterPregnant = next == PregnantMode.Always;
+            config.allowSlaughterPregnant = next == PregnantSlaughterMode.Always;
             NotifyChanged(map);
         }
     }
 
-    private static string PregnantModeTip(PregnantMode mode) => mode switch
+    private static string PregnantSlaughterModeTip(PregnantSlaughterMode mode) => mode switch
     {
-        PregnantMode.Defer => ASMKeys.PregDefer.Translate(),
-        PregnantMode.Always => ASMKeys.PregAlways.Translate(),
+        PregnantSlaughterMode.Defer => ASMKeys.PregDefer.Translate(),
+        PregnantSlaughterMode.Always => ASMKeys.PregAlways.Translate(),
         _ => ASMKeys.PregNever.Translate(),
     };
 

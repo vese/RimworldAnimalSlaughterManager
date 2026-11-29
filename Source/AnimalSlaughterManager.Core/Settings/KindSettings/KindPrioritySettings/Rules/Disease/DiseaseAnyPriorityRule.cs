@@ -27,7 +27,8 @@ public class DiseaseAnyPriorityRule : BasePriorityRule, ICoversRule<DiseasePrior
     }
 
 
-    public override bool Matches(Pawn? p) => IsSick(p) == has;
+    // Sick by the vanilla criterion, the one the trade and caravan UI marks animals with.
+    public override bool Matches(Pawn? p) => (p?.health?.hediffSet?.AnyHediffMakesSickThought == true) == has;
 
     public override void ExposeData()
     {
@@ -46,26 +47,4 @@ public class DiseaseAnyPriorityRule : BasePriorityRule, ICoversRule<DiseasePrior
         public bool Covers(DiseasePriorityRule other) => has && other.has;
 
     protected override void ChangeVariantInternal() => has = !has;
-
-    private static bool IsSick(Pawn? p)
-    {
-        var hediffs = p?.health?.hediffSet?.hediffs;
-
-        if (hediffs == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < hediffs.Count; i++)
-        {
-            var hediff = hediffs[i];
-
-            if (hediff?.def != null && hediff.def.makesSickThought)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

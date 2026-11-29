@@ -9,5 +9,5 @@ namespace ASM;
 /// </summary>
 public interface IPawnSlaughterSignals
 {
-    (int Good, int Bad) SignalsOf(Pawn pawn);
+    (int Good, int Bad) GetSignals(Pawn pawn);
 }
