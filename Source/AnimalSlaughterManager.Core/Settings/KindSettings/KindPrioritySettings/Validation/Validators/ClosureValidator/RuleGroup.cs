@@ -5,8 +5,10 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Base trait set: registers rules with indices; concrete sets take their data in
-/// <see cref="AcceptData"/> and run the closure check in <see cref="ValidateClosure"/>.</summary>
+/// <summary>
+/// Base rule group: registers rules with indices; concrete groups take their data in <see cref="AcceptData"/> and run
+/// the closure check in <see cref="ValidateClosure"/>.
+/// </summary>
 public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSelf>, new()
 {
     private readonly Dictionary<Type, List<(int index, BasePriorityRule rule)>> rules = new();
@@ -25,12 +27,12 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
         AcceptData(rule);
     }
 
-    /// <summary>Take the concrete data (def names, polarity) from the rules of this set.</summary>
+    /// <summary>Take the concrete data (def names, polarity) from the rules of this group.</summary>
     protected abstract void AcceptData(BasePriorityRule rule);
 
     public abstract void ValidateClosure(Action<int, string> addProblem);
 
-    /// <summary>The set's rules in list order.</summary>
+    /// <summary>The group's rules in list order.</summary>
     protected IEnumerable<(int index, BasePriorityRule rule)> OrderedRules() =>
         rules.Values.SelectMany(list => list).OrderBy(entry => entry.index);
 

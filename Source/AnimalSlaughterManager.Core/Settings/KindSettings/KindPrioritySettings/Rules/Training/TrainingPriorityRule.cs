@@ -16,8 +16,6 @@ public class TrainingPriorityRule : BasePriorityRule, ICoversRule<TrainingGenera
 
     public override BasePriorityRule Clone() => new TrainingPriorityRule() { has = has, trainable = trainable };
 
-    public override string DtoName => "Training";
-
     public override BasePriorityRulePreset ToPreset() => new TrainingRulePreset { Has = has, Trainable = trainable?.defName };
 
     public TrainingPriorityRule()

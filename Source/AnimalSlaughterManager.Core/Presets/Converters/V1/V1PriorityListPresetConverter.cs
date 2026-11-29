@@ -3,9 +3,10 @@ using System.Linq;
 using Verse;
 namespace ASM;
 
-/// <summary>The version-1 conversion of a priority rule list: the RulePresetDto format or the
-/// condition-preset format (the raw text rides in the synthesized envelope's content; the
-/// cross-scope carrier slices are the repository's Kind/All path, not this converter).</summary>
+/// <summary>
+/// The version-1 conversion of a priority rule list: the RulePresetDto format or a condition preset of the saved
+/// bucket.
+/// </summary>
 public class V1PriorityListPresetConverter : IV1PresetConverter<PriorityListPreset>
 {
     public PresetFile ToFile(PriorityListPreset model, PresetScope scope, string? bucket = null) =>

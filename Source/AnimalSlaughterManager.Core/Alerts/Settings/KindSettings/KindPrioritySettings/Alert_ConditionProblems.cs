@@ -6,9 +6,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Persistent alert (top-right, red) shown when any kind has duplicate or contradictory
-/// conditions in its per-bucket priority lists. Clicking opens the first problem kind's
-/// settings window.
+/// Persistent alert shown when any kind has duplicate or contradictory rules in its per-bucket priority lists. Clicking
+/// opens the first problem kind's settings window.
 /// </summary>
 public class Alert_ConditionProblems : Alert
 {

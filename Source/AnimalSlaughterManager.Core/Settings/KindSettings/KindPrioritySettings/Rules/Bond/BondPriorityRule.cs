@@ -13,8 +13,6 @@ public class BondPriorityRule : BasePriorityRule
 
     public override BasePriorityRule Clone() => new BondPriorityRule() { has = has };
 
-    public override string DtoName => "Bond";
-
     public override BasePriorityRulePreset ToPreset() => new BondRulePreset { Has = has };
 
     public BondPriorityRule()

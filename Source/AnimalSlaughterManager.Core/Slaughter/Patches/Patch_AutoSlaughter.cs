@@ -5,9 +5,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Replaces the vanilla auto-slaughter list with our recomputed one whenever any of our
-/// customizations are active (age-direction, protected animals, trait breeding targets).
-/// When nothing is customized, the vanilla result is left untouched.
+/// Replaces the vanilla auto-slaughter list with the mod's own whenever any of the mod's settings is active; when
+/// nothing is customized, the vanilla result is left untouched.
 /// </summary>
 [HarmonyPatch(typeof(AutoSlaughterManager), nameof(AutoSlaughterManager.AnimalsToSlaughter), MethodType.Getter)]
 public static class Patch_AutoSlaughter_List

@@ -5,17 +5,18 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig:
-/// slaughter priority split into four sex×age buckets (matching vanilla's buckets) plus the
-/// special rules — the protection and force-cull lists shared by the integrations.
+/// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig: the age preferences, the priority
+/// rules of four sex×age buckets and the special rules.
 /// </summary>
 public class KindSettings : IExposable
 {
     public KindPreferenceSettings preferenceSettings;
     public KindPrioritySettings prioritySettings = new();
 
-    /// <summary>The special rules (protection and force-cull lists); the elements are the
-    /// integrations' own rule types (see ISpecialRule).</summary>
+    /// <summary>
+    /// The special rules: the protection and force-cull lists; the elements are the integrations' own rule types
+    /// (see ISpecialRule).
+    /// </summary>
     public SpecialRulesSettings specialRules = new();
 
     public KindSettings()

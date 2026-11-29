@@ -13,8 +13,6 @@ public class PregnancyPriorityRule : BasePriorityRule
 
     public override BasePriorityRule Clone() => new PregnancyPriorityRule() { has = has };
 
-    public override string DtoName => "Pregnancy";
-
     public override BasePriorityRulePreset ToPreset() => new PregnancyRulePreset { Has = has };
 
     public PregnancyPriorityRule()

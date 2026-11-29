@@ -3,10 +3,8 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The individually protected pawns of a map (by thing ID): the shield column, the
-/// pawn gizmo and the slaughter pipeline consult it. Exposed inline by ASM_MapComp — the
-/// fields stay direct children of the comp node, keeping the save format of the old saves
-/// (where the set lived on the comp itself).</summary>
+/// <summary>The individually protected pawns of a map, by thing ID. Exposed inline by ASM_MapComp — the save format of
+/// main.</summary>
 public class IndividualProtectionSettings : IExposable
 {
     public HashSet<int> protectedPawnIDs = [];

@@ -8,8 +8,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 {
     private const int currentDataVersion = 1;
 
-    // New instances start at the current version so they serialize in the current format;
-    // loading an old save overwrites this with the saved version and migrates in PostLoadInit.
+    // New instances start at the current version; loading an old save overwrites it with the saved one.
     private int dataVersion = currentDataVersion;
 
     // Per-bucket ordered priority rule lists (top = keep, bottom = cull).
@@ -126,7 +125,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         if (dataVersion == 0)
         {
 #pragma warning disable CS0618
-            // The v0 save format: one seam into Legacy, converting the flat priority rule lists.
+            // The v0 save format: the flat priority rule lists of main, read through Legacy.
             foreach (var (key, rules) in LegacyKindPriority.ReadRuleSets())
             {
                 ruleSets[key].rules = rules;

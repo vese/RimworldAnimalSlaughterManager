@@ -16,8 +16,6 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 
     public override BasePriorityRule Clone() => new TraitPriorityRule() { has = has, trait = trait };
 
-    public override string DtoName => "Trait";
-
     public override BasePriorityRulePreset ToPreset() => new PriorityTraitRulePreset
     {
         Has = has,

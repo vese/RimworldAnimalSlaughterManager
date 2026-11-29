@@ -4,9 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// What the tabs need from their host window's map component: per-kind settings access, the
-/// map-wide settings, and the recompute request. Implemented by the main assembly's map
-/// component — the shared tab code stays free of main-assembly types.
+/// What the tabs need from the settings host: per-kind settings access and the map-wide settings. Implemented by
+/// SlaughterSettings.
 /// </summary>
 public interface ISettingsProvider
 {

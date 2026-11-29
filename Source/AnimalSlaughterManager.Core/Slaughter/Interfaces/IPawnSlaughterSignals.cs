@@ -3,9 +3,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Slaughter tie-breaker signals of one animal (cull earlier: fewer good signals, more bad
-/// ones). The core sums every implementation's signals into the bucket sort — e.g. an
-/// integration counts the good/bad traits it knows about.
+/// Tie-breaker signals of one animal for the bucket sort (cull earlier: fewer good, more bad); the core sums every
+/// implementation's.
 /// </summary>
 public interface IPawnSlaughterSignals
 {

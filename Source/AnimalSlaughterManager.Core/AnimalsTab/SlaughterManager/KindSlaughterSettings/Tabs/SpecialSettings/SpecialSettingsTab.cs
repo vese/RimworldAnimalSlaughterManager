@@ -57,8 +57,6 @@ public class SpecialSettingsTab(KindSettings settings) : BaseSettingsTab
 
         if (sections.Count > 0)
         {
-            // Even split of the tab height between the sections, as the trait lists did before
-            // the tab became shared.
             var gapSum = (sections.Count - 1) * 2 * UIConstants.GapY;
             var sectionHeight = MathF.Max(UIConstants.ListMinHeight, (contentHeight - gapSum) / sections.Count);
 

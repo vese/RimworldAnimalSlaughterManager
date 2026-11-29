@@ -4,9 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Self-registration of the preset converters: RimWorld runs every [StaticConstructorOnStartup]
-/// type, and each Settings model's version conversions join the registry under their version
-/// interface (resolved by PresetConverterFactory through ServiceRegistry).
+/// Self-registration of the preset converters: each Settings model's version conversions join the registry under their
+/// version interface.
 /// </summary>
 [StaticConstructorOnStartup]
 public static class PresetsRegistration

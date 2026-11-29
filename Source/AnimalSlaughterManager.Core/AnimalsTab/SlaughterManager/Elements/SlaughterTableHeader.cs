@@ -49,8 +49,7 @@ internal static class SlaughterTableHeader
         float topY = rect.y;
         float subY = rect.y + SlaughterColumns.HeaderTopH;
 
-        // Top-row lighter background for every group (name group is the exception:
-        // its top has no bg, its "Вид" subheader has the bg).
+        // Top-row lighter background for every group except the name group.
         foreach (var g in Groups)
         {
             Widgets.DrawLightHighlight(new Rect(ox + g.X, topY, g.Width, SlaughterColumns.HeaderTopH));
@@ -58,13 +57,11 @@ internal static class SlaughterTableHeader
 
         Widgets.DrawLightHighlight(new Rect(ox + SlaughterColumns.XName, subY, SlaughterColumns.WName, SlaughterColumns.HeaderSubH));
 
-        // Top-row titles.
         foreach (var g in Groups)
         {
             HLabel(ox + g.X, topY, g.Width, SlaughterColumns.HeaderTopH, g.TitleKey.Translate());
         }
 
-        // Sub-row headers with hover highlight + tooltip.
         foreach (var s in SubCells)
         {
             Rect cell = new Rect(ox + s.X, subY, s.Width, SlaughterColumns.HeaderSubH);

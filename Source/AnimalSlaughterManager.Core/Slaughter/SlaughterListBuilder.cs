@@ -7,15 +7,14 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Builds the slaughter list that replaces the vanilla
-/// <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result when any customization is active.
+/// Builds the slaughter list that replaces the vanilla <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result
+/// when any customization is active.
 ///
-/// Order: (1) the protection rules' stock is picked up front — protected animals are never
-/// slaughtered and count toward the limits; (2) each vanilla config is culled by its limits,
-/// the candidates ordered by the bucket's priority rules, the tie-breaker signals
-/// (<see cref="IPawnSlaughterSignals"/>) and the age preference; (3) external force-cull (see
-/// <see cref="IExternalForceCullSource"/>); (4) the force-cull rules, regardless of limits.
-/// Individual protection and the reservation both win over (3) and (4).
+/// Order: (1) the protection rules' stock is picked up front — protected animals are never slaughtered and count toward
+/// the limits; (2) each vanilla config with limits is culled by its limits, the candidates ordered by the bucket's
+/// priority rules, the tie-breaker signals (<see cref="IPawnSlaughterSignals"/>) and the age preference; (3) external
+/// force-cull (see <see cref="IExternalForceCullSource"/>); (4) the force-cull rules, regardless of limits. Individual
+/// protection and the protection rules both win over (3) and (4).
 /// </summary>
 public static class SlaughterListBuilder
 {
@@ -70,10 +69,8 @@ public static class SlaughterListBuilder
         return slaughterList;
     }
 
-    // The protection rules' stock is picked up front: protected animals are never slaughtered
-    // (it overrides even force-cull) AND they count toward the limits, so a protected animal is
-    // part of the limit rather than kept on top of it. Each rule selects its own stock
-    // (see IProtectRule).
+    // Protected animals are never slaughtered (it overrides even force-cull) AND they count toward the limits — part of
+    // the limit rather than kept on top of it. Each rule selects its own stock (see IProtectRule).
     private static HashSet<Pawn> GetProtectedPawns(List<Pawn> pawns, SlaughterSettings settings)
     {
         var result = new HashSet<Pawn>();
@@ -91,9 +88,8 @@ public static class SlaughterListBuilder
         return result;
     }
 
-    // The animals of one kind its protection rules keep. The candidates come most worth keeping
-    // first, by the age preference of each pawn's bucket (the kind's own or the global default),
-    // so a rule fills its stock in that order.
+    // The animals of one kind its protection rules keep: the candidates come most worth keeping first, by the age
+    // preference of each pawn's bucket, so a rule fills its stock in that order.
     private static HashSet<Pawn> GetProtectedPawns(List<Pawn> pawns, SlaughterSettings settings, ThingDef def, KindSettings kindSettings)
     {
         var result = new HashSet<Pawn>();
@@ -138,9 +134,8 @@ public static class SlaughterListBuilder
     private static bool HasLimits(AutoSlaughterConfig config) =>
         config.maxTotal != -1 || config.maxMales != -1 || config.maxFemales != -1 || config.maxMalesYoung != -1 || config.maxFemalesYoung != -1;
 
-    // The candidates of one vanilla config. Each sex × age bucket is ordered (its priority
-    // rules, then the signals, then the age preference) and culled down to (limit − protectedCount);
-    // the remaining animals are then culled down to the total limit, oldest first.
+    // The candidates of one vanilla config: each sex × age bucket is ordered and culled down to
+    // (limit − protectedCount); the remaining animals are then culled down to the total limit.
     private static void FillSlaughterListByLimits(
         List<Pawn> pawns,
         AutoSlaughterConfig config,
@@ -242,7 +237,6 @@ public static class SlaughterListBuilder
             remaining.UnionWith(pregnantFemales);
         }
 
-        // The buckets in vanilla's order, then the remaining animals.
         foreach (var bucket in buckets)
         {
             if (bucket.Limit == -1)
@@ -253,9 +247,8 @@ public static class SlaughterListBuilder
             FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining);
         }
 
-        // The remaining animals — only when the total limit will cull any of them: each by its rank among
-        // the rules of its own bucket, so the total limit spares what a bucket prioritizes; then
-        // the signals, then oldest first regardless of the preference.
+        // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
+        // signals, then oldest first regardless of the preference.
         if (config.maxTotal != -1)
         {
             var total = remaining.ToList();
@@ -317,10 +310,9 @@ public static class SlaughterListBuilder
         });
     }
 
-    // The animal's priority as a cull rank: where it stands among the rules that apply to it —
-    // 0 is the top rule, 1 an animal matching no rule (the least prioritized of all), also when
-    // there are no rules. Relative to the list's length, so animals from buckets with rule lists
-    // of different lengths can be compared.
+    // The animal's priority as a cull rank: 0 is the top rule, 1 an animal matching no rule (or a bucket without
+    // rules) — the least prioritized. Relative to the list's length, so animals from buckets with rule lists of
+    // different lengths are comparable.
     private static float GetRuleRank(Pawn pawn, List<BasePriorityRule>? rules)
     {
         if (rules == null)
@@ -354,18 +346,15 @@ public static class SlaughterListBuilder
         return c != 0 ? c : b.Sick.CompareTo(a.Sick);
     }
 
-    // The age preference: oldest or youngest first.
     private static int CompareAge(Pawn a, Pawn b, SlaughterPreference preference)
     {
         long ageA = a.ageTracker.AgeBiologicalTicks, ageB = b.ageTracker.AgeBiologicalTicks;
         return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
     }
 
-    // Fills the slaughter list from the front of an ordered list while it exceeds
-    // (limit − protectedCount): protected animals already fill part of the limit, so fewer
-    // others are kept. Each culled animal is also dropped from the remaining animals. In Defer mode a
-    // pregnant female that comes up is deferred (kept alive, removed from the counts) rather
-    // than slaughtered, so she does not take a kept slot.
+    // Fills the slaughter list from the front of an ordered list while it exceeds (limit − protectedCount): protected
+    // animals already fill part of the limit. Each culled animal is dropped from the remaining animals; in Defer mode a
+    // pregnant female that comes up is dropped without being slaughtered, so she does not take a kept slot.
     private static void FillSlaughterListToLimit(
         List<Pawn> pawns,
         int limit,

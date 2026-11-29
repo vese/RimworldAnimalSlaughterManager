@@ -3,8 +3,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The row's policy from the browser: the marks and gating, the apply and overwrite
-/// actions, and the label the no-slice message quotes.</summary>
+/// <summary>The row's policy from the browser: the marks and gating, the apply and overwrite actions.</summary>
 internal sealed class EntryRowController(
     Func<PresetEntry, string?> getMark,
     Func<PresetEntry, string?> getTip,

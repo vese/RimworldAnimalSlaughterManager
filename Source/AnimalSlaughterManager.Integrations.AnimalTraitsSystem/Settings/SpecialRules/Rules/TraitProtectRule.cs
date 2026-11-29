@@ -7,8 +7,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A breeding ("keep") target: keep a number of animals of a kind that carry an ATS trait,
-/// optionally scoped by age and sex.
+/// A protection rule: keeps up to keepCount animals of a kind carrying an ATS trait, optionally
+/// scoped by age and sex.
 /// </summary>
 public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
 {

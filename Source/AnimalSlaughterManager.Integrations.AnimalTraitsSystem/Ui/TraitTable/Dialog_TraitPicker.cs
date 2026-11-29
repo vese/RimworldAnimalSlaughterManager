@@ -6,7 +6,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Single-select trait picker: pick traits, "Add selected" hands their defs over.</summary>
+/// <summary>Trait picker: pick traits, "Add selected" hands their defs over.</summary>
 public class Dialog_TraitPicker : Dialog_TraitTable
 {
     private const float CheckW = 30f;

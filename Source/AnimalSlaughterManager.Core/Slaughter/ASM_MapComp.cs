@@ -4,10 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The mod's per-map component: carries the root settings (see <see cref="SlaughterSettings"/>)
-/// and the recomputed slaughter list itself — built by <see cref="SlaughterListBuilder"/> and
-/// cached here, replacing the vanilla <see cref="AutoSlaughterManager.AnimalsToSlaughter"/>
-/// result when any customization is active.
+/// The mod's per-map component: the root settings (SlaughterSettings) and the cached slaughter list that replaces the
+/// vanilla one when any customization is active.
 /// </summary>
 public class ASM_MapComp : MapComponent
 {
@@ -27,8 +25,7 @@ public class ASM_MapComp : MapComponent
         SettingsChangeTracker.Changed -= MarkDirty;
     }
 
-    /// <summary>After the whole map is loaded: adopt the vanilla pregnant flags as the mod's own
-    /// modes (the vanilla UI may have set them before the mod was installed).</summary>
+    /// <summary>After the map is loaded: adopt the vanilla pregnant flags as the mod's own modes.</summary>
     public override void FinalizeInit()
     {
         base.FinalizeInit();

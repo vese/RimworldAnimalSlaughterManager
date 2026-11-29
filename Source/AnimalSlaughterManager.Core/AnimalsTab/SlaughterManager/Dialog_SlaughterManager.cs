@@ -4,10 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Global Animal Slaughter Manager as a table that mirrors the vanilla slaughter-management
-/// window's look and behavior. Adds Pregnant/Bonded "Забить" toggles, a "Защита" group (by
-/// traits / individually), and a Configure button. The table itself lives in
-/// Slaughter/Windows/Elements (SlaughterTable + its header and rows).
+/// The slaughter manager window: a table mirroring the vanilla slaughter-management window (SlaughterTable with its
+/// header and rows) and a presets row at the bottom.
 /// </summary>
 public class Dialog_SlaughterManager : Window
 {
@@ -21,7 +19,7 @@ public class Dialog_SlaughterManager : Window
     private readonly ASM_MapComp comp;
     private readonly Map map;
     private Vector2 scroll;
-    private int paintCol = -1;   // active paint column for Pregnant/Bonded toggles (-1 = none)
+    private int paintCol = -1;   // active paint column (-1 = none)
     private bool paintValue;
 
     public override Vector2 InitialSize => new(SlaughterColumns.TableWidth + WindowFrame, WindowHeight);

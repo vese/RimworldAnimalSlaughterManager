@@ -2,9 +2,10 @@ using System;
 using Verse;
 namespace ASM;
 
-/// <summary>The version-1 conversion of a special-settings list: main saves a List-scope file
-/// as a single-kind carrier with one populated list — its sections (the raw text rides in the
-/// synthesized envelope's content).</summary>
+/// <summary>
+/// The version-1 conversion of a special-rules list: main saved a List-scope file as a single-kind carrier with one
+/// populated list.
+/// </summary>
 public class V1SpecialListPresetConverter : IV1PresetConverter<SpecialListPreset>
 {
     public PresetFile ToFile(SpecialListPreset model, PresetScope scope, string? bucket = null) =>

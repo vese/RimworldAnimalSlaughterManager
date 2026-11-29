@@ -3,10 +3,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The per-kind pregnant-slaughter modes (Never / Defer / Always): the three-state
-/// toggle's explicit choices. Exposed inline by ASM_MapComp — the dictionary stays a direct
-/// child of the comp node, keeping the save format of the old saves (where it lived on the
-/// comp itself).</summary>
+/// <summary>The per-kind pregnant-slaughter modes. Exposed inline by ASM_MapComp — the save format of main.</summary>
 public class PregnantSlaughterSettings : IExposable
 {
     public Dictionary<ThingDef, PregnantSlaughterMode> pregnantModes = [];
@@ -19,16 +16,14 @@ public class PregnantSlaughterSettings : IExposable
         SettingsChangeTracker.Raise();
     }
 
-    /// <summary>The kind's mode: an explicit per-kind choice, otherwise fall back to the
-    /// vanilla allowSlaughterPregnant flag (kinds configured in the vanilla window after the
-    /// last load are not imported yet).</summary>
+    /// <summary>The kind's mode: its explicit choice, otherwise the vanilla allowSlaughterPregnant flag.</summary>
     public PregnantSlaughterMode Resolve(ThingDef def, bool allowSlaughterPregnant) =>
         pregnantModes.TryGetValue(def, out var m) ? m : (allowSlaughterPregnant ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never);
 
-    /// <summary>Adopts the vanilla pregnant flags of the loaded configs as the mod's own
-    /// modes (a kind with an explicit choice keeps it). Called once after the map loads, so
-    /// the mod's toggle reflects what the vanilla setting was; changes through the mod's
-    /// toggle write the vanilla flag back (the row's toggle does).</summary>
+    /// <summary>
+    /// Adopts the vanilla pregnant flags as the modes of the kinds without an explicit choice; called once after the
+    /// map loads.
+    /// </summary>
     public void ImportVanilla(IEnumerable<AutoSlaughterConfig> configs)
     {
         foreach (var config in configs)

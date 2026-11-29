@@ -13,7 +13,6 @@ internal static class EntryRow
 
     public static void Draw(Rect row, PresetEntry entry, int index, EntryRowController controller)
     {
-        // Zebra rows, like the save/load list.
         if (index % 2 == 1)
         {
             Widgets.DrawAltRect(row);
@@ -42,13 +41,11 @@ internal static class EntryRow
         right -= GetMarkColumnWidth() + UIConstants.GapX;
         var nameRect = new Rect(row.x, row.y, Mathf.Max(right - row.x, NameColumnMinWidth), rowHeight);
 
-        // 1st column — name.
         var anchor = Text.Anchor;
         Text.Anchor = TextAnchor.MiddleLeft;
         Widgets.Label(nameRect, entry.name);
         Text.Anchor = anchor;
 
-        // Mark column — the policy's mark (cross-scope/cross-bucket) or empty.
         if (mark != null)
         {
             var color = GUI.color;
@@ -68,7 +65,6 @@ internal static class EntryRow
         GUI.color = dateColor;
         Text.Font = font;
 
-        // Overwrite button (left of Load), with confirmation.
         if (controller.CanOverwrite(entry))
         {
             if (Widgets.ButtonText(overwriteBtn, ASMKeys.OverwritePreset.Translate()))

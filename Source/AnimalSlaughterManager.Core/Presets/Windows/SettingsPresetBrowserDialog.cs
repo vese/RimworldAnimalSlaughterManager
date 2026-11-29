@@ -5,8 +5,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Preset browser of the All scope (opened from the slaughter manager window): lists only the
-/// all-animals presets. Saving writes the map's full settings; applying replaces them wholesale.
+/// Preset browser of the All scope (opened from the slaughter manager window): lists only the all-animals presets;
+/// saving writes the map's full settings, applying replaces them wholesale.
 /// </summary>
 public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
 {

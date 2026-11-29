@@ -4,8 +4,10 @@ using System;
 
 namespace ASM;
 
-/// <summary>Duplicates: identical rules of the same type (see <see cref="BasePriorityRule.IsDuplicate"/>),
-/// reported pairwise with the partner index.</summary>
+/// <summary>
+/// Duplicates: identical rules of the same type (BasePriorityRule.IsDuplicate), reported pairwise with the partner
+/// index.
+/// </summary>
 public sealed class DuplicateValidator : IRuleSetValidator
 {
     public void Validate(RuleValidationContext context, Action<int, string> addProblem)

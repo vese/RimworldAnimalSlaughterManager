@@ -5,23 +5,21 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The mod's root per-map settings: the per-kind settings, the individual protection
-/// (IndividualProtectionSettings), the pregnant slaughter (PregnantSlaughterSettings) and the
-/// global settings. Exposed inline by ASM_MapComp — every child stays a direct child of the
-/// comp node, keeping the save format of the old saves (where the fields lived on the comp
-/// itself).
+/// The mod's root per-map settings: the per-kind settings, individual protection, the pregnant slaughter and the global
+/// settings. Exposed inline by ASM_MapComp — every child stays a direct child of the comp node, the save format of
+/// main.
 /// </summary>
 public class SlaughterSettings : ISettingsProvider
 {
     public Dictionary<ThingDef, KindSettings> kindSettings = [];
 
-    /// <summary>Individually protected pawns — the IndividualProtection feature's own settings.</summary>
+    /// <summary>Individually protected pawns.</summary>
     public IndividualProtectionSettings individualProtection = new();
 
-    /// <summary>The pregnant-slaughter feature's own settings (the three-state toggle choices).</summary>
+    /// <summary>The per-kind pregnant-slaughter modes.</summary>
     public PregnantSlaughterSettings pregnantSlaughter = new();
 
-    /// <summary>The global slaughter settings (the General tab) — the counterpart of kindSettings.</summary>
+    /// <summary>The global settings (the General tab).</summary>
     public GlobalSettings globalSettings = new();
 
     public GlobalSettings GlobalSettings => globalSettings;
@@ -32,7 +30,7 @@ public class SlaughterSettings : ISettingsProvider
     // The global preferences count too: a kind without settings of its own follows them.
     public bool AnyCustomization => individualProtection.Any || globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
-    // True if this kind has per-kind pref overrides or condition lists (differs from the global defaults).
+    // True if this kind has its own preferences or priority rules, differing from the global defaults.
     public bool KindHasCustomPreferenceSettings(ThingDef def)
     {
         if (!kindSettings.TryGetValue(def, out var ks))

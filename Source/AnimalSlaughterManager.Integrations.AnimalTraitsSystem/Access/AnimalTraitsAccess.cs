@@ -9,17 +9,10 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Access to Animal Traits System (ATS, package id <c>luved.animaltraits</c>) traits.
-///
-/// ATS stores each trait as a <see cref="HediffDef"/> whose defName starts with
-/// "AnimalTrait_" ("AnimalTrait_Common" is the no-traits marker). Whether a trait is
-/// inheritable is set on its <c>AnimalTraitExtension</c> mod extension
-/// (<c>IsInheritable</c> = inheritChance &gt; 0). ATS already spares/culls animals based on
-/// its own trait lists; we read traits and ATS's cull list via stable, public ATS surfaces
-/// so our breeding targets <em>compose</em> with ATS rather than fight it.
-///
-/// All ATS types are reached by name (no compile-time dependency), so this compiles and
-/// runs whether or not ATS is installed.
+/// Access to Animal Traits System (ATS, <c>luved.animaltraits</c>) by name: no compile-time
+/// dependency, so it works whether or not ATS is installed. A trait is a <see cref="HediffDef"/>
+/// whose defName starts with "AnimalTrait_" ("AnimalTrait_Common" marks no traits); whether it is
+/// inheritable lives on the trait's <c>AnimalTraitExtension</c> mod extension.
 /// </summary>
 public static class AnimalTraitsAccess
 {
@@ -67,10 +60,9 @@ public static class AnimalTraitsAccess
     }
 
     /// <summary>
-    /// All ATS trait defs, sorted by label. Cached on first access — defs are immutable after load,
-    /// so the scan runs exactly once. First access is always post-load (UI/gameplay paths), never
-    /// during def resolution. The ATS dependency stub alone defines no traits, so a non-empty list
-    /// is the precise "are traits usable" signal (more precise than <see cref="IsATSActive"/>).
+    /// All ATS trait defs, sorted by label; cached — defs are immutable after load. A non-empty
+    /// list is the precise "trait content loaded" signal: the dependency stub alone defines no
+    /// traits.
     /// </summary>
     public static IReadOnlyList<HediffDef> KnownTraitDefs
     {
@@ -84,10 +76,8 @@ public static class AnimalTraitsAccess
     public static bool IsAnimalTraitDef(HediffDef def) =>
         def != null && def.defName != null && def.defName.StartsWith(TraitPrefix) && def.defName != CommonMarker && def.defName != ReferenceTrait;
 
-    /// <summary>
-    /// True when at least one animal-trait def is actually defined (ATS trait content
-    /// loaded). Reuses the <see cref="KnownTraitDefs"/> cache — a single DefDatabase scan total.
-    /// </summary>
+    /// <summary>True when at least one animal-trait def is defined (ATS content loaded); reuses the
+    /// <see cref="KnownTraitDefs"/> cache.</summary>
     public static bool HasAvailableTraits => KnownTraitDefs.Count > 0;
 
     public static bool HasTrait(Pawn? p, HediffDef? def)
@@ -191,8 +181,7 @@ public static class AnimalTraitsAccess
     private static FieldInfo? _inheritanceEnabledField;
     private static FieldInfo? _inheritanceMultiplierField;
 
-    /// <summary>ATS's settings (AnimalTraitsModInitializer.Settings), reached by name; null
-    /// while ATS is absent.</summary>
+    /// <summary>ATS's settings (AnimalTraitsModInitializer.Settings), reached by name; null while ATS is absent.</summary>
     private static object? AtsSettings
     {
         get
@@ -212,9 +201,8 @@ public static class AnimalTraitsAccess
         }
     }
 
-    /// <summary>Whether ATS passes the trait to offspring: its inherit chance, as ATS's trait
-    /// editor left it, stays positive under ATS's own inheritance settings — the switch and the
-    /// chance multiplier. Read off the mod extension and the settings by name.</summary>
+    /// <summary>Whether ATS passes the trait to offspring: its inherit chance stays positive under
+    /// ATS's inheritance settings — the switch and the chance multiplier.</summary>
     public static bool IsInheritable(HediffDef def)
     {
         if (def == null)
@@ -262,8 +250,7 @@ public static class AnimalTraitsAccess
         return false;
     }
 
-    /// <summary>The trait's inherit chance in percent: the field, or the flag when only that is
-    /// there.</summary>
+    /// <summary>The trait's inherit chance in percent: the field, or the flag when only that is there.</summary>
     private static int InheritChanceOf(object ext)
     {
         var field = ext.GetType().GetField("inheritChance", BindingFlags.Public | BindingFlags.Instance);

@@ -4,9 +4,8 @@ using System.Collections.Generic;
 namespace ASM;
 
 /// <summary>
-/// Per-validation accumulator. The pass feeds rules here: the context asks each rule for its
-/// trait set type, creates-or-reuses that set, lets the set take the rule's data, and registers
-/// the set's validators. After the pass, every registered validator runs once.
+/// Per-validation accumulator: for each rule asks its rule groups (IRuleGroup), creates or reuses them, lets them take
+/// the rule's data and registers the rule's validators; after the pass every registered validator runs once.
 /// </summary>
 public sealed class RuleValidationContext
 {
@@ -21,8 +20,7 @@ public sealed class RuleValidationContext
     /// <summary>Rules by rule type, with their indices — same-type checks run over these lists.</summary>
     public IReadOnlyDictionary<Type, List<(int index, BasePriorityRule rule)>> RulesByType => rulesByType;
 
-    /// <summary>Stores the rule: creates-or-reuses each of its trait sets, lets every set take
-    /// the rule's data, indexes it by rule type, and registers the rule's validators.</summary>
+    /// <summary>Stores the rule: feeds its rule groups, indexes it by type and registers its validators.</summary>
     public void Add(BasePriorityRule rule, int index)
     {
         if (!rulesByType.TryGetValue(rule.GetType(), out var typed))

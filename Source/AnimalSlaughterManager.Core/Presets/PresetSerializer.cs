@@ -10,13 +10,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The preset format layer: every current-format preset is one file form (PresetFile — the
-/// version, the metadata and the serialized content model), so reading is two plain steps
-/// with no root-element guessing; versions above the current are refused. The content models'
-/// polymorphic members (the rule models) need every registered subtype passed to the
-/// XmlSerializer constructor — the subtypes are discovered over the loaded assemblies once
-/// and the serializers are cached per root type. The historical formats live in Legacy.
-/// RimWorld is touched only by the refusal warning.
+/// The preset format layer. Every current-format preset is one file form (PresetFile); versions above the current one
+/// are refused. The content models' polymorphic members need every registered subtype passed to the XmlSerializer
+/// constructor: the subtypes are discovered over the loaded assemblies once, the serializers are cached per root type.
 /// </summary>
 public static class PresetSerializer
 {
@@ -56,9 +52,8 @@ public static class PresetSerializer
         return sb.ToString();
     }
 
-    /// <summary>The file form of a current-format preset. A foreign root simply fails to
-    /// deserialize into it (the root lives in [XmlRoot] alone); versions above the current one
-    /// (a preset saved by a newer mod) are refused. Null when the text is not one.</summary>
+    /// <summary>The file form of a current-format preset; null when the text is not one or its version is above the
+    /// current one.</summary>
     public static PresetFile? Deserialize(string? text)
     {
         var file = Deserialize<PresetFile>(text);
@@ -72,8 +67,7 @@ public static class PresetSerializer
         return file;
     }
 
-    /// <summary>The file's content as the model; null when the type name does not match (the
-    /// preset is not of the expected shape).</summary>
+    /// <summary>The file's content as the model; null when the type name does not match.</summary>
     public static T? DeserializeContent<T>(PresetFile file) where T : class =>
         file.Type == typeof(T).Name ? Deserialize<T>(file.Content) : null;
 
@@ -89,7 +83,6 @@ public static class PresetSerializer
         return ser;
     }
 
-    /// <summary>Deserialized text as T; null when the text is null or not parsable.</summary>
     private static T? Deserialize<T>(string? text) where T : class
     {
         if (text == null)

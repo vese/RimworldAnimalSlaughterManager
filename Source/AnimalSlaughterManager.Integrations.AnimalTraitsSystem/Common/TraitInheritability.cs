@@ -2,7 +2,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Filter a trait target by the trait's inheritability.</summary>
+/// <summary>Filter by the trait's inheritability.</summary>
 public enum TraitInheritability
 {
     Both = 0,

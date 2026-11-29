@@ -3,9 +3,10 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The version-1 conversion of one kind's Settings model: the old formats through
-/// the Legacy machinery (the raw text rides in the synthesized envelope's content; the entry's
-/// scope and the target def carry the slicing semantics).</summary>
+/// <summary>
+/// The version-1 conversion of one kind's Settings model: the old formats through Legacy; the file's scope and the
+/// target def carry the slicing (the saved kind is the source, the target def the destination).
+/// </summary>
 public class V1KindPresetConverter : IV1PresetConverter<KindPreset>
 {
     public PresetFile ToFile(KindPreset model, PresetScope scope, string? bucket = null) =>

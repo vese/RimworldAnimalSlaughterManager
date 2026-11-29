@@ -92,15 +92,12 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
         var left = x;
         var top = y;
 
-        // Row 1: title (left) + copy + paste icons right after the title.
         top += DrawConditionSectionHeader(x, y, title, list, male, adult);
 
-        // Row 2: add, clear, presets (left-aligned).
         top += UIConstants.GapY;
 
         top += DrawButtons(left, top, list, male, adult);
 
-        // List
         top += UIConstants.GapY;
 
         DrawConditionList(left, top, listWidth, listHeight, list, ref listState, male, adult, validation);
@@ -282,7 +279,6 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
 
         TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
 
-        // Row-copy button — any rule can be duplicated.
         var copyRect = new Rect(
             row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.GapX,
             row.y + (row.height - UIConstants.IconSize) / 2f,
@@ -295,7 +291,6 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
             settings.prioritySettings.CopyAt(male, adult, index);
         }
 
-        // Warning icon for problematic conditions.
         if (rowValidation is not null && rowValidation.Count > 0)
         {
             var warnRect = new Rect(

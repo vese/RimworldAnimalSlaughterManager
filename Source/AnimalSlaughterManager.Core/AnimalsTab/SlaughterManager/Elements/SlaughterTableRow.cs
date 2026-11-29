@@ -6,12 +6,11 @@ using Verse;
 namespace ASM;
 
 /// <summary>One animal-kind row: the icon, the indicator-marked name, the count/limit cells,
-/// the pregnant-mode and paint toggles, the protection counts and the configure button.</summary>
+/// the pregnant-mode and bonded toggles, the two protection counts and the configure button.</summary>
 internal static class SlaughterTableRow
 {
     public static void Draw(Rect row, AutoSlaughterConfig config, ASM_MapComp comp, Map map, int index, ref int paintCol, ref bool paintValue)
     {
-        // Zebra rows, like the preset browser's list.
         if (index % 2 == 1)
         {
             Widgets.DrawLightHighlight(row);
@@ -20,7 +19,7 @@ internal static class SlaughterTableRow
         var def = config.animal;
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
-        // (it has its own column); only per-kind trait/priority settings are.
+        // (it has its own column); only the per-kind rules are.
         bool hasProtection = hasKs && ks.specialRules.protectRules.HasRules;
         bool hasForceCull = hasKs && ks.specialRules.forceCullRules.HasRules;
         bool hasPriority = hasKs && comp.settings.KindHasCustomPreferenceSettings(def);
@@ -240,9 +239,8 @@ internal static class SlaughterTableRow
         }
     }
 
-    // Click-and-drag (paint) toggle for the Pregnant/Bonded columns: press one row's checkbox
-    // and drag down across rows to set the same state on every row in that column. Each column
-    // paints independently (paintCol), and the checkbox is draw-only to avoid a double-toggle.
+    // Click-and-drag (paint) toggle of the bonded column: press one row's checkbox and drag down across rows to set
+    // the same state on every row (paintCol). The checkbox is draw-only to avoid a double-toggle.
     private static void PaintToggle(Rect row, float x, int colId, ref bool value, ref int paintCol, ref bool paintValue, Map map)
     {
         Rect cb = new Rect(row.x + x + (SlaughterColumns.WToggle - 24f) / 2f, row.y + (row.height - 24f) / 2f, 24f, 24f);

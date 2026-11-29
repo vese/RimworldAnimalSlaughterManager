@@ -41,8 +41,6 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
 
     public override BasePriorityRule Clone() => new TraitGeneralPriorityRule() { has = has, type = type, inheritability = inheritability };
 
-    public override string DtoName => "TraitGeneral";
-
     public override BasePriorityRulePreset ToPreset() => new PriorityTraitGeneralRulePreset
     {
         Has = has,

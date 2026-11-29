@@ -29,7 +29,6 @@ public abstract class Dialog_TraitTable : Window
     private const float ShowAllButtonWidth = 180f;
     private const float SmallIconSize = 16f;      // TexButton.CloseXSmall
 
-    // Cached UI tint colors (struct, but cached to avoid rebuilding each draw + dedup).
     private static readonly Color NegativeColor = new Color(1f, 0.5f, 0.5f);
     private static readonly Color PositiveColor = new Color(0.5f, 1f, 0.5f);
     private static readonly Color SortColumnTint = new Color(1f, 1f, 1f, 0.6f);
@@ -55,9 +54,9 @@ public abstract class Dialog_TraitTable : Window
     protected Dialog_TraitTable()
     {
         doCloseX = true;
-        // Not draggable: a draggable window's GUI.DragWindow() grabs any unclaimed press, so
-        // dragging a column would move the window instead. Non-draggable lets column reorder
-        // work reliably. (Opens centered; resizeable.)
+        // Not draggable as a whole: a draggable window's GUI.DragWindow() grabs any unclaimed
+        // press, so dragging a column would move the window instead. It drags from the frame and
+        // outside the table (LateWindowOnGUI).
         draggable = false;
         resizeable = true;
         absorbInputAroundWindow = true;
@@ -124,7 +123,7 @@ public abstract class Dialog_TraitTable : Window
     {
         Text.Font = GameFont.Small;
 
-        // Search row: magnifier + field (left half) + clear ✕, one band below the close-X margin.
+        // Search row: magnifier + field (left half) + clear ✕.
         float searchH = UIConstants.ButtonHeight + 2f * UIConstants.TextPaddingY;
         float searchY = inRect.y + TopPad;
         float mid = inRect.x + inRect.width * 0.5f;
@@ -164,10 +163,8 @@ public abstract class Dialog_TraitTable : Window
         }
         Widgets.EndScrollView();
 
-        // Reset paint state if the mouse was released anywhere.
         if (Event.current.type == EventType.MouseUp) paintMode = false;
 
-        // Bottom bar: add selected + show all columns.
         float by = inRect.yMax - BottomBarHeight + UIConstants.GapY;
         bool any = selected.Count > 0;
         var addBtn = new Rect(inRect.x, by, AddButtonWidth, UIConstants.ButtonHeight);
@@ -180,10 +177,8 @@ public abstract class Dialog_TraitTable : Window
             hidden.Clear();
     }
 
-    // The window is not draggable as a whole (that made column reorder grab the window and jump).
-    // Instead it is draggable from the window FRAME on all four sides plus the content areas
-    // OUTSIDE the table (top pad + bottom bar). The table itself never starts a window drag, so
-    // column reordering works cleanly with no conflict.
+    // Drags from the frame on all four sides and the content outside the table (top pad + bottom
+    // bar); the table itself never starts a window drag.
     protected override void LateWindowOnGUI(Rect inRect)
     {
         float m = inRect.x;                        // == Window.StandardMargin (the frame width)
@@ -239,7 +234,6 @@ public abstract class Dialog_TraitTable : Window
             bool isName = col.kind == TraitTableColumnKind.Name;
             Rect sub = new Rect(x, r.y + HeaderTopH, col.width, HeaderSubH);
 
-            // Sort button.
             bool isSort = colIdx == sortIndex;
             Rect sortBtn = new Rect(sub.x, sub.y, UIConstants.IconSize, HeaderSubH);
             TooltipHandler.TipRegion(sortBtn, ASMKeys.SortBy.Translate());
@@ -264,12 +258,10 @@ public abstract class Dialog_TraitTable : Window
                 GUI.color = Color.white;
             }
 
-            // Drag handle (middle) — only for non-Name columns. Claims the press so a draggable
-            // window doesn't move instead of reordering the column.
+            // Drag handle (middle): this is what reorders the column; the window never starts a
+            // drag from the table (see LateWindowOnGUI).
             if (!isName)
             {
-                // Drag handle (middle) — this is what reorders the column. The window never
-                // starts a drag from the table (see LateWindowOnGUI), so no ClaimDragHandle needed.
                 Rect drag = new Rect(sortBtn.xMax, sub.y, Mathf.Max(sub.xMax - hideW - sortBtn.xMax, UIConstants.GapY), HeaderSubH);
                 ReorderableWidget.Reorderable(colGroup, drag);
                 GUI.color = RowAltTint;
@@ -329,9 +321,7 @@ public abstract class Dialog_TraitTable : Window
         int ia = columns.IndexOf(reorderableCols[from]);
         var item = columns[ia];
         columns.RemoveAt(ia);
-        // The target index is looked up AFTER the removal, so it already reflects the shift —
-        // do NOT subtract again. (The old ib-- was the off-by-one: right-by-1 didn't move,
-        // right-by-2 only moved by 1.)
+        // The target index is looked up AFTER the removal, so it already reflects the shift.
         int ib;
         if (to == reorderableCols.Count)
             ib = columns.Count;                        // dropped past the last column → append

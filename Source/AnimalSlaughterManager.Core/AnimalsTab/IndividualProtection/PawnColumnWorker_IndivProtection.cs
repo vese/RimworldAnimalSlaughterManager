@@ -3,11 +3,8 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>
-/// Animals-tab checkbox column: toggle an animal's individual protection from
-/// auto-slaughter (the IndividualProtection settings). Header uses the shield texture
-/// (PawnColumnDef.headerIcon = UI/Icons/ASM/Shield).
-/// </summary>
+/// <summary>Animals-tab checkbox column: toggles an animal's individual protection; the header is the shield
+/// icon.</summary>
 public class PawnColumnWorker_IndivProtection : PawnColumnWorker_Checkbox
 {
     protected override bool HasCheckbox(Pawn pawn) =>

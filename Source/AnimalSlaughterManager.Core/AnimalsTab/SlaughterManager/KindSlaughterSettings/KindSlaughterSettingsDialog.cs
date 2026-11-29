@@ -7,21 +7,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Per-animal-kind slaughter settings, in two tabs:
-/// • Priorities — sex×age (older/younger) buckets and cull/spare trait priorities.
-/// • Special rules — breeding ("keep") protection traits and force-slaughter traits
-///   (slaughter regardless of count/limits; protection still wins).
-///
-/// The header carries the animal icon/name plus the per-kind preset button and the two reset
-/// buttons (reset this tab / reset all tabs) in one row, to the right of the name. Each trait
-/// section has, to the right of its title, a clear-list button (empties the whole list), the
-/// add-trait button, and a single list-preset button (which both saves and loads — one window
-/// covers export and import). Trait rows have a drag handle, a copy button, and
-/// age/gender/inheritable columns, so a list configured for one kind can be saved and loaded
-/// into another. The trait lists expand to fill the window's remaining height (resizing with the
-/// window), with a 150px minimum; below that the whole window scrolls. Blocks (preferences, each
-/// trait section) are separated by divider lines. The window is not draggable as a whole (that
-/// made row reorder move the window); it drags from its frame and the header/tab band instead.
+/// The per-kind slaughter settings window: the animal's header with the per-kind preset button and the reset buttons,
+/// and the tabs (priorities, special rules, general). Not draggable as a whole — it drags from the header/tab band
+/// only, so row reordering in the lists never moves the window.
 /// </summary>
 public class KindSlaughterSettingsDialog : Window
 {
@@ -41,11 +29,9 @@ public class KindSlaughterSettingsDialog : Window
         this.settingsProvider = settingsProvider;
         settings = this.settingsProvider.GetKindSettings(animalDef);
         doCloseX = true;
-        // Not draggable as a whole: a draggable window ends OnGUI with GUI.DragWindow() (no args),
-        // which grabs any unclaimed press — so reordering a row in the shorter/empty second list
-        // (spare/forceCull) moved the window instead. The window drags from its frame + the
-        // header/tab band (LateWindowOnGUI); the lists never start a window drag, so all four
-        // lists reorder cleanly.
+        // Not draggable as a whole: a draggable window ends OnGUI with GUI.DragWindow() (no args), which grabs any
+        // unclaimed press — reordering a row moved the window instead. The window drags from its header/tab band
+        // alone (LateWindowOnGUI).
         draggable = false;
         resizeable = true;
         tabs =
@@ -80,8 +66,7 @@ public class KindSlaughterSettingsDialog : Window
         currentTab.DoWindowContents(inRect, settingsProvider, animalDef, settings, DrawTabBar);
     }
 
-    // The window is not draggable as a whole (see ctor). Drag instead from the frame on all four
-    // sides plus the header/tab band — never from the trait lists, so row reorder is never stolen.
+    // Drag from the header/tab band only — never from the lists.
     protected override void LateWindowOnGUI(Rect inRect)
     {
         var width = inRect.xMax - inRect.x;

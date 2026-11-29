@@ -7,32 +7,30 @@ namespace ASM;
 public abstract class BasePriorityRule : IExposable
 {
     /// <summary>
-    /// True when this rule references a def (trait/disease/trainable) that failed
-    /// to resolve on load (def-providing mod disabled). Such entries are no-ops and get pruned.
+    /// True when a def this rule references failed to resolve on load (its mod is disabled); such entries are no-ops
+    /// and get pruned.
     /// </summary>
     public virtual bool HasNullDef { get; } = false;
 
-    /// <summary>The rule's DTO element name — the type discriminator in preset files.</summary>
-    public abstract string DtoName { get; }
-
-    /// <summary>The rule's own preset model (the concrete rule-preset type).</summary>
+    /// <summary>The rule's preset model.</summary>
     public abstract BasePriorityRulePreset ToPreset();
 
     public abstract string Label { get; }
     public abstract BasePriorityRule Clone();
     public abstract void ExposeData();
 
-    /// <summary>The trait set types this rule belongs to; empty for a rule that takes no part in
-    /// validation. The context asks the rule for them and does the rest itself.</summary>
+    /// <summary>
+    /// The rule groups this rule takes part in; empty for a rule that is not validated. The context asks the rule for
+    /// them and does the rest itself.
+    /// </summary>
     public virtual IEnumerable<Type> RuleGroupTypes => Type.EmptyTypes;
 
-    /// <summary>The validators this rule needs; they may read several trait sets.</summary>
+    /// <summary>The validators this rule needs.</summary>
     public virtual IEnumerable<IRuleSetValidator> Validators => [];
 
     public abstract bool Matches(Pawn? p);
 
-    /// <summary>True when the other rule is an identical duplicate (same type, same target and
-    /// parameters). Used by DuplicateValidator; coverage is ICoversRule<TOther>.</summary>
+    /// <summary>True when the other rule is an identical duplicate; coverage is ICoversRule&lt;TOther&gt;.</summary>
     public virtual bool IsDuplicate(BasePriorityRule other) => false;
 
     public void ChangeVariant()

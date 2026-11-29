@@ -1,9 +1,6 @@
 namespace ASM;
 
-/// <summary>
-/// A settings object that knows its own preset model: it builds the model from its state and
-/// reads its state back from it — the model itself stays a plain data container.
-/// </summary>
+/// <summary>A settings object that builds its preset model from its state and reads the state back from it.</summary>
 public interface IPresettable<TPreset>
 {
     TPreset ToPreset();

@@ -5,9 +5,10 @@ using System.Linq;
 
 namespace ASM;
 
-/// <summary>The V2 converters' shared round trip: a Settings DTO and its V2 file model (the
-/// "V2" name convention) share the serialized shape — serialize one, deserialize as the
-/// other; no field copying.</summary>
+/// <summary>
+/// The V2 converters' shared round trip: a Settings DTO and its V2 file model (the "V2" name convention) share the
+/// serialized shape — serialize one, deserialize as the other.
+/// </summary>
 internal static class V2Conversion
 {
     private static readonly Dictionary<string, Type?> typesByName = [];

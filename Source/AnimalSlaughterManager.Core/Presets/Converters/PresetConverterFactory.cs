@@ -2,9 +2,7 @@ using System.Linq;
 
 namespace ASM;
 
-/// <summary>The converter of a Settings preset model for the file's format version; the
-/// implementations register themselves in ServiceRegistry under their version
-/// interface.</summary>
+/// <summary>The converter of a Settings preset model for a format version, resolved through ServiceRegistry.</summary>
 internal static class PresetConverterFactory
 {
     public static IPresetConverter<TModel>? GetConverter<TModel>(int version) where TModel : BasePreset =>

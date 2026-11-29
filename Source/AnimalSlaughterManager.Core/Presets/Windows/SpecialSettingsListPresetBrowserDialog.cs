@@ -5,10 +5,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Preset browser of the List scope (a section's preset button): lists the list presets plus
-/// Kind/All presets — such rows carry their scope mark, and applying takes only the slice of
-/// this list. The list's own behavior (its folder, export, apply and has-data checks) comes
-/// from the opening section.
+/// Preset browser of the SpecialList scope (a section's preset button): the list presets plus Kind/All presets (marked;
+/// applying takes this list's slice). The list's export, apply and has-data checks come from the opening section.
 /// </summary>
 public class SpecialSettingsListPresetBrowserDialog : BasePresetBrowserDialog
 {
@@ -38,7 +36,6 @@ public class SpecialSettingsListPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool Apply(PresetEntry entry) => applyList(entry);
 
-    // Kind/All rows carry their scope mark; only the slice of this list is applied.
     protected override string? GetRowMark(PresetEntry entry)
     {
         if (entry.scope == PresetScope.All)

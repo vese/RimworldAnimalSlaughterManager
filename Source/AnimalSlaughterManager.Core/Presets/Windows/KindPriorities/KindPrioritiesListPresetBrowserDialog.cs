@@ -4,10 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Preset browser for one condition-list bucket (age×sex). Lists the condition presets of all
-/// four buckets plus Kind/All presets (their bucket slice is taken on apply); cross-bucket rows
-/// carry the bucket's mark. Saving writes the current bucket's list. The frame lives in
-/// <see cref="BasePresetBrowserDialog"/>.
+/// Preset browser of the PriorityList scope (one age×sex bucket): the bucket presets of all four buckets plus Kind/All
+/// presets (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark.
 /// </summary>
 public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
 {
@@ -48,8 +46,6 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool Apply(PresetEntry entry)
     {
-        // A condition preset carries its rule list; a Kind/All preset — the slice of this
-        // bucket (cross-bucket import included).
         var dto = PresetRepository.ReadPriorityList(entry, kind, (male, adult));
 
         if (dto == null)
@@ -61,8 +57,7 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
         return true;
     }
 
-    // Kind/All rows carry their scope mark; a condition preset saved in another bucket —
-    // that bucket's label.
+    // Kind/All rows carry their scope mark; a list preset saved in another bucket — that bucket's label.
     protected override string? GetRowMark(PresetEntry entry)
     {
         if (entry.scope == PresetScope.All)

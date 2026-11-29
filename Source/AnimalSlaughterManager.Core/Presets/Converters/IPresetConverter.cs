@@ -2,16 +2,18 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Converts a Settings preset model into the file form of a format version and back.
-/// The implementation is resolved by the Settings model's type and the file's version; the
-/// methods speak the base file form (the envelope).</summary>
+/// <summary>
+/// Converts a Settings preset model into the file form of a format version and back; resolved by the model's type and
+/// the file's version.
+/// </summary>
 public interface IPresetConverter<TModel> where TModel : BasePreset
 {
-    /// <summary>The model wrapped in the file form (the envelope) of this version.</summary>
+    /// <summary>The model in the file form of this version.</summary>
     PresetFile ToFile(TModel model, PresetScope scope, string? bucket = null);
 
-    /// <summary>The model from the file form; null when the file is not one of this model. A
-    /// version-1 file arrives as a synthesized envelope (Version 1, the raw text as the
-    /// content); the entry and the target def carry the apply's slicing context.</summary>
+    /// <summary>
+    /// The model from the file; null when the file is not one of this model. A version-1 file arrives with Version 1
+    /// and its raw text as the content; targetDef is the kind the preset is applied to.
+    /// </summary>
     TModel? ToModel(PresetFile file, ThingDef? targetDef = null);
 }

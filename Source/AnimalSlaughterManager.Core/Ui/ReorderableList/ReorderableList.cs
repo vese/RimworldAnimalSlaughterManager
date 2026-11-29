@@ -66,7 +66,6 @@ public static class ReorderableList
         return UIConstants.IconSize;
     }
 
-    // Red X remove icon, like the clear buttons in the manager table.
     public static bool RemoveButton(Rect buttonRect, string tooltipKey)
     {
         TooltipHandler.TipRegion(buttonRect, tooltipKey.Translate());

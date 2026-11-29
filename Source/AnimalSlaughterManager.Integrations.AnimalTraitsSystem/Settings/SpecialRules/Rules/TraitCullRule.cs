@@ -6,8 +6,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A "cull" target: animals of a kind carrying this trait are prioritized for slaughter,
-/// optionally scoped by age and sex.
+/// A force-cull rule: animals of a kind carrying this trait are slaughtered regardless of the
+/// limits, optionally scoped by age and sex.
 /// </summary>
 public class TraitCullRule : ITraitRule, IExposable
 {

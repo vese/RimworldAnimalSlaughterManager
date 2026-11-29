@@ -16,28 +16,16 @@ public abstract class BaseTraitRulesListSection<T>(IEditableTraitsRuleSet<T> rul
 
     public float Draw(float x, float y, float listWidth, float listHeight, ref ReorderableListState listState, ISettingsProvider comp, ThingDef animalDef)
     {
-        // Row 1: title.
         var left = x;
         var top = y;
 
         top += DrawTitle(left, top, listWidth);
-
-        // Row 2: add, clear, presets (left-aligned).
         top += UIConstants.GapY;
-
         top += DrawButtons(left, top, comp, animalDef);
-
-        // Row 3: help
         top += UIConstants.GapY;
-
         top += DrawHelp(left, top, listWidth);
-
-        // Row 4: table header
         top += UIConstants.GapY;
-
         top += DrawHeader(left, top, listWidth);
-
-        // List
         left = x;
         top += UIConstants.GapY;
 

@@ -1,7 +1,6 @@
 namespace ASM;
 
-/// <summary>The Settings-side preset model of one protection rule: an element of the
-/// protection list, which creates its IProtectRule. Mirrors BaseSpecialRulePreset.</summary>
+/// <summary>The preset model of one protection rule; creates its IProtectRule.</summary>
 public abstract class BaseProtectRulePreset : BaseSpecialRulePreset
 {
     public sealed override ISpecialRule ToRule() => ToProtectRule();

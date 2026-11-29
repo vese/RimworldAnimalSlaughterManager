@@ -2,7 +2,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Which age group a trait target applies to.</summary>
+/// <summary>Which age group a special rule applies to.</summary>
 public enum AgeScope
 {
     Both = 0,

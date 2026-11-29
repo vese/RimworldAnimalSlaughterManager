@@ -7,9 +7,8 @@ public class PriorityRuleSet
 {
     public List<BasePriorityRule> rules = [];
 
-    // The validation cache is tagged with the SettingsChangeTracker version it was computed at: any
-    // Raise() (ours or any other settings') moves the version and the next read recomputes —
-    // no per-owner subscriptions needed.
+    // Tagged with the SettingsChangeTracker version it was computed at: any settings change moves the version, and the
+    // next read recomputes.
     private List<List<string>>? validationCache;
     private int validationVersion = -1;
 
@@ -108,11 +107,8 @@ public class PriorityRuleSet
         }
         else
         {
-            // A trait/disease/trainable def may resolve to null when the mod that defined it
-            // (e.g. Animal Traits System) was disabled on this save. Drop those dead entries so
-            // the settings don't fill up with no-op "?" rows. (This does not silence RimWorld's
-            // own "Could not load reference" log for hediffs still on the pawns — that is the
-            // base game resolving the save, outside this mod's control.)
+            // A def may resolve to null when the mod that defined it (e.g. Animal Traits System) was disabled: drop the
+            // dead entries.
             rules.RemoveAll(c => c is null || c.HasNullDef);
         }
 
@@ -120,11 +116,9 @@ public class PriorityRuleSet
     }
 
     /// <summary>
-    /// Per-rule problem messages (null when the rule is fine). The pass asks each rule to
-    /// accumulate into trait sets (creating-or-updating its set, registering validators); then
-    /// every registered validator runs once over the accumulated data. Rules are matched
-    /// top-to-down, the first match wins — see SetClosureValidator and DuplicateValidator.
-    /// Cached against the SettingsChangeTracker version — recomputed lazily after any settings change.
+    /// Per-rule problem messages (null when the rule is fine). Each rule accumulates into its rule groups (IRuleGroup),
+    /// then every registered validator runs once over the accumulated data. Cached against the SettingsChangeTracker
+    /// version.
     /// </summary>
     public List<List<string>> Validate()
     {

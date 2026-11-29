@@ -22,8 +22,6 @@ public class TrainingGeneralPriorityRule : BasePriorityRule, ICoversRule<Trainin
 
     public override BasePriorityRule Clone() => new TrainingGeneralPriorityRule() { type = type };
 
-    public override string DtoName => "TrainingGeneral";
-
     public override BasePriorityRulePreset ToPreset() => new TrainingGeneralRulePreset { Type = type.ToString() };
 
     public TrainingGeneralPriorityRule()

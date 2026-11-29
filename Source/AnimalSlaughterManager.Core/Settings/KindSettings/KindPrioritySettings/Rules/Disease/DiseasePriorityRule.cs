@@ -16,8 +16,6 @@ public class DiseasePriorityRule : BasePriorityRule, ICoversRule<DiseaseAnyPrior
 
     public override BasePriorityRule Clone() => new DiseasePriorityRule() { has = has, disease = disease };
 
-    public override string DtoName => "Disease";
-
     public override BasePriorityRulePreset ToPreset() => new DiseaseRulePreset { Has = has, Disease = disease?.defName };
 
     public DiseasePriorityRule()

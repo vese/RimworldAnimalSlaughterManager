@@ -4,9 +4,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Preset browser of the Kind scope (the kind window's preset buttons): lists this kind's
-/// presets plus the All presets — an All row carries its scope mark, and applying takes only
-/// the slice of this kind.
+/// Preset browser of the Kind scope: the kind's presets plus the All presets (an All row carries its scope mark;
+/// applying takes this kind's slice).
 /// </summary>
 public class KindSettingsPresetBrowserDialog : BasePresetBrowserDialog
 {
@@ -42,7 +41,6 @@ public class KindSettingsPresetBrowserDialog : BasePresetBrowserDialog
         return true;
     }
 
-    // Kind/All rows carry their scope mark ("[Все виды]"); only the kind's slice is applied.
     protected override string? GetRowMark(PresetEntry entry) =>
         entry.scope == PresetScope.All ? ASMKeys.PresetAllMark.Translate() : null;
 

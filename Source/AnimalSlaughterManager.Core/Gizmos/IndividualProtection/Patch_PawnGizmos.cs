@@ -8,10 +8,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Adds the "Protect from slaughter" toggle and the per-kind "Slaughter settings" button to
-/// player ANIMALS only. The gate (<see cref="AutoSlaughterManager.CanEverAutoSlaughter"/>)
-/// requires HomeFaction == player and a non-Dryad animal, so these never appear on human
-/// colonists.
+/// Adds the "Protect from slaughter" toggle and the per-kind "Slaughter settings" button to player animals only (never
+/// human colonists).
 /// </summary>
 [StaticConstructorOnStartup]
 [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]

@@ -2,11 +2,11 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The kind's special rules: the protection (breeding stock) and force-cull lists.
-/// The elements are the integrations' own rule types; the lists themselves are the core's. A
-/// protection rule selects its own reserved stock (see IProtectRule), a force-cull rule only
-/// needs to match (see ISpecialRule). Exposed inline by KindSettings under the version-1
-/// labels, so main's saves read without migration.</summary>
+/// <summary>
+/// The kind's special rules: the protection and force-cull lists. The elements are the integrations' rule types; a
+/// protection rule selects its own stock (IProtectRule), a force-cull rule only needs to match. Exposed inline under
+/// main's labels, so main's saves read as-is.
+/// </summary>
 public class SpecialRulesSettings : IExposable
 {
     public SpecialRulesSet<IProtectRule> protectRules = new();

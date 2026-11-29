@@ -7,8 +7,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Two-button trait picker for condition lists: each trait row has a green ✓ ("has") and a
-/// red ✗ ("missing") checkbox; "Add selected" hands the (trait, flag) pairs over.
+/// Two-button trait picker for the priority rule lists: each trait row has a green ✓ ("has") and
+/// a red ✗ ("missing") checkbox; "Add selected" hands the (trait, flag) pairs over.
 /// </summary>
 public class Dialog_TraitFlagPicker : Dialog_TraitTable
 {

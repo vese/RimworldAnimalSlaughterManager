@@ -9,8 +9,8 @@ public class PresetEntry
     public DateTime date;
     public PresetScope scope;
 
-    /// <summary>The bucket subfolder the preset lives in (a list scope's folder name); null at
-    /// the scope root.</summary>
+    /// <summary>The bucket subfolder the preset lives in (a list scope's folder name); null at the scope
+    /// root.</summary>
     public string? bucket;
 
     /// <summary>True if a management context of <paramref name="context"/> may delete this
