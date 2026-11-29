@@ -14,8 +14,5 @@ public class TraitCullRulePreset : BaseSpecialRulePreset
     [XmlAttribute]
     public string genderScope = nameof(GenderScope.Any);
 
-    [XmlAttribute]
-    public string inheritMode = nameof(TraitInheritability.Both);
-
     public override ISpecialRule ToRule() => new TraitCullRule(this);
 }

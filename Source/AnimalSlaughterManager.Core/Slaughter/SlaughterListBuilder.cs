@@ -97,9 +97,15 @@ public static class SlaughterListBuilder
                 continue;
             }
 
-            var kindPawns = comp.map.mapPawns.SpawnedColonyAnimals.Where(p => p.def == def).ToList();
+            // The candidates come most worth keeping first, by the age preference of each
+            // pawn's bucket (the kind's own or the global default), so a rule fills its stock
+            // in that order.
+            var kindPawns = comp.map.mapPawns.SpawnedColonyAnimals
+                .Where(p => p.def == def)
+                .OrderBy(p => KeepPriority(p, comp.settings, kindSettings))
+                .ToList();
 
-            foreach (var rule in rules.OfType<IProtectRule>())
+            foreach (var rule in rules)
             {
                 reserved.AddRange(rule.SelectKeepReserved(kindPawns));
             }
@@ -107,6 +113,22 @@ public static class SlaughterListBuilder
 
         return reserved;
     }
+
+    // Lower comes first: the age read in the keeping direction of the pawn's bucket, the
+    // opposite of the cull order (OldestFirst culls the oldest, so the youngest are kept).
+    private static long KeepPriority(Pawn pawn, SlaughterSettings settings, KindSettings? kindSettings)
+    {
+        var preference = GetPreference(settings, kindSettings, pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive);
+        var keepYoungest = preference == SlaughterPreference.OldestFirst;
+        var age = pawn.ageTracker.AgeBiologicalTicks;
+
+        return keepYoungest ? age : -age;
+    }
+
+    // The bucket's age preference: the kind's own or, for a kind untouched in the mod's
+    // settings, the global default.
+    private static SlaughterPreference GetPreference(SlaughterSettings settings, KindSettings? kindSettings, bool male, bool adult) =>
+        ((BasePreferenceSettings?)kindSettings?.preferenceSettings ?? settings.globalSettings.preferenceSettings).Get(male, adult);
 
     // The candidates of one vanilla config. Each sex × age bucket is ordered (its priority
     // rules, then the signals, then the age preference) and culled down to (limit − reserved);
@@ -177,7 +199,7 @@ public static class SlaughterListBuilder
         foreach (var bucket in buckets)
         {
             var rules = kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
-            SortBucket(bucket.Pawns, GetPreference(kindSettings, bucket.Male, bucket.Adult), signals, rules);
+            SortBucket(bucket.Pawns, GetPreference(comp.settings, kindSettings, bucket.Male, bucket.Adult), signals, rules);
         }
 
         if (pregnantMode == PregnantMode.Always)
@@ -235,25 +257,6 @@ public static class SlaughterListBuilder
 
     private static bool IsSick(HediffSet hediffSet) =>
         hediffSet.hediffs?.Any(h => h?.def != null && h.def.makesSickThought) == true;
-
-    // The kind's age preference for the bucket; a kind untouched in the mod's settings keeps
-    // vanilla's oldest-first order.
-    private static SlaughterPreference GetPreference(KindSettings? kindSettings, bool male, bool adult)
-    {
-        if (kindSettings == null)
-        {
-            return SlaughterPreference.OldestFirst;
-        }
-
-        var prefs = kindSettings.preferenceSettings;
-        return (male, adult) switch
-        {
-            (true, true) => prefs.malePref,
-            (true, false) => prefs.maleYoungPref,
-            (false, true) => prefs.femalePref,
-            _ => prefs.femaleYoungPref,
-        };
-    }
 
     // Sort so index 0 is culled first: by the bucket's priority rules (top = keep, bottom =
     // cull), then by the signals, then by the age preference.

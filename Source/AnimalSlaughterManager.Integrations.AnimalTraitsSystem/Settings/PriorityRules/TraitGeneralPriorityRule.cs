@@ -118,11 +118,14 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
         }
     }
 
-    private static bool HasTrait(Pawn? p, bool? isBad = null)
+    // Whether the pawn carries a known trait of the polarity and inheritability the rule names.
+    private bool HasTrait(Pawn? p, bool? isBad = null)
     {
         foreach (var def in AnimalTraitsAccess.KnownTraitDefs)
         {
-            if (AnimalTraitsAccess.HasTrait(p, def) && (!isBad.HasValue || def.isBad == isBad.Value))
+            if (AnimalTraitsAccess.HasTrait(p, def)
+                && (!isBad.HasValue || def.isBad == isBad.Value)
+                && inheritability.Matches(def))
             {
                 return true;
             }

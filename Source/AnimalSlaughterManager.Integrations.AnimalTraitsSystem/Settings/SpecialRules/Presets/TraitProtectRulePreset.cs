@@ -3,7 +3,7 @@ using System.Xml.Serialization;
 namespace ASM;
 
 /// <summary>The preset model of the keep-trait rule (the protection list's element).</summary>
-public class TraitProtectRulePreset : BaseSpecialRulePreset
+public class TraitProtectRulePreset : BaseProtectRulePreset
 {
     [XmlAttribute]
     public string? trait;
@@ -17,8 +17,5 @@ public class TraitProtectRulePreset : BaseSpecialRulePreset
     [XmlAttribute]
     public string genderScope = nameof(GenderScope.Any);
 
-    [XmlAttribute]
-    public string inheritMode = nameof(TraitInheritability.Both);
-
-    public override ISpecialRule ToRule() => new TraitProtectRule(this);
+    public override IProtectRule ToProtectRule() => new TraitProtectRule(this);
 }

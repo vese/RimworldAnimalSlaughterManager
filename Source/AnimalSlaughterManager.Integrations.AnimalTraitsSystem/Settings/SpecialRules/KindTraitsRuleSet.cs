@@ -6,12 +6,15 @@ namespace ASM;
 
 /// <summary>The trait rules of one shared special-rules list (see SpecialRulesSettings): a
 /// typed view that edits only its own rule type, addressing the shared list through the
-/// indices of this type's rules. The list itself belongs to the core.</summary>
-public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T : class, ITraitRule
+/// indices of this type's rules. The list itself belongs to the core; TElement is its element
+/// type (IProtectRule or ISpecialRule), T this view's own rule type among it.</summary>
+public abstract class KindTraitsRuleSet<TElement, T> : IEditableTraitsRuleSet<T>
+    where TElement : class, ISpecialRule
+    where T : class, ITraitRule, TElement
 {
-    private readonly SpecialRulesSet<ISpecialRule> set;
+    private readonly SpecialRulesSet<TElement> set;
 
-    protected KindTraitsRuleSet(SpecialRulesSet<ISpecialRule> set) => this.set = set;
+    protected KindTraitsRuleSet(SpecialRulesSet<TElement> set) => this.set = set;
 
     public abstract ITraitRulesListSection<T> GetEditor();
 
@@ -77,7 +80,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
             return;
         }
 
-        set.rules.Insert(indices[i] + 1, OwnRules[i].Copy());
+        set.rules.Insert(indices[i] + 1, (TElement)OwnRules[i].Copy());
         SettingsChangeTracker.Raise();
     }
 
@@ -117,7 +120,7 @@ public abstract class KindTraitsRuleSet<T> : IEditableTraitsRuleSet<T> where T :
             var newRule = (ITraitRule)oldRule.Copy();
             newRule.SetTrait(t);
 
-            return (ISpecialRule)newRule;
+            return (TElement)newRule;
         });
 
         set.rules.RemoveAt(indices[i]);

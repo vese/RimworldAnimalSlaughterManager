@@ -19,4 +19,15 @@ public static class GenderScopeExtensions
         GenderScope.Female => ASMKeys.GenderFemale.Translate(),
         _ => throw new System.NotImplementedException(),
     };
+
+    /// <summary>Whether the animal belongs to the sex group.</summary>
+    public static bool Matches(this GenderScope scope, Pawn pawn)
+    {
+        return scope switch
+        {
+            GenderScope.Male => pawn.gender == Gender.Male,
+            GenderScope.Female => pawn.gender == Gender.Female,
+            _ => true,
+        };
+    }
 }

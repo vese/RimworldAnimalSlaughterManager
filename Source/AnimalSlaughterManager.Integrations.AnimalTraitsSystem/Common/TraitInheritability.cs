@@ -12,11 +12,11 @@ public enum TraitInheritability
 
 public static class TraitInheritabilityExtensions
 {
-    public static TaggedString Translate(this TraitInheritability value) => value switch
+    /// <summary>Whether the trait's inheritability fits the filter.</summary>
+    public static bool Matches(this TraitInheritability mode, HediffDef trait) => mode switch
     {
-        TraitInheritability.Both => ASMKeys.InhBoth.Translate(),
-        TraitInheritability.Inheritable => ASMKeys.InhInheritable.Translate(),
-        TraitInheritability.NonInheritable => ASMKeys.InhNonInheritable.Translate(),
-        _ => throw new System.NotImplementedException(),
+        TraitInheritability.Inheritable => AnimalTraitsAccess.IsInheritable(trait),
+        TraitInheritability.NonInheritable => !AnimalTraitsAccess.IsInheritable(trait),
+        _ => true,
     };
 }

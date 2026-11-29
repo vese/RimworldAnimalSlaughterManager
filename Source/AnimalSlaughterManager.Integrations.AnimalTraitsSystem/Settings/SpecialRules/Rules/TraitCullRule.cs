@@ -7,14 +7,13 @@ namespace ASM;
 
 /// <summary>
 /// A "cull" target: animals of a kind carrying this trait are prioritized for slaughter,
-/// optionally scoped by age, sex, and the trait's inheritability.
+/// optionally scoped by age and sex.
 /// </summary>
 public class TraitCullRule : ITraitRule, IExposable
 {
     public HediffDef? trait;
     public AgeScope ageScope = AgeScope.Both;
     public GenderScope genderScope = GenderScope.Any;
-    public TraitInheritability inheritMode = TraitInheritability.Both;
 
     public bool HasNullDef => trait is null;
 
@@ -26,23 +25,20 @@ public class TraitCullRule : ITraitRule, IExposable
         trait = preset.trait != null ? DefDatabase<HediffDef>.GetNamed(preset.trait, false) : null;
         Enum.TryParse(preset.ageScope, out ageScope);
         Enum.TryParse(preset.genderScope, out genderScope);
-        Enum.TryParse(preset.inheritMode, out inheritMode);
     }
 
     public BaseSpecialRulePreset ToPreset() => new TraitCullRulePreset
     {
         trait = trait?.defName,
         ageScope = ageScope.ToString(),
-        genderScope = genderScope.ToString(),
-        inheritMode = inheritMode.ToString()
+        genderScope = genderScope.ToString()
     };
 
     public ISpecialRule Copy() => new TraitCullRule
     {
         trait = trait,
         ageScope = ageScope,
-        genderScope = genderScope,
-        inheritMode = inheritMode,
+        genderScope = genderScope
     };
 
     public void SetTrait(HediffDef newTrait)
@@ -62,13 +58,12 @@ public class TraitCullRule : ITraitRule, IExposable
         SettingsChangeTracker.Raise();
     }
 
-    public void SetInheritability(TraitInheritability value)
-    {
-        inheritMode = value;
-        SettingsChangeTracker.Raise();
-    }
-
-    public bool Matches(Pawn? pawn) => pawn != null && TraitRuleMatch.Matches(pawn, this);
+    public bool Matches(Pawn? pawn) =>
+        pawn != null
+        && trait != null
+        && AnimalTraitsAccess.HasTrait(pawn, trait)
+        && ageScope.Matches(pawn)
+        && genderScope.Matches(pawn);
 
     public string Label => trait is null ? RulesConstants.MissingLabel : trait.LabelCap;
 
@@ -77,6 +72,5 @@ public class TraitCullRule : ITraitRule, IExposable
         Scribe_Defs.Look(ref trait, "trait");
         Scribe_Values.Look(ref ageScope, "ageScope", AgeScope.Both);
         Scribe_Values.Look(ref genderScope, "genderScope", GenderScope.Any);
-        Scribe_Values.Look(ref inheritMode, "inheritMode", TraitInheritability.Both);
     }
 }

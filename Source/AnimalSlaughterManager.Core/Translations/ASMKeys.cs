@@ -216,18 +216,6 @@ public static class ASMKeys
     /// <summary>IndicatorProtection</summary>
     public const string IndicatorProtection = "ASM.IndicatorProtection";
 
-    /// <summary>InhBoth</summary>
-    public const string InhBoth = "ASM.InhBoth";
-
-    /// <summary>InhInheritable</summary>
-    public const string InhInheritable = "ASM.InhInheritable";
-
-    /// <summary>InhNonInheritable</summary>
-    public const string InhNonInheritable = "ASM.InhNonInheritable";
-
-    /// <summary>InheritMode</summary>
-    public const string InheritMode = "ASM.InheritMode";
-
     /// <summary>Keep</summary>
     public const string Keep = "ASM.Keep";
 

@@ -32,8 +32,10 @@ UI-элементы фичи). Интерфейсы фичи — в `Interfaces/
 IPawnSlaughterSignals; `Settings/Dialog/Interfaces/` — табы окна вида,
 `KindSettings/KindPrioritySettings/Interfaces/` — меню правил). Спец-правила вида (защита +
 обязательный забой) — хранилище в Core (`SpecialRulesSettings`, инлайн-скрайб под лейблами
-main `keepTraits`/`forceCullTraits`), элементы-правила поставляют интеграции (`ISpecialRule`:
-Matches/Copy/ToPreset; `IProtectRule`: SelectKeepReserved для защиты), движок спрашивает сами
+main `keepTraits`/`forceCullTraits`; список защиты типизирован `SpecialRulesSet<IProtectRule>`,
+обязательного забоя — `SpecialRulesSet<ISpecialRule>`), элементы-правила поставляют интеграции
+(`ISpecialRule`: Matches/Copy/ToPreset; `IProtectRule`: SelectKeepReserved для защиты, его DTO —
+`BaseProtectRulePreset.ToProtectRule()`), движок спрашивает сами
 элементы — контрактов «источник правил» нет. Пресеты — модели per скоуп (`AllKindsPreset`/
 `KindPreset`/`PriorityListPreset`/`SpecialListPreset`) с To/FromPreset у владельцев; списковые
 несут DTO самих правил (`BasePriorityRulePreset`/`BaseSpecialRulePreset`), видовой — оба
@@ -82,6 +84,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 
 - **Черта ATS — это `HediffDef` с `defName` вида `AnimalTrait_*`** (`AnimalTrait_Common` — маркер «без черт»). Хранится на животном как Hediff (`pawn.health.hediffSet`). Проверка наличия: `hediffSet.HasHediff(def)`.
 - **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Достаём по имени типа (без жёсткой ссылки на сборку ATS), чтобы мод компилировался и без ATS.
+- **Наследуемость — свойство def'а черты, не животного** (проверено по декомпиляции `AnimalTraits.dll` от 2026-07-10): при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`) и корректно смотрит на def; у правил с одной чертой (защита, обязательный забой, приоритет по черте) его нет — для одной черты результат постоянен. `AnimalTraitsAccess.IsInheritable` повторяет формулу ATS вместе с её глобальными настройками — `enableTraitInheritance` и `inheritanceChanceMultiplier`.
 - **Цвет черты**: vanilla `HediffDef.isBad` (true→плохая/красная). Модификаторы — во всех стадиях `def.stages` (`statOffsets`/`statFactors`/`capMods`).
 
 ## Animal Slaughter Manager (`namespace ASM`)
@@ -89,7 +92,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
 
 Ключевое:
-- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectKeepReserved`); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
+- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectKeepReserved`; кандидаты приходят упорядоченными по настройкам возраста вида — Core); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
 - **4 настройки возраста×пола** (глобальные, вкладка «Общие»): `globalMalePref` и т.д. — применяются ко всем видам как дефолтные. Per-kind override — на вкладке «Приоритеты».
 - **Списки правил приоритетов** (4 корзины: взрослые/молодые × самцы/самки): упорядоченные списки `BasePriorityRule` (верх = сохранение, низ = забой). Ванильные правила: беременность, привязанность, болезнь, тренировка; правила черт — из ATS-интеграции. Легаси-формат `SlaughterCondition` (`CondType` + `has` + defs + `inheritMode`) конвертируется при загрузке сейва/пресета; неизвестные ядру условия отдаются контрактам `ILegacyConditionConverter`.
 - Ранжирование: позиция в списке = приоритет.

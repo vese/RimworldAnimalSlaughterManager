@@ -12,12 +12,6 @@ public abstract class BasePriorityRule : IExposable
     /// </summary>
     public virtual bool HasNullDef { get; } = false;
 
-    /// <summary>The rule's extra row dropdown: values, the current one and the setter. Null when
-    /// the rule has none. A setter must raise SettingsChangeTracker after editing the rule (the global
-    /// version invalidates every settings cache); the rule only supplies the data — rendering is
-    /// the widget's business.</summary>
-    public virtual IDropdownController? GetExtraDropdown() => null;
-
     /// <summary>The rule's DTO element name — the type discriminator in preset files.</summary>
     public abstract string DtoName { get; }
 

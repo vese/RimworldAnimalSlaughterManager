@@ -24,7 +24,6 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
         var gripOffset = UIConstants.IconSize;
         var rightSideWidth = UIConstants.ButtonMinWidth + UIConstants.GapX + // age
             UIConstants.ButtonMinWidth + UIConstants.GapX + // gender
-            UIConstants.ButtonMinWidth + UIConstants.GapX + // inheritability
             UIConstants.IconSize + UIConstants.GapX + // copy
             UIConstants.IconSize; // remove
         var traitColumnWidth = width - gripOffset - rightSideWidth;
@@ -35,8 +34,6 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
         Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.AgeScope.Translate());
         left += UIConstants.ButtonMinWidth + UIConstants.GapX;
         Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.GenderScope.Translate());
-        left += UIConstants.ButtonMinWidth + UIConstants.GapX;
-        Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.InheritMode.Translate());
 
         Text.WordWrap = wrap;
         Text.Anchor = anchor;
@@ -64,7 +61,6 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         var right = row.xMax - (UIConstants.ButtonMinWidth + UIConstants.GapX +
             UIConstants.ButtonMinWidth + UIConstants.GapX +
-            UIConstants.ButtonMinWidth + UIConstants.GapX +
             UIConstants.IconSize + UIConstants.GapX +
             UIConstants.IconSize);
         var traitButtonWidth = right - left;
@@ -78,7 +74,6 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), val => rule.SetAgeScope(val)) + UIConstants.GapX;
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, val => val.Translate(), val => rule.SetGenderScope(val)) + UIConstants.GapX;
-        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.inheritMode, val => val.Translate(), val => rule.SetInheritability(val)) + UIConstants.GapX;
 
         top = row.y + (row.height - UIConstants.IconSize) / 2f;
         var copyButtonRect = new Rect(left, top, UIConstants.IconSize, UIConstants.IconSize);

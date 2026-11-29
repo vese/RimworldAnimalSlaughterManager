@@ -18,13 +18,9 @@
   <ASM.Trait>Черта</ASM.Trait>
   <ASM.Keep>Оставлять</ASM.Keep>
   <ASM.AgeScope>Возраст</ASM.AgeScope>
-  <ASM.InheritMode>Наследуемость</ASM.InheritMode>
   <ASM.AgeBoth>Любой</ASM.AgeBoth>
   <ASM.AgeAdult>Взрослые</ASM.AgeAdult>
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
-  <ASM.InhBoth>Любая</ASM.InhBoth>
-  <ASM.InhInheritable>Наследуемая</ASM.InhInheritable>
-  <ASM.InhNonInheritable>Не наследуемая</ASM.InhNonInheritable>
   <ASM.AddTrait>Добавить черту</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — установите его для работы целей по чертам.</ASM.ATSNotDetected>
 

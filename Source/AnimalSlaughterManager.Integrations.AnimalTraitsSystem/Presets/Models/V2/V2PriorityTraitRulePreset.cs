@@ -7,6 +7,4 @@ public class V2PriorityTraitRulePreset : V2RulePreset
     public bool Has;
 
     public string? Trait;
-
-    public string Inheritability = null!;
 }

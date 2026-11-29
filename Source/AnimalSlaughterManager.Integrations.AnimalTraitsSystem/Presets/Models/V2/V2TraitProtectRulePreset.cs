@@ -17,7 +17,4 @@ public class V2TraitProtectRulePreset : V2SpecialRulePreset
 
     [XmlAttribute]
     public string genderScope = nameof(GenderScope.Any);
-
-    [XmlAttribute]
-    public string inheritMode = nameof(TraitInheritability.Both);
 }

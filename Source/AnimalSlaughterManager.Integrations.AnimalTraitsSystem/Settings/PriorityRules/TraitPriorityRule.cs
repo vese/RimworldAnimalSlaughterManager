@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using Verse;
 
@@ -10,29 +9,19 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 {
     public bool has = true;
     public HediffDef? trait;
-    public TraitInheritability inheritability = TraitInheritability.Both;
 
     public override bool HasNullDef => trait == null;
 
-    public override IDropdownController? GetExtraDropdown() => trait == null ? null : new DropdownController<TraitInheritability>
-    {
-        Current = inheritability,
-        Values = Enum.GetValues(typeof(TraitInheritability)).Cast<TraitInheritability>(),
-        LabelOf = value => value.Translate(),
-        SetValue = value => { inheritability = value; SettingsChangeTracker.Raise(); }
-    };
-
     public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(DefName(trait));
 
-    public override BasePriorityRule Clone() => new TraitPriorityRule() { has = has, trait = trait, inheritability = inheritability };
+    public override BasePriorityRule Clone() => new TraitPriorityRule() { has = has, trait = trait };
 
     public override string DtoName => "Trait";
 
     public override BasePriorityRulePreset ToPreset() => new PriorityTraitRulePreset
     {
         Has = has,
-        Trait = trait?.defName,
-        Inheritability = inheritability.ToString()
+        Trait = trait?.defName
     };
 
     public TraitPriorityRule()
@@ -43,13 +32,7 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
     {
         has = preset.Has;
         trait = (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), preset.Trait, false);
-
-        if (System.Enum.TryParse(preset.Inheritability, out TraitInheritability parsed))
-        {
-            inheritability = parsed;
-        }
     }
-
 
     private static readonly Type[] traitSetTypes = [typeof(AnimalTraitSet)];
 
@@ -60,32 +43,21 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
     public override bool IsDuplicate(BasePriorityRule other) =>
         other is TraitPriorityRule rule &&
         trait?.defName == rule.trait?.defName &&
-        has == rule.has &&
-        inheritability == rule.inheritability;
+        has == rule.has;
 
-        /// "Any inheritability" matches every animal the narrower filter matches.
-        public bool Covers(TraitPriorityRule other) =>
-            trait?.defName == other.trait?.defName &&
-            has == other.has &&
-            (inheritability == TraitInheritability.Both || inheritability == other.inheritability);
+    public bool Covers(TraitPriorityRule other) =>
+        trait?.defName == other.trait?.defName &&
+        has == other.has;
 
     protected override void ChangeVariantInternal() => has = !has;
 
     private static string DefName(Def? d) => d == null ? RulesConstants.MissingLabel : d.LabelCap.ToString();
 
-    private static bool InheritMatch(HediffDef trait, TraitInheritability mode) => mode switch
-    {
-        TraitInheritability.Inheritable => AnimalTraitsAccess.IsInheritable(trait),
-        TraitInheritability.NonInheritable => !AnimalTraitsAccess.IsInheritable(trait),
-        _ => true,
-    };
-
-    public override bool Matches(Pawn? p) => trait != null && AnimalTraitsAccess.HasTrait(p, trait) == has && InheritMatch(trait, inheritability);
+    public override bool Matches(Pawn? p) => trait != null && AnimalTraitsAccess.HasTrait(p, trait) == has;
 
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
         Scribe_Defs.Look(ref trait, "trait");
-        Scribe_Values.Look(ref inheritability, "inheritability", TraitInheritability.Both);
     }
 }

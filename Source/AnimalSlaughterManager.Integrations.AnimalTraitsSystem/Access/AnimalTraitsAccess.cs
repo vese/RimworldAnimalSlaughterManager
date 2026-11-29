@@ -186,7 +186,35 @@ public static class AnimalTraitsAccess
         return (pct >= 0 ? "+" : "-") + Mathf.Abs(pct).ToString("0") + "%";
     }
 
-    /// <summary>ATS's per-trait inheritable flag, read off the mod extension by name.</summary>
+    private static bool _atsSettingsResolved;
+    private static PropertyInfo? _atsSettingsProperty;
+    private static FieldInfo? _inheritanceEnabledField;
+    private static FieldInfo? _inheritanceMultiplierField;
+
+    /// <summary>ATS's settings (AnimalTraitsModInitializer.Settings), reached by name; null
+    /// while ATS is absent.</summary>
+    private static object? AtsSettings
+    {
+        get
+        {
+            if (!_atsSettingsResolved)
+            {
+                _atsSettingsResolved = true;
+
+                var initializer = GenTypes.AllSubclasses(typeof(Mod)).FirstOrDefault(t => t.Name == "AnimalTraitsModInitializer");
+
+                _atsSettingsProperty = initializer?.GetProperty("Settings", BindingFlags.Public | BindingFlags.Static);
+                _inheritanceEnabledField = _atsSettingsProperty?.PropertyType.GetField("enableTraitInheritance", BindingFlags.Public | BindingFlags.Instance);
+                _inheritanceMultiplierField = _atsSettingsProperty?.PropertyType.GetField("inheritanceChanceMultiplier", BindingFlags.Public | BindingFlags.Instance);
+            }
+
+            return _atsSettingsProperty?.GetValue(null);
+        }
+    }
+
+    /// <summary>Whether ATS passes the trait to offspring: its inherit chance, as ATS's trait
+    /// editor left it, stays positive under ATS's own inheritance settings — the switch and the
+    /// chance multiplier. Read off the mod extension and the settings by name.</summary>
     public static bool IsInheritable(HediffDef def)
     {
         if (def == null)
@@ -203,19 +231,28 @@ public static class AnimalTraitsAccess
 
         try
         {
-            var prop = ext.GetType().GetProperty("IsInheritable");
+            int chance = InheritChanceOf(ext);
 
-            if (prop != null)
+            if (chance <= 0)
             {
-                return (bool)prop.GetValue(ext, null);
+                return false;
             }
 
-            var field = ext.GetType().GetField("inheritChance", BindingFlags.Public | BindingFlags.Instance);
+            var settings = AtsSettings;
 
-            if (field != null)
+            if (settings == null)
             {
-                return Convert.ToInt32(field.GetValue(ext)) > 0;
+                return true;
             }
+
+            if (_inheritanceEnabledField != null && !(bool)_inheritanceEnabledField.GetValue(settings))
+            {
+                return false;
+            }
+
+            int multiplier = _inheritanceMultiplierField != null ? Convert.ToInt32(_inheritanceMultiplierField.GetValue(settings)) : 100;
+
+            return Mathf.Clamp(chance * multiplier / 100, 0, 100) > 0;
         }
         catch (Exception ex)
         {
@@ -223,6 +260,22 @@ public static class AnimalTraitsAccess
         }
 
         return false;
+    }
+
+    /// <summary>The trait's inherit chance in percent: the field, or the flag when only that is
+    /// there.</summary>
+    private static int InheritChanceOf(object ext)
+    {
+        var field = ext.GetType().GetField("inheritChance", BindingFlags.Public | BindingFlags.Instance);
+
+        if (field != null)
+        {
+            return Convert.ToInt32(field.GetValue(ext));
+        }
+
+        var prop = ext.GetType().GetProperty("IsInheritable");
+
+        return prop != null && (bool)prop.GetValue(ext, null) ? 100 : 0;
     }
 
     /// <summary>The trait defNames ATS is configured to force-cull, if ATS is present.</summary>

@@ -3,7 +3,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The keep-trait rules of the protection list.</summary>
-public class ProtectRuleSet(SpecialRulesSet<ISpecialRule> set) : KindTraitsRuleSet<TraitProtectRule>(set)
+public class ProtectRuleSet(SpecialRulesSet<IProtectRule> set) : KindTraitsRuleSet<IProtectRule, TraitProtectRule>(set)
 {
     public override ITraitRulesListSection<TraitProtectRule> GetEditor() => new TraitProtectRulesListSection(this);
 

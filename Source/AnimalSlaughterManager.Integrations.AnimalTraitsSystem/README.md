@@ -14,15 +14,16 @@
 - **`Access/AnimalTraitsAccess`** — обёртка чужого API: перечисление дефов черт, наличие черты у
   пешки, цвет/тултип, наследуемость, ATS-собственный force-cull. Единственное место, трогающее
   чужие внутренности (рефлексия там, где API нет).
-- **`Settings/PriorityRules/`** — правила приоритетов: `TraitPriorityRule` (конкретная черта, с
-  дропдауном наследуемости), `TraitGeneralPriorityRule` (положительная/отрицательная),
+- **`Settings/PriorityRules/`** — правила приоритетов: `TraitPriorityRule` (конкретная черта),
+  `TraitGeneralPriorityRule` (положительная/отрицательная, с фильтром наследуемости — только у
+  правила на набор черт фильтр имеет смысл: у одной черты наследуемость постоянна),
   `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO (`PriorityTraitRulePreset`,
   `PriorityTraitGeneralRulePreset`); `Validation/AnimalTraitSet` — сет оси черт для общей
   валидации списков правил (`Specs/validation-rules.md`).
 - **`Settings/SpecialRules/`** — спец-правила (защита / обязательный забой): `KindTraitsSettings`
   — типизированное представление keep/force-cull правил вида над общими списками Core
   (`SpecialRulesSettings`, скрайб — там же, лейблы `keepTraits`/`forceCullTraits`);
-  `Rules/` — `TraitProtectRule`, `TraitCullRule` и общий матчер `TraitRuleMatch`;
+  `Rules/` — `TraitProtectRule`, `TraitCullRule`;
   `Presets/` — их DTO (`TraitProtectRulePreset`, `TraitCullRulePreset`).
 - **`Presets/Models/V2/`** — файловые V2-модели DTO (как `Presets/Models/V2/` в Core).
 - **`Slaughter/`** — движковые контракты: `TraitSlaughterSignals` (тай-брейкеры сортировки),
@@ -42,5 +43,5 @@
 - ATS не активен: черт нет нигде (меню, движок); на вкладке «Особые правила» — уведомление
   ниже секций других интеграций; настройки вида сохраняются.
 - Правила черт участвуют в общей валидации наравне с ванильными.
-- Keep-резервация: племенная пара (наследуемая черта) + добор до keepCount; защита
-  перевешивает force-cull.
+- Keep-резервация: первые keepCount животных, подходящих под критерии правила, в порядке,
+  который задаёт Core по настройкам возраста вида; защита перевешивает force-cull.

@@ -248,12 +248,9 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
         left += UIConstants.GapX;
 
         var condition = list[index];
-        var extraDropdown = condition.GetExtraDropdown();
 
-        // Right-side icon group: copy, warning, remove; the extra dropdown sits after the label.
-        var extrasWidth = extraDropdown != null ? UIConstants.GapX + extraDropdown.Width : 0f;
-
-        var labelWidth = row.width - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - extrasWidth;
+        // Right-side icon group: copy, warning, remove.
+        var labelWidth = row.width - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize;
 
         Text.Anchor = TextAnchor.MiddleLeft;
         GUI.color = Color.white;
@@ -284,11 +281,6 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
         Text.Anchor = TextAnchor.UpperLeft;
 
         TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
-
-        if (extraDropdown != null)
-        {
-            extraDropdown.Draw(labelButtonRect.xMax + UIConstants.GapX, top);
-        }
 
         // Row-copy button — any rule can be duplicated.
         var copyRect = new Rect(

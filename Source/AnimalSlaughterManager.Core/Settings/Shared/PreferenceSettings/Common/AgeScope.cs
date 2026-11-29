@@ -19,4 +19,17 @@ public static class AgeScopeExtensions
         AgeScope.Young => ASMKeys.AgeYoung.Translate(),
         _ => throw new System.NotImplementedException(),
     };
+
+    /// <summary>Whether the animal belongs to the age group; adult means reproductive.</summary>
+    public static bool Matches(this AgeScope scope, Pawn pawn)
+    {
+        var repro = pawn.ageTracker.CurLifeStage.reproductive;
+
+        return scope switch
+        {
+            AgeScope.Adult => repro,
+            AgeScope.Young => !repro,
+            _ => true,
+        };
+    }
 }

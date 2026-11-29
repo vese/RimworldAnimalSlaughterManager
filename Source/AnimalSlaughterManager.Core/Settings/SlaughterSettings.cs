@@ -29,7 +29,8 @@ public class SlaughterSettings : ISettingsProvider
     /// <summary>Every configured kind with its settings.</summary>
     public Dictionary<ThingDef, KindSettings> AllKindSettings => kindSettings;
 
-    public bool AnyCustomization => individualProtection.Any || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
+    // The global preferences count too: a kind without settings of its own follows them.
+    public bool AnyCustomization => individualProtection.Any || globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
     // True if this kind has per-kind pref overrides or condition lists (differs from the global defaults).
     public bool KindHasCustomPreferenceSettings(ThingDef def)

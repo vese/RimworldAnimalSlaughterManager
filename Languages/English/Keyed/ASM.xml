@@ -18,13 +18,9 @@
   <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
   <ASM.AgeScope>Age</ASM.AgeScope>
-  <ASM.InheritMode>Inheritable</ASM.InheritMode>
   <ASM.AgeBoth>Any</ASM.AgeBoth>
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
-  <ASM.InhBoth>Any</ASM.InhBoth>
-  <ASM.InhInheritable>Inheritable</ASM.InhInheritable>
-  <ASM.InhNonInheritable>Non-inheritable</ASM.InhNonInheritable>
   <ASM.AddTrait>Add trait</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System not detected — install it to use trait targets.</ASM.ATSNotDetected>
 

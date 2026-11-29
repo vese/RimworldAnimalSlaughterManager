@@ -8,8 +8,7 @@ namespace ASM;
 
 /// <summary>
 /// A breeding ("keep") target: keep a number of animals of a kind that carry an ATS trait,
-/// optionally scoped by age, sex, and the trait's inheritability. When inheritable, the
-/// selection biases toward keeping a breeding pair.
+/// optionally scoped by age and sex.
 /// </summary>
 public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
 {
@@ -17,7 +16,6 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
     public int keepCount = 1;
     public AgeScope ageScope = AgeScope.Both;
     public GenderScope genderScope = GenderScope.Any;
-    public TraitInheritability inheritMode = TraitInheritability.Both;
 
     public bool HasNullDef => trait is null;
 
@@ -30,7 +28,6 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
         keepCount = preset.keepCount;
         Enum.TryParse(preset.ageScope, out ageScope);
         Enum.TryParse(preset.genderScope, out genderScope);
-        Enum.TryParse(preset.inheritMode, out inheritMode);
     }
 
     public BaseSpecialRulePreset ToPreset() => new TraitProtectRulePreset
@@ -38,8 +35,7 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
         trait = trait?.defName,
         keepCount = keepCount,
         ageScope = ageScope.ToString(),
-        genderScope = genderScope.ToString(),
-        inheritMode = inheritMode.ToString()
+        genderScope = genderScope.ToString()
     };
 
     public ISpecialRule Copy() => new TraitProtectRule
@@ -47,8 +43,7 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
         trait = trait,
         keepCount = keepCount,
         ageScope = ageScope,
-        genderScope = genderScope,
-        inheritMode = inheritMode,
+        genderScope = genderScope
     };
 
     public void SetTrait(HediffDef newTrait)
@@ -74,63 +69,23 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
         SettingsChangeTracker.Raise();
     }
 
-    public void SetInheritability(TraitInheritability value)
-    {
-        inheritMode = value;
-        SettingsChangeTracker.Raise();
-    }
+    public bool Matches(Pawn? pawn) =>
+        pawn != null
+        && trait != null
+        && AnimalTraitsAccess.HasTrait(pawn, trait)
+        && ageScope.Matches(pawn)
+        && genderScope.Matches(pawn);
 
-    public bool Matches(Pawn? pawn) => pawn != null && TraitRuleMatch.Matches(pawn, this);
-
+    /// <summary>The first keepCount animals matching the rule, in the keep order the engine
+    /// supplies (the kind's age preferences).</summary>
     public List<Pawn> SelectKeepReserved(List<Pawn> kindPawns)
     {
-        var keep = new List<Pawn>();
-
         if (trait == null || keepCount <= 0)
         {
-            return keep;
+            return [];
         }
 
-        var bearers = kindPawns
-            .Where(p => AnimalTraitsAccess.HasTrait(p, trait)
-                && TraitRuleMatch.AgeMatches(p, ageScope)
-                && TraitRuleMatch.GenderMatches(p, genderScope))
-            .OrderBy(p => p.ageTracker.AgeBiologicalTicks)
-            .ToList();
-
-        // An inheritable trait biases the selection toward keeping a breeding pair.
-        bool biasPair = inheritMode != TraitInheritability.NonInheritable && AnimalTraitsAccess.IsInheritable(trait);
-
-        if (biasPair)
-        {
-            var male = bearers.FirstOrDefault(p => p.gender == Gender.Male && p.ageTracker.CurLifeStage.reproductive);
-            var female = bearers.FirstOrDefault(p => p.gender == Gender.Female && p.ageTracker.CurLifeStage.reproductive);
-
-            if (male != null)
-            {
-                keep.Add(male);
-            }
-
-            if (female != null)
-            {
-                keep.Add(female);
-            }
-        }
-
-        foreach (var bearer in bearers)
-        {
-            if (keep.Count >= keepCount)
-            {
-                break;
-            }
-
-            if (!keep.Contains(bearer))
-            {
-                keep.Add(bearer);
-            }
-        }
-
-        return keep;
+        return kindPawns.Where(Matches).Take(keepCount).ToList();
     }
 
     public string Label => trait is null ? RulesConstants.MissingLabel : trait.LabelCap;
@@ -141,6 +96,5 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
         Scribe_Values.Look(ref keepCount, "keepCount", 1);
         Scribe_Values.Look(ref ageScope, "ageScope", AgeScope.Both);
         Scribe_Values.Look(ref genderScope, "genderScope", GenderScope.Any);
-        Scribe_Values.Look(ref inheritMode, "inheritMode", TraitInheritability.Both);
     }
 }

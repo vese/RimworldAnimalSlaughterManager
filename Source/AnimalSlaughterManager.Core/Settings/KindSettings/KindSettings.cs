@@ -70,7 +70,8 @@ public class KindSettings : IExposable
 
         preferenceSettings.FromPreset(preset.Preferences);
         prioritySettings.FromPreset(preset.Priorities);
-        specialRules.protectRules.rules = [.. preset.ProtectRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        // A preset comes from a file: only the protection rules' own models can fill the list.
+        specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
         specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
 
         SettingsChangeTracker.Raise();
