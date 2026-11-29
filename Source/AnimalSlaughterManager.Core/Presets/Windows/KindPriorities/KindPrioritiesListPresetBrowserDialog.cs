@@ -90,4 +90,8 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool CanOverwrite(PresetEntry entry) =>
         entry.scope == PresetScope.PriorityList && entry.bucket == bucket && HasData;
+
+    protected override bool CanDelete(PresetEntry entry) => entry.DeletableFrom(PresetScope.PriorityList);
+
+    protected override string GetConfirmDeleteText(PresetEntry entry) => ASMKeys.ConfirmDeleteList.Translate(entry.name);
 }
