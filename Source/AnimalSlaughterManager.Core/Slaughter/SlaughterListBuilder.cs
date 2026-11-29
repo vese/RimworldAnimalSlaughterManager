@@ -7,21 +7,22 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Builds the recomputed slaughter list, replacing the vanilla
+/// Builds the slaughter list that replaces the vanilla
 /// <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result when any customization is active.
 ///
-/// Order: (1) breeding-stock (keep-trait) protection reserved up front — protected animals are
-/// never slaughtered and count toward the cull thresholds; (2) vanilla per-config cull by limits
-/// with our per-bucket ordering (condition lists, tie-breakers, age direction, PregnantMode);
-/// (3) Animal Traits System force-cull; (4) force-cull traits regardless of limits — individual
-/// protection and keep-trait protection both win here.
+/// Order: (1) the protection rules' stock is reserved up front — reserved animals are never
+/// slaughtered and count toward the limits; (2) each vanilla config is culled by its limits,
+/// the candidates ordered by the bucket's priority rules, the tie-breaker signals
+/// (<see cref="IPawnSlaughterSignals"/>) and the age preference; (3) external force-cull (see
+/// <see cref="IExternalForceCullSource"/>); (4) the force-cull rules, regardless of limits.
+/// Individual protection and the reservation both win over (3) and (4).
 /// </summary>
 public static class SlaughterListBuilder
 {
     public static List<Pawn> Build(ASM_MapComp comp, AutoSlaughterManager mgr)
     {
         var slaughter = new List<Pawn>();
-        var reserved = ReserveKeepRules(comp);
+        var reserved = ReserveProtectRules(comp);
 
         foreach (var config in mgr.configs)
         {
@@ -29,8 +30,9 @@ public static class SlaughterListBuilder
             {
                 continue;
             }
-            comp.settings.kindSettings.TryGetValue(config.animal, out var ks);
-            CullForConfig(comp, config, ks, slaughter, reserved);
+
+            comp.settings.kindSettings.TryGetValue(config.animal, out var kindSettings);
+            CullByLimits(comp, config, kindSettings, slaughter, reserved);
         }
 
         AddExternalForceCull(comp, slaughter, reserved);
@@ -38,35 +40,154 @@ public static class SlaughterListBuilder
         return slaughter;
     }
 
-    // Breeding-stock protection is reserved up front: these animals are never slaughtered
-    // (it overrides even force-cull) AND they count toward the cull thresholds, so a protected
-    // animal is part of the limit rather than kept on top of it. Each protect rule selects its
-    // own stock (see IProtectRule).
-    private static HashSet<Pawn> ReserveKeepRules(ASM_MapComp comp)
+    // The protection rules' stock is reserved up front: reserved animals are never slaughtered
+    // (it overrides even force-cull) AND they count toward the limits, so a reserved animal is
+    // part of the limit rather than kept on top of it. Each rule selects its own stock
+    // (see IProtectRule).
+    private static HashSet<Pawn> ReserveProtectRules(ASM_MapComp comp)
     {
         var reserved = new HashSet<Pawn>();
 
-        foreach (var kv in comp.settings.kindSettings)
+        foreach (var (def, kindSettings) in comp.settings.kindSettings)
         {
-            var rules = kv.Value.specialRules.protectRules.rules;
+            var rules = kindSettings.specialRules.protectRules.rules;
 
             if (rules.Count == 0)
             {
                 continue;
             }
 
-            var kindPawns = comp.map.mapPawns.SpawnedColonyAnimals.Where(p => p.def == kv.Key).ToList();
+            var kindPawns = comp.map.mapPawns.SpawnedColonyAnimals.Where(p => p.def == def).ToList();
 
             foreach (var rule in rules.OfType<IProtectRule>())
             {
-                foreach (var pawn in rule.SelectKeepReserved(kindPawns))
-                {
-                    reserved.Add(pawn);
-                }
+                reserved.AddRange(rule.SelectKeepReserved(kindPawns));
             }
         }
 
         return reserved;
+    }
+
+    // The candidates of one vanilla config. Each sex × age bucket is ordered (its priority
+    // rules, then the signals, then the age preference) and culled down to (limit − reserved);
+    // the survivors are then culled down to the total limit, oldest first.
+    private static void CullByLimits(ASM_MapComp comp, AutoSlaughterConfig config, KindSettings? kindSettings, List<Pawn> slaughter, HashSet<Pawn> reserved)
+    {
+        var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
+        // Precompute each pawn's signals once, so the sorts don't re-scan hediffs per comparison.
+        var signals = new Dictionary<Pawn, (int Good, int Bad, bool Sick)>();
+        var pregnantMode = comp.settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
+
+        var males = new CullBucket(Gender.Male, true, config.maxMales);
+        var malesYoung = new CullBucket(Gender.Male, false, config.maxMalesYoung);
+        var females = new CullBucket(Gender.Female, true, config.maxFemales);
+        var femalesYoung = new CullBucket(Gender.Female, false, config.maxFemalesYoung);
+        var buckets = new[] { males, malesYoung, females, femalesYoung };
+        var pregnantFemales = new List<Pawn>();
+        var total = new List<Pawn>();
+
+        // Reserved animals of this kind fill their bucket's limit but are never culled, so they
+        // stay out of the buckets themselves.
+        foreach (var pawn in reserved)
+        {
+            var bucket = GetBucket(pawn, buckets);
+
+            if (pawn.def == config.animal && bucket != null)
+            {
+                bucket.Reserved++;
+            }
+        }
+
+        foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
+        {
+            if (pawn.def != config.animal || !EligibleForSlaughter(comp, pawn, reserved)
+                || (!config.allowSlaughterBonded && pawn.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0))
+            {
+                continue;
+            }
+
+            signals[pawn] = GetSignals(pawn, sources);
+
+            // A genderless animal only counts toward the total limit.
+            var bucket = GetBucket(pawn, buckets);
+
+            // A pregnant adult female follows the kind's PregnantMode instead: Always — into
+            // the pregnant list, appended to the females bucket after its sort (culled last);
+            // Defer — into her bucket, counting toward the limit but spared if culled; Never —
+            // no candidate at all.
+            if (bucket == females && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
+            {
+                if (pregnantMode == PregnantMode.Always)
+                {
+                    pregnantFemales.Add(pawn);
+                }
+                else if (pregnantMode == PregnantMode.Defer)
+                {
+                    females.Pawns.Add(pawn);
+                    total.Add(pawn);
+                }
+
+                continue;
+            }
+
+            bucket?.Pawns.Add(pawn);
+            total.Add(pawn);
+        }
+
+        foreach (var bucket in buckets)
+        {
+            var rules = kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
+            SortBucket(bucket.Pawns, GetPreference(kindSettings, bucket.Male, bucket.Adult), signals, rules);
+        }
+
+        if (pregnantMode == PregnantMode.Always)
+        {
+            // As in vanilla: behind the other females, the ones closest to birth first.
+            pregnantFemales.SortByDescending(PregnancyUtility.PregnancyProgress);
+            females.Pawns.AddRange(pregnantFemales);
+            total.AddRange(pregnantFemales);
+        }
+
+        // The buckets in vanilla's order, then the survivors, oldest first regardless of the
+        // preference.
+        foreach (var bucket in new[] { females, femalesYoung, males, malesYoung })
+        {
+            CullToLimit(bucket.Pawns, bucket.Limit, bucket.Reserved, pregnantMode, slaughter, total);
+        }
+
+        SortBucket(total, SlaughterPreference.OldestFirst, signals, null);
+        CullToLimit(total, config.maxTotal, buckets.Sum(b => b.Reserved), pregnantMode, slaughter, null);
+    }
+
+    // The animal's sex × age bucket; null for a genderless one.
+    private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets) =>
+        buckets.FirstOrDefault(bucket => bucket.Matches(pawn));
+
+    // Cull an ordered list down to (limit − reserved): reserved animals already fill part of
+    // the limit, so fewer others are kept. The front goes first, and each culled animal is also
+    // dropped from the total. In Defer mode a pregnant female that comes up is deferred (kept
+    // alive, removed from the counts) rather than slaughtered, so she does not take a kept slot.
+    private static void CullToLimit(List<Pawn> ordered, int limit, int reserved, PregnantMode pregnantMode, List<Pawn> slaughter, List<Pawn>? total)
+    {
+        if (limit == -1)
+        {
+            return;
+        }
+
+        int keep = Math.Max(0, limit - reserved);
+
+        while (ordered.Count > keep)
+        {
+            var pawn = ordered.PopFront();
+            total?.Remove(pawn);
+
+            if (pregnantMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
+            {
+                continue;
+            }
+
+            slaughter.Add(pawn);
+        }
     }
 
     private static void AddExternalForceCull(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
@@ -80,20 +201,15 @@ public static class SlaughterListBuilder
 
         foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
         {
-            if (slaughter.Contains(pawn) || !EligibleForSlaughter(comp, pawn, reserved))
-            {
-                continue;
-            }
-
-            if (sources.Any(s => s.ShouldCull(pawn)))
+            if (!slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && sources.Any(s => s.ShouldCull(pawn)))
             {
                 slaughter.Add(pawn);
             }
         }
     }
 
-    // A pawn the custom pipeline may slaughter: passes vanilla's readiness check, is not
-    // individually protected and is not reserved by a keep-trait breeding target.
+    // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
+    // protected and is not reserved by a protection rule.
     private static bool EligibleForSlaughter(ASM_MapComp comp, Pawn pawn, HashSet<Pawn> reserved) =>
         AutoSlaughterManager.CanAutoSlaughterNow(pawn)
         && !comp.settings.individualProtection.IsProtected(pawn)
@@ -101,9 +217,9 @@ public static class SlaughterListBuilder
 
     private static void AddForceCullRules(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
     {
-        foreach (var kv in comp.settings.kindSettings)
+        foreach (var (def, kindSettings) in comp.settings.kindSettings)
         {
-            var rules = kv.Value.specialRules.forceCullRules.rules;
+            var rules = kindSettings.specialRules.forceCullRules.rules;
 
             if (rules.Count == 0)
             {
@@ -112,12 +228,7 @@ public static class SlaughterListBuilder
 
             foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
             {
-                if (pawn.def != kv.Key || slaughter.Contains(pawn) || !EligibleForSlaughter(comp, pawn, reserved))
-                {
-                    continue;
-                }
-
-                if (rules.Any(r => r.Matches(pawn)))
+                if (pawn.def == def && !slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && rules.Any(r => r.Matches(pawn)))
                 {
                     slaughter.Add(pawn);
                 }
@@ -125,108 +236,12 @@ public static class SlaughterListBuilder
         }
     }
 
-    private static void CullForConfig(ASM_MapComp comp, AutoSlaughterConfig config, KindSettings ks, List<Pawn> slaughter, HashSet<Pawn> reserved)
-    {
-        var males = new List<Pawn>();
-        var malesYoung = new List<Pawn>();
-        var females = new List<Pawn>();
-        var femalesYoung = new List<Pawn>();
-        var pregnant = new List<Pawn>();
-        var all = new List<Pawn>();
-        // Precompute each pawn's slaughter tie-breaker signals once (pregnancy, good/bad
-        // signals, sickness) so the per-bucket sort doesn't re-scan hediffs per comparison.
-        var signals = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
-        var vitals = new Dictionary<Pawn, PawnVitals>();
-        PregnantMode pregMode = comp.settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
-
-        // Reserved (keep-trait-protected) animals of this kind count toward each threshold but
-        // are never culled, so they stay out of the cullable buckets.
-        int resM = 0, resMY = 0, resF = 0, resFY = 0;
-
-        foreach (var pawn in reserved)
-        {
-            if (pawn.def != config.animal)
-            {
-                continue;
-            }
-            bool repro = pawn.ageTracker.CurLifeStage.reproductive;
-
-            if (pawn.gender == Gender.Male) { if (repro) resM++; else resMY++; }
-            else if (pawn.gender == Gender.Female) { if (repro) resF++; else resFY++; }
-        }
-
-        int reservedTotal = resM + resMY + resF + resFY;
-
-        foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
-        {
-            if (pawn.def != config.animal || !EligibleForSlaughter(comp, pawn, reserved))
-            {
-                continue;
-            }
-            if (!config.allowSlaughterBonded && pawn.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0)
-            {
-                continue;
-            }
-
-            vitals[pawn] = VitalsOf(pawn, ServiceRegistry.GetServices<IPawnSlaughterSignals>());
-            bool repro = pawn.ageTracker.CurLifeStage.reproductive;
-
-            if (pawn.gender == Gender.Male)
-            {
-                (repro ? males : malesYoung).Add(pawn);
-                all.Add(pawn);
-            }
-            else if (pawn.gender == Gender.Female)
-            {
-                bool isPregnant = PregnancyUtility.IsPregnantOrCarryingEgg(pawn);
-
-                if (repro && !isPregnant) { females.Add(pawn); all.Add(pawn); }
-                else if (repro && isPregnant)
-                {
-                    // Always: into the deferred-pregnant list (appended after the sort, culled last).
-                    // Defer: into the bucket proper so they count toward the limit, but spared if culled.
-                    // Never: excluded from culling entirely.
-                    if (pregMode == PregnantMode.Always)
-                    {
-                        pregnant.Add(pawn);
-                    }
-                    else if (pregMode == PregnantMode.Defer) { females.Add(pawn); all.Add(pawn); }
-                }
-                else if (!repro) { femalesYoung.Add(pawn); all.Add(pawn); }
-            }
-            else { all.Add(pawn); }
-        }
-
-        SortBucket(males, PrefOf(ks, true, true), vitals, ks?.prioritySettings.Get(true, true));
-        SortBucket(females, PrefOf(ks, false, true), vitals, ks?.prioritySettings.Get(false, true));
-        SortBucket(malesYoung, PrefOf(ks, true, false), vitals, ks?.prioritySettings.Get(true, false));
-        SortBucket(femalesYoung, PrefOf(ks, false, false), vitals, ks?.prioritySettings.Get(false, false));
-
-        if (pregMode == PregnantMode.Always)
-        {
-            pregnant.SortByDescending(PregnancyUtility.PregnancyProgress);
-            females.AddRange(pregnant);
-            all.AddRange(pregnant);
-        }
-
-        // Cull each bucket down to (threshold − reserved in that bucket): protected animals
-        // already fill part of the limit, so fewer others are kept. In Defer mode a pregnant
-        // female that gets popped is deferred (kept alive, removed from the counts) rather than
-        // slaughtered, so she does not take a kept slot.
-        if (config.maxFemales != -1) while (females.Count > Math.Max(0, config.maxFemales - resF)) { var p = females.PopFront(); all.Remove(p); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
-        if (config.maxFemalesYoung != -1) while (femalesYoung.Count > Math.Max(0, config.maxFemalesYoung - resFY)) { var p = femalesYoung.PopFront(); all.Remove(p); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
-        if (config.maxMales != -1) while (males.Count > Math.Max(0, config.maxMales - resM)) { var p = males.PopFront(); all.Remove(p); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
-        if (config.maxMalesYoung != -1) while (malesYoung.Count > Math.Max(0, config.maxMalesYoung - resMY)) { var p = malesYoung.PopFront(); all.Remove(p); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
-
-        SortBucket(all, SlaughterPreference.OldestFirst, vitals, null);
-
-        if (config.maxTotal != -1)
-            while (all.Count > Math.Max(0, config.maxTotal - reservedTotal)) { var p = all.PopFront(); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
-    }
-
     /// <summary>Animals of this kind that match a protection rule and are protected from slaughter.</summary>
     public static int CountKeptByRules(ASM_MapComp comp, ThingDef def)
     {
+        // TODO: считает всех подходящих под правила (Matches), а не реально зарезервированных —
+        // SelectKeepReserved ограничивает выбор keepCount. Брать фактический резерв: кэшировать
+        // его на компе при пересборке списка или пересчитывать по виду.
         if (!comp.settings.kindSettings.TryGetValue(def, out var ks)
             || !ks.specialRules.protectRules.HasRules)
         {
@@ -261,132 +276,114 @@ public static class SlaughterListBuilder
         return n;
     }
 
-    private static SlaughterPreference PrefOf(KindSettings ks, bool male, bool adult)
+    // The kind's age preference for the bucket; a kind untouched in the mod's settings keeps
+    // vanilla's oldest-first order.
+    private static SlaughterPreference GetPreference(KindSettings? kindSettings, bool male, bool adult)
     {
-        // A kind untouched in ASM settings has no KindSettings — vanilla's default order.
-        if (ks == null)
+        if (kindSettings == null)
         {
             return SlaughterPreference.OldestFirst;
         }
-        if (male)
+
+        var prefs = kindSettings.preferenceSettings;
+        return (male, adult) switch
         {
-            return adult ? ks.preferenceSettings.malePref : ks.preferenceSettings.maleYoungPref;
-        }
-        return adult ? ks.preferenceSettings.femalePref : ks.preferenceSettings.femaleYoungPref;
+            (true, true) => prefs.malePref,
+            (true, false) => prefs.maleYoungPref,
+            (false, true) => prefs.femalePref,
+            _ => prefs.femaleYoungPref,
+        };
     }
 
-    /// <summary>Sort so index 0 is culled first. Within a tier (same sex, same age category) the
-    /// order is the trait-count/sickness tie-breakers, then the configured age direction.</summary>
-    private static void SortBucket(List<Pawn> list, SlaughterPreference pref, Dictionary<Pawn, PawnVitals> vitals, List<BasePriorityRule> conditions)
+    // Sort so index 0 is culled first: by the bucket's priority rules (top = keep, bottom =
+    // cull), then by the signals, then by the age preference.
+    private static void SortBucket(List<Pawn> pawns, SlaughterPreference preference, Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals, List<BasePriorityRule>? rules)
     {
-        bool useConds = conditions != null && conditions.Count > 0;
-        var ranks = useConds ? new Dictionary<Pawn, float>() : null;
-        if (useConds)
+        var ranks = new Dictionary<Pawn, float>();
+
+        if (rules != null && rules.Count > 0)
         {
-            foreach (var p in list)
+            foreach (var pawn in pawns)
             {
-                ranks[p] = ConditionRank(p, conditions);
+                ranks[pawn] = GetRuleRank(pawn, rules);
             }
         }
-        list.Sort((a, b) =>
+
+        pawns.Sort((a, b) =>
         {
-            // Per-bucket condition list: top = keep, bottom = cull. Lower match-index = kept;
-            // unmatched lands in the middle band (count/2). Higher rank is culled first (front).
-            if (useConds)
-            {
-                float ra = ranks[a], rb = ranks[b];
-                if (ra != rb)
-                {
-                    return rb.CompareTo(ra);
-                }
-            }
-            // Within the same sex and age category (this bucket), prefer to cull those with
-            // fewer good traits, those with bad traits, and the sick ones. (Pregnancy is handled
-            // by the per-kind PregnantMode, not as a sort key.)
-            var va = vitals[a];
-            var vb = vitals[b];
-            int c = va.GoodSignals.CompareTo(vb.GoodSignals);                  // fewer good traits first
+            // Rank = the index of the first rule the pawn matches; an unmatched pawn lands in
+            // the middle band (count/2). The higher rank is culled first.
+            int c = ranks.Count > 0 ? ranks[b].CompareTo(ranks[a]) : 0;
+
             if (c != 0)
             {
                 return c;
             }
-            c = vb.BadSignals.CompareTo(va.BadSignals);                  // more bad traits first
-            if (c != 0)
-            {
-                return c;
-            }
-            c = (vb.sick ? 1 : 0).CompareTo(va.sick ? 1 : 0);          // sick first
-            if (c != 0)
-            {
-                return c;
-            }
-            // Final decider within the category: the configured age direction.
-            long aa = a.ageTracker.AgeBiologicalTicks;
-            long ab = b.ageTracker.AgeBiologicalTicks;
-            return pref == SlaughterPreference.YoungestFirst ? aa.CompareTo(ab) : ab.CompareTo(aa);
+
+            c = CompareSignals(signals[a], signals[b]);
+
+            return c != 0 ? c : CompareAge(a, b, preference);
         });
     }
 
-    // First matched condition index (top = keep), or the middle band (count/2) if none match.
-    private static float ConditionRank(Pawn p, List<BasePriorityRule> conditions)
+    private static float GetRuleRank(Pawn pawn, List<BasePriorityRule> rules)
     {
-        for (int i = 0; i < conditions.Count; i++)
+        for (int i = 0; i < rules.Count; i++)
         {
-            if (conditions[i].Matches(p))
+            if (rules[i].Matches(pawn))
             {
                 return i;
             }
         }
-        return conditions.Count / 2f;
+
+        return rules.Count / 2f;
     }
 
-    private struct PawnVitals
+    // Fewer good signals first, then more bad ones, then the sick ones.
+    private static int CompareSignals((int Good, int Bad, bool Sick) a, (int Good, int Bad, bool Sick) b)
     {
-        public bool pregnant;
-        public int GoodSignals;
-        public int BadSignals;
-        public bool sick;
+        int c = a.Good.CompareTo(b.Good);
+
+        if (c != 0)
+        {
+            return c;
+        }
+
+        c = b.Bad.CompareTo(a.Bad);
+
+        return c != 0 ? c : b.Sick.CompareTo(a.Sick);
     }
 
-    // Slaughter tie-breaker signals for one pawn: pregnancy, good/bad ATS-trait counts, and
-    // whether it has a disease hediff (HediffDef.makesSickThought). Computed once per recompute.
-    private static PawnVitals VitalsOf(Pawn p, IReadOnlyList<IPawnSlaughterSignals> signals)
+    // The age preference: oldest or youngest first.
+    private static int CompareAge(Pawn a, Pawn b, SlaughterPreference preference)
     {
-        var v = new PawnVitals();
-        var hs = p?.health?.hediffSet;
-        if (hs == null)
-        {
-            return v;
-        }
-        v.pregnant = PregnancyUtility.IsPregnantOrCarryingEgg(p);
-        int pos = 0, neg = 0;
-        foreach (var source in signals)
-        {
-            var (good, bad) = source.SignalsOf(p);
-            pos += good;
-            neg += bad;
-        }
-        v.GoodSignals = pos;
-        v.BadSignals = neg;
-        v.sick = IsSick(hs);
-        return v;
+        long ageA = a.ageTracker.AgeBiologicalTicks, ageB = b.ageTracker.AgeBiologicalTicks;
+        return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
     }
 
-    private static bool IsSick(HediffSet hs)
+    // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
+    // registered sources, and whether it has a disease hediff (HediffDef.makesSickThought).
+    private static (int Good, int Bad, bool Sick) GetSignals(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> sources)
     {
-        var hediffs = hs.hediffs;
-        if (hediffs == null)
+        var hediffSet = pawn.health?.hediffSet;
+
+        if (hediffSet == null)
         {
-            return false;
+            return default;
         }
-        for (int i = 0; i < hediffs.Count; i++)
+
+        int good = 0, bad = 0;
+
+        foreach (var source in sources)
         {
-            var h = hediffs[i];
-            if (h?.def != null && h.def.makesSickThought)
-            {
-                return true;
-            }
+            var (sourceGood, sourceBad) = source.SignalsOf(pawn);
+            good += sourceGood;
+            bad += sourceBad;
         }
-        return false;
+
+        return (good, bad, IsSick(hediffSet));
     }
+
+    private static bool IsSick(HediffSet hediffSet) =>
+        hediffSet.hediffs?.Any(h => h?.def != null && h.def.makesSickThought) == true;
 }

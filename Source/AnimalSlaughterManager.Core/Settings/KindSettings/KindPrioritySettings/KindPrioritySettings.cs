@@ -12,7 +12,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     // loading an old save overwrites this with the saved version and migrates in PostLoadInit.
     private int dataVersion = currentDataVersion;
 
-    // Per-bucket ordered slaughter-priority condition lists (top = keep, bottom = cull).
+    // Per-bucket ordered priority rule lists (top = keep, bottom = cull).
     public Dictionary<(bool Male, bool Adult), PriorityRuleSet> ruleSets = new()
     {
         { (true, true), new PriorityRuleSet() },
@@ -109,7 +109,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
         foreach (var key in keys)
         {
-            ToPreset(key);
+            preset.SetBucket(key, ToPreset(key));
         }
 
         return preset;
@@ -126,7 +126,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         if (dataVersion == 0)
         {
 #pragma warning disable CS0618
-            // The v0 save format: one seam into Legacy, converting the flat condition lists.
+            // The v0 save format: one seam into Legacy, converting the flat priority rule lists.
             foreach (var (key, rules) in LegacyKindPriority.ReadRuleSets())
             {
                 ruleSets[key].rules = rules;
