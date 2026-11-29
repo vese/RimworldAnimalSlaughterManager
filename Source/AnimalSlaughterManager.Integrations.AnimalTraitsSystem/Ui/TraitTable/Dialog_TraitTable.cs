@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -16,28 +15,6 @@ namespace ASM;
 /// </summary>
 public abstract class Dialog_TraitTable : Window
 {
-    protected enum ColKind { Name, Type, Stat, Cap }
-
-    protected class Col(ColKind kind, float width, string header, string key)
-    {
-        public ColKind kind = kind;
-        public StatDef? stat;
-        public PawnCapacityDef? cap;
-        public float width = width;
-        public string header = header;
-        public string key = key;
-    }
-
-    protected class Row(HediffDef def)
-    {
-        public HediffDef def = def;
-        public bool isBad = def.isBad;
-        public Dictionary<StatDef, float> statValues = new Dictionary<StatDef, float>();
-        public Dictionary<StatDef, string> statStrings = new Dictionary<StatDef, string>();
-        public Dictionary<PawnCapacityDef, float> capValues = new Dictionary<PawnCapacityDef, float>();
-        public Dictionary<PawnCapacityDef, string> capStrings = new Dictionary<PawnCapacityDef, string>();
-    }
-
     protected const float NameW = 280f;
 
     private const float TypeW = 70f;
@@ -59,8 +36,8 @@ public abstract class Dialog_TraitTable : Window
     private static readonly Color RowAltTint = new Color(1f, 1f, 1f, 0.45f);
     private static readonly Color DarkPanelBg = new Color(0.16f, 0.16f, 0.16f, 0.97f);
 
-    private readonly List<Row> rows;
-    private readonly List<Col> columns = new List<Col>();
+    private readonly List<TraitTableRow> rows;
+    private readonly List<TraitTableColumn> columns = new List<TraitTableColumn>();
     private readonly HashSet<string> hidden = new HashSet<string>();
     protected readonly HashSet<HediffDef> selected = new HashSet<HediffDef>();
     private int sortIndex = 0;
@@ -89,12 +66,12 @@ public abstract class Dialog_TraitTable : Window
         var statCols = rows.SelectMany(r => r.statValues.Keys).Distinct().OrderBy(s => s.label).ToList();
         var capCols = rows.SelectMany(r => r.capValues.Keys).Distinct().OrderBy(c => c.label).ToList();
 
-        columns.Add(new Col(ColKind.Name, NameW, ASMKeys.Trait.Translate(), "name"));
-        columns.Add(new Col(ColKind.Type, TypeW, ASMKeys.TypeCol.Translate(), "type"));
+        columns.Add(new TraitTableColumn(TraitTableColumnKind.Name, NameW, ASMKeys.Trait.Translate(), "name"));
+        columns.Add(new TraitTableColumn(TraitTableColumnKind.Type, TypeW, ASMKeys.TypeCol.Translate(), "type"));
         foreach (var s in statCols)
-            columns.Add(new Col(ColKind.Stat, ModW, s.LabelCap, s.defName) { stat = s });
+            columns.Add(new TraitTableColumn(TraitTableColumnKind.Stat, ModW, s.LabelCap, s.defName) { stat = s });
         foreach (var c in capCols)
-            columns.Add(new Col(ColKind.Cap, ModW, c.LabelCap, c.defName) { cap = c });
+            columns.Add(new TraitTableColumn(TraitTableColumnKind.Cap, ModW, c.LabelCap, c.defName) { cap = c });
     }
 
     /// <summary>Width of the leading column the subclass draws in front of the Name column.</summary>
@@ -106,9 +83,9 @@ public abstract class Dialog_TraitTable : Window
     /// <summary>Optional content in the header's leading-column area (e.g. the ✓/✗ pair).</summary>
     protected virtual void DrawLeadingHeaderIcons(Rect r) { }
 
-    private static Row MakeRow(HediffDef def)
+    private static TraitTableRow MakeRow(HediffDef def)
     {
-        var r = new Row(def);
+        var r = new TraitTableRow(def);
         // Aggregate modifiers across ALL stages (not just the first) so multi-stage traits — e.g.
         // from ATS Extended or other AnimalTrait_* mods — show every stat/capacity they affect.
         if (def.stages != null)
@@ -141,7 +118,7 @@ public abstract class Dialog_TraitTable : Window
         return r;
     }
 
-    private List<Col> VisibleColumns => columns.Where(c => !hidden.Contains(c.key)).ToList();
+    private List<TraitTableColumn> VisibleColumns => columns.Where(c => !hidden.Contains(c.key)).ToList();
 
     public override void DoWindowContents(Rect inRect)
     {
@@ -220,10 +197,10 @@ public abstract class Dialog_TraitTable : Window
         GUI.DragWindow(new Rect(inRect.x, inRect.yMax - BottomBarHeight, inRect.width, BottomBarHeight)); // bottom bar (below table)
     }
 
-    private void DrawHeader(Rect r, List<Col> vis)
+    private void DrawHeader(Rect r, List<TraitTableColumn> vis)
     {
         // Only non-Name columns are reorderable; the Name column stays pinned first.
-        var reorderableCols = vis.Where(c => c.kind != ColKind.Name).ToList();
+        var reorderableCols = vis.Where(c => c.kind != TraitTableColumnKind.Name).ToList();
         if (Event.current.type == EventType.Repaint)
         {
             var captured = reorderableCols;
@@ -232,7 +209,7 @@ public abstract class Dialog_TraitTable : Window
 
         // Top row: clickable column names (click = sort). Truncated; the hovered one is redrawn
         // full (overflowing onto the columns to the right) at the end so it sits on top.
-        var topCells = new List<(Rect rect, Col col, int idx)>();
+        var topCells = new List<(Rect rect, TraitTableColumn col, int idx)>();
         float x = r.x + LeadingColumnWidth;
         foreach (var col in vis)
         {
@@ -259,7 +236,7 @@ public abstract class Dialog_TraitTable : Window
         {
             var col = vis[i];
             int colIdx = columns.IndexOf(col);
-            bool isName = col.kind == ColKind.Name;
+            bool isName = col.kind == TraitTableColumnKind.Name;
             Rect sub = new Rect(x, r.y + HeaderTopH, col.width, HeaderSubH);
 
             // Sort button.
@@ -345,7 +322,7 @@ public abstract class Dialog_TraitTable : Window
         }
     }
 
-    private void ReorderColumns(List<Col> reorderableCols, int from, int to)
+    private void ReorderColumns(List<TraitTableColumn> reorderableCols, int from, int to)
     {
         // `from`/`to` index the non-Name columns (Name is never registered as reorderable).
         if (from < 0 || from >= reorderableCols.Count || to < 0 || to > reorderableCols.Count || from == to) return;
@@ -365,7 +342,7 @@ public abstract class Dialog_TraitTable : Window
 
     /// <summary>Draws the data columns of a row, starting at the row's left edge. Subclasses
     /// prepend their leading column (selection checks) and call this with the shifted rect.</summary>
-    protected virtual void DrawRow(Rect row, Row r, List<Col> vis)
+    protected virtual void DrawRow(Rect row, TraitTableRow r, List<TraitTableColumn> vis)
     {
         float x = row.x;
         foreach (var col in vis)
@@ -376,11 +353,11 @@ public abstract class Dialog_TraitTable : Window
         }
     }
 
-    private static void DrawCell(Rect cell, Row r, Col col)
+    private static void DrawCell(Rect cell, TraitTableRow r, TraitTableColumn col)
     {
         switch (col.kind)
         {
-            case ColKind.Name:
+            case TraitTableColumnKind.Name:
                 GUI.color = AnimalTraitsAccess.TraitColor(r.def);
                 Text.Anchor = TextAnchor.MiddleLeft;
                 bool wrap = Text.WordWrap;
@@ -390,13 +367,13 @@ public abstract class Dialog_TraitTable : Window
                 GUI.color = Color.white;
                 TooltipHandler.TipRegion(cell, AnimalTraitsAccess.TraitTip(r.def));
                 break;
-            case ColKind.Type:
+            case TraitTableColumnKind.Type:
                 GUI.color = r.isBad ? NegativeColor : PositiveColor;
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Widgets.Label(cell, (r.isBad ? ASMKeys.Bad : ASMKeys.Good).Translate());
                 GUI.color = Color.white;
                 break;
-            case ColKind.Stat:
+            case TraitTableColumnKind.Stat:
                 Text.Anchor = TextAnchor.MiddleCenter;
                 if (col.stat != null && r.statStrings.TryGetValue(col.stat, out string sv))
                 {
@@ -405,7 +382,7 @@ public abstract class Dialog_TraitTable : Window
                     GUI.color = Color.white;
                 }
                 break;
-            case ColKind.Cap:
+            case TraitTableColumnKind.Cap:
                 Text.Anchor = TextAnchor.MiddleCenter;
                 if (col.cap != null && r.capStrings.TryGetValue(col.cap, out string cv))
                 {
@@ -425,20 +402,20 @@ public abstract class Dialog_TraitTable : Window
         else { sortIndex = index; sortAsc = true; }
     }
 
-    private List<Row> SortedRows()
+    private List<TraitTableRow> SortedRows()
     {
         if (sortIndex < 0 || sortIndex >= columns.Count) return rows.ToList();
         var col = columns[sortIndex];
-        IOrderedEnumerable<Row> ordered;
+        IOrderedEnumerable<TraitTableRow> ordered;
         switch (col.kind)
         {
-            case ColKind.Type:
+            case TraitTableColumnKind.Type:
                 ordered = rows.OrderBy(r => r.isBad ? 1 : 0);
                 break;
-            case ColKind.Stat when col.stat is StatDef stat:
+            case TraitTableColumnKind.Stat when col.stat is StatDef stat:
                 ordered = rows.OrderBy(r => r.statValues.TryGetValue(stat, out float v) ? v : 0f);
                 break;
-            case ColKind.Cap when col.cap is PawnCapacityDef cap:
+            case TraitTableColumnKind.Cap when col.cap is PawnCapacityDef cap:
                 ordered = rows.OrderBy(r => r.capValues.TryGetValue(cap, out float v) ? v : 0f);
                 break;
             default:

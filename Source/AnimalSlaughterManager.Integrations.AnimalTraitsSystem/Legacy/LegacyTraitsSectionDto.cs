@@ -20,23 +20,3 @@ public class LegacyTraitsSectionDto
     [XmlArrayItem("Trait")]
     public List<TraitCullRulePreset> ForceCullTraits = [];
 }
-
-/// <summary>A single keep list — the version-1 List-scope preset form (also the legacy flat
-/// child of a kind element).</summary>
-[Obsolete]
-[XmlRoot("KeepTraits")]
-public class LegacyKeepTraitsListDto
-{
-    [XmlElement("Trait")]
-    public List<TraitProtectRulePreset> Trait = [];
-}
-
-/// <summary>A single force-cull list — the version-1 List-scope preset form (also the legacy
-/// flat child of a kind element).</summary>
-[Obsolete]
-[XmlRoot("ForceCullTraits")]
-public class LegacyForceCullTraitsListDto
-{
-    [XmlElement("Trait")]
-    public List<TraitCullRulePreset> Trait = [];
-}

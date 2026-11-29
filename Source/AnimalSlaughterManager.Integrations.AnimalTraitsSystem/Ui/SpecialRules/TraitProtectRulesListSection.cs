@@ -1,14 +1,13 @@
-
 using UnityEngine;
 using Verse;
 
 namespace ASM;
 
-public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rules) : BaseTraitRulesListSection<TraitCullRule>(rules)
+public class TraitProtectRulesListSection(IEditableTraitsRuleSet<TraitProtectRule> rules) : BaseTraitRulesListSection<TraitProtectRule>(rules)
 {
-    protected override string TitleKey { get; } = ASMKeys.ForceCullTraits;
-    protected override string HelpKey { get; } = ASMKeys.ForceCullTraitsHelp;
-    protected override string PresetsTitleKey { get; } = ASMKeys.PresetTitleForceCull;
+    protected override string TitleKey { get; } = ASMKeys.KeepTraits;
+    protected override string HelpKey { get; } = ASMKeys.KeepTraitsHelp;
+    protected override string PresetsTitleKey { get; } = ASMKeys.PresetTitleKeep;
 
     protected override float DrawHeader(float x, float y, float width)
     {
@@ -23,7 +22,8 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         var labelHeight = Text.LineHeight;
         var gripOffset = UIConstants.IconSize;
-        var rightSideWidth = UIConstants.ButtonMinWidth + UIConstants.GapX + // age
+        var rightSideWidth = UIConstants.ButtonMinWidth + UIConstants.GapX + // keep
+            UIConstants.ButtonMinWidth + UIConstants.GapX + // age
             UIConstants.ButtonMinWidth + UIConstants.GapX + // gender
             UIConstants.ButtonMinWidth + UIConstants.GapX + // inheritability
             UIConstants.IconSize + UIConstants.GapX + // copy
@@ -33,6 +33,8 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         Widgets.Label(new Rect(left, y, traitColumnWidth, labelHeight), ASMKeys.Trait.Translate());
         left += traitColumnWidth;
+        Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.Keep.Translate());
+        left += UIConstants.ButtonMinWidth + UIConstants.GapX;
         Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.AgeScope.Translate());
         left += UIConstants.ButtonMinWidth + UIConstants.GapX;
         Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.GenderScope.Translate());
@@ -66,6 +68,7 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
         var right = row.xMax - (UIConstants.ButtonMinWidth + UIConstants.GapX +
             UIConstants.ButtonMinWidth + UIConstants.GapX +
             UIConstants.ButtonMinWidth + UIConstants.GapX +
+            UIConstants.ButtonMinWidth + UIConstants.GapX +
             UIConstants.IconSize + UIConstants.GapX +
             UIConstants.IconSize);
         var traitButtonWidth = right - left;
@@ -75,7 +78,18 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
         left += TraitRuleListButton.Draw(new Rect(left, top, traitButtonWidth, buttonHeight), rule.trait, rule.Label,
             () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceTraits(index, picked))));
 
+        Text.Anchor = TextAnchor.MiddleCenter;
+
+        var keepCountValue = Widgets.TextField(new Rect(left, top, UIConstants.ButtonMinWidth, buttonHeight), rule.keepCount.ToString());
+
+        if (int.TryParse(keepCountValue, out int n) && n >= 0 && n != rule.keepCount)
+        {
+            rule.SetKeepCount(n);
+        }
+
         Text.Anchor = TextAnchor.UpperLeft;
+
+        left += UIConstants.ButtonMinWidth + UIConstants.GapX;
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), val => rule.SetAgeScope(val)) + UIConstants.GapX;
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, val => val.Translate(), val => rule.SetGenderScope(val)) + UIConstants.GapX;

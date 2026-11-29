@@ -40,6 +40,46 @@ public static class SlaughterListBuilder
         return slaughter;
     }
 
+    /// <summary>Animals of this kind that match a protection rule and are protected from slaughter.</summary>
+    public static int CountKeptByRules(ASM_MapComp comp, ThingDef def)
+    {
+        // TODO: считает всех подходящих под правила (Matches), а не реально зарезервированных —
+        // SelectKeepReserved ограничивает выбор keepCount. Брать фактический резерв: кэшировать
+        // его на компе при пересборке списка или пересчитывать по виду.
+        if (!comp.settings.kindSettings.TryGetValue(def, out var ks)
+            || !ks.specialRules.protectRules.HasRules)
+        {
+            return 0;
+        }
+
+        var rules = ks.specialRules.protectRules.rules;
+        int n = 0;
+
+        foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
+        {
+            if (pa.def == def && rules.Any(r => r.Matches(pa)))
+            {
+                n++;
+            }
+        }
+
+        return n;
+    }
+
+    /// <summary>Animals of this kind individually marked protected.</summary>
+    public static int CountIndividuallyProtected(ASM_MapComp comp, ThingDef def)
+    {
+        int n = 0;
+        foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
+        {
+            if (pa.def == def && comp.settings.individualProtection.IsProtected(pa))
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
     // The protection rules' stock is reserved up front: reserved animals are never slaughtered
     // (it overrides even force-cull) AND they count toward the limits, so a reserved animal is
     // part of the limit rather than kept on top of it. Each rule selects its own stock
@@ -163,51 +203,6 @@ public static class SlaughterListBuilder
     private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets) =>
         buckets.FirstOrDefault(bucket => bucket.Matches(pawn));
 
-    // Cull an ordered list down to (limit − reserved): reserved animals already fill part of
-    // the limit, so fewer others are kept. The front goes first, and each culled animal is also
-    // dropped from the total. In Defer mode a pregnant female that comes up is deferred (kept
-    // alive, removed from the counts) rather than slaughtered, so she does not take a kept slot.
-    private static void CullToLimit(List<Pawn> ordered, int limit, int reserved, PregnantMode pregnantMode, List<Pawn> slaughter, List<Pawn>? total)
-    {
-        if (limit == -1)
-        {
-            return;
-        }
-
-        int keep = Math.Max(0, limit - reserved);
-
-        while (ordered.Count > keep)
-        {
-            var pawn = ordered.PopFront();
-            total?.Remove(pawn);
-
-            if (pregnantMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
-            {
-                continue;
-            }
-
-            slaughter.Add(pawn);
-        }
-    }
-
-    private static void AddExternalForceCull(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
-    {
-        var sources = ServiceRegistry.GetServices<IExternalForceCullSource>().Where(s => s.HasCullRules).ToList();
-
-        if (sources.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
-        {
-            if (!slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && sources.Any(s => s.ShouldCull(pawn)))
-            {
-                slaughter.Add(pawn);
-            }
-        }
-    }
-
     // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
     // protected and is not reserved by a protection rule.
     private static bool EligibleForSlaughter(ASM_MapComp comp, Pawn pawn, HashSet<Pawn> reserved) =>
@@ -215,66 +210,31 @@ public static class SlaughterListBuilder
         && !comp.settings.individualProtection.IsProtected(pawn)
         && !reserved.Contains(pawn);
 
-    private static void AddForceCullRules(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
+    // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
+    // registered sources, and whether it has a disease hediff (HediffDef.makesSickThought).
+    private static (int Good, int Bad, bool Sick) GetSignals(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> sources)
     {
-        foreach (var (def, kindSettings) in comp.settings.kindSettings)
+        var hediffSet = pawn.health?.hediffSet;
+
+        if (hediffSet == null)
         {
-            var rules = kindSettings.specialRules.forceCullRules.rules;
-
-            if (rules.Count == 0)
-            {
-                continue;
-            }
-
-            foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
-            {
-                if (pawn.def == def && !slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && rules.Any(r => r.Matches(pawn)))
-                {
-                    slaughter.Add(pawn);
-                }
-            }
+            return default;
         }
+
+        int good = 0, bad = 0;
+
+        foreach (var source in sources)
+        {
+            var (sourceGood, sourceBad) = source.SignalsOf(pawn);
+            good += sourceGood;
+            bad += sourceBad;
+        }
+
+        return (good, bad, IsSick(hediffSet));
     }
 
-    /// <summary>Animals of this kind that match a protection rule and are protected from slaughter.</summary>
-    public static int CountKeptByRules(ASM_MapComp comp, ThingDef def)
-    {
-        // TODO: считает всех подходящих под правила (Matches), а не реально зарезервированных —
-        // SelectKeepReserved ограничивает выбор keepCount. Брать фактический резерв: кэшировать
-        // его на компе при пересборке списка или пересчитывать по виду.
-        if (!comp.settings.kindSettings.TryGetValue(def, out var ks)
-            || !ks.specialRules.protectRules.HasRules)
-        {
-            return 0;
-        }
-
-        var rules = ks.specialRules.protectRules.rules;
-        int n = 0;
-
-        foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
-        {
-            if (pa.def == def && rules.Any(r => r.Matches(pa)))
-            {
-                n++;
-            }
-        }
-
-        return n;
-    }
-
-    /// <summary>Animals of this kind individually marked protected.</summary>
-    public static int CountIndividuallyProtected(ASM_MapComp comp, ThingDef def)
-    {
-        int n = 0;
-        foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
-        {
-            if (pa.def == def && comp.settings.individualProtection.IsProtected(pa))
-            {
-                n++;
-            }
-        }
-        return n;
-    }
+    private static bool IsSick(HediffSet hediffSet) =>
+        hediffSet.hediffs?.Any(h => h?.def != null && h.def.makesSickThought) == true;
 
     // The kind's age preference for the bucket; a kind untouched in the mod's settings keeps
     // vanilla's oldest-first order.
@@ -361,29 +321,69 @@ public static class SlaughterListBuilder
         return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
     }
 
-    // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
-    // registered sources, and whether it has a disease hediff (HediffDef.makesSickThought).
-    private static (int Good, int Bad, bool Sick) GetSignals(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> sources)
+    // Cull an ordered list down to (limit − reserved): reserved animals already fill part of
+    // the limit, so fewer others are kept. The front goes first, and each culled animal is also
+    // dropped from the total. In Defer mode a pregnant female that comes up is deferred (kept
+    // alive, removed from the counts) rather than slaughtered, so she does not take a kept slot.
+    private static void CullToLimit(List<Pawn> ordered, int limit, int reserved, PregnantMode pregnantMode, List<Pawn> slaughter, List<Pawn>? total)
     {
-        var hediffSet = pawn.health?.hediffSet;
-
-        if (hediffSet == null)
+        if (limit == -1)
         {
-            return default;
+            return;
         }
 
-        int good = 0, bad = 0;
+        int keep = Math.Max(0, limit - reserved);
 
-        foreach (var source in sources)
+        while (ordered.Count > keep)
         {
-            var (sourceGood, sourceBad) = source.SignalsOf(pawn);
-            good += sourceGood;
-            bad += sourceBad;
-        }
+            var pawn = ordered.PopFront();
+            total?.Remove(pawn);
 
-        return (good, bad, IsSick(hediffSet));
+            if (pregnantMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
+            {
+                continue;
+            }
+
+            slaughter.Add(pawn);
+        }
     }
 
-    private static bool IsSick(HediffSet hediffSet) =>
-        hediffSet.hediffs?.Any(h => h?.def != null && h.def.makesSickThought) == true;
+    private static void AddExternalForceCull(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
+    {
+        var sources = ServiceRegistry.GetServices<IExternalForceCullSource>().Where(s => s.HasCullRules).ToList();
+
+        if (sources.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
+        {
+            if (!slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && sources.Any(s => s.ShouldCull(pawn)))
+            {
+                slaughter.Add(pawn);
+            }
+        }
+    }
+
+    private static void AddForceCullRules(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
+    {
+        foreach (var (def, kindSettings) in comp.settings.kindSettings)
+        {
+            var rules = kindSettings.specialRules.forceCullRules.rules;
+
+            if (rules.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var pawn in comp.map.mapPawns.SpawnedColonyAnimals)
+            {
+                if (pawn.def == def && !slaughter.Contains(pawn) && EligibleForSlaughter(comp, pawn, reserved) && rules.Any(r => r.Matches(pawn)))
+                {
+                    slaughter.Add(pawn);
+                }
+            }
+        }
+    }
 }

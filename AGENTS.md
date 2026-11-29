@@ -22,7 +22,8 @@ Source/AnimalSlaughterManager.Core/            — ядро, фичи: Slaughter
                                                  таба, каркас вкладок, GeneralTab/, PrioritiesTab/)),
                                                  Presets/ (IO + браузеры), System/ (DI-реестр),
                                                  Legacy/, Ui/ (Dropdown, ReorderableList), Translations/ (ASMKeys)
-Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core)
+Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core;
+                                                 разложена по тем же правилам — состав в её README)
 ```
 
 Core: верхний уровень — фичи, внутри фичи — по функциональности (настройки, пресеты, окна,

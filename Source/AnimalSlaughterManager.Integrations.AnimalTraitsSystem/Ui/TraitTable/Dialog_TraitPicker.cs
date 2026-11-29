@@ -21,7 +21,7 @@ public class Dialog_TraitPicker : Dialog_TraitTable
 
     protected override float LeadingColumnWidth => CheckW;
 
-    protected override void DrawRow(Rect row, Row r, List<Col> vis)
+    protected override void DrawRow(Rect row, TraitTableRow r, List<TraitTableColumn> vis)
     {
         DrawChecks(row, r);
         base.DrawRow(new Rect(row.x + CheckW, row.y, row.width - CheckW, row.height), r, vis);
@@ -29,7 +29,7 @@ public class Dialog_TraitPicker : Dialog_TraitTable
 
     protected override void Confirm() => onPicked(selected.ToList());
 
-    private void DrawChecks(Rect row, Row r)
+    private void DrawChecks(Rect row, TraitTableRow r)
     {
         // Paint selection: click + drag across the checkbox/name zone toggles rows together.
         Rect paintZone = new Rect(row.x, row.y, CheckW + NameW, row.height);

@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -39,7 +38,7 @@ public class Dialog_TraitFlagPicker : Dialog_TraitTable
         Text.Font = GameFont.Small;
     }
 
-    protected override void DrawRow(Rect row, Row r, List<Col> vis)
+    protected override void DrawRow(Rect row, TraitTableRow r, List<TraitTableColumn> vis)
     {
         DrawChecks(row, r);
         base.DrawRow(new Rect(row.x + ChecksW, row.y, row.width - ChecksW, row.height), r, vis);
@@ -47,7 +46,7 @@ public class Dialog_TraitFlagPicker : Dialog_TraitTable
 
     protected override void Confirm() => onPicked(selected.Select(d => (d, selFlags[d])).ToList());
 
-    private void DrawChecks(Rect row, Row r)
+    private void DrawChecks(Rect row, TraitTableRow r)
     {
         // Two paint zones: left = has (green), right = missing (red). Drag across to paint.
         Rect hasZone = new Rect(row.x, row.y, UIConstants.IconSize, row.height);
