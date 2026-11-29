@@ -5,52 +5,65 @@
 ```
 About/                         — метаданные мода
 1.6/Assemblies/                — собранные DLL (мод, Core, ATS-интеграция)
-Languages/                     — переводы
-Defs/                          — PawnColumnDef (колонка защиты)
+Defs/                          — PawnColumnDef (колонка индивидуальной защиты)
+Languages/                     — переводы (English, Russian)
 Textures/                      — иконки (щит, шестерёнка)
 Source/AnimalSlaughterManager/                  — точки входа: ASMMod, ASMSettings,
-                                                 HarmonyInit (применяет патчи Core), GlobalSuppressions
-Source/AnimalSlaughterManager.Core/            — ядро, фичи: Slaughter/ (движок забоя: MapComp,
-                                                 ListBuilder, Patches/, Windows/, Columns/),
-                                                 Settings/ (BasePreferenceSettings/ (база+панель
-                                                 предпочтений, Common-энумы),
-                                                 GlobalSettings/, KindSettings/ (KindPrioritySettings/
-                                                 — Rules/, Validation/, Presets/, Alerts/;
-                                                 KindPreferenceSettings/; SpecialSettings/ — хранилище
-                                                 спец-правил вида (2 списка) + контракты элементов;
-                                                 Presets/), Dialog/ (окно вида + Interfaces/ контракта
-                                                 таба, каркас вкладок, GeneralTab/, PrioritiesTab/)),
-                                                 Presets/ (IO + браузеры), System/ (DI-реестр),
-                                                 Legacy/, Ui/ (Dropdown, ReorderableList), Translations/ (ASMKeys)
+                                                 Patches/HarmonyInit (применяет патчи главного проекта и Core),
+                                                 GlobalSuppressions
+Source/AnimalSlaughterManager.Core/              — ядро; верхний уровень — фичи:
+  Slaughter/        движок забоя: ASM_MapComp, SlaughterListBuilder, CullBucket, Interfaces/, Patches/
+  Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
+                     KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
+                     Presets/; SpecialSettings/ — Rules/, Presets/; Presets/),
+                     PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
+                     Presets/ (AllKindsPreset, BasePreset)
+  Presets/           форматный слой: PresetRepository, PresetSerializer, PresetsRegistration, Common/,
+                     Converters/ (V1/, V2/), IO/, Interfaces/, Models/ (PresetFile, PresetEntry, V2/), Windows/
+  AnimalsTab/        SlaughterManager/ (окно вида KindSlaughterSettings/ с Tabs/, таблица
+                     Dialog_SlaughterManager + Elements/), Buttons/ (кнопка открытия),
+                     IndividualProtection/ (колонка на вкладке животных)
+  Gizmos/            IndividualProtection/ (гизмо пешки)
+  Alerts/            Alert_ConditionProblems (проблемы списков правил приоритетов)
+  Legacy/            устаревшие форматы по фичам — всё [Obsolete], изолировано фасадами
+  System/            ServiceRegistry — реестр сервисных контрактов
+  Ui/                Dropdown, ReorderableList, UIConstants
+  Translations/      ASMKeys — ключи переводов (1:1 с Languages/*/Keyed/ASM.xml)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core;
                                                  разложена по тем же правилам — состав в её README)
 ```
 
-Core: верхний уровень — фичи, внутри фичи — по функциональности (настройки, пресеты, окна,
-UI-элементы фичи). Интерфейсы фичи — в `Interfaces/` соответствующего уровня; контракт лежит
-в `Interfaces/` фичи-потребителя (`Slaughter/Interfaces/` — движок: IExternalForceCullSource,
-IPawnSlaughterSignals; `Settings/Dialog/Interfaces/` — табы окна вида,
-`KindSettings/KindPrioritySettings/Interfaces/` — меню правил). Спец-правила вида (защита +
-обязательный забой) — хранилище в Core (`SpecialRulesSettings`, инлайн-скрайб под лейблами
-main `keepTraits`/`forceCullTraits`; список защиты типизирован `SpecialRulesSet<IProtectRule>`,
-обязательного забоя — `SpecialRulesSet<ISpecialRule>`), элементы-правила поставляют интеграции
-(`ISpecialRule`: Matches/Copy/ToPreset; `IProtectRule`: SelectProtected для защиты, его DTO —
-`BaseProtectRulePreset.ToProtectRule()`), движок спрашивает сами
-элементы — контрактов «источник правил» нет. Пресеты — модели per скоуп (`AllKindsPreset`/
-`KindPreset`/`PriorityListPreset`/`SpecialListPreset`) с To/FromPreset у владельцев; списковые
-несут DTO самих правил (`BasePriorityRulePreset`/`BaseSpecialRulePreset`), видовой — оба
-списка спец-правил. Файл — конверт `PresetFile` (Version/Scope/Bucket/Type/Content), версию 2
-пишут конвертеры (`IPresetConverter<TModel>`, V2-файровые модели в `Presets/Models/V2/`,
-XmlSerializer с зарегистрированными подтипами), версию 1 читают v1-конвертеры через Legacy.
-Смену модели сопровождать bump `PresetFormat.CurrentVersion` + шагом миграции.
-Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами
-`LegacyPresets`/`LegacyListPresets`/`LegacyKindPriority` (v1-модели пресетов — там же, в
-`Legacy/Presets`): снаружи — вызовы в Core (`PresetRepository.ListPresets`,
-v1-конвертеры, `KindPrioritySettings.ExposeData`) и реализации `ILegacyConditionConverter` +
-`ILegacySpecialRulesReader` в ATS; удаление Legacy = убрать эти точки (+ ATS-`LegacyTraitConditions`
-и `LegacySpecialRules`). Патчи лежат
-в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит только свою
-сборку).
+## Устройство Core
+
+Верхний уровень — фичи, внутри фичи — по функциональности. Сервисные контракты регистрируются в
+`ServiceRegistry` (`System/`) и резолвятся через `GetServices<T>()`; детали — `Docs/Integrations.md`,
+спека — `Specs/integrations.md`.
+
+- **Контракты лежат у фичи-потребителя**: движок забоя — `Slaughter/Interfaces/`
+  (IExternalForceCullSource, IPawnSlaughterSignals); правила приоритетов —
+  `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
+  ICoversRule, IRuleSetValidator); вкладка «Особые правила» —
+  `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида — `KindSlaughterSettings/Tabs/`.
+- **Спец-правила вида** (защита + обязательный забой): хранилище в Core — `KindSettings.specialRules`
+  (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`),
+  скрайбится инлайн под лейблами main `keepTraits`/`forceCullTraits`. Элементы-правила поставляют
+  интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
+  спрашивает сами элементы — контрактов «источник правил» нет. Спека — `Specs/special-rules.md`.
+- **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
+  спека — `Specs/slaughter-list.md`.
+- **Пресеты**: Settings-модели по скоупу (`AllKindsPreset`/`KindPreset`/`PriorityListPreset`/
+  `SpecialListPreset`, база `BasePreset`) с To/FromPreset у владельцев; списковые несут DTO самих
+  правил. Файл — `PresetFile` (Version/Scope/Bucket/Type/Content); пишут и читают V2-конвертеры
+  (`IPresetConverter<TModel>`, файловые модели в `Presets/Models/V2/`, XmlSerializer с найденными по
+  сборкам подтипами), файлы версии 1 читают V1-конвертеры через Legacy. Смену модели сопровождать bump
+  `PresetFormat.CurrentVersion` + конвертером новой версии. Спека — `Specs/presets.md`.
+- **Устаревшее** — `Legacy/`, фасады `LegacyPresets`/`LegacyListPresets`/`LegacyRulePresets`/
+  `LegacyKindPriority`. Снаружи их зовут только `PresetRepository.ListPresets`, V1-конвертеры и
+  `KindPrioritySettings.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и
+  `ILegacySpecialRulesReader`). Удаление Legacy = убрать эти точки. Что именно совместимо —
+  `Specs/save-compatibility.md`.
+- Патчи лежат в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит
+  только свою сборку).
 
 ## Сборка
 
@@ -66,50 +79,56 @@ dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Rele
 
 Декомпилированный исходник: `C:\Users\Administrator\RimWorldDecompiled` (локальный клон `Chillu1/RimWorldDecompiled`, ветка `master`). Грепать локально для RimWorld API.
 
-- **`Verse.AutoSlaughterManager`**: `configs`, `AnimalsToSlaughter` (патчится Harmony), `CanAutoSlaughterNow`/`CanEverAutoSlaughter` (ВНИМАНИЕ: `CanEverAutoSlaughter` проверяет только `HomeFaction==OfPlayer && !Dryad` — **не** проверяет Animal; гизмо надо гейтить `RaceProps.Animal`).
-- **`Verse.Window.InnerWindowOnGUI`**: `draggable=true` → `GUI.DragWindow()` без аргументов = окно двигается с любого клика. `draggable=false` + переопределённый `LateWindowOnGUI(Rect)` с `GUI.DragWindow(specificRects)` — точечные зоны перетаскивания. Non-draggable окно: невостребованный `MouseDown` гасится `Event.current.Use()`.
+- **`Verse.AutoSlaughterManager`**: `configs`, `AnimalsToSlaughter` (патчится Harmony), `CanAutoSlaughterNow`/`CanEverAutoSlaughter` (ВНИМАНИЕ: `CanEverAutoSlaughter` проверяет только `HomeFaction==OfPlayer && !Dryad` — **не** проверяет Animal; гизмо надо гейтить `RaceProps.Animal`). `AutoSlaughterConfig.AnyLimit` зависит ещё от флагов беременных/привязанных — для «задан ли лимит» проверять пять полей `max*` напрямую.
+- **`Verse.MapPawns.SpawnedColonyAnimals`** — приручённые животные карты (список, по нему работают движок забоя и счётчики таблицы).
+- **`Verse.Window.InnerWindowOnGUI`**: `draggable=true` → `GUI.DragWindow()` без аргументов = окно двигается с любого клика. `draggable=false` + переопределённый `LateWindowOnGUI(Rect)` с `GUI.DragWindow(specificRects)` — точечные зоны перетаскивания.
 - **`Verse.TabDrawer.DrawTabs`**: рисует табы на 32px ВЫШЕ baseRect (висят с верхней кромки). Под них резервируется полоса над контентом.
 - **`Verse.ReorderableWidget`**: `NewGroup` только на Repaint (кэшировать groupID), `Reorderable` — на каждой строке. В non-draggable окне реордер работает без `ClaimDragHandle`.
-- **`Verse.TexButton`**: `Search`, `Delete`, `CloseXSmall`, `Copy`, `Paste`, `Suspend`, `Infinity`, `Info` (подтверждено из локального клопа). Нет Save/галочки.
+- **`Verse.TexButton`**: `Search`, `Delete`, `CloseXSmall`, `Copy`, `Paste`, `Suspend`, `Infinity`, `Info`. Нет Save/галочки.
 - **`Verse.Widgets`**: `ThingIcon(Rect, ThingDef)`, `ButtonImageWithBG`, `ButtonImage(Rect, Texture2D)`, `ButtonInvisible`, `ButtonText(Rect,string,bool active)` (active=false = серая), `DrawHighlightIfMouseover`, `DrawLineHorizontal/Vertical`, `CheckboxDraw(x,y,active,disabled,size)`, `DrawAltRect`, `ButtonImageFitted`, `DrawBox`, `DrawTextureFast`.
 - **`RimWorld.Dialog_MessageBox(text, buttonA, actionA, buttonB)`** — confirm с Yes/No.
 - **`RimWorld.Pawn_TrainingTracker.HasLearned(TrainableDef)`** — натренирован ли навык. `TrainableUtility.TrainableDefsInListOrder` — все доступные TrainableDef.
-- **`RimWorld.HediffDef.makesSickThought`** — true для болезней (грипп, чума и т.д.).
+- **«Болен»** — `HediffSet.AnyHediffMakesSickThought` (флаг `HediffDef.makesSickThought` + `Visible`); тот же критерий, которым ваниль помечает больных животных в торговле и караване. Сам флаг подходит только для перебора def'ов (список болезней в меню правил).
+- **`RimWorld.CompEggLayer`**: `eggProgress` и счётчик оплодотворения приватные; публичны `NextEggType()` (отвечает по счётчику) и `CanLayNow`. `eggProgress` читается рефлексией.
 - **`Verse.Hediff_MissingPart`** — отсутствующая конечность.
 - **`Verse.GUI.enabled`** — блокирует все контролы (drawn grey + не кликабельны).
+- **`Verse.Scribe`**: `LookMode.Deep` оставляет `null` в элементе, чей `Class` не разрешился или чей `ExposeData` бросил; неразрешившийся def (`Scribe_Defs`) даёт `null` — такие элементы мод отбрасывает в PostLoadInit.
 
 ## Animal Traits System (ATS) — интеграция
 
-ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исходников публично нет; API изучен из декомпиляции DLL.
+ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исходников публично нет; API изучен из декомпиляции DLL (папка мода — `D:\Rimworld\3652630316`, декомпиляция — `C:\Users\Administrator\AnimalTraitsSystemDecompiled`).
 
 - **Черта ATS — это `HediffDef` с `defName` вида `AnimalTrait_*`** (`AnimalTrait_Common` — маркер «без черт»). Хранится на животном как Hediff (`pawn.health.hediffSet`). Проверка наличия: `hediffSet.HasHediff(def)`.
 - **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Достаём по имени типа (без жёсткой ссылки на сборку ATS), чтобы мод компилировался и без ATS.
-- **Наследуемость — свойство def'а черты, не животного** (проверено по декомпиляции `AnimalTraits.dll` от 2026-07-10): при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`) и корректно смотрит на def; у правил с одной чертой (защита, обязательный забой, приоритет по черте) его нет — для одной черты результат постоянен. `AnimalTraitsAccess.IsInheritable` повторяет формулу ATS вместе с её глобальными настройками — `enableTraitInheritance` и `inheritanceChanceMultiplier`.
+- **Наследуемость — свойство def'а черты, не животного**: при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`); у правил с одной чертой его нет — для одной черты результат постоянен. `AnimalTraitsAccess.IsInheritable` повторяет формулу ATS вместе с её глобальными настройками — `enableTraitInheritance` и `inheritanceChanceMultiplier`.
 - **Цвет черты**: vanilla `HediffDef.isBad` (true→плохая/красная). Модификаторы — во всех стадиях `def.stages` (`statOffsets`/`statFactors`/`capMods`).
+- **Свои патчи ATS на авто-забой**: `CanAutoSlaughterNow` (не трогать «щадимых» ATS) и `AnimalsToSlaughter` (досыпает животных с cull-чертами). Наш патч того же геттера подменяет список целиком, поэтому решения ATS переносит в наш список контракт `IExternalForceCullSource`.
+- **Без ATS**: def'ов черт нет, и правила, ссылающиеся на черты, при загрузке отбрасываются (см. «Ключевое» ниже).
 
 ## Animal Slaughter Manager (`namespace ASM`)
 
 Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
 
-Ключевое:
-- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectProtected`; кандидаты приходят упорядоченными по настройкам возраста вида — Core); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
-- **4 настройки возраста×пола** (глобальные, вкладка «Общие»): `globalMalePref` и т.д. — применяются ко всем видам как дефолтные. Per-kind override — на вкладке «Приоритеты».
-- **Списки правил приоритетов** (4 корзины: взрослые/молодые × самцы/самки): упорядоченные списки `BasePriorityRule` (верх = сохранение, низ = забой). Ванильные правила: беременность, привязанность, болезнь, тренировка; правила черт — из ATS-интеграции. Легаси-формат `SlaughterCondition` (`CondType` + `has` + defs + `inheritMode`) конвертируется при загрузке сейва/пресета; неизвестные ядру условия отдаются контрактам `ILegacyConditionConverter`.
-- Ранжирование: позиция в списке = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым), а не «в середине». Забой по общему лимиту тоже ранжирует: каждое животное — по положению в списке правил своей корзины (ранг относительный: 0 — верх списка, 1 — не подходит ни под одно правило или правил нет), затем сигналы, затем старшие первыми.
-- **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт.
-- **Трёхзначная колонка беременных**: Never (галка) / Defer (пауза) / Always (галка). Defer: учитываются в пороге, но забиваются после родов.
-- **Яйцекладущие** считаются «беременными» только с оплодотворённым яйцом (признак — публичный `CompEggLayer.NextEggType`, он отвечает по приватному счётчику оплодотворения). Неоплодотворённое яйцо не считается: оно формируется у несушки почти всегда. Прогресс яйца (`CompEggLayer.eggProgress`, приватный, читается через рефлексию) используется только для сортировки.
-- **Спец-правила** (защита/обязательный забой) — вкладка «Особые правила»: списки хранит Core (`KindSettings.specialRules`, формат main), элементы-правила и их редакторы — интеграции.
-- **Пресеты**: скоупы All/Kind + два вкуса списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-правил одного вида `SpecialListKind`; вкусы и виды списков друг к другу не применяются). Папки — по имени значения скоупа (`PriorityList/<корзина>`, `SpecialList/<вид списка>`); v1-раскладка `List/…` (общий корень из main) читается, но не пишется. По окну на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
+Ключевое (спеки — в `Specs/`):
+- **`SlaughterListBuilder.Build`** порядок: (1) защита — правила защиты выбирают своих животных (`IProtectRule.SelectProtected`, кандидаты упорядочены по настройкам возраста вида); (2) для каждого вида с хоть одним ванильным лимитом — резка по лимитам корзин (самцы/самки × взрослые/молодые) и по общему лимиту; (3) обязательный забой по решению чужого мода (`IExternalForceCullSource`); (4) обязательный забой по правилам (`ISpecialRule.Matches`), вне лимитов. Индивидуальная защита и защита правилами перевешивают (3) и (4).
+- **Список забоя подменяет ванильный**, только когда есть хоть одна настройка мода (`SlaughterSettings.AnyCustomization`); иначе ванильный результат не трогается. Кэш на `ASM_MapComp`; пересчёт — по ванильным `Notify_*` (спавн/деспавн/смена фракции/конфиг) и по любому изменению настроек (`SettingsChangeTracker`).
+- **4 настройки возраста×пола**: глобальные (вкладка «Общие», применяются ко всем видам как дефолт); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
+- **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
+- **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.
+- **Трёхзначная колонка беременных**: Never / Defer / Always. Defer: учитываются в пороге, но забиваются после родов. Яйцекладущие — «беременные» только с оплодотворённым яйцом. Спека — `Specs/pregnant-slaughter.md`.
+- **Индивидуальная защита** — гизмо пешки + колонка на вкладке животных; защищённое животное не забивается никогда и не занимает место в лимите. Спека — `Specs/individual-protection.md`.
+- **Пресеты**: скоупы All/Kind + два вида списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-правил; друг к другу не применяются). Папки — по имени значения скоупа, списковые — с подпапкой корзины. Файлы main читаются, но не пишутся. Окна — по одному на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Хранение — `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
+- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) при загрузке отбрасываются — и в списках приоритетов, и в спец-правилах.
 
 ## Типичные правки / грабли
 
 - Гизмо на пешках: обязательно `RaceProps.Animal`.
-- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix).
+- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
 - ReorderableWidget: `NewGroup` только на Repaint; колбэк получает `(from,to)` ДО `RemoveAt`.
 - Табы рисуются вверх от baseRect на 32px — резервировать полосу.
 - Non-draggable окно + `GUI.DragWindow(specificRects)` в `LateWindowOnGUI` — чтобы списки/таблицы не конфликтовали с перетаскиванием.
 - `Messages.Message(text, MessageTypeDefOf.NegativeHealthEvent, false)` — красное сообщение. Alert (постоянное) — класс extends `Alert`, автообнаруживается.
+- Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
 
 ## Тестирование
 
