@@ -1,51 +1,27 @@
 using System;
 using System.Collections.Generic;
 using System.Xml;
-using System.Xml.Schema;
-using System.Linq;
-using System.Xml.Serialization;
 
 namespace ASM;
 
-/// <summary>The file form of a kind preset: the version plus the typed model. The buckets and
-/// the integration sections serialize here (each integration owns its section's shape —
-/// WriteXml/ReadXml — while this wrapper owns the element layout).</summary>
+/// <summary>The version-1 kind-element plumbing: the integration sections' children go to the
+/// special-rules legacy readers, the pref attributes parse with the v1 defaults.</summary>
 public static class KindPresetFileSerialization
 {
-    /// <summary>The non-bucket children of a kind element (the integration sections).</summary>
-    internal static List<XmlElement> GetSections(XmlElement root)
+    /// <summary>The special rules of the integration sections: every legacy reader parses its
+    /// own rules among the wrapped children; the read rules join the corresponding
+    /// list.</summary>
+    internal static void ReadSpecialRules(List<XmlElement> sections, KindPreset kind)
     {
-        var sections = new List<XmlElement>();
+        var wrapped = PresetSectionSerialization.Wrap(sections);
 
-        foreach (XmlElement child in root.ChildNodes)
+        foreach (var reader in ServiceRegistry.GetServices<ILegacySpecialRulesReader>())
         {
-            if (child.LocalName is not ("PriorityRulesAdultMale" or "PriorityRulesYoungMale" or "PriorityRulesAdultFemale" or "PriorityRulesYoungFemale"))
-            {
-                sections.Add(child);
-            }
+            var (protect, forceCull) = reader.ReadRules(wrapped);
+
+            kind.ProtectRules.AddRange(protect);
+            kind.ForceCullRules.AddRange(forceCull);
         }
-
-        return sections;
-    }
-
-    /// <summary>Integration settings from their sections: every provider reads the wrapped
-    /// children; the ones that find their section join the slice.</summary>
-    internal static Dictionary<string, BaseSpecialSettingsPreset> ReadIntegrations(List<XmlElement> sections)
-    {
-        var integrations = new Dictionary<string, BaseSpecialSettingsPreset>();
-        var kind = PresetSectionSerialization.Wrap(sections);
-
-        foreach (var provider in ServiceRegistry.GetServices<IKindSettingsProvider>())
-        {
-            var settings = provider.ReadSection(kind);
-
-            if (settings != null)
-            {
-                integrations[provider.Key] = settings;
-            }
-        }
-
-        return integrations;
     }
 }
 

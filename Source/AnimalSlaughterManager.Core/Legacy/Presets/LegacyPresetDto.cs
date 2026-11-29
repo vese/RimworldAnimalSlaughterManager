@@ -45,7 +45,7 @@ public class LegacyPresetDto
                     PriorityRulesYoungFemale = ToPresets(k.PrioYoungFemale)
                 }
             };
-            kd.SpecialSettings = KindPresetFileSerialization.ReadIntegrations([.. k.IntegrationSections]);
+            KindPresetFileSerialization.ReadSpecialRules([.. k.IntegrationSections], kd);
             kinds.Add(kd);
         }
 

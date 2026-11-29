@@ -35,9 +35,9 @@ public class DiseaseAnyPriorityRule : BasePriorityRule, ICoversRule<DiseasePrior
         Scribe_Values.Look(ref has, "has", true);
     }
 
-    private static readonly Type[] traitSetTypes = [typeof(HealthTraitSet)];
+    private static readonly Type[] traitSetTypes = [typeof(HealthRuleGroup)];
 
-    public override IEnumerable<Type> TraitSetTypes => traitSetTypes;
+    public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<DiseaseAnyPriorityRule, DiseasePriorityRule>(), new SetClosureValidator()];
 

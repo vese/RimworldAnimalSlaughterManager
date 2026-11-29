@@ -35,9 +35,9 @@ public class BondPriorityRule : BasePriorityRule
         Scribe_Values.Look(ref has, "has", true);
     }
 
-    private static readonly Type[] traitSetTypes = [typeof(BondTraitSet)];
+    private static readonly Type[] traitSetTypes = [typeof(BondRuleGroup)];
 
-    public override IEnumerable<Type> TraitSetTypes => traitSetTypes;
+    public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 

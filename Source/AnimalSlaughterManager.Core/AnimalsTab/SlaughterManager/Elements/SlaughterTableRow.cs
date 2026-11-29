@@ -21,8 +21,8 @@ internal static class SlaughterTableRow
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only per-kind trait/priority settings are.
-        bool hasProtection = hasKs && ServiceRegistry.GetServices<IKeepReserveSource>().Any(s => s.HasKeepRules(ks));
-        bool hasForceCull = hasKs && ServiceRegistry.GetServices<IKindForceCullSource>().Any(s => s.HasForceCullRules(ks));
+        bool hasProtection = hasKs && ks.specialRules.protectRules.HasRules;
+        bool hasForceCull = hasKs && ks.specialRules.forceCullRules.HasRules;
         bool hasPriority = hasKs && comp.settings.KindHasCustomPreferenceSettings(def);
         SlaughterTable.CountKind(map, def, config, comp, out int total, out int m, out int my, out int f, out int fy, out int preg, out int bond);
 
@@ -94,7 +94,7 @@ internal static class SlaughterTableRow
         PregnantModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
         PaintToggle(row, SlaughterColumns.XBondT, 1, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
-        CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountKeptByTraits(comp, def), absent);
+        CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountKeptByRules(comp, def), absent);
         CountCol(row, SlaughterColumns.XProtI, SlaughterListBuilder.CountIndividuallyProtected(comp, def), absent);
 
         if (Widgets.ButtonText(new Rect(row.x + SlaughterColumns.XConfig, row.y + 2f, SlaughterColumns.WConfig, row.height - 4f), ASMKeys.ConfigureKind.Translate()))

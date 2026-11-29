@@ -182,13 +182,25 @@ public static class LegacyPresets
         return kinds[0];
     }
 
-    /// <summary>A special-settings list of a legacy file: the v1 unified carrier's sections
-    /// slice of the target kind; null when nothing readable.</summary>
+    /// <summary>A special-rules list of a legacy file: the single populated list of the v1
+    /// unified carrier's first kind; null when nothing readable.</summary>
     public static SpecialListPreset? TryReadSpecialList(string? text)
     {
         var kind = ReadV1Kinds(text)?.FirstOrDefault();
 
-        return kind == null ? null : new SpecialListPreset { Settings = kind.SpecialSettings };
+        if (kind == null)
+        {
+            return null;
+        }
+
+        if (kind.ProtectRules.Count > 0)
+        {
+            return new SpecialListPreset { List = SpecialListKind.Protect, Rules = kind.ProtectRules };
+        }
+
+        return kind.ForceCullRules.Count > 0
+            ? new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = kind.ForceCullRules }
+            : null;
     }
 
     /// <summary>Root element name of the file — identifies which of the historical formats it is.</summary>

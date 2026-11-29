@@ -16,23 +16,36 @@ Source/AnimalSlaughterManager.Core/            — ядро, фичи: Slaughter
                                                  предпочтений, Common-энумы),
                                                  GlobalSettings/, KindSettings/ (KindPrioritySettings/
                                                  — Rules/, Validation/, Presets/, Alerts/;
-                                                 KindPreferenceSettings/; SpecialSettings/ — вкладка
-                                                 «Особые правила» + контракты секций; Interfaces/,
+                                                 KindPreferenceSettings/; SpecialSettings/ — хранилище
+                                                 спец-правил вида (2 списка) + контракты элементов;
                                                  Presets/), Dialog/ (окно вида + Interfaces/ контракта
                                                  таба, каркас вкладок, GeneralTab/, PrioritiesTab/)),
-                                                 Presets/ (IO + браузеры), Integrations/ (DI-реестр),
+                                                 Presets/ (IO + браузеры), System/ (DI-реестр),
                                                  Legacy/, Ui/ (Dropdown, ReorderableList), Translations/ (ASMKeys)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core)
 ```
 
 Core: верхний уровень — фичи, внутри фичи — по функциональности (настройки, пресеты, окна,
 UI-элементы фичи). Интерфейсы фичи — в `Interfaces/` соответствующего уровня; контракт лежит
-в `Interfaces/` фичи-потребителя (`Slaughter/Interfaces/` — движок, `KindSettings/Interfaces/` —
-данные интеграций в настройках вида, `KindSettings/SpecialSettings/Interfaces/` — секции вкладки
-«Особые правила», `Settings/Dialog/Interfaces/` — табы окна вида,
-`KindSettings/KindPrioritySettings/Interfaces/` — меню правил,
-`Legacy/Interfaces/`). Пресеты — отдельные модели per скоуп (`AllPresetDto`/`KindPresetDto`/`ListPresetDto`): To/FromPreset у владельцев (ASM_MapComp — полный, KindSettings — вида, KindPrioritySettings и специальные настройки — списков); репозиторий пишет DTO сериализатором текущей версии (`IVersionedPresetDto.version`) и читает по корню файла: новые корни — текущий формат, старые корни — машина чтения v1 (`PresetSerializer.ReadPreset` + Legacy) с миграцией в модели. Смену модели сопровождать bump `PresetFormat.CurrentVersion` + шагом миграции.
-Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами `LegacyPresets`/`LegacyListPresets`/`LegacyKindPriority` (v1-модели пресетов — там же, в `Legacy/Presets`): снаружи — вызовы в Core (`PresetRepository.ListPresets`/`ReadAll`/`ReadKind`/`ReadList`, `KindPrioritySettings.ExposeData`, `KindPresetFile.FromV1`) и реализация `ILegacyConditionConverter` в ATS; удаление Legacy = убрать эти точки (+ ATS-`LegacyTraitConditions`). Патчи лежат
+в `Interfaces/` фичи-потребителя (`Slaughter/Interfaces/` — движок: IExternalForceCullSource,
+IPawnSlaughterSignals; `Settings/Dialog/Interfaces/` — табы окна вида,
+`KindSettings/KindPrioritySettings/Interfaces/` — меню правил). Спец-правила вида (защита +
+обязательный забой) — хранилище в Core (`SpecialRulesSettings`, инлайн-скрайб под лейблами
+main `keepTraits`/`forceCullTraits`), элементы-правила поставляют интеграции (`ISpecialRule`:
+Matches/Copy/ToPreset; `IProtectRule`: SelectKeepReserved для защиты), движок спрашивает сами
+элементы — контрактов «источник правил» нет. Пресеты — модели per скоуп (`AllKindsPreset`/
+`KindPreset`/`PriorityListPreset`/`SpecialListPreset`) с To/FromPreset у владельцев; списковые
+несут DTO самих правил (`BasePriorityRulePreset`/`BaseSpecialRulePreset`), видовой — оба
+списка спец-правил. Файл — конверт `PresetFile` (Version/Scope/Bucket/Type/Content), версию 2
+пишут конвертеры (`IPresetConverter<TModel>`, V2-файровые модели в `Presets/Models/V2/`,
+XmlSerializer с зарегистрированными подтипами), версию 1 читают v1-конвертеры через Legacy.
+Смену модели сопровождать bump `PresetFormat.CurrentVersion` + шагом миграции.
+Устаревшее — в `Legacy/` по фичам, всё внутри помечено `[Obsolete]` и изолировано за фасадами
+`LegacyPresets`/`LegacyListPresets`/`LegacyKindPriority` (v1-модели пресетов — там же, в
+`Legacy/Presets`): снаружи — вызовы в Core (`PresetRepository.ListPresets`,
+v1-конвертеры, `KindPrioritySettings.ExposeData`) и реализации `ILegacyConditionConverter` +
+`ILegacySpecialRulesReader` в ATS; удаление Legacy = убрать эти точки (+ ATS-`LegacyTraitConditions`
+и `LegacySpecialRules`). Патчи лежат
 в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит только свою
 сборку).
 
@@ -75,15 +88,15 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
 
 Ключевое:
-- **`ASM_MapComp.Recompute`** порядок: (1) vanilla per-config cull по лимитам с приоритетами по корзинам; (2) ATS force-cull; (3) forceCull-черты; (4) keep-trait защита (резервируется до забоя, входит в порог). Защита перевешивает forceCull.
+- **`ASM_MapComp.Recompute`** порядок: (1) защита (резервирование племенного ядра до забоя, входит в порог; выбор — у самих правил `IProtectRule.SelectKeepReserved`); (2) vanilla per-config cull по лимитам с приоритетами по корзинам; (3) ATS force-cull (`IExternalForceCullSource`); (4) forceCull-правила (`ISpecialRule.Matches`, обязательный забой вне лимитов). Защита перевешивает forceCull.
 - **4 настройки возраста×пола** (глобальные, вкладка «Общие»): `globalMalePref` и т.д. — применяются ко всем видам как дефолтные. Per-kind override — на вкладке «Приоритеты».
 - **Списки правил приоритетов** (4 корзины: взрослые/молодые × самцы/самки): упорядоченные списки `BasePriorityRule` (верх = сохранение, низ = забой). Ванильные правила: беременность, привязанность, болезнь, тренировка; правила черт — из ATS-интеграции. Легаси-формат `SlaughterCondition` (`CondType` + `has` + defs + `inheritMode`) конвертируется при загрузке сейва/пресета; неизвестные ядру условия отдаются контрактам `ILegacyConditionConverter`.
 - Ранжирование: позиция в списке = приоритет.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт.
 - **Трёхзначная колонка беременных**: Never (галка) / Defer (пауза) / Always (галка). Defer: учитываются в пороге, но забиваются после родов.
 - **Яйцекладущие** считаются «беременными» (`CompEggLayer.eggProgress > 0` через рефлексию).
-- **Защита** (keep) и **принудительный забой** (forceCull) — на вкладке «Особые правила».
-- **Пресеты**: скоупы All/Kind + два вкуса списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-настроек; вкусы друг к другу не применяются). Папки — по имени значения скоупа (`PriorityList/<корзина>`, `SpecialList/<вид списка>`); v1-раскладка `List/…` (общий корень из main) читается, но не пишется. По окну на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
+- **Спец-правила** (защита/обязательный забой) — вкладка «Особые правила»: списки хранит Core (`KindSettings.specialRules`, формат main), элементы-правила и их редакторы — интеграции.
+- **Пресеты**: скоупы All/Kind + два вкуса списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-правил одного вида `SpecialListKind`; вкусы и виды списков друг к другу не применяются). Папки — по имени значения скоупа (`PriorityList/<корзина>`, `SpecialList/<вид списка>`); v1-раскладка `List/…` (общий корень из main) читается, но не пишется. По окну на скоуп на общем каркасе `BasePresetBrowserDialog` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Сериализация в `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
 
 ## Типичные правки / грабли
 

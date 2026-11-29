@@ -3,10 +3,12 @@ using System.Xml.Serialization;
 
 namespace ASM;
 
-/// <summary>The version-2 file model of a special-list preset: the integration settings under
-/// their provider keys (V2SpecialSettingsPreset items).</summary>
+/// <summary>The version-2 file model of a special-list preset: the list it belongs to and its
+/// rules (V2SpecialRulePreset items).</summary>
 [XmlRoot("SpecialList")]
 public class V2SpecialListPreset
 {
-    public List<V2SpecialSettingsPreset> Settings = [];
+    public SpecialListKind List;
+
+    public List<V2SpecialRulePreset> Rules = [];
 }

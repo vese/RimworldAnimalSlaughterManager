@@ -2,10 +2,11 @@ using System.Collections.Generic;
 
 namespace ASM;
 
-/// <summary>The special-settings list as the Settings-side model: the integration settings by
-/// their provider keys — a single-list preset carries its provider's settings with only that
-/// list populated.</summary>
+/// <summary>A special-rules list as the Settings-side model: the rules of one list (see
+/// SpecialListKind) in order.</summary>
 public class SpecialListPreset : BasePreset
 {
-    public Dictionary<string, BaseSpecialSettingsPreset> Settings = [];
+    public SpecialListKind List { get; set; }
+
+    public List<BaseSpecialRulePreset> Rules { get; set; } = [];
 }

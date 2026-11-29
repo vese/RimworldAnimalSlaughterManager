@@ -10,11 +10,11 @@ namespace ASM;
 /// </summary>
 public sealed class RuleValidationContext
 {
-    private readonly Dictionary<Type, ITraitSet> sets = new();
+    private readonly Dictionary<Type, IRuleGroup> sets = new();
     private readonly Dictionary<Type, IRuleSetValidator> validators = new();
     private readonly Dictionary<Type, List<(int index, BasePriorityRule rule)>> rulesByType = new();
 
-    public IEnumerable<ITraitSet> Sets => sets.Values;
+    public IEnumerable<IRuleGroup> Sets => sets.Values;
 
     public IEnumerable<IRuleSetValidator> Validators => validators.Values;
 
@@ -33,11 +33,11 @@ public sealed class RuleValidationContext
 
         typed.Add((index, rule));
 
-        foreach (var setType in rule.TraitSetTypes)
+        foreach (var setType in rule.RuleGroupTypes)
         {
             if (!sets.TryGetValue(setType, out var set))
             {
-                set = (ITraitSet)Activator.CreateInstance(setType)!;
+                set = (IRuleGroup)Activator.CreateInstance(setType)!;
                 sets[setType] = set;
             }
 

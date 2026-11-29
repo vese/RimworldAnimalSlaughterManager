@@ -68,7 +68,7 @@ public static class KindPresetDtoConversion
             }
         };
 
-        kind.SpecialSettings = KindPresetFileSerialization.ReadIntegrations([.. v1.IntegrationSections]);
+        KindPresetFileSerialization.ReadSpecialRules([.. v1.IntegrationSections], kind);
 
         return kind;
     }

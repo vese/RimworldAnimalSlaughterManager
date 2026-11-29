@@ -5,25 +5,18 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig.
-/// Slaughter priority is split into four sex×age buckets (matching vanilla's buckets), plus
-/// the integration-owned settings stored opaquely under their providers' keys.
+/// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig:
+/// slaughter priority split into four sex×age buckets (matching vanilla's buckets) plus the
+/// special rules — the protection and force-cull lists shared by the integrations.
 /// </summary>
 public class KindSettings : IExposable
 {
-    private const int currentDataVersion = 2;
-
-    private int dataVersion = currentDataVersion;
-
-    // v1 bridge: the traits settings read from their legacy flat keys await their PostLoadInit move.
-    private ISpecialSettings? pendingLegacy;
-
     public KindPreferenceSettings preferenceSettings;
     public KindPrioritySettings prioritySettings = new();
 
-    //TODO: rename to SpecialSettings
-    /// <summary>Integration-owned settings by provider key; the core never names their types.</summary>
-    public Dictionary<string, ISpecialSettings> integrationsSettings = [];
+    /// <summary>The special rules (protection and force-cull lists); the elements are the
+    /// integrations' own rule types (see ISpecialRule).</summary>
+    public SpecialRulesSettings specialRules = new();
 
     public KindSettings()
     {
@@ -36,89 +29,29 @@ public class KindSettings : IExposable
     }
 
     /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
-    public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || integrationsSettings.Values.Any(s => s.Customized);
-
-    // TODO: refactoring
-    /// <summary>The integration's settings under the provider's key, created on first use.</summary>
-    private static IKindSettingsProvider? ProviderOf(string key) =>
-        ServiceRegistry.GetServices<IKindSettingsProvider>().FirstOrDefault(p => p.Key == key);
-
-    public T GetOrCreateIntegration<T>(IKindSettingsProvider provider)
-        where T : class, ISpecialSettings
-    {
-        if (!integrationsSettings.TryGetValue(provider.Key, out var settings))
-        {
-            settings = provider.Create();
-            integrationsSettings[provider.Key] = settings;
-        }
-
-        return (T)settings;
-    }
+    public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || specialRules.Customized;
 
     public void Reset()
     {
         preferenceSettings.Reset();
         prioritySettings.Reset();
-
-        foreach (var settings in integrationsSettings.Values)
-        {
-            settings.Reset();
-        }
+        specialRules.Reset();
     }
 
     public void Reset(GlobalSettings globals)
     {
         preferenceSettings.Reset(globals.preferenceSettings);
         prioritySettings.Reset();
-
-        foreach (var settings in integrationsSettings.Values)
-        {
-            settings.Reset();
-        }
+        specialRules.Reset();
     }
 
     public void ExposeData()
     {
-        Scribe_Values.Look(ref dataVersion, "dataVersion", 1);
-
-        if (dataVersion == 1)
-        {
-            // TODO: используется только первый провайдер, legacy стоит вынести в отдельный класс
-            // v1: the integration settings were a flat field of this node. The (single, the
-            // traits) provider's settings read the same keys right here, then move under their
-            // own key at PostLoadInit; the save is rewritten in the current format.
-            var providers = ServiceRegistry.GetServices<IKindSettingsProvider>();
-
-            if (Scribe.mode == LoadSaveMode.LoadingVars && pendingLegacy == null && providers.Count > 0)
-            {
-                pendingLegacy = providers[0].Create();
-                pendingLegacy.ExposeData();
-            }
-            else if (Scribe.mode == LoadSaveMode.PostLoadInit && pendingLegacy != null && providers.Count > 0)
-            {
-                integrationsSettings[providers[0].Key] = pendingLegacy;
-                pendingLegacy = null;
-                dataVersion = currentDataVersion;
-            }
-        }
-        else
-        {
-            Scribe_Collections.Look(ref integrationsSettings, "integrationData", LookMode.Value, LookMode.Deep);
-            integrationsSettings ??= [];
-        }
-
         preferenceSettings.ExposeData();
         prioritySettings.ExposeData();
 
-        if (Scribe.mode == LoadSaveMode.PostLoadInit)
-        {
-            // Scribe leaves a null value whose Class type did not resolve (a missing integration
-            // assembly); the provider re-creates the settings on demand.
-            foreach (var key in integrationsSettings.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList())
-            {
-                integrationsSettings.Remove(key);
-            }
-        }
+        // Scribed inline under the version-1 labels, so main's saves read as-is.
+        specialRules.ExposeData();
     }
 
     /// <summary>The kind's slice of a preset.</summary>
@@ -127,7 +60,8 @@ public class KindSettings : IExposable
         AnimalDefName = def.defName,
         Preferences = preferenceSettings.ToPreset(),
         Priorities = prioritySettings.ToPreset(),
-        SpecialSettings = ToSpecialPresets()
+        ProtectRules = [.. specialRules.protectRules.rules.Select(r => r.ToPreset())],
+        ForceCullRules = [.. specialRules.forceCullRules.rules.Select(r => r.ToPreset())]
     };
 
     public void FromPreset(KindPreset preset)
@@ -136,40 +70,9 @@ public class KindSettings : IExposable
 
         preferenceSettings.FromPreset(preset.Preferences);
         prioritySettings.FromPreset(preset.Priorities);
-
-        FromSpecialPresets(preset);
+        specialRules.protectRules.rules = [.. preset.ProtectRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
 
         SettingsChangeTracker.Raise();
-    }
-
-    private Dictionary<string, BaseSpecialSettingsPreset> ToSpecialPresets()
-    {
-        var presets = new Dictionary<string, BaseSpecialSettingsPreset>();
-
-        foreach (var (key, settings) in integrationsSettings)
-        {
-            if (settings.ToPreset() is { } preset)
-            {
-                presets[key] = preset;
-            }
-        }
-
-        return presets;
-    }
-
-    private void FromSpecialPresets(KindPreset preset)
-    {
-        integrationsSettings = [];
-
-        foreach (var kv in preset.SpecialSettings)
-        {
-            var settings = ProviderOf(kv.Key)?.Create();
-
-            if (settings != null)
-            {
-                settings.FromPreset(kv.Value);
-                integrationsSettings[kv.Key] = settings;
-            }
-        }
     }
 }

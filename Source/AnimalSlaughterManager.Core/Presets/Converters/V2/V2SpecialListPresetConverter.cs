@@ -4,7 +4,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The version-2 conversion of a special-settings list (the Settings-side typed
+/// <summary>The version-2 conversion of a special-rules list (the Settings-side typed
 /// model).</summary>
 public class V2SpecialListPresetConverter : IV2PresetConverter<SpecialListPreset>
 {
@@ -16,7 +16,8 @@ public class V2SpecialListPresetConverter : IV2PresetConverter<SpecialListPreset
         Type = nameof(V2SpecialListPreset),
         Content = PresetSerializer.SerializeContent(new V2SpecialListPreset
         {
-            Settings = [.. model.Settings.Select(kv => V2Conversion.ToV2(kv.Value) is V2SpecialSettingsPreset v2 ? v2.WithKey(kv.Key) : null).Where(v2 => v2 != null)]
+            List = model.List,
+            Rules = [.. model.Rules.Select(r => V2Conversion.ToV2(r)).OfType<V2SpecialRulePreset>()]
         })
     };
 
@@ -27,16 +28,10 @@ public class V2SpecialListPresetConverter : IV2PresetConverter<SpecialListPreset
             return null;
         }
 
-        var model = new SpecialListPreset();
-
-        foreach (var v2 in content.Settings)
+        return new SpecialListPreset
         {
-            if (V2Conversion.ToSettings(v2) is BaseSpecialSettingsPreset settings)
-            {
-                model.Settings[v2.Key] = settings;
-            }
-        }
-
-        return model;
+            List = content.List,
+            Rules = [.. content.Rules.Select(r => V2Conversion.ToSettings(r)).OfType<BaseSpecialRulePreset>()]
+        };
     }
 }

@@ -34,7 +34,8 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
         PriorityRulesYoungMale = ToV2Rules(model.Priorities.PriorityRulesYoungMale),
         PriorityRulesAdultFemale = ToV2Rules(model.Priorities.PriorityRulesAdultFemale),
         PriorityRulesYoungFemale = ToV2Rules(model.Priorities.PriorityRulesYoungFemale),
-        SpecialSettings = [.. model.SpecialSettings.Select(ToV2Special).Where(v2 => v2 != null)]
+        ProtectRules = ToV2SpecialRules(model.ProtectRules),
+        ForceCullRules = ToV2SpecialRules(model.ForceCullRules)
     };
 
     internal static KindPreset ToModel(V2KindPreset content)
@@ -55,16 +56,10 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
                 PriorityRulesYoungMale = ToSettingsRules(content.PriorityRulesYoungMale),
                 PriorityRulesAdultFemale = ToSettingsRules(content.PriorityRulesAdultFemale),
                 PriorityRulesYoungFemale = ToSettingsRules(content.PriorityRulesYoungFemale)
-            }
+            },
+            ProtectRules = ToSettingsSpecialRules(content.ProtectRules),
+            ForceCullRules = ToSettingsSpecialRules(content.ForceCullRules)
         };
-
-        foreach (var v2 in content.SpecialSettings)
-        {
-            if (V2Conversion.ToSettings(v2) is BaseSpecialSettingsPreset settings)
-            {
-                model.SpecialSettings[v2.Key] = settings;
-            }
-        }
 
         return model;
     }
@@ -75,6 +70,9 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
     private static List<BasePriorityRulePreset> ToSettingsRules(List<V2RulePreset> rules) =>
         [.. rules.Select(r => V2Conversion.ToSettings(r)).OfType<BasePriorityRulePreset>()];
 
-    private static V2SpecialSettingsPreset? ToV2Special(KeyValuePair<string, BaseSpecialSettingsPreset> kv) =>
-        V2Conversion.ToV2(kv.Value) is V2SpecialSettingsPreset v2 ? v2.WithKey(kv.Key) : null;
+    private static List<V2SpecialRulePreset> ToV2SpecialRules(List<BaseSpecialRulePreset> rules) =>
+        [.. rules.Select(r => V2Conversion.ToV2(r)).OfType<V2SpecialRulePreset>()];
+
+    private static List<BaseSpecialRulePreset> ToSettingsSpecialRules(List<V2SpecialRulePreset> rules) =>
+        [.. rules.Select(r => V2Conversion.ToSettings(r)).OfType<BaseSpecialRulePreset>()];
 }

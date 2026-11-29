@@ -165,23 +165,26 @@ public static class PresetRepository
         return null;
     }
 
-    /// <summary>A special-settings list of a SpecialList preset, or the sections slice of a
-    /// Kind/All preset (cross-scope import); the version-1 format migrates into the model.
-    /// Null when nothing readable.</summary>
-    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef)
+    /// <summary>A special-rules list of a SpecialList preset of this list kind, or the kind's
+    /// matching slice of a Kind/All preset (cross-scope import); the version-1 format migrates
+    /// into the model. Null when nothing readable.</summary>
+    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef, SpecialListKind list)
     {
         var file = GetFile(entry);
 
         if (file.Scope is PresetScope.SpecialList)
         {
-            return PresetConverterFactory.GetConverter<SpecialListPreset>(file.Version)?.ToModel(file);
+            var model = PresetConverterFactory.GetConverter<SpecialListPreset>(file.Version)?.ToModel(file);
+
+            return model is { List: var of } && of == list ? model : null;
         }
 
         if (file.Scope is PresetScope.All or PresetScope.Kind)
         {
-            var specials = ReadKindSettings(file, targetDef)?.SpecialSettings;
+            var kind = ReadKindSettings(file, targetDef);
+            var rules = list == SpecialListKind.Protect ? kind?.ProtectRules : kind?.ForceCullRules;
 
-            return specials is { Count: > 0 } ? new SpecialListPreset { Settings = specials } : null;
+            return rules is { Count: > 0 } ? new SpecialListPreset { List = list, Rules = rules } : null;
         }
 
         return null;

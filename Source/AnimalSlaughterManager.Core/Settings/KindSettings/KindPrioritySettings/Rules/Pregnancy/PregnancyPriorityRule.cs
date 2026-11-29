@@ -35,9 +35,9 @@ public class PregnancyPriorityRule : BasePriorityRule
         Scribe_Values.Look(ref has, "has", true);
     }
 
-    private static readonly Type[] traitSetTypes = [typeof(PregnancyTraitSet)];
+    private static readonly Type[] traitSetTypes = [typeof(PregnancyRuleGroup)];
 
-    public override IEnumerable<Type> TraitSetTypes => traitSetTypes;
+    public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 

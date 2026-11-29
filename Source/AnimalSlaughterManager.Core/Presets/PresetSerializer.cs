@@ -13,10 +13,10 @@ namespace ASM;
 /// The preset format layer: every current-format preset is one file form (PresetFile — the
 /// version, the metadata and the serialized content model), so reading is two plain steps
 /// with no root-element guessing; versions above the current are refused. The content models'
-/// polymorphic members (the rule and special-settings models) need every registered subtype
-/// passed to the XmlSerializer constructor — the subtypes are discovered over the loaded
-/// assemblies once and the serializers are cached per root type. The historical formats live
-/// in Legacy. RimWorld is touched only by the refusal warning.
+/// polymorphic members (the rule models) need every registered subtype passed to the
+/// XmlSerializer constructor — the subtypes are discovered over the loaded assemblies once
+/// and the serializers are cached per root type. The historical formats live in Legacy.
+/// RimWorld is touched only by the refusal warning.
 /// </summary>
 public static class PresetSerializer
 {
@@ -27,7 +27,7 @@ public static class PresetSerializer
     [
         ..AppDomain.CurrentDomain.GetAssemblies()
             .SelectMany(SafeTypes)
-            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(V2RulePreset)) || t.IsSubclassOf(typeof(V2SpecialSettingsPreset))))
+            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(V2RulePreset)) || t.IsSubclassOf(typeof(V2SpecialRulePreset))))
     ];
 
     /// <summary>The file form's text.</summary>

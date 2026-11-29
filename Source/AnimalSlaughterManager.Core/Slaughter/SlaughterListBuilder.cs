@@ -21,7 +21,7 @@ public static class SlaughterListBuilder
     public static List<Pawn> Build(ASM_MapComp comp, AutoSlaughterManager mgr)
     {
         var slaughter = new List<Pawn>();
-        var reserved = ReserveKeepTraits(comp);
+        var reserved = ReserveKeepRules(comp);
 
         foreach (var config in mgr.configs)
         {
@@ -34,23 +34,32 @@ public static class SlaughterListBuilder
         }
 
         AddExternalForceCull(comp, slaughter, reserved);
-        AddForceCullTraits(comp, slaughter, reserved);
+        AddForceCullRules(comp, slaughter, reserved);
         return slaughter;
     }
 
-    // Breeding-stock (keep-trait) protection is reserved up front: these animals are never
-    // slaughtered (it overrides even force-cull) AND they count toward the cull thresholds,
-    // so a protected animal is part of the limit rather than kept on top of it. The selection
-    // itself belongs to the traits integration.
-    private static HashSet<Pawn> ReserveKeepTraits(ASM_MapComp comp)
+    // Breeding-stock protection is reserved up front: these animals are never slaughtered
+    // (it overrides even force-cull) AND they count toward the cull thresholds, so a protected
+    // animal is part of the limit rather than kept on top of it. Each protect rule selects its
+    // own stock (see IProtectRule).
+    private static HashSet<Pawn> ReserveKeepRules(ASM_MapComp comp)
     {
         var reserved = new HashSet<Pawn>();
 
         foreach (var kv in comp.settings.kindSettings)
         {
-            foreach (var source in ServiceRegistry.GetServices<IKeepReserveSource>())
+            var rules = kv.Value.specialRules.protectRules.rules;
+
+            if (rules.Count == 0)
             {
-                foreach (var pawn in source.SelectKeepReserved(comp.map, kv.Key, kv.Value))
+                continue;
+            }
+
+            var kindPawns = comp.map.mapPawns.SpawnedColonyAnimals.Where(p => p.def == kv.Key).ToList();
+
+            foreach (var rule in rules.OfType<IProtectRule>())
+            {
+                foreach (var pawn in rule.SelectKeepReserved(kindPawns))
                 {
                     reserved.Add(pawn);
                 }
@@ -90,13 +99,13 @@ public static class SlaughterListBuilder
         && !comp.settings.individualProtection.IsProtected(pawn)
         && !reserved.Contains(pawn);
 
-    private static void AddForceCullTraits(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
+    private static void AddForceCullRules(ASM_MapComp comp, List<Pawn> slaughter, HashSet<Pawn> reserved)
     {
         foreach (var kv in comp.settings.kindSettings)
         {
-            var ks = kv.Value;
+            var rules = kv.Value.specialRules.forceCullRules.rules;
 
-            if (!ServiceRegistry.GetServices<IKindForceCullSource>().Any(s => s.HasForceCullRules(ks)))
+            if (rules.Count == 0)
             {
                 continue;
             }
@@ -108,7 +117,7 @@ public static class SlaughterListBuilder
                     continue;
                 }
 
-                if (HasForceCullTrait(pawn, ks))
+                if (rules.Any(r => r.Matches(pawn)))
                 {
                     slaughter.Add(pawn);
                 }
@@ -215,15 +224,27 @@ public static class SlaughterListBuilder
             while (all.Count > Math.Max(0, config.maxTotal - reservedTotal)) { var p = all.PopFront(); if (!(pregMode == PregnantMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(p))) slaughter.Add(p); }
     }
 
-    /// <summary>Animals of this kind that match a breeding ("keep") trait target and are protected from slaughter.</summary>
-    public static int CountKeptByTraits(ASM_MapComp comp, ThingDef def)
+    /// <summary>Animals of this kind that match a protection rule and are protected from slaughter.</summary>
+    public static int CountKeptByRules(ASM_MapComp comp, ThingDef def)
     {
-        if (!comp.settings.kindSettings.TryGetValue(def, out var ks))
+        if (!comp.settings.kindSettings.TryGetValue(def, out var ks)
+            || !ks.specialRules.protectRules.HasRules)
         {
             return 0;
         }
 
-        return ServiceRegistry.GetServices<IKeepReserveSource>().Sum(s => s.CountKept(comp.map, def, ks));
+        var rules = ks.specialRules.protectRules.rules;
+        int n = 0;
+
+        foreach (var pa in comp.map.mapPawns.SpawnedColonyAnimals)
+        {
+            if (pa.def == def && rules.Any(r => r.Matches(pa)))
+            {
+                n++;
+            }
+        }
+
+        return n;
     }
 
     /// <summary>Animals of this kind individually marked protected.</summary>
@@ -284,12 +305,12 @@ public static class SlaughterListBuilder
             // by the per-kind PregnantMode, not as a sort key.)
             var va = vitals[a];
             var vb = vitals[b];
-            int c = va.posTraits.CompareTo(vb.posTraits);                  // fewer good traits first
+            int c = va.GoodSignals.CompareTo(vb.GoodSignals);                  // fewer good traits first
             if (c != 0)
             {
                 return c;
             }
-            c = vb.negTraits.CompareTo(va.negTraits);                  // more bad traits first
+            c = vb.BadSignals.CompareTo(va.BadSignals);                  // more bad traits first
             if (c != 0)
             {
                 return c;
@@ -322,8 +343,8 @@ public static class SlaughterListBuilder
     private struct PawnVitals
     {
         public bool pregnant;
-        public int posTraits;
-        public int negTraits;
+        public int GoodSignals;
+        public int BadSignals;
         public bool sick;
     }
 
@@ -345,8 +366,8 @@ public static class SlaughterListBuilder
             pos += good;
             neg += bad;
         }
-        v.posTraits = pos;
-        v.negTraits = neg;
+        v.GoodSignals = pos;
+        v.BadSignals = neg;
         v.sick = IsSick(hs);
         return v;
     }
@@ -368,7 +389,4 @@ public static class SlaughterListBuilder
         }
         return false;
     }
-
-    private static bool HasForceCullTrait(Pawn p, KindSettings ks) =>
-        ServiceRegistry.GetServices<IKindForceCullSource>().Any(s => s.ShouldForceCull(p, ks));
 }
