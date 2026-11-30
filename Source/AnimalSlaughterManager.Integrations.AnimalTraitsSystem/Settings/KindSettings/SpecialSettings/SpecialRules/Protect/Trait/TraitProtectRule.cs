@@ -72,7 +72,7 @@ public class TraitProtectRule : ITraitRule, IProtectRule, IExposable
     public bool Matches(Pawn? pawn) =>
         pawn != null
         && trait != null
-        && AnimalTraitsAccess.HasTrait(pawn, trait)
+        && AtsApi.HasTrait(pawn, trait)
         && ageScope.Matches(pawn)
         && genderScope.Matches(pawn);
 

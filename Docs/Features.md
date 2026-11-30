@@ -1,56 +1,52 @@
 # Схемы фич
 
 Какие фичи есть в каждом проекте и как они связаны. Фича — папка верхнего уровня (в `Settings/`
-и `AnimalsTab/` Core — второй уровень). Рёбра между фичами — ссылки на типы, вычисленные по коду;
+и `AnimalsTab/` мода — второй уровень). Рёбра между фичами — ссылки на типы, вычисленные по коду;
 подписи поясняют отношение. Поведение — в `Specs/`, контракты — в `Integrations.md`.
 
 Условные обозначения:
 
 - сплошная стрелка — прямая ссылка на тип или вызов;
-- пунктирная — через `ServiceRegistry` (Core не знает реализацию), Harmony-патч или обращение к чужому моду;
+- пунктирная — через `ServiceRegistry` (мод не знает реализацию), Harmony-патч или обращение к чужому моду;
 - синим — контракты (интерфейсы), серым — `Legacy/`, зелёным — точки входа и патчи, жёлтым — RimWorld.
 
-Оглавление: [Три проекта](#три-проекта) · [Точки входа и патчи](#точки-входа-и-патчи) ·
-[Core: поток забоя](#core-поток-забоя) · [Core: настройки](#core-настройки) ·
-[Core: пресеты](#core-пресеты) · [Core: окна](#core-окна) ·
-[Core: зависимости фич](#core-зависимости-фич) ·
+Оглавление: [Проекты мода](#проекты-мода) · [Точки входа и патчи](#точки-входа-и-патчи) ·
+[Мод: поток забоя](#мод-поток-забоя) · [Мод: настройки](#мод-настройки) ·
+[Мод: пресеты](#мод-пресеты) · [Мод: окна](#мод-окна) ·
+[Мод: зависимости фич](#мод-зависимости-фич) ·
 [Интеграция ATS](#интеграция-animal-traits-system)
 
-## Три проекта
+## Проекты мода
 
-На выходе три DLL в `1.6/Assemblies/`; главный проект тянет сборку остальных двух.
+На выходе две DLL в `1.6/Assemblies/`: сам мод и интеграция ATS.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart LR
-    MAIN["Главный проект<br/>AnimalSlaughterManager.dll<br/>ASMMod · ASMSettings · HarmonyInit"]:::entry
+    MOD["Мод — AnimalSlaughterManager.dll<br/>движок забоя · настройки · пресеты<br/>окна и таблица · гизмо · алерт · точки входа<br/>реестр контрактов · Legacy · Ui · Translations"]:::entry
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
-    CORE["Core<br/>AnimalSlaughterManager.Core.dll<br/>движок забоя · настройки · пресеты<br/>окна и таблица · гизмо · алерт<br/>реестр контрактов · Legacy · Ui · Translations"]
     RW["RimWorld 1.6<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
 
-    MAIN -->|"ссылается на сборки;<br/>применяет патчи Core"| CORE
-    MAIN -->|"ProjectReference —<br/>только собрать вместе"| ATS
-    ATS -->|"реализует контракты,<br/>расширяет базовые классы"| CORE
-    CORE -.->|"резолвит реализации<br/>в ServiceRegistry"| ATS
-    CORE -->|"Harmony-патчи"| RW
-    ATS -.->|"API по имени,<br/>без ссылки на сборку"| ATSM
-
+    ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
+    MOD -.->|"резолвит реализации<br/>в ServiceRegistry"| ATS
+    MOD -->|"Harmony-патчи"| RW
+    ATS -->|"ссылается на сборку ATS на сборке;<br/>типы ATS — только при активном ATS"| ATSM
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
 
 ## Точки входа и патчи
 
-Все Harmony-патчи лежат в Core; применяет их один статический конструктор главного проекта.
+Все Harmony-патчи лежат в проекте мода; применяет их один статический конструктор — `System/HarmonyInit`.
 Патчей у интеграции ATS нет — только саморегистрация в `ServiceRegistry`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart LR
-    H["Main: Patches/HarmonyInit<br/>ASM_HarmonyInit"]:::entry -->|"PatchAll(сборка Core)"| P
+    H["System/HarmonyInit<br/>ASM_HarmonyInit"]:::entry -->|"PatchAll(сборка мода)"| P
 
-    subgraph P["Патчи Core"]
+    subgraph P["Патчи мода"]
         PA["Slaughter/Patches/Patch_AutoSlaughter<br/>AutoSlaughterManager.AnimalsToSlaughter"]
         PN["Slaughter/Patches/Patch_Notify<br/>Notify_PawnSpawned · Notify_PawnDespawned<br/>Notify_PawnChangedFaction · Notify_ConfigChanged"]
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents"]
@@ -75,7 +71,7 @@ flowchart LR
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
 
-## Core: поток забоя
+## Мод: поток забоя
 
 Фича `Slaughter/`. Ванильный геттер списка забоя получает кэш компонента карты; кэш
 пересобирается, когда он грязный. Этапы — в `Specs/slaughter-list.md`.
@@ -114,7 +110,7 @@ flowchart TB
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
 
-## Core: настройки
+## Мод: настройки
 
 Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main.
 
@@ -139,7 +135,7 @@ flowchart TB
     GS --> SH
     KP --> SH
 
-    subgraph RU["KindPrioritySettings/Rules/ — правила Core"]
+    subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
         BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
@@ -174,7 +170,7 @@ flowchart TB
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
 ```
 
-## Core: пресеты
+## Мод: пресеты
 
 Фича `Presets/` хранит и конвертирует; модели-владельцы — в `Settings/` (и у интеграций).
 Правила конвертируются по одному: конвертер для каждой версии файла лежит рядом с DTO правила.
@@ -212,7 +208,7 @@ flowchart TB
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
-    RCR["конвертеры правил — рядом с DTO правила<br/>Core: Rules/<правило>/Presets/V2<правило>Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
+    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
@@ -238,7 +234,7 @@ flowchart TB
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
 ```
 
-## Core: окна
+## Мод: окна
 
 Фичи `AnimalsTab/` (кнопка, колонка, менеджер, окно вида) и `Gizmos/`. Спеки —
 `Specs/slaughter-manager-window.md` и `Specs/kind-settings.md`.
@@ -309,7 +305,7 @@ flowchart TB
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
 
-## Core: зависимости фич
+## Мод: зависимости фич
 
 Сводка по папкам верхнего уровня: кто кого использует (вниз по схеме — зависимости). Движок забоя
 зависит только от настроек и реестра; `Legacy/` и `Presets/` ссылаются друг на друга (чтение старых
@@ -342,9 +338,10 @@ flowchart TB
 
 ## Интеграция Animal Traits System
 
-Сама интеграция ничего не хранит в сейве: её правила лежат в списках Core, а типы черт берутся
-у чужого мода по имени — единственное место, трогающее чужой API, это `Access/`; им пользуются
-все остальные фичи интеграции. Состав — в README проекта.
+Сама интеграция ничего не хранит в сейве: её правила лежат в списках мода, а типы черт берутся
+у чужого мода напрямую — проект ссылается на сборку ATS, но типы ATS встречаются только в `AtsApi/`
+(два метода с `NoInlining`, вызываемые при активном ATS); им пользуются все остальные фичи
+интеграции. Состав — в README проекта.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -352,7 +349,7 @@ flowchart TB
     MOD["Animal Traits System (мод luved.animaltraits)"]:::vanilla
 
     subgraph A["Integrations.AnimalTraitsSystem"]
-        ACC["Access/<br/>AnimalTraitsAccess"]:::entry
+        ACC["AtsApi/<br/>AtsApi"]:::entry
         REGA["Registration/<br/>AnimalTraitsSystemRegistration"]:::entry
 
         subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
@@ -383,15 +380,15 @@ flowchart TB
     end
 
     REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>секцию, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
-    ACC -.->|"чужой API по имени"| MOD
+    ACC -->|"прямые вызовы типов ATS<br/>(NoInlining, только при активном ATS)"| MOD
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
     TGR -->|"тип и наследуемость"| COM
-    TSE -->|"редактируют списки Core"| TPR & TCR
+    TSE -->|"редактируют списки мода"| TPR & TCR
     TSE -->|"пикер"| TT
 
-    subgraph C["Контракты и базовые классы Core"]
+    subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>ICoversRule · RuleGroup · IRuleGroup"]
         C3["IProtectRule · ISpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract

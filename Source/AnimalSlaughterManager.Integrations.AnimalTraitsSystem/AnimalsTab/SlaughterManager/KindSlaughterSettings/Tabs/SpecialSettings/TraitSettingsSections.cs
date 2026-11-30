@@ -6,7 +6,7 @@ namespace ASM;
 /// of the kind, or a notice when there are no traits to work with.</summary>
 public sealed class TraitSettingsSections : ISpecialSettingsSectionSource
 {
-    public bool Available => AnimalTraitsAccess.HasAvailableTraits;
+    public bool Available => AtsApi.HasAvailableTraits;
 
     public TaggedString MissingModNotice => ASMKeys.ATSNotDetected.Translate();
 

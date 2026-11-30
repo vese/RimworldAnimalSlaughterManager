@@ -11,7 +11,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
     public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         // Trait options only when ATS trait content is actually loaded.
-        if (!AnimalTraitsAccess.HasAvailableTraits)
+        if (!AtsApi.HasAvailableTraits)
         {
             return;
         }

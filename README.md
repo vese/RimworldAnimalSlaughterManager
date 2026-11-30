@@ -8,15 +8,15 @@
 
 ## Сборка
 
-Мод — три SDK-style `.csproj`, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono): главный проект, `Core` (домен + контракты интеграций) и `Integrations.AnimalTraitsSystem`. API — через NuGet **`Krafs.Rimworld.Ref` 1.6.*`** (reference-only) и **`Lib.Harmony`** (только компиляция; библиотека уже в игре, отдельный мод Harmony не нужен).
+Мод — два SDK-style `.csproj`, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono): `AnimalSlaughterManager` (весь мод: движок, настройки, окна, точки входа и контракты интеграций) и `Integrations.AnimalTraitsSystem` (отдельная DLL, ссылается на мод). API — через NuGet **`Krafs.Rimworld.Ref` 1.6.*`** (reference-only) и **`Lib.Harmony`** (только компиляция; библиотека уже в игре, отдельный мод Harmony не нужен).
 
 ```bash
-dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Release     # 3 DLL → 1.6/Assemblies/
+dotnet build AnimalSlaughterManager.sln -c Release     # 2 DLL → 1.6/Assemblies/
 ```
 
 Собранные DLL коммитятся (в `.gitignore` исключены `bin/`, `obj/`, `*.pdb`, `*.xml`). **Перед коммитом — собрать.**
 
-RimWorld не установлен локально — компиляция против `Krafs.Rimworld.Ref` достаточна. Поведение проверяется в игре.
+RimWorld не установлен локально — компиляция против `Krafs.Rimworld.Ref` достаточна. Для интеграции ATS нужен ещё сам мод ATS: проект компилируется против его `AnimalTraits.dll` (путь — `ATS_MOD_DIR` в `.env`, переменная окружения `ATS_MOD_DIR` или `-p:AtsModDir=<папка>`; в поставку мода эта DLL не попадает). Без неё собирается только проект мода. Поведение проверяется в игре.
 
 ---
 
@@ -46,15 +46,17 @@ RimWorld не установлен локально — компиляция п�
 
 ```
 About/About.xml               — метаданные мода (описание, зависимости)
-1.6/Assemblies/*.dll          — скомпилированные DLL (мод, Core, ATS-интеграция)
+1.6/Assemblies/*.dll          — скомпилированные DLL (мод, ATS-интеграция)
 Defs/                         — PawnColumnDef (колонка защиты)
 Languages/{English,Russian}/  — переводы
 Textures/UI/Icons/             — иконки: щит, шестерёнка, ModIcon (PNG + исходники SVG рядом)
-Source/AnimalSlaughterManager/                  — точки входа: ASMMod, ASMSettings, HarmonyInit
-Source/AnimalSlaughterManager.Core/            — ядро по фичам: Slaughter (движок забоя), Settings,
+Source/AnimalSlaughterManager/                  — мод по фичам: Slaughter (движок забоя), Settings,
                                                  Presets, AnimalsTab, Gizmos, Alerts, Legacy,
-                                                 System, Ui, Translations
-Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — интеграция с ATS
+                                                 System (точки входа, HarmonyInit, реестр), Ui,
+                                                 Translations
+Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — интеграция с ATS (отдельный проект,
+                                                 ссылается на мод; как сделать такую же для другого
+                                                 мода — Docs/Integrations.md)
 AnimalSlaughterManager.sln    — solution для IDE
 Docs/Features.md              — схемы фич по проектам (Mermaid)
 AGENTS.md / Docs/ / Specs/    — справка для агента, доки, спеки
@@ -63,15 +65,15 @@ AGENTS.md / Docs/ / Specs/    — справка для агента, доки, 
 CopyToGame.bat                — сборка и копирование мода в папку DEST из .env, запуск игры
 ```
 
-Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): три проекта и их связи с RimWorld,
-точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич Core, интеграция ATS.
+Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): проекты мода и их связи с RimWorld,
+точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич мода, интеграция ATS.
 
 ## Файлы для Steam Workshop
 
 Для публикации мода в Steam Workshop нужны:
 
 1. **About/About.xml** — описание, автор, packageId, совместимые версии. ✓ Готово.
-2. **1.6/Assemblies/*.dll** — скомпилированные DLL (мод, Core, ATS-интеграция). ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
+2. **1.6/Assemblies/*.dll** — скомпилированные DLL (мод, ATS-интеграция). ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
 3. **About/Preview.png** (опционально) — превью мода в списке модов (640×360). ✓ Готово.
 4. **Иконка мода** — `modIconPath` в `About/About.xml` → `Textures/UI/Icons/ModIcon.png` (128×128; исходник — `ModIcon.svg` рядом). ✓ Готово.
 5. **Скриншоты** — для страницы мастерской. **Нужно сделать в игре и загрузить через Steam.**

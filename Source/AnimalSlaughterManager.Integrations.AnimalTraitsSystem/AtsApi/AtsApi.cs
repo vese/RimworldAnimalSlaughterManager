@@ -1,20 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
+using AnimalTraitExtension;
 using UnityEngine;
 using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// Access to Animal Traits System (ATS, <c>luved.animaltraits</c>) by name: no compile-time
-/// dependency, so it works whether or not ATS is installed. A trait is a <see cref="HediffDef"/>
-/// whose defName starts with "AnimalTrait_" ("AnimalTrait_Common" marks no traits); whether it is
-/// inheritable lives on the trait's <c>AnimalTraitExtension</c> mod extension.
+/// The integration's calls to the Animal Traits System mod (ATS, <c>luved.animaltraits</c>): its trait
+/// defs, a pawn's traits, the trait colors and tooltips, the trait inheritability and ATS's own cull list.
+/// The integration references ATS's assembly, so the rest of it must stay free of ATS's types: they live
+/// only in the two methods at the end, called only with ATS active. A trait is a <see cref="HediffDef"/>
+/// whose defName starts with "AnimalTrait_" ("AnimalTrait_Common" marks no traits).
 /// </summary>
-public static class AnimalTraitsAccess
+public static class AtsApi
 {
     private const string ATSPackageId = "luved.animaltraits";
     private const string TraitPrefix = "AnimalTrait_";
@@ -23,31 +25,6 @@ public static class AnimalTraitsAccess
 
     private static readonly Color BadTraitColor = new(1f, 0.7f, 0.7f);
     private static readonly Color GoodTraitColor = new(0.7f, 1f, 0.7f);
-
-    private static bool _atsResolved;
-    public static Type? AtsGameComponentType
-    {
-        get
-        {
-            if (_atsResolved)
-            {
-                return field;
-            }
-
-            _atsResolved = true;
-
-            foreach (var t in GenTypes.AllSubclasses(typeof(GameComponent)))
-            {
-                if (t.Name == "AnimalTraitsGameComponent")
-                {
-                    field = t;
-                    break;
-                }
-            }
-
-            return field;
-        }
-    }
 
     private static bool? _atsActive;
     public static bool IsATSActive
@@ -176,129 +153,43 @@ public static class AnimalTraitsAccess
         return (pct >= 0 ? "+" : "-") + Mathf.Abs(pct).ToString("0") + "%";
     }
 
-    private static bool _atsSettingsResolved;
-    private static PropertyInfo? _atsSettingsProperty;
-    private static FieldInfo? _inheritanceEnabledField;
-    private static FieldInfo? _inheritanceMultiplierField;
-
-    /// <summary>ATS's settings (AnimalTraitsModInitializer.Settings), reached by name; null while ATS is absent.</summary>
-    private static object? AtsSettings
-    {
-        get
-        {
-            if (!_atsSettingsResolved)
-            {
-                _atsSettingsResolved = true;
-
-                var initializer = GenTypes.AllSubclasses(typeof(Mod)).FirstOrDefault(t => t.Name == "AnimalTraitsModInitializer");
-
-                _atsSettingsProperty = initializer?.GetProperty("Settings", BindingFlags.Public | BindingFlags.Static);
-                _inheritanceEnabledField = _atsSettingsProperty?.PropertyType.GetField("enableTraitInheritance", BindingFlags.Public | BindingFlags.Instance);
-                _inheritanceMultiplierField = _atsSettingsProperty?.PropertyType.GetField("inheritanceChanceMultiplier", BindingFlags.Public | BindingFlags.Instance);
-            }
-
-            return _atsSettingsProperty?.GetValue(null);
-        }
-    }
-
     /// <summary>Whether ATS passes the trait to offspring: its inherit chance stays positive under
     /// ATS's inheritance settings — the switch and the chance multiplier.</summary>
-    public static bool IsInheritable(HediffDef def)
+    public static bool IsInheritable(HediffDef? def)
     {
-        if (def == null)
-        {
-            return false;
-        }
-
-        var ext = def.modExtensions?.FirstOrDefault(e => e != null && e.GetType().Name == "AnimalTraitExtension");
-
-        if (ext == null)
+        if (def == null || !IsATSActive)
         {
             return false;
         }
 
         try
         {
-            int chance = InheritChanceOf(ext);
-
-            if (chance <= 0)
-            {
-                return false;
-            }
-
-            var settings = AtsSettings;
-
-            if (settings == null)
-            {
-                return true;
-            }
-
-            if (_inheritanceEnabledField != null && !(bool)_inheritanceEnabledField.GetValue(settings))
-            {
-                return false;
-            }
-
-            int multiplier = _inheritanceMultiplierField != null ? Convert.ToInt32(_inheritanceMultiplierField.GetValue(settings)) : 100;
-
-            return Mathf.Clamp(chance * multiplier / 100, 0, 100) > 0;
+            return InheritableInAts(def);
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] IsInheritable failed for {def?.defName ?? "null"}: {ex}");
+            Log.Error($"[ASM] IsInheritable failed for {def.defName}: {ex}");
+            return false;
         }
-
-        return false;
-    }
-
-    /// <summary>The trait's inherit chance in percent: the field, or the flag when only that is there.</summary>
-    private static int InheritChanceOf(object ext)
-    {
-        var field = ext.GetType().GetField("inheritChance", BindingFlags.Public | BindingFlags.Instance);
-
-        if (field != null)
-        {
-            return Convert.ToInt32(field.GetValue(ext));
-        }
-
-        var prop = ext.GetType().GetProperty("IsInheritable");
-
-        return prop != null && (bool)prop.GetValue(ext, null) ? 100 : 0;
     }
 
     /// <summary>The trait defNames ATS is configured to force-cull, if ATS is present.</summary>
     public static HashSet<string> GetCullTraitDefNames()
     {
         var result = new HashSet<string>();
-        
-        if (!IsATSActive)
-        {
-            return result;
-        }
 
-        var t = AtsGameComponentType;
-        
-        if (t == null)
+        if (!IsATSActive)
         {
             return result;
         }
 
         try
         {
-            var current = t.GetProperty("Current")?.GetValue(null, null);
-
-            if (current == null)
+            foreach (var s in CullTraitsOfAts())
             {
-                return result;
-            }
-
-            if (t.GetMethod("GetCullTraits")?.Invoke(current, null) is IEnumerable<string> list)
-            {
-                foreach (var s in list)
+                if (s != null)
                 {
-                    if (s != null)
-                    {
-                        result.Add(s);
-                    }
+                    result.Add(s);
                 }
             }
         }
@@ -334,4 +225,15 @@ public static class AnimalTraitsAccess
 
         return false;
     }
+
+    // ATS's types appear only in these two methods, called only with ATS active: the rest of the
+    // integration must load without ATS's assembly, which would fail to resolve them. NoInlining
+    // keeps each body out of its caller's.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool InheritableInAts(HediffDef def) =>
+        AnimalTraitsModInitializer.Settings?.enableTraitInheritance != false
+        && AnimalTraitsGameComponent.GetTraitInheritanceChance(def.defName) > 0;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static List<string> CullTraitsOfAts() => AnimalTraitsGameComponent.Current?.GetCullTraits() ?? [];
 }

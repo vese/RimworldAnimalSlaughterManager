@@ -15,7 +15,7 @@ public static class TraitRuleListButton
             onClick();
         }
 
-        GUI.color = AnimalTraitsAccess.TraitColor(trait);
+        GUI.color = AtsApi.TraitColor(trait);
         Text.Anchor = TextAnchor.MiddleLeft;
         bool wrap = Text.WordWrap;
         Text.WordWrap = false;
@@ -31,7 +31,7 @@ public static class TraitRuleListButton
         GUI.color = Color.white;
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(rect, AnimalTraitsAccess.TraitTip(trait));
+        TooltipHandler.TipRegion(rect, AtsApi.TraitTip(trait));
 
         return rect.width;
     }

@@ -44,11 +44,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ASM", "ASM", "{A5F36B45-369
 		Textures\UI\Icons\ASM\Shield.png = Textures\UI\Icons\ASM\Shield.png
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager", "Source\AnimalSlaughterManager\AnimalSlaughterManager.csproj", "{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager.Integrations.AnimalTraitsSystem", "Source\AnimalSlaughterManager.Integrations.AnimalTraitsSystem\AnimalSlaughterManager.Integrations.AnimalTraitsSystem.csproj", "{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager.Core", "Source\AnimalSlaughterManager.Core\AnimalSlaughterManager.Core.csproj", "{1E4D3764-9E69-F763-BC3A-687EACFA4E17}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager", "Source\AnimalSlaughterManager\AnimalSlaughterManager.csproj", "{1E4D3764-9E69-F763-BC3A-687EACFA4E17}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -56,10 +54,6 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758}.Release|Any CPU.Build.0 = Release|Any CPU
 		{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -84,7 +78,6 @@ Global
 		{39AC4C13-A498-425E-96C1-9579990026ED} = {8581B51B-7F66-43CC-9FAD-84B6F09E2709}
 		{A96F6AE2-A7E2-4AAC-A330-BEDE008872F1} = {39AC4C13-A498-425E-96C1-9579990026ED}
 		{A5F36B45-369D-4CB4-9D65-D690B38F7691} = {A96F6AE2-A7E2-4AAC-A330-BEDE008872F1}
-		{3F69F015-0A8C-C5B8-7E61-90E8E9DC8758} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{1E4D3764-9E69-F763-BC3A-687EACFA4E17} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection

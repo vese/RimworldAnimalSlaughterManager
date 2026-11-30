@@ -13,7 +13,7 @@ if not defined DEST (
 
 git pull
 
-dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Release
+dotnet build AnimalSlaughterManager.sln -c Release
 if errorlevel 1 (
     echo ERROR: build failed
     pause

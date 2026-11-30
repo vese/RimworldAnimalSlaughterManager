@@ -15,8 +15,8 @@ public static class TraitInheritabilityExtensions
     /// <summary>Whether the trait's inheritability fits the filter.</summary>
     public static bool Matches(this TraitInheritability mode, HediffDef trait) => mode switch
     {
-        TraitInheritability.Inheritable => AnimalTraitsAccess.IsInheritable(trait),
-        TraitInheritability.NonInheritable => !AnimalTraitsAccess.IsInheritable(trait),
+        TraitInheritability.Inheritable => AtsApi.IsInheritable(trait),
+        TraitInheritability.NonInheritable => !AtsApi.IsInheritable(trait),
         _ => true,
     };
 }

@@ -4,14 +4,11 @@
 
 ```
 About/                         — метаданные мода
-1.6/Assemblies/                — собранные DLL (мод, Core, ATS-интеграция)
+1.6/Assemblies/                — собранные DLL (мод, ATS-интеграция)
 Defs/                          — PawnColumnDef (колонка индивидуальной защиты)
 Languages/                     — переводы (English, Russian)
 Textures/                      — иконки (щит, шестерёнка)
-Source/AnimalSlaughterManager/                  — точки входа: ASMMod, ASMSettings,
-                                                 Patches/HarmonyInit (применяет патчи главного проекта и Core),
-                                                 GlobalSuppressions
-Source/AnimalSlaughterManager.Core/              — ядро; верхний уровень — фичи:
+Source/AnimalSlaughterManager/                  — мод (один проект); верхний уровень — фичи:
   Slaughter/        движок забоя: ASM_MapComp, SlaughterListBuilder, CullBucket, Interfaces/, Patches/
   Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
@@ -26,15 +23,17 @@ Source/AnimalSlaughterManager.Core/              — ядро; верхний у
   Gizmos/            IndividualProtection/ (гизмо пешки)
   Alerts/            Alert_ConditionProblems (проблемы списков правил приоритетов)
   Legacy/            устаревшие форматы по фичам — всё [Obsolete], изолировано фасадами
-  System/            ServiceRegistry — реестр сервисных контрактов
+  System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
+                     (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов
   Ui/                Dropdown, ReorderableList, UIConstants
   Translations/      ASMKeys — ключи переводов (1:1 с Languages/*/Keyed/ASM.xml)
-Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция (ссылается на Core;
-                                                 разложена по тем же правилам — состав в её README)
+Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция: отдельный проект и DLL,
+                                                 ссылается на мод (не наоборот); раскладка та же —
+                                                 состав в её README
 ```
 
 Схемы фич по проектам (Mermaid; рёбра — ссылки на типы, вычисленные по коду) — `Docs/Features.md`:
-три проекта, точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич Core,
+проекты мода, точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич,
 интеграция ATS. При переносе типа между фичами — править и схему.
 
 Пути, зависящие от машины (папка мода в игре, декомпиляции RimWorld и ATS, папка мода ATS), в
@@ -44,7 +43,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 `.env`; файла нет — создать из `.env.example` и спросить значения. В документах и коде — только
 имена переменных, без значений.
 
-## Устройство Core
+## Устройство мода
 
 Верхний уровень — фичи, внутри фичи — по функциональности. Сервисные контракты регистрируются в
 `ServiceRegistry` (`System/`) и резолвятся через `GetServices<T>()`; детали — `Docs/Integrations.md`,
@@ -55,7 +54,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
   ICoversRule, IRuleSetValidator); вкладка «Особые правила» —
   `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида — `KindSlaughterSettings/Tabs/`.
-- **Спец-правила вида** (защита + обязательный забой): хранилище в Core — `KindSettings.specialRules`
+- **Спец-правила вида** (защита + обязательный забой): хранит сам мод — `KindSettings.specialRules`
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`),
   скрайбится инлайн под лейблами main `keepTraits`/`forceCullTraits`. Элементы-правила поставляют
   интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
@@ -80,16 +79,18 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   `KindPrioritySettings.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и
   `ILegacySpecialRulesReader`). Удаление Legacy = убрать эти точки. Что именно совместимо —
   `Specs/save-compatibility.md`.
-- Патчи лежат в Core, применяет их HarmonyInit главного проекта (`PatchAll()` без аргументов патчит
-  только свою сборку).
+- Патчи лежат в проекте мода, применяет их `System/HarmonyInit` (`PatchAll` сборки мода). У интеграции
+  своих патчей нет; появилась бы — применяла бы сама, со своим Harmony-идентификатором.
 
 ## Сборка
 
-Мод — SDK-style .csproj, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono), ссылается на API через NuGet **`Krafs.Rimworld.Ref` 1.6.\*** (reference-only, игра для сборки не нужна) и **`Lib.Harmony` 2.\*** (только компиляция; сама библиотека уже в игре).
+Мод — два SDK-style .csproj, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono), ссылается на API через NuGet **`Krafs.Rimworld.Ref` 1.6.\*** (reference-only, игра для сборки не нужна) и **`Lib.Harmony` 2.\*** (только компиляция; сама библиотека уже в игре).
 
 ```bash
-dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Release   # три DLL (сборка главного тянет все проекты)
+dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assemblies/: мод и интеграция ATS (мод ни на что не ссылается, поэтому одного его проекта мало)
 ```
+
+Интеграция компилируется против `AnimalTraits.dll` самого ATS (`ATS_MOD_DIR`); без неё решение не собирается — только проект мода `Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj`. Сборка мода от ATS не зависит.
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
@@ -119,15 +120,15 @@ dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Rele
 ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исходников публично нет; API изучен из декомпиляции DLL: папка мода — `ATS_MOD_DIR` из `.env`, декомпиляция — `ATS_DECOMPILED` из `.env`.
 
 - **Черта ATS — это `HediffDef` с `defName` вида `AnimalTrait_*`** (`AnimalTrait_Common` — маркер «без черт»). Хранится на животном как Hediff (`pawn.health.hediffSet`). Проверка наличия: `hediffSet.HasHediff(def)`.
-- **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Достаём по имени типа (без жёсткой ссылки на сборку ATS), чтобы мод компилировался и без ATS.
-- **Наследуемость — свойство def'а черты, не животного**: при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`); у правил с одной чертой его нет — для одной черты результат постоянен. `AnimalTraitsAccess.IsInheritable` повторяет формулу ATS вместе с её глобальными настройками — `enableTraitInheritance` и `inheritanceChanceMultiplier`.
+- **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Интеграция ссылается на сборку ATS на компиляции (`AnimalTraits.dll`; путь — свойство `AtsModDir`, переменная окружения `ATS_MOD_DIR` или строка `ATS_MOD_DIR` в `.env`). Типы ATS встречаются только в двух методах `AtsApi` с `NoInlining`, вызываемых лишь при активном ATS: остальная часть интеграции загружается без сборки ATS. Типы ATS в сигнатурах, полях и базовых классах интеграции недопустимы.
+- **Наследуемость — свойство def'а черты, не животного**: при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`); у правил с одной чертой его нет — для одной черты результат постоянен. `AtsApi.IsInheritable` зовёт готовый `AnimalTraitsGameComponent.GetTraitInheritanceChance(defName)` ATS (внутри уже `inheritanceChanceMultiplier`) и проверяет его переключатель `enableTraitInheritance`.
 - **Цвет черты**: vanilla `HediffDef.isBad` (true→плохая/красная). Модификаторы — во всех стадиях `def.stages` (`statOffsets`/`statFactors`/`capMods`).
 - **Свои патчи ATS на авто-забой**: `CanAutoSlaughterNow` (не трогать «щадимых» ATS) и `AnimalsToSlaughter` (досыпает животных с cull-чертами). Наш патч того же геттера подменяет список целиком, поэтому решения ATS переносит в наш список контракт `IExternalForceCullSource`.
 - **Без ATS**: def'ов черт нет, и правила, ссылающиеся на черты, при загрузке отбрасываются (см. «Ключевое» ниже).
 
 ## Animal Slaughter Manager (`namespace ASM`)
 
-Главный проект `Source/AnimalSlaughterManager/` — только точки входа: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `Patches/HarmonyInit` (применяет Harmony-патчи главного проекта и Core), `GlobalSuppressions`. Весь движок, окна и колонки — в Core.
+Точки входа мода — в `System/`: `ASMMod` (Mod: регистрация настроек, окно мода), `ASMSettings` (ModSettings: флаг логирования), `HarmonyInit` (применяет Harmony-патчи мода), `GlobalSuppressions`. Движок, окна и колонки — фичи того же проекта. Интеграция — отдельный проект со своей DLL: ссылается на мод, регистрирует себя из своего `[StaticConstructorOnStartup]` (RimWorld выполняет их по всем загруженным сборкам, классы-наследники `Mod` ищет по всем сборкам мода), так что мод на неё не ссылается и ничего о ней не знает — как и мод-интеграция со стороны (как делается такая — `Docs/Integrations.md`).
 
 Ключевое (спеки — в `Specs/`):
 - **`SlaughterListBuilder.Build`** порядок: (1) защита — правила защиты выбирают своих животных (`IProtectRule.SelectProtected`, кандидаты упорядочены по настройкам возраста вида); (2) для каждого вида с хоть одним ванильным лимитом — резка по лимитам корзин (самцы/самки × взрослые/молодые) и по общему лимиту; (3) обязательный забой по решению чужого мода (`IExternalForceCullSource`); (4) обязательный забой по правилам (`ISpecialRule.Matches`), вне лимитов. Индивидуальная защита и защита правилами перевешивают (3) и (4).

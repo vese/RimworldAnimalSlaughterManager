@@ -9,9 +9,9 @@ public sealed class TraitSlaughterSignals : IPawnSlaughterSignals
     {
         int good = 0, bad = 0;
 
-        foreach (var def in AnimalTraitsAccess.KnownTraitDefs)
+        foreach (var def in AtsApi.KnownTraitDefs)
         {
-            if (AnimalTraitsAccess.HasTrait(pawn, def))
+            if (AtsApi.HasTrait(pawn, def))
             {
                 if (def.isBad)
                 {

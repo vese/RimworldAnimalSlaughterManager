@@ -51,7 +51,7 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 
     private static string DefName(Def? d) => d == null ? RulesConstants.MissingLabel : d.LabelCap.ToString();
 
-    public override bool Matches(Pawn? p) => trait != null && AnimalTraitsAccess.HasTrait(p, trait) == has;
+    public override bool Matches(Pawn? p) => trait != null && AtsApi.HasTrait(p, trait) == has;
 
     public override void ExposeData()
     {
