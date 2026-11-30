@@ -350,17 +350,17 @@ flowchart TB
         ACC["Access/<br/>AnimalTraitsAccess"]:::entry
         REGA["Registration/<br/>AnimalTraitsSystemRegistration"]:::entry
 
-        subgraph APR["Settings/PriorityRules/"]
+        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
             TROS["TraitRuleOptionsSource"]
             TR["TraitPriorityRule<br/>Presets/PriorityTraitRulePreset"]
             TGR["TraitGeneralPriorityRule<br/>Presets/PriorityTraitGeneralRulePreset"]
             ATS_SET["Validation/AnimalTraitSet"]
         end
 
-        subgraph ASR["Settings/SpecialRules/"]
+        subgraph ASR["Settings/KindSettings/SpecialSettings/SpecialRules/"]
             KTS["KindTraitsSettings<br/>KindTraitsRuleSet · ProtectRuleSet<br/>ForceCullRuleSet<br/>типизированные представления<br/>над списками Core"]
-            TPR["Rules/TraitProtectRule<br/>Presets/TraitProtectRulePreset"]
-            TCR["Rules/TraitCullRule<br/>Presets/TraitCullRulePreset"]
+            TPR["Protect/Trait/TraitProtectRule<br/>Presets/TraitProtectRulePreset"]
+            TCR["Cull/Trait/TraitCullRule<br/>Presets/TraitCullRulePreset"]
         end
 
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCull"]

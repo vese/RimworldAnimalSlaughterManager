@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Source of ModIcon.png (128x128): Animal Slaughter Manager — protection shield with an animal paw. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#353b46"/>
+      <stop offset="1" stop-color="#1a1e24"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5bc96d"/>
+      <stop offset="1" stop-color="#1d7a33"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="124" height="124" rx="24" fill="url(#bg)" stroke="#5a6472" stroke-width="3"/>
+
+  <path d="M64 16 C76 23 90 26 104 25 L104 62 C104 86 88 103 64 113 C40 103 24 86 24 62 L24 25 C38 26 52 23 64 16 Z"
+        fill="url(#shield)" stroke="#0d2f16" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 23 C75 29 87 31.5 98 31 L98 62 C98 82.5 84.5 97.5 64 106.5 C43.5 97.5 30 82.5 30 62 L30 31 C41 31.5 53 29 64 23 Z"
+        fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="2"/>
+
+  <g fill="#f6f1e7">
+    <ellipse cx="44.5" cy="55" rx="7.5" ry="9.5" transform="rotate(-22 44.5 55)"/>
+    <ellipse cx="57.5" cy="46.5" rx="7.5" ry="10" transform="rotate(-7 57.5 46.5)"/>
+    <ellipse cx="70.5" cy="46.5" rx="7.5" ry="10" transform="rotate(7 70.5 46.5)"/>
+    <ellipse cx="83.5" cy="55" rx="7.5" ry="9.5" transform="rotate(22 83.5 55)"/>
+    <path d="M64 60 C75 60 83 68 83 78 C83 88 74 93 64 93 C54 93 45 88 45 78 C45 68 53 60 64 60 Z"/>
+  </g>
+</svg>

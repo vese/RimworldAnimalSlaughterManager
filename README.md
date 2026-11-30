@@ -49,7 +49,7 @@ About/About.xml               — метаданные мода (описани�
 1.6/Assemblies/*.dll          — скомпилированные DLL (мод, Core, ATS-интеграция)
 Defs/                         — PawnColumnDef (колонка защиты)
 Languages/{English,Russian}/  — переводы
-Textures/UI/Icons/ASM/        — иконки (щит, шестерёнка)
+Textures/UI/Icons/             — иконки: щит, шестерёнка, ModIcon (PNG + исходники SVG рядом)
 Source/AnimalSlaughterManager/                  — точки входа: ASMMod, ASMSettings, HarmonyInit
 Source/AnimalSlaughterManager.Core/            — ядро по фичам: Slaughter (движок забоя), Settings,
                                                  Presets, AnimalsTab, Gizmos, Alerts, Legacy,
@@ -72,16 +72,15 @@ CopyToGame.bat                — сборка и копирование мод�
 
 1. **About/About.xml** — описание, автор, packageId, совместимые версии. ✓ Готово.
 2. **1.6/Assemblies/*.dll** — скомпилированные DLL (мод, Core, ATS-интеграция). ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
-3. **About/Preview.png** (опционально) — превью-картинка для списка модов (400×280px). **Нужно создать.**
-4. **Скриншоты** — для страницы мастерской. **Нужно сделать в игре и загрузить через Steam.**
-5. **Languages/** — переводы (RU/EN). ✓ Готово.
-6. **Defs/, Textures/** — контент. ✓ Готово.
+3. **About/Preview.png** (опционально) — превью мода в списке модов (640×360). ✓ Готово.
+4. **Иконка мода** — `modIconPath` в `About/About.xml` → `Textures/UI/Icons/ModIcon.png` (128×128; исходник — `ModIcon.svg` рядом). ✓ Готово.
+5. **Скриншоты** — для страницы мастерской. **Нужно сделать в игре и загрузить через Steam.**
+6. **Languages/** — переводы (RU/EN). ✓ Готово.
+7. **Defs/, Textures/** — контент. ✓ Готово.
 
 ### Чего не хватает
 
-- **Preview.png** (400×280px) в `About/` — отображается в списке модов. Можно сгенерировать или сделать скриншот из игры.
 - **Скриншоты для мастерской** — загрузить через Steam при публикации (на страницу, не в файлы мода).
 - **Проверка совместимости** с другими модами на забой/животных.
-- **Тег `modIconPath`** в About.xml (опционально) — путь к иконке мода (128×128px PNG).
 
 Подробная справка по архитектуре, проверенному RimWorld 1.6 API и граблям — в [`AGENTS.md`](AGENTS.md).

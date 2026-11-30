@@ -18,16 +18,18 @@
 - **`Access/AnimalTraitsAccess`** — обёртка чужого API: перечисление def'ов черт, наличие черты у
   пешки, цвет/тултип, наследуемость, список черт «на забой» самого ATS. Единственное место,
   трогающее чужие внутренности (рефлексия там, где API нет).
-- **`Settings/PriorityRules/`** — правила приоритетов: `TraitPriorityRule` (конкретная черта),
+- **`Settings/KindSettings/KindPrioritySettings/Rules/Trait/`** — правило приоритетов по чертам,
+  разложено как ванильные правила Core: `TraitPriorityRule` (конкретная черта),
   `TraitGeneralPriorityRule` (положительная/отрицательная черта с фильтром наследуемости —
   только у правила на набор черт фильтр имеет смысл: у одной черты наследуемость постоянна),
-  `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO;
-  `Validation/AnimalTraitSet` — группа оси черт (`IRuleGroup`) для общей валидации списков
-  правил (`Specs/validation-rules.md`).
-- **`Settings/SpecialRules/`** — элементы списков спец-правил Core: `Rules/` — `TraitProtectRule`
-  (защита: держать N животных с чертой) и `TraitCullRule` (обязательный забой: животные с
-  чертой); `Presets/` — их DTO; `KindTraitsSettings`, `KindTraitsRuleSet`, `ProtectRuleSet`,
-  `ForceCullRuleSet` — типизированные представления над общими списками Core для редакторов.
+  `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO; `Validation/AnimalTraitSet` —
+  группа оси черт (`IRuleGroup`) для общей валидации списков правил (`Specs/validation-rules.md`).
+- **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — элементы списков спец-правил Core,
+  разложены по спискам: `Protect/Trait/TraitProtectRule` (защита: держать N животных с чертой) и
+  `Cull/Trait/TraitCullRule` (обязательный забой: животные с чертой), их DTO — в `Presets/` рядом;
+  `Rules/ITraitRule` — общий интерфейс элемента; `KindTraitsSettings`, `KindTraitsRuleSet`,
+  `ProtectRuleSet`, `ForceCullRuleSet` — типизированные представления над общими списками Core
+  для редакторов.
 - **`Presets/Models/V2/`** — файловые V2-модели DTO (как `Presets/Models/V2/` в Core).
 - **`Slaughter/`** — `TraitSlaughterSignals` (хорошие/плохие черты — тай-брейкер сортировки),
   `AtsExternalForceCull` (решения самого ATS из его интерфейса).
