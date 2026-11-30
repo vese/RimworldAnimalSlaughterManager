@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Xml;
+using Verse;
 
 namespace ASM;
 
@@ -34,5 +35,20 @@ public class LegacySpecialRules : ILegacySpecialRulesReader
         return (
             [.. PresetSectionSerialization.Deserialize<LegacyKeepTraitsListDto>(legacyKeep)?.Trait ?? []],
             [.. PresetSectionSerialization.Deserialize<LegacyForceCullTraitsListDto>(legacyCull)?.Trait ?? []]);
+    }
+
+    // Main's lists were of the very classes the trait rules still are (TraitTarget and CullTrait became TraitProtectRule
+    // and TraitCullRule with the same fields), so Scribe reads an element as that class exactly as it did there — the
+    // inherit mode of that time has no field left and is skipped.
+    public ISpecialRule? ReadSaveRule(SpecialListKind list, XmlNode element)
+    {
+        if (element["trait"] == null)
+        {
+            return null;
+        }
+
+        return list == SpecialListKind.Protect
+            ? ScribeExtractor.SaveableFromNode<TraitProtectRule>(element, [])
+            : ScribeExtractor.SaveableFromNode<TraitCullRule>(element, []);
     }
 }

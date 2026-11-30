@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Serialization;
+using Verse;
 
 namespace ASM;
 
@@ -95,8 +96,9 @@ public static class LegacyRulePresets
             using var reader = new StringReader(payload[0].OuterXml);
             return GetSerializer(dtoType).Deserialize(reader);
         }
-        catch
+        catch (Exception ex)
         {
+            Log.Error($"[ASM] Could not read a rule of the rule-list format ({dtoType.Name}): {ex}");
             return null;
         }
     }

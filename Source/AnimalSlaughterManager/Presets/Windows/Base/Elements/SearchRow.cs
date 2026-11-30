@@ -8,13 +8,12 @@ namespace ASM;
 
 internal static class SearchRow
 {
-    // Top row: magnifier + filter field on the left, clear ✕ after it; scope-type toggles
-    // right-aligned to the window edge.
+    // Top row: magnifier, then the filter field over the rest of the width, clear ✕ at the right edge. The scope
+    // toggles, when there are several scopes, sit on a row of their own below, the broadest scope first.
     public static float Draw(float x, float y, float width, List<PresetScope> scopes,
         ref Dictionary<PresetScope, bool> scopesState, ref string filterBuffer)
     {
         var left = x;
-        var right = left + width;
         var top = y;
         var height = UIConstants.ButtonHeight;
         var iconTop = top + (height - UIConstants.IconSize) / 2f;
@@ -23,15 +22,7 @@ internal static class SearchRow
 
         GUI.DrawTexture(searchIconRect, TexButton.Search);
 
-        var hasScopeToggles = scopes.Count > 1;
-        var clearButtonRight = right;
-
-        if (hasScopeToggles)
-        {
-            clearButtonRight = DrawScopeToggles(right, y, height, scopes, ref scopesState);
-        }
-
-        var clearButtonRect = new Rect(clearButtonRight - UIConstants.IconSize, iconTop, UIConstants.IconSize, UIConstants.IconSize);
+        var clearButtonRect = new Rect(left + width - UIConstants.IconSize, iconTop, UIConstants.IconSize, UIConstants.IconSize);
 
         TooltipHandler.TipRegion(clearButtonRect, ASMKeys.Clear.Translate());
 
@@ -44,29 +35,33 @@ internal static class SearchRow
         var filterInputRect = new Rect(filterInputLeft, top, clearButtonRect.x - UIConstants.GapX - filterInputLeft, height);
 
         filterBuffer = Widgets.TextField(filterInputRect, filterBuffer);
+        top += height;
 
-        return top + height;
-    }
-
-    // The toggles sit flush right, laid out in the scopes' numeric order.
-    private static float DrawScopeToggles(float right, float y, float height, List<PresetScope> scopes, ref Dictionary<PresetScope, bool> scopesState)
-    {
-        foreach (var scope in scopes)
+        if (scopes.Count > 1)
         {
-            right -= DrawScopeToggle(right, y, height, scope, ref scopesState);
-            right -= UIConstants.GapX;
+            top += UIConstants.GapY + DrawScopeToggles(left, top, height, scopes, ref scopesState);
         }
 
-        return right;
+        return top;
     }
 
-    private static float DrawScopeToggle(float right, float y, float height, PresetScope scope, ref Dictionary<PresetScope, bool> scopesState)
+    // The scopes come narrowest first: reversed, the broadest leads the row.
+    private static float DrawScopeToggles(float left, float y, float height, List<PresetScope> scopes, ref Dictionary<PresetScope, bool> scopesState)
+    {
+        for (var i = scopes.Count - 1; i >= 0; i--)
+        {
+            left += DrawScopeToggle(left, y, height, scopes[i], ref scopesState) + UIConstants.GapX;
+        }
+
+        return height;
+    }
+
+    private static float DrawScopeToggle(float left, float y, float height, PresetScope scope, ref Dictionary<PresetScope, bool> scopesState)
     {
         var on = !scopesState.TryGetValue(scope, out var shown) || shown;
         var scopeMark = GetScopeMark(scope);
 
         var width = UIConstants.IconSize + UIConstants.GapX + Text.CalcSize(scopeMark).x;
-        var left = right - width;
         var top = y;
 
         var buttonRect = new Rect(left, top, width, height);
@@ -106,7 +101,7 @@ internal static class SearchRow
             scopesState[scope] = !on;
         }
 
-        return left;
+        return width;
     }
 
     private static TaggedString GetScopeMark(PresetScope scope) => scope switch

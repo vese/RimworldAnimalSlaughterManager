@@ -17,8 +17,8 @@ public sealed class DiseaseRuleOptionsSource : IRuleOptionsSource
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
             () => OpenDiseaseSubmenu(diseaseList, addRule)));
         // TODO: 1 option
-        AddOption(options, ASMKeys.CondDiseaseAnyHas, () => new DiseaseAnyPriorityRule { has = true }, addRule);
-        AddOption(options, ASMKeys.CondDiseaseAnyMissing, () => new DiseaseAnyPriorityRule { has = false }, addRule);
+        AddOption(options, ASMKeys.CondDiseaseAnyHas.Translate(), () => new DiseaseAnyPriorityRule { has = true }, addRule);
+        AddOption(options, ASMKeys.CondDiseaseAnyMissing.Translate(), () => new DiseaseAnyPriorityRule { has = false }, addRule);
     }
 
     private static void OpenDiseaseSubmenu(List<HediffDef> defs, Action<BasePriorityRule> addRule)

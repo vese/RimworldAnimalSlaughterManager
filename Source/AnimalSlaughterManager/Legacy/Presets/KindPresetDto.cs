@@ -7,13 +7,16 @@ using System.Xml;
 namespace ASM;
 
 /// <summary>
-/// The per-kind slice of the version-1 preset: prefs, the rule buckets as raw elements (the
-/// children are the attribute-form Rule elements of main) and raw integration sections.
+/// The per-kind slice of the rule-list carrier: prefs, the rule buckets as raw elements (the
+/// children are the attribute-form Rule elements) and raw integration sections.
 /// Read-only — KindPresetDtoConversion.FromV1 migrates it into the current model.
 /// </summary>
 [Obsolete]
 public class KindPresetDto
 {
+    /// <summary>What the rule buckets' elements start with — what tells the carrier apart from main's files.</summary>
+    public const string RuleBucketPrefix = "PrioRules";
+
     [XmlAttribute]
     public string animal;
 

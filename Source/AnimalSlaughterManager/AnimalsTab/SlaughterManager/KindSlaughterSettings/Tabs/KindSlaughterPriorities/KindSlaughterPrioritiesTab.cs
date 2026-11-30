@@ -72,9 +72,8 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
                 var title = KindPrioritySettings.ruleSetsNames[key].Translate();
                 var setting = settings.prioritySettings.Get(key.Male, key.Adult);
                 var listState = listsStates[i + column];
-                var validation = settings.prioritySettings.Validate(key.Male, key.Adult);
 
-                DrawConditionSection(left, top, listWidth, listHeight, title, setting, ref listState, key.Male, key.Adult, validation);
+                DrawConditionSection(left, top, listWidth, listHeight, title, setting, ref listState, key.Male, key.Adult);
 
                 left += listWidth + gapBetweenLists;
             }
@@ -87,7 +86,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     }
 
     private void DrawConditionSection(float x, float y, float listWidth, float listHeight, TaggedString title,
-        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult, List<List<string>> validation)
+        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
     {
         var left = x;
         var top = y;
@@ -100,7 +99,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         top += UIConstants.GapY;
 
-        DrawConditionList(left, top, listWidth, listHeight, list, ref listState, male, adult, validation);
+        DrawConditionList(left, top, listWidth, listHeight, list, ref listState, male, adult);
     }
 
     private float DrawConditionSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, bool male, bool adult)
@@ -217,9 +216,13 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         return height;
     }
 
+    // The problems are taken here, not higher up: by now a header button of the same section (paste, clear) may
+    // have changed the list, and the cached problems follow the change at once.
     private void DrawConditionList(float x, float y, float listWidth, float listHeight,
-        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult, List<List<string>> validation)
+        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
     {
+        var validation = settings.prioritySettings.Validate(male, adult);
+
         ReorderableList.Draw(x, y, listWidth, listHeight, list.Count, listState,
             (from, to) => settings.prioritySettings.Move(male, adult, from, to),
             (row, i) => DrawConditionRow(row, list, i, validation, male, adult));
@@ -227,7 +230,13 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     private void DrawConditionRow(Rect row, List<BasePriorityRule> list, int index, List<List<string>> validation, bool male, bool adult)
     {
-        var rowValidation = validation[index];
+        // A button of an earlier row may have removed this one: the row is gone with the list it was drawn for.
+        if (index >= list.Count)
+        {
+            return;
+        }
+
+        var rowValidation = index < validation.Count ? validation[index] : null;
 
         if (rowValidation is not null && rowValidation.Count > 0)
         {
@@ -246,8 +255,9 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         var condition = list[index];
 
-        // Right-side icon group: copy, warning, remove.
-        var labelWidth = row.width - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize;
+        // Right-side icon group: copy, warning, remove; the label — the variant toggle — takes what is left of the row.
+        var groupLeft = row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.GapX;
+        var labelWidth = groupLeft - UIConstants.GapX - left;
 
         Text.Anchor = TextAnchor.MiddleLeft;
         GUI.color = Color.white;
@@ -280,7 +290,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
 
         var copyRect = new Rect(
-            row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.GapX,
+            groupLeft,
             row.y + (row.height - UIConstants.IconSize) / 2f,
             UIConstants.IconSize,
             UIConstants.IconSize);

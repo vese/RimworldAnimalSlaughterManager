@@ -60,6 +60,9 @@ public abstract class Dialog_PresetBrowser : Window
     /// <summary>Applies the preset; false = the preset had no usable slice for this target.</summary>
     protected abstract bool Apply(PresetEntry entry);
 
+    /// <summary>Whether the window lists the entry at all; false for a preset that can never apply to its target.</summary>
+    protected virtual bool Offers(PresetEntry entry) => true;
+
     /// <summary>Returns the row's mark-column content (cross-scope or cross-bucket mark); null = empty.</summary>
     protected virtual string? GetRowMark(PresetEntry entry) => null;
 
@@ -83,6 +86,8 @@ public abstract class Dialog_PresetBrowser : Window
         var top = inRect.y + UIConstants.GapX;
         var scopes = ScopeValues.Where(OfferedScopes.Contains).ToList();
 
+        // TODO: an "Open presets folder" button by the search row — opens the window's scope folder under
+        //  Application.persistentDataPath/AnimalSlaughterManagerPresets in the file browser.
         top = SearchRow.Draw(inRect.x, top, inRect.width, scopes, ref scopesState, ref filterBuffer);
 
         // The preset list fills everything between the search row and the save row.
@@ -110,7 +115,7 @@ public abstract class Dialog_PresetBrowser : Window
             // A single offered scope has no toggle and always contributes.
             if (scopes.Count == 1 || !scopesState.TryGetValue(scope, out var shown) || shown)
             {
-                entries.AddRange(PresetRepository.ListPresets(scope));
+                entries.AddRange(PresetRepository.ListPresets(scope).Where(Offers));
             }
         }
 

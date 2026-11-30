@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Xml;
 using System.Xml.Serialization;
 using Verse;
 
@@ -66,7 +67,13 @@ public static class PresetSerializer
     /// current one.</summary>
     public static PresetFile? Deserialize(string? text)
     {
-        var file = Deserialize<PresetFile>(text);
+        // Only a file of the current format is parsed here: an older one is left to the version-1 readers.
+        if (RootElementOf(text) != PresetFile.RootName)
+        {
+            return null;
+        }
+
+        var file = Deserialize<PresetFile>(text, "a preset file of the current format");
 
         if (file != null && file.Version > PresetFormat.CurrentVersion)
         {
@@ -79,7 +86,36 @@ public static class PresetSerializer
 
     /// <summary>The file's content as the model; null when the type name does not match.</summary>
     public static T? DeserializeContent<T>(PresetFile file, string type) where T : class =>
-        file.Type == type ? Deserialize<T>(file.Content) : null;
+        file.Type == type ? Deserialize<T>(file.Content, $"the {type} content of the preset \"{file.Source}\"") : null;
+
+    /// <summary>The name of the first element of an XML text; null when the text is null or not XML (logged).</summary>
+    internal static string? RootElementOf(string? text)
+    {
+        if (text == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using (var reader = XmlReader.Create(new StringReader(text)))
+            {
+                while (reader.Read())
+                {
+                    if (reader.NodeType == XmlNodeType.Element)
+                    {
+                        return reader.LocalName;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[ASM] A preset text is not XML: {ex}");
+        }
+
+        return null;
+    }
 
     /// <summary>The cached serializer of a model type, aware of every rule file model.</summary>
     internal static XmlSerializer GetSerializer(Type type)
@@ -93,7 +129,8 @@ public static class PresetSerializer
         return ser;
     }
 
-    private static T? Deserialize<T>(string? text) where T : class
+    // what names the text for the log.
+    private static T? Deserialize<T>(string? text, string what) where T : class
     {
         if (text == null)
         {
@@ -105,8 +142,9 @@ public static class PresetSerializer
             using var r = new StringReader(text);
             return (T)GetSerializer(typeof(T)).Deserialize(r);
         }
-        catch
+        catch (Exception ex)
         {
+            Log.Error($"[ASM] Could not read {what}: {ex}");
             return null;
         }
     }

@@ -36,6 +36,8 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
+  <ASM.ChangeGlobalSetting>Изменить</ASM.ChangeGlobalSetting>
+  <ASM.ConfirmGlobalChange>Изменить направление возраста для «{0}»? Оно сменится у всех видов, следующих общим настройкам ({1}). Виды со своими настройками не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
 
@@ -108,7 +110,7 @@
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Эти настройки задают дефолтное поведение для выбора животных на забой по возрасту для всех видов сразу.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Эти настройки задают порядок забоя по возрасту для всех видов сразу. Вид, у которого есть своя настройка возраста, не меняется.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>

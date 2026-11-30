@@ -5,9 +5,8 @@ using System.Xml.Serialization;
 namespace ASM;
 
 /// <summary>
-/// The version-1 preset (the format of the released mod, main): the unified
-/// "SlaughterPreset" carrier. Read-only — the current version writes its own models; PresetSerializer
-/// migrates this into them.
+/// The rule-list "SlaughterPreset" carrier that only the refactoring branch wrote — never released; main's own
+/// shape is LegacyPresetDto. Read-only — the current version writes its own models.
 /// </summary>
 [Obsolete]
 [XmlRoot("SlaughterPreset")]

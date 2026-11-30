@@ -91,7 +91,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
         if (Widgets.ButtonText(presetBtn, presetButtonText))
         {
-            Find.WindowStack.Add(new Dialog_SpecialSettingsListPresetBrowser(animalDef, PresetsTitleKey,
+            Find.WindowStack.Add(new Dialog_SpecialSettingsListPresetBrowser(animalDef, PresetsTitleKey, rules.PresetsFolder,
                 name => PresetRepository.Save(name, PresetScope.SpecialList, rules.ToPreset(), rules.PresetsFolder),
                 e => PresetRepository.ReadSpecialList(e, animalDef, rules.List) is { } dto && rules.FromPreset(dto),
                 () => rules.HasRules));

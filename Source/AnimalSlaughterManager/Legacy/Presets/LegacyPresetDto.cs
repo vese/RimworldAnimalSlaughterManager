@@ -8,9 +8,9 @@ using System.Xml.Serialization;
 
 namespace ASM;
 
-/// <summary>The preset shape saved by older versions: condition lists instead of rule lists.
-/// Deserializes an old file and converts it into the current format; delete together with the
-/// rest of the Legacy folder when the save-compatibility horizon allows.</summary>
+/// <summary>The preset shape saved by main: preference fields, condition lists and the integration sections.
+/// Deserializes its file and converts it into the current format; delete together with the rest
+/// of the Legacy folder when the save-compatibility horizon allows.</summary>
 [Obsolete]
 [XmlRoot("SlaughterPreset")]
 public class LegacyPresetDto
@@ -50,11 +50,6 @@ public class LegacyPresetDto
 
         return kinds;
     }
-
-    /// <summary>True when any kind carries legacy condition lists (identifies an old file).</summary>
-    public bool HasConditions =>
-        Kinds.Any(k => k.PrioAdultMale?.Count > 0 || k.PrioYoungMale?.Count > 0
-            || k.PrioAdultFemale?.Count > 0 || k.PrioYoungFemale?.Count > 0);
 
     private static List<BasePriorityRulePreset> ToPresets(List<ConditionDto>? conditions)
     {

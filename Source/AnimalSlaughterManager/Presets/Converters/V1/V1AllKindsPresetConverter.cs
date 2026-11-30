@@ -15,7 +15,7 @@ public class V1AllKindsPresetConverter : IV1PresetConverter<AllKindsPreset>
     public AllKindsPreset? ToModel(PresetFile file, ThingDef? targetDef = null)
     {
 #pragma warning disable CS0612, CS0618
-        return LegacyPresets.TryReadAll(file.Content);
+        return LegacyPresets.TryReadAll(file.Content, file.Source);
 #pragma warning restore CS0612, CS0618
     }
 }

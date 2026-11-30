@@ -16,8 +16,8 @@ public class V1PriorityListPresetConverter : IV1PresetConverter<PriorityListPres
     {
 #pragma warning disable CS0612, CS0618
         var rules = LegacyPresets.RootElementOf(file.Content) == LegacyPresets.RuleRoot
-            ? LegacyPresets.V1Rules(LegacyPresets.ReadRulePreset(file.Content))
-            : LegacyPresets.TryReadConditions(file.Content);
+            ? LegacyPresets.V1Rules(LegacyPresets.ReadRulePreset(file.Content, file.Source))
+            : LegacyPresets.TryReadConditions(file.Content, file.Source);
 
         return rules is { Count: > 0 } ? new PriorityListPreset { Rules = [.. rules.Select(r => r.ToPreset())] } : null;
 #pragma warning restore CS0612, CS0618

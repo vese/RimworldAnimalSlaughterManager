@@ -144,6 +144,8 @@ public static class ASMKeys
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
 
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
+    public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
+    public const string ChangeGlobalSetting = "ASM.ChangeGlobalSetting";
 
     public const string Copy = "ASM.Copy";
 

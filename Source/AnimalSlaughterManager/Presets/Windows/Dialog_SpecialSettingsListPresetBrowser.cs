@@ -5,12 +5,14 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Preset browser of the SpecialList scope (a section's preset button): the list presets plus Kind/All presets (marked;
-/// applying takes this list's slice). The list's export, apply and has-data checks come from the opening section.
+/// Preset browser of the SpecialList scope (a section's preset button): the presets of this very list plus Kind/All
+/// presets (marked; applying takes this list's slice). The other list's presets are not offered: they never apply.
+/// The list's export, apply and has-data checks come from the opening section.
 /// </summary>
 public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 {
     private readonly ThingDef kind;
+    private readonly string listFolder;
     private readonly string listTitle;
     private readonly Action<string> exportList;
     private readonly Func<PresetEntry, bool> applyList;
@@ -20,10 +22,11 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool HasData => hasListData?.Invoke() ?? false;
 
-    public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey,
+    public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey, string listFolder,
         Action<string> exportList, Func<PresetEntry, bool> applyList, Func<bool>? hasListData = null)
     {
         this.kind = kind;
+        this.listFolder = listFolder;
         this.exportList = exportList;
         this.applyList = applyList;
         this.hasListData = hasListData;
@@ -35,6 +38,8 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
     protected override void Save(string name) => exportList(name);
 
     protected override bool Apply(PresetEntry entry) => applyList(entry);
+
+    protected override bool Offers(PresetEntry entry) => entry.scope != PresetScope.SpecialList || entry.bucket == listFolder;
 
     protected override string? GetRowMark(PresetEntry entry)
     {

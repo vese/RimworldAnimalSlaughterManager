@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using RimWorld;
 using Verse;
@@ -10,7 +11,10 @@ namespace ASM;
 /// </summary>
 public static class PregnancyAndEggUtility
 {
-    private static readonly FieldInfo EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
+    private static readonly FieldInfo? EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
+
+    // The egg progress fails for every pawn or for none; one report is enough.
+    private static bool eggProgressReported;
 
     // "Pregnant" for slaughter purposes: a mammal with the Pregnant hediff, or an egg-layer
     // carrying a fertilized egg. An unfertilized egg is just food, and a laying female has one
@@ -58,8 +62,14 @@ public static class PregnancyAndEggUtility
     {
         var egg = p?.TryGetComp<CompEggLayer>();
 
-        if (egg == null || EggProgressField == null)
+        if (egg == null)
         {
+            return 0f;
+        }
+
+        if (EggProgressField == null)
+        {
+            ReportEggProgress("CompEggLayer.eggProgress is not found");
             return 0f;
         }
 
@@ -67,9 +77,21 @@ public static class PregnancyAndEggUtility
         {
             return (float)EggProgressField.GetValue(egg);
         }
-        catch
+        catch (Exception ex)
         {
+            ReportEggProgress($"it could not be read: {ex}");
             return 0f;
         }
+    }
+
+    private static void ReportEggProgress(string what)
+    {
+        if (eggProgressReported)
+        {
+            return;
+        }
+
+        eggProgressReported = true;
+        Log.Error($"[ASM] The progress of a forming egg reads as 0 — {what}; pregnant egg-layers keep no \"closest to birth first\" order.");
     }
 }

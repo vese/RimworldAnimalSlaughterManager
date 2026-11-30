@@ -17,7 +17,7 @@
 | `IExternalForceCullSource` | `Slaughter/Interfaces/` | проход обязательного забоя после лимитов | решение чужого мода (его UI); гейт всего прохода |
 | `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил; без мода — уведомление ниже списков |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
-| `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил | v1-секции → элементы списков |
+| `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил и правил main в сейвах | v1-секции пресетов → элементы списков; элемент сейва main без имени класса → правило |
 | `IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` (общий маркер `IRulePresetConverter`) | `Presets/Converters/V2/` | запись и чтение правил в V2-пресетах | DTO правила ↔ его V2-файловая модель; регистрация — `RuleConverters.Add` |
 
 Ядро объединяет ответы всех реализаций: сигналы складываются, опции меню и выборки

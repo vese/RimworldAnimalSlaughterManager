@@ -6,9 +6,17 @@ namespace ASM;
 /// metadata (the scope the preset was saved for, the content model's class name) and the
 /// content model serialized as text. Reading is two plain steps — this wrapper, then the
 /// content by its metadata, no root-element guessing.</summary>
-[XmlRoot("Preset")]
+[XmlRoot(RootName)]
 public class PresetFile
 {
+    /// <summary>The root element of the file form — what tells a file of the current format from an older one.</summary>
+    public const string RootName = "Preset";
+
+    /// <summary>The preset's name, set by the repository — where the text came from; for the log only, never
+    /// written.</summary>
+    [XmlIgnore]
+    public string? Source;
+
     [XmlAttribute]
     public int Version;
 

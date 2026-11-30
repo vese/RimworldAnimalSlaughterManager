@@ -18,20 +18,18 @@ public static class LegacyListPresets
     private const string RootFolderName = "List";
     private const string FolderConditions = "Conditions";
 
+    // The two special lists of main that still exist; their folders keep the names.
+    private static readonly string[] SpecialLists = ["Keep", "ForceCull"];
+
     private static readonly IPresetStore Store = new FilePresetStore();
 
-    /// <summary>Adds the v1 special-list presets: every subfolder of the shared root except
-    /// the conditions tree.</summary>
+    /// <summary>Adds the v1 special-list presets of the lists that still exist. main also had Cull and Spare
+    /// ones — there is no list left to apply them to, so they are not listed.</summary>
     public static void AddSpecialListPresets(List<PresetEntry> result, string presetRoot, PresetScope scope)
     {
-        foreach (var sub in Store.GetFolders(Path.Combine(presetRoot, RootFolderName)))
+        foreach (var list in SpecialLists)
         {
-            if (Path.GetFileName(sub) == FolderConditions)
-            {
-                continue;
-            }
-
-            AddFolder(result, sub, scope, Path.GetFileName(sub));
+            AddFolder(result, Path.Combine(presetRoot, RootFolderName, list), scope, list);
         }
     }
 

@@ -16,4 +16,10 @@ public interface ILegacySpecialRulesReader
     /// <summary>The integration's protection and force-cull rule models read from the kind
     /// element; empty lists when its data is not there.</summary>
     (List<BaseSpecialRulePreset> Protect, List<BaseSpecialRulePreset> ForceCull) ReadRules(XmlElement kind);
+
+    /// <summary>
+    /// The rule of a save of main from one of its list elements: they name no class, being the rules of that time.
+    /// Null when the element is not this integration's; a rule whose def did not resolve is removed on load.
+    /// </summary>
+    ISpecialRule? ReadSaveRule(SpecialListKind list, XmlNode element);
 }

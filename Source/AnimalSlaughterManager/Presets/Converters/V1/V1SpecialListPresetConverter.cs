@@ -14,7 +14,7 @@ public class V1SpecialListPresetConverter : IV1PresetConverter<SpecialListPreset
     public SpecialListPreset? ToModel(PresetFile file, ThingDef? targetDef = null)
     {
 #pragma warning disable CS0612, CS0618
-        return LegacyPresets.TryReadSpecialList(file.Content);
+        return LegacyPresets.TryReadSpecialList(file.Content, file.Source);
 #pragma warning restore CS0612, CS0618
     }
 }
