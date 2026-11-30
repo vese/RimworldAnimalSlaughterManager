@@ -7,7 +7,7 @@ namespace ASM;
 /// Preset browser of the Kind scope: the kind's presets plus the All presets (an All row carries its scope mark;
 /// applying takes this kind's slice).
 /// </summary>
-public class KindSettingsPresetBrowserDialog : BasePresetBrowserDialog
+public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
 {
     private readonly ThingDef kind;
     private readonly KindSettings settings;
@@ -16,7 +16,7 @@ public class KindSettingsPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool HasData => settings.Customized;
 
-    public KindSettingsPresetBrowserDialog(ThingDef kind, KindSettings settings)
+    public Dialog_KindSettingsPresetBrowser(ThingDef kind, KindSettings settings)
     {
         this.kind = kind;
         this.settings = settings;

@@ -4,8 +4,11 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Pregnancy helpers for the slaughter engine: the Pregnant hediff of mammals plus fertilized eggs of egg-layers.</summary>
-public static class PregnancyUtility
+/// <summary>
+/// RimWorld.PregnancyUtility with eggs: a "pregnant" animal for the slaughter engine is a mammal with the Pregnant
+/// hediff or an egg-layer carrying a fertilized egg. The vanilla one knows no eggs, hence this class beside it.
+/// </summary>
+public static class PregnancyAndEggUtility
 {
     private static readonly FieldInfo EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
 

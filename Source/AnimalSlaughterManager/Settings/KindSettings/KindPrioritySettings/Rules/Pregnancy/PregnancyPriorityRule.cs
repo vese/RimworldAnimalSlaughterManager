@@ -25,7 +25,7 @@ public class PregnancyPriorityRule : BasePriorityRule
     }
 
 
-    public override bool Matches(Pawn? p) => PregnancyUtility.IsPregnantOrCarryingEgg(p) == has;
+    public override bool Matches(Pawn? p) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(p) == has;
 
     public override void ExposeData()
     {

@@ -56,7 +56,7 @@ public static class Patch_PawnGizmos
                 defaultLabel = ASMKeys.Settings.Translate(),
                 defaultDesc = ASMKeys.SettingsDesc.Translate(),
                 icon = SettingsIcon,
-                action = () => Find.WindowStack.Add(new KindSlaughterSettingsDialog(comp.settings, def)),
+                action = () => Find.WindowStack.Add(new Dialog_KindSlaughterSettings(comp.settings, def)),
             }
         ]);
     }

@@ -33,7 +33,7 @@ public class SpecialSettingsTab(KindSettings settings) : BaseSettingsTab
 
     private static void OpenKindPresetsWindow(ISettingsProvider comp, ThingDef animalDef, KindSettings _)
     {
-        Find.WindowStack.Add(new KindSettingsPresetBrowserDialog(animalDef, comp.GetKindSettings(animalDef)));
+        Find.WindowStack.Add(new Dialog_KindSettingsPresetBrowser(animalDef, comp.GetKindSettings(animalDef)));
     }
 
     private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)

@@ -199,7 +199,7 @@ public static class SlaughterListBuilder
             // the pregnant list, appended to the females bucket after its sort (culled last);
             // Defer — into her bucket, counting toward the limit but spared if culled; Never —
             // no candidate at all.
-            if (bucket == females && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
+            if (bucket == females && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
             {
                 if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
                 {
@@ -232,7 +232,7 @@ public static class SlaughterListBuilder
         if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
         {
             // As in vanilla: behind the other females, the ones closest to birth first.
-            pregnantFemales.SortByDescending(PregnancyUtility.GetPregnancyProgress);
+            pregnantFemales.SortByDescending(PregnancyAndEggUtility.GetPregnancyProgress);
             females.Pawns.AddRange(pregnantFemales);
             remaining.UnionWith(pregnantFemales);
         }
@@ -376,7 +376,7 @@ public static class SlaughterListBuilder
             var pawn = pawns[i];
             remaining.Remove(pawn);
 
-            if (pregnantSlaughterMode == PregnantSlaughterMode.Defer && PregnancyUtility.IsPregnantOrCarryingEgg(pawn))
+            if (pregnantSlaughterMode == PregnantSlaughterMode.Defer && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
             {
                 continue;
             }

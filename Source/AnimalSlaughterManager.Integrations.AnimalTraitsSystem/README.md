@@ -21,8 +21,8 @@
   `AnimalTraits.dll` на сборке (путь — `ATS_MOD_DIR` из `.env`, в поставку мода DLL не
   попадает), а типы ATS живут только в двух его методах с `NoInlining`, вызываемых при активном
   ATS — без ATS остальная интеграция грузится. Что к ATS не ходит, в нём не живёт: проверка черты
-  у пешки, цвет и тултип — ванильные, они в `Common/` и `TraitPickers/`.
-- **`Common/PawnExtensions`** — `HasTrait`: есть ли у пешки черта (хедиф); общее для правил черт
+  у пешки, цвет и тултип — ванильные, они в `Extensions/` и `TraitPickers/TraitTable/`.
+- **`Extensions/PawnExtensions`** — `HasTrait`: есть ли у пешки черта (хедиф); общее для правил черт
   и сигналов.
 - **`Settings/KindSettings/KindPrioritySettings/Rules/Trait/`** — правило приоритетов по чертам,
   разложено как ванильные правила мода: `TraitPriorityRule` (конкретная черта),
@@ -45,11 +45,15 @@
   `Presets/Models/V2/` в моде). После релиза не меняются; если меняется DTO — правится конвертер
   правила.
 - **`Slaughter/`** — `TraitSlaughterSignals` (хорошие/плохие черты — тай-брейкер сортировки),
-  `AtsExternalForceCull` (решения самого ATS из его интерфейса).
-- **`AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/`** — окна выбора черт
-  (пикер черт, пикер «есть/нет», их общая таблица), кнопка черты в строке правила и
-  `TraitDisplay` (цвет черты, тултип, проценты статов); открываются из окна настроек вида.
-- **`Registration/AnimalTraitsSystemRegistration`** — саморегистрация: сервисы, которым нужны
+  `AtsExternalForceCullSource` (решения самого ATS из его интерфейса).
+- **`AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/`** — окна выбора черт:
+  `Dialog_TraitPicker` (пикер черт), `Dialog_TraitFlagPicker` (пикер «есть/нет») и кнопка черты
+  в строке правила (`TraitRuleListButton`); открываются из окна настроек вида.
+  - **`TraitPickers/TraitTable/`** — таблица черт, один компонент: окно `Dialog_TraitTable`
+    (сортировка, поиск, перестановка и скрытие колонок), его модель — `TraitTableColumn`,
+    `TraitTableColumnKind`, `TraitTableRow` — и вид черты `TraitDisplay` (цвет, тултип, проценты
+    статов).
+- **`AnimalTraitsSystemRegistration`** (в корне проекта) — саморегистрация: сервисы, которым нужны
   черты, — только при активном ATS; источник правил спец-списков, легаси-читатели и конвертеры файловой формы
   правил (`RuleConverters.Add`) — безусловно.
 - **`Legacy/`** — читатели v1-форматов; удаляется вместе с остальным Legacy.

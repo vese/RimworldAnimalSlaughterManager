@@ -7,7 +7,7 @@ namespace ASM;
 /// Preset browser of the PriorityList scope (one age×sex bucket): the bucket presets of all four buckets plus Kind/All
 /// presets (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark.
 /// </summary>
-public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
+public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 {
     private readonly KindPrioritySettings prioritySettings;
     private readonly ThingDef kind;
@@ -19,7 +19,7 @@ public class KindPrioritiesListPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool HasData => prioritySettings.Get(male, adult).Count > 0;
 
-    public KindPrioritiesListPresetBrowserDialog(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
+    public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
     {
         this.kind = kind;
         this.male = male;

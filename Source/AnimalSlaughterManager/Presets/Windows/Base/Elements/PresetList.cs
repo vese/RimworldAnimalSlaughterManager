@@ -34,9 +34,9 @@ internal static class PresetList
 
         foreach (var entry in entries)
         {
-            var row = new Rect(view.x + RowPadX, cy, view.width - 2f * RowPadX, BasePresetBrowserDialog.RowHeight);
+            var row = new Rect(view.x + RowPadX, cy, view.width - 2f * RowPadX, Dialog_PresetBrowser.RowHeight);
             EntryRow.Draw(row, entry, index, controller);
-            cy += BasePresetBrowserDialog.RowHeight + UIConstants.GapX;
+            cy += Dialog_PresetBrowser.RowHeight + UIConstants.GapX;
             index++;
         }
 

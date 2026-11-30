@@ -45,7 +45,7 @@ public class Dialog_SlaughterManager : Window
 
         if (Widgets.ButtonText(new Rect(inRect.x, tableBottom + PresetsRowBottomGap, inRect.width, UIConstants.ButtonHeight), ASMKeys.ManagePresets.Translate()))
         {
-            Find.WindowStack.Add(new SettingsPresetBrowserDialog(comp));
+            Find.WindowStack.Add(new Dialog_SettingsPresetBrowser(comp));
         }
     }
 }

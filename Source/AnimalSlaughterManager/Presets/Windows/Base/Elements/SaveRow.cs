@@ -19,7 +19,7 @@ internal static class SaveRow
     {
         float saveWidth = Mathf.Max(UIConstants.ButtonMinWidth, Text.CalcSize(ASMKeys.SavePreset.Translate()).x + UIConstants.ButtonPaddingX);
         bool canSave = hasData && !nameBuffer.Trim().NullOrEmpty();
-        float fieldY = y + (BasePresetBrowserDialog.RowHeight - UIConstants.ButtonHeight) / 2f;
+        float fieldY = y + (Dialog_PresetBrowser.RowHeight - UIConstants.ButtonHeight) / 2f;
 
         GUI.enabled = hasData;
         nameBuffer = FilterFileName(Widgets.TextField(new Rect(x, fieldY, width - saveWidth - UIConstants.GapX, UIConstants.ButtonHeight), nameBuffer, MaxNameLength));
@@ -33,7 +33,7 @@ internal static class SaveRow
         }
 
         GUI.enabled = true;
-        return y + BasePresetBrowserDialog.RowHeight;
+        return y + Dialog_PresetBrowser.RowHeight;
     }
 
     // The name becomes a file name, so the invalid characters never enter the field at all —

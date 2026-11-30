@@ -39,17 +39,24 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         ? new TraitProtectRule(trait)
         : new TraitCullRule(trait);
 
-    // The picked traits take the rule's place: one edits the rule, several split it into a copy per trait.
-    private static void ReplaceWithTraits(ISpecialRule rule, List<HediffDef> picked, Action<IEnumerable<ISpecialRule>> replace)
+    // The picked traits take the rule's place: one edits the rule, several split it into a copy per trait. A rule
+    // that carries no trait is removed instead, and a new trait rule put in for each picked trait.
+    private static void ReplaceWithTraits(SpecialListKind list, ISpecialRule rule, List<HediffDef> picked, Action<IEnumerable<ISpecialRule>> replace)
     {
         if (picked is null || picked.Count == 0)
         {
             return;
         }
 
+        if (rule is not ITraitRule traitRule)
+        {
+            replace(picked.Select(trait => CreateRule(list, trait)));
+            return;
+        }
+
         if (picked.Count == 1)
         {
-            ((ITraitRule)rule).SetTrait(picked[0]);
+            traitRule.SetTrait(picked[0]);
             replace([rule]);
             return;
         }
@@ -139,7 +146,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         var left = content.x;
 
         left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - ProtectControlsWidth - left, buttonHeight), rule.trait, rule.Label,
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(rule, picked, replace))));
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(SpecialListKind.Protect, rule, picked, replace))));
 
         Text.Anchor = TextAnchor.MiddleCenter;
         var keepCountValue = Widgets.TextField(new Rect(left, top, UIConstants.ButtonMinWidth, buttonHeight), rule.keepCount.ToString());
@@ -171,7 +178,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         var left = content.x;
 
         left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - CullControlsWidth - left, buttonHeight), rule.trait, rule.Label,
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(rule, picked, replace))));
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(SpecialListKind.ForceCull, rule, picked, replace))));
 
         Text.Anchor = TextAnchor.UpperLeft;
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), val => rule.SetAgeScope(val)) + UIConstants.GapX;

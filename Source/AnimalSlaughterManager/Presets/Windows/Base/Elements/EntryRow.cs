@@ -24,7 +24,7 @@ internal static class EntryRow
         // policy allows when there is data to overwrite with.
         float loadWidth = Mathf.Max(UIConstants.ButtonMinWidth, Text.CalcSize(ASMKeys.LoadPreset.Translate()).x + UIConstants.ButtonPaddingX);
         float overwriteWidth = Mathf.Max(UIConstants.ButtonMinWidth, Text.CalcSize(ASMKeys.OverwritePreset.Translate()).x + UIConstants.ButtonPaddingX);
-        float rowHeight = BasePresetBrowserDialog.RowHeight;
+        float rowHeight = Dialog_PresetBrowser.RowHeight;
         float controlOffset = (rowHeight - UIConstants.ButtonHeight) / 2f;
         float labelOffset = (rowHeight - Text.LineHeight) / 2f;
 

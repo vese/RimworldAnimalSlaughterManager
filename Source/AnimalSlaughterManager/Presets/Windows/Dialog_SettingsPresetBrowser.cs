@@ -8,7 +8,7 @@ namespace ASM;
 /// Preset browser of the All scope (opened from the slaughter manager window): lists only the all-animals presets;
 /// saving writes the map's full settings, applying replaces them wholesale.
 /// </summary>
-public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
+public class Dialog_SettingsPresetBrowser : Dialog_PresetBrowser
 {
     private readonly ASM_MapComp comp;
 
@@ -16,7 +16,7 @@ public class SettingsPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool HasData => comp.settings.AllKindSettings.Any(k => k.Value.Customized);
 
-    public SettingsPresetBrowserDialog(ASM_MapComp comp)
+    public Dialog_SettingsPresetBrowser(ASM_MapComp comp)
     {
         this.comp = comp;
         optionalTitle = ASMKeys.PresetTitleAll.Translate();

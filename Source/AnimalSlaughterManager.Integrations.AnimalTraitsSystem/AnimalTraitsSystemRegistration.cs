@@ -36,6 +36,6 @@ public static class AnimalTraitsSystemRegistration
 
         ServiceRegistry.Add<IRuleOptionsSource>(new TraitRuleOptionsSource());
         ServiceRegistry.Add<IPawnSlaughterSignals>(new TraitSlaughterSignals());
-        ServiceRegistry.Add<IExternalForceCullSource>(new AtsExternalForceCull());
+        ServiceRegistry.Add<IExternalForceCullSource>(new AtsExternalForceCullSource());
     }
 }

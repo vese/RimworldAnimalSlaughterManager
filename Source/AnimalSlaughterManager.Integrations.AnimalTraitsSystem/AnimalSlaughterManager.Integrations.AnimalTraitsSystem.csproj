@@ -39,8 +39,7 @@
   </ItemGroup>
 
   <Target Name="CheckAnimalTraitsAssembly" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(AnimalTraitsAssembly)')"
-           Text="ATS's AnimalTraits.dll is not found at '$(AnimalTraitsAssembly)'. The integration compiles against it: set ATS_MOD_DIR in .env (see .env.example), or pass -p:AtsModDir=&lt;ATS mod folder&gt;. Without ATS only the mod itself builds: dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj" />
+    <Error Condition="!Exists('$(AnimalTraitsAssembly)')" Text="ATS's AnimalTraits.dll is not found at '$(AnimalTraitsAssembly)'. The integration compiles against it: set ATS_MOD_DIR in .env (see .env.example), or pass -p:AtsModDir=&lt;ATS mod folder&gt;. Without ATS only the mod itself builds: dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj" />
   </Target>
 
 </Project>

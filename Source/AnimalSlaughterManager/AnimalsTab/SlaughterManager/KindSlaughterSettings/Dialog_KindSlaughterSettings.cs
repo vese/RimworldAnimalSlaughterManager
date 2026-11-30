@@ -11,7 +11,7 @@ namespace ASM;
 /// and the tabs (priorities, special rules, general). Not draggable as a whole — it drags from the header/tab band
 /// only, so row reordering in the lists never moves the window.
 /// </summary>
-public class KindSlaughterSettingsDialog : Window
+public class Dialog_KindSlaughterSettings : Window
 {
     private const float WindowWidth = 1000f;
 
@@ -23,7 +23,7 @@ public class KindSlaughterSettingsDialog : Window
 
     public override Vector2 InitialSize => new(WindowWidth, Screen.height * 0.85f);
 
-    public KindSlaughterSettingsDialog(ISettingsProvider settingsProvider, ThingDef animalDef)
+    public Dialog_KindSlaughterSettings(ISettingsProvider settingsProvider, ThingDef animalDef)
     {
         this.animalDef = animalDef;
         this.settingsProvider = settingsProvider;

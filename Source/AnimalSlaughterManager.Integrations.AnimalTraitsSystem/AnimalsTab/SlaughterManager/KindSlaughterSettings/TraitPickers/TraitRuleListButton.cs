@@ -4,6 +4,8 @@ using Verse;
 
 namespace ASM;
 
+/// <summary>The trait button of a rule row: the label in the trait's color with the trait's tooltip. Returns the width
+/// drawn.</summary>
 public static class TraitRuleListButton
 {
     public static float Draw(Rect rect, HediffDef trait, string label, Action onClick)
@@ -15,21 +17,16 @@ public static class TraitRuleListButton
             onClick();
         }
 
+        var color = GUI.color;
+        var anchor = Text.Anchor;
+        bool wrap = Text.WordWrap;
         GUI.color = TraitDisplay.GetColor(trait);
         Text.Anchor = TextAnchor.MiddleLeft;
-        bool wrap = Text.WordWrap;
         Text.WordWrap = false;
-
-        var labelRect = new Rect(
-            rect.x + ReorderableList.RowPaddingX,
-            rect.y,
-            rect.width - ReorderableList.RowPaddingX,
-            rect.height);
-        Widgets.Label(labelRect, label);
-
+        Widgets.Label(new Rect(rect.x + ReorderableList.RowPaddingX, rect.y, rect.width - ReorderableList.RowPaddingX, rect.height), label);
         Text.WordWrap = wrap;
-        GUI.color = Color.white;
-        Text.Anchor = TextAnchor.UpperLeft;
+        Text.Anchor = anchor;
+        GUI.color = color;
 
         TooltipHandler.TipRegion(rect, TraitDisplay.GetTip(trait));
 

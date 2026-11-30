@@ -139,7 +139,7 @@ flowchart TB
         BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
-        RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyUtility"]
+        RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource<br/>опции меню «Добавить условие»"]:::contract
     end
@@ -185,11 +185,11 @@ flowchart TB
     U4["вкладка «Особые правила»: список"] -->|"«Пресеты...»"| D4
 
     subgraph WIN["Presets/Windows/"]
-        BASE["BasePresetBrowserDialog<br/>SearchRow · PresetList · EntryRow · SaveRow"]
-        D1["SettingsPresetBrowserDialog<br/>All"]
-        D2["KindSettingsPresetBrowserDialog<br/>Kind + All"]
-        D3["KindPrioritiesListPresetBrowserDialog<br/>PriorityList + Kind + All"]
-        D4["SpecialSettingsListPresetBrowserDialog<br/>SpecialList + Kind + All"]
+        BASE["Dialog_PresetBrowser<br/>SearchRow · PresetList · EntryRow · SaveRow"]
+        D1["Dialog_SettingsPresetBrowser<br/>All"]
+        D2["Dialog_KindSettingsPresetBrowser<br/>Kind + All"]
+        D3["Dialog_KindPrioritiesListPresetBrowser<br/>PriorityList + Kind + All"]
+        D4["Dialog_SpecialSettingsListPresetBrowser<br/>SpecialList + Kind + All"]
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
@@ -250,7 +250,7 @@ flowchart TB
         COL["IndividualProtection/<br/>ASM_AnimalsTabColumns<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
         TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
-        KD["SlaughterManager/KindSlaughterSettings/<br/>KindSlaughterSettingsDialog · BaseSettingsTab"]
+        KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
@@ -282,9 +282,9 @@ flowchart TB
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
         ASEC["ATS: SpecialRules/TraitSpecialRulesSource<br/>пункты «добавить», колонки, строки"]
-        PD1["SettingsPresetBrowserDialog<br/>(All)"]
-        PD2["KindSettingsPresetBrowserDialog<br/>(Kind + All)"]
-        PD3["KindPrioritiesListPresetBrowserDialog<br/>(PriorityList + Kind + All)"]
+        PD1["Dialog_SettingsPresetBrowser<br/>(All)"]
+        PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
+        PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG
@@ -350,7 +350,7 @@ flowchart TB
 
     subgraph A["Integrations.AnimalTraitsSystem"]
         ACC["AtsApi/<br/>AtsApi"]:::entry
-        REGA["Registration/<br/>AnimalTraitsSystemRegistration"]:::entry
+        REGA["AnimalTraitsSystemRegistration"]:::entry
 
         subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
             TROS["TraitRuleOptionsSource"]
@@ -366,13 +366,18 @@ flowchart TB
             TCR["Cull/Trait/TraitCullRule<br/>Presets/: TraitCullRulePreset<br/>V2TraitCullRuleConverter"]
         end
 
-        SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCull"]
+        SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCullSource"]
 
         subgraph APK["AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/"]
-            TT["Dialog_TraitTable → Dialog_TraitPicker<br/>Dialog_TraitFlagPicker · TraitRuleListButton<br/>TraitDisplay"]
+            TT["Dialog_TraitPicker<br/>Dialog_TraitFlagPicker"]
+            TRB["TraitRuleListButton"]
+
+            subgraph ATT["TraitTable/"]
+                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay"]
+            end
         end
 
-        subgraph ACM["Common/"]
+        subgraph AEX["Extensions/"]
             PX["PawnExtensions<br/>HasTrait"]
         end
 
@@ -388,6 +393,9 @@ flowchart TB
     TGR -->|"тип и наследуемость"| COM
     TSRC -->|"строки и пункты меню для правил"| TPR & TCR
     TSRC -->|"пикер"| TT
+    TT -->|"наследуют"| TBL
+    TSRC -->|"кнопка черты"| TRB
+    TRB -->|"TraitDisplay"| TBL
     TR & TGR & TPR & TCR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]

@@ -163,6 +163,6 @@ Rule: Пресеты
 - Каждое изменение в окне сбрасывает кэш списка забоя (ванильный `Notify_ConfigChanged` или
   `SettingsChangeTracker`).
 - Счётчики согласованы с движком: то же деление на корзины и тот же критерий беременности
-  (`PregnancyUtility.IsPregnantOrCarryingEgg`), что и в `SlaughterListBuilder`.
+  (`PregnancyAndEggUtility.IsPregnantOrCarryingEgg`), что и в `SlaughterListBuilder`.
 - Окно перетаскивается и меняет размер; ширина таблицы фиксирована, лишняя ширина окна пустует.
 - Индивидуальная защита не имеет индикатора в имени — у неё своя колонка и своё число «Индивид.».

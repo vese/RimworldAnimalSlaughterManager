@@ -16,7 +16,7 @@ namespace ASM;
 /// set of columns, so they stay aligned when a button or mark is absent. Entries sort
 /// newest-first and filter by name and by the scope toggles.
 /// </summary>
-public abstract class BasePresetBrowserDialog : Window
+public abstract class Dialog_PresetBrowser : Window
 {
     // TODO: посмотреть использования
     // Row heights follow the font, like the settings windows' controls.
@@ -47,7 +47,7 @@ public abstract class BasePresetBrowserDialog : Window
     private EntryRowController RowController =>
         field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, Apply, OverwriteEntry, targetLabel);
 
-    protected BasePresetBrowserDialog()
+    protected Dialog_PresetBrowser()
     {
         doCloseX = true;
         draggable = true;

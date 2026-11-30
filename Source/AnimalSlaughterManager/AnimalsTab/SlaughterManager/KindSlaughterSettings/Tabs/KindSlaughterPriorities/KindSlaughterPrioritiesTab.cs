@@ -194,7 +194,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonText(presetBtn, presetButtonText))
         {
-            Find.WindowStack.Add(new KindPrioritiesListPresetBrowserDialog(animalDef, male, adult, settings.prioritySettings));
+            Find.WindowStack.Add(new Dialog_KindPrioritiesListPresetBrowser(animalDef, male, adult, settings.prioritySettings));
         }
 
         var clearButtonText = ASMKeys.ClearList.Translate();
@@ -322,7 +322,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     private static void OpenKindPresetsWindow(ISettingsProvider comp, ThingDef animalDef, KindSettings _)
     {
-        Find.WindowStack.Add(new KindSettingsPresetBrowserDialog(animalDef, comp.GetKindSettings(animalDef)));
+        Find.WindowStack.Add(new Dialog_KindSettingsPresetBrowser(animalDef, comp.GetKindSettings(animalDef)));
     }
 
     private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)

@@ -8,7 +8,7 @@ namespace ASM;
 /// Preset browser of the SpecialList scope (a section's preset button): the list presets plus Kind/All presets (marked;
 /// applying takes this list's slice). The list's export, apply and has-data checks come from the opening section.
 /// </summary>
-public class SpecialSettingsListPresetBrowserDialog : BasePresetBrowserDialog
+public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 {
     private readonly ThingDef kind;
     private readonly string listTitle;
@@ -20,7 +20,7 @@ public class SpecialSettingsListPresetBrowserDialog : BasePresetBrowserDialog
 
     protected override bool HasData => hasListData?.Invoke() ?? false;
 
-    public SpecialSettingsListPresetBrowserDialog(ThingDef kind, string titleKey,
+    public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey,
         Action<string> exportList, Func<PresetEntry, bool> applyList, Func<bool>? hasListData = null)
     {
         this.kind = kind;

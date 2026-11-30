@@ -4,7 +4,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>Force-cull decided in the ATS mod's own UI (its cull-trait toggles).</summary>
-public sealed class AtsExternalForceCull : IExternalForceCullSource
+public sealed class AtsExternalForceCullSource : IExternalForceCullSource
 {
     public bool HasCullRules => AtsApi.GetCullTraits().Count > 0;
 

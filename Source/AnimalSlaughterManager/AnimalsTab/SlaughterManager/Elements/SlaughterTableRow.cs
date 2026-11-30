@@ -98,7 +98,7 @@ internal static class SlaughterTableRow
 
         if (Widgets.ButtonText(new Rect(row.x + SlaughterColumns.XConfig, row.y + 2f, SlaughterColumns.WConfig, row.height - 4f), ASMKeys.ConfigureKind.Translate()))
         {
-            Find.WindowStack.Add(new KindSlaughterSettingsDialog(comp.settings, def));
+            Find.WindowStack.Add(new Dialog_KindSlaughterSettings(comp.settings, def));
         }
 
         // Name is drawn last so the full text (shown only on hover) can sit on top of the

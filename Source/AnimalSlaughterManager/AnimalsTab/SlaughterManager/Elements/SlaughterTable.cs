@@ -75,7 +75,7 @@ internal static class SlaughterTable
                 continue;
             }
 
-            bool isPregnant = pa.gender == Gender.Female && PregnancyUtility.IsPregnantOrCarryingEgg(pa);
+            bool isPregnant = pa.gender == Gender.Female && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pa);
             bool isBonded = pa.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0;
 
             if ((countPregnant || !isPregnant) && (countBonded || !isBonded))
