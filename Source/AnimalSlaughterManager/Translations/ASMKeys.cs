@@ -292,6 +292,9 @@ public static class ASMKeys
     public const string TraitListPresets = "ASM.TraitListPresets";
 
     public const string TypeCol = "ASM.TypeCol";
+    public const string InheritabilityCol = "ASM.InheritabilityCol";
+    public const string TraitInheritable = "ASM.TraitInheritable";
+    public const string TraitNotInheritable = "ASM.TraitNotInheritable";
 
     public const string Unprotect = "ASM.Unprotect";
 

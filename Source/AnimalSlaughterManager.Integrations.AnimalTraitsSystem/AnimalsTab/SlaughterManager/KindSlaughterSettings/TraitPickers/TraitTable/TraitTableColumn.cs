@@ -4,13 +4,14 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A column of the trait table: what it shows and how wide it is. Name and Type are fixed; a Stat or Cap column is
-/// bound to one stat or capacity and takes its label and defName.
+/// A column of the trait table: what it shows and how wide it is. Name, Type and Inheritability are fixed; a Stat or
+/// Cap column is bound to one stat or capacity and takes its label and defName.
 /// </summary>
 public sealed class TraitTableColumn
 {
     public const float NameWidth = 280f;
     public const float TypeWidth = 70f;
+    public const float InheritabilityWidth = 120f;
     public const float ModifierWidth = 90f;
 
     public TraitTableColumnKind Kind { get; }
@@ -33,6 +34,8 @@ public sealed class TraitTableColumn
     public static TraitTableColumn Name() => new(TraitTableColumnKind.Name, NameWidth, ASMKeys.Trait.Translate(), "name");
 
     public static TraitTableColumn Type() => new(TraitTableColumnKind.Type, TypeWidth, ASMKeys.TypeCol.Translate(), "type");
+
+    public static TraitTableColumn Inheritability() => new(TraitTableColumnKind.Inheritability, InheritabilityWidth, ASMKeys.InheritabilityCol.Translate(), "inheritability");
 
     public static TraitTableColumn ForStat(StatDef stat) => new(TraitTableColumnKind.Stat, ModifierWidth, stat.LabelCap, stat.defName, stat);
 

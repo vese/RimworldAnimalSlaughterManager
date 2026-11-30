@@ -50,7 +50,8 @@
   `Dialog_TraitPicker` (пикер черт), `Dialog_TraitFlagPicker` (пикер «есть/нет») и кнопка черты
   в строке правила (`TraitRuleListButton`); открываются из окна настроек вида.
   - **`TraitPickers/TraitTable/`** — таблица черт, один компонент: окно `Dialog_TraitTable`
-    (сортировка, поиск, перестановка и скрытие колонок), его модель — `TraitTableColumn`,
+    (колонки имени, типа, наследуемости и модификаторов; сортировка, поиск, перестановка и скрытие
+    колонок), его модель — `TraitTableColumn`,
     `TraitTableColumnKind`, `TraitTableRow` — и вид черты `TraitDisplay` (цвет, тултип, проценты
     статов).
 - **`AnimalTraitsSystemRegistration`** (в корне проекта) — саморегистрация: сервисы, которым нужны

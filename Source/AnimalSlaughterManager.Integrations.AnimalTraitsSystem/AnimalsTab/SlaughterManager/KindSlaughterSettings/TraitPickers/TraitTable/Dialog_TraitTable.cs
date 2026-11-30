@@ -8,8 +8,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The shared Animal Traits System trait table: sortable (good/bad + one column per stat/
-/// capacity modifier), searchable, with drag-paint row selection (like the Pets tab), and
+/// The shared Animal Traits System trait table: sortable (good/bad, inheritability + one column per
+/// stat/capacity modifier), searchable, with drag-paint row selection (like the Pets tab), and
 /// reorderable/hideable columns (drag the header handle, ✕ to hide).
 /// Subclasses own the selection: their leading column and what "Add selected" does.
 /// </summary>
@@ -62,6 +62,7 @@ public abstract class Dialog_TraitTable : Window
         [
             TraitTableColumn.Name(),
             TraitTableColumn.Type(),
+            TraitTableColumn.Inheritability(),
             .. rows.SelectMany(row => row.Stats.Keys).Distinct().OrderBy(stat => stat.label).Select(stat => TraitTableColumn.ForStat(stat)),
             .. rows.SelectMany(row => row.Caps.Keys).Distinct().OrderBy(cap => cap.label).Select(cap => TraitTableColumn.ForCap(cap)),
         ];
@@ -168,6 +169,7 @@ public abstract class Dialog_TraitTable : Window
         IOrderedEnumerable<TraitTableRow> ordered = col.Kind switch
         {
             TraitTableColumnKind.Type => rows.OrderBy(row => row.IsBad ? 1 : 0),
+            TraitTableColumnKind.Inheritability => rows.OrderBy(row => row.Inheritable ? 0 : 1),
             TraitTableColumnKind.Stat when col.Stat is StatDef stat => rows.OrderBy(row => row.Stats.TryGetValue(stat, out var modifier) ? modifier.Value : 0f),
             TraitTableColumnKind.Cap when col.Cap is PawnCapacityDef cap => rows.OrderBy(row => row.Caps.TryGetValue(cap, out var modifier) ? modifier.Value : 0f),
             _ => rows.OrderBy(row => row.Def.LabelCap.ToString()),
@@ -448,6 +450,12 @@ public abstract class Dialog_TraitTable : Window
                 GUI.color = row.IsBad ? NegativeColor : PositiveColor;
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Widgets.Label(cell, (row.IsBad ? ASMKeys.Bad : ASMKeys.Good).Translate());
+                GUI.color = Color.white;
+                break;
+            case TraitTableColumnKind.Inheritability:
+                Text.Anchor = TextAnchor.MiddleCenter;
+                GUI.color = row.Inheritable ? PositiveColor : Color.gray;
+                Widgets.Label(cell, (row.Inheritable ? ASMKeys.TraitInheritable : ASMKeys.TraitNotInheritable).Translate());
                 GUI.color = Color.white;
                 break;
             case TraitTableColumnKind.Stat when col.Stat is StatDef stat && row.Stats.TryGetValue(stat, out var statModifier):

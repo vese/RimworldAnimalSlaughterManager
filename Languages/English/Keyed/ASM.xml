@@ -129,6 +129,9 @@
   <ASM.Good>Good</ASM.Good>
   <ASM.Bad>Bad</ASM.Bad>
   <ASM.TypeCol>Type</ASM.TypeCol>
+  <ASM.InheritabilityCol>Inheritance</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Inheritable</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Not inheritable</ASM.TraitNotInheritable>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>

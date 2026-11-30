@@ -12,6 +12,9 @@ public sealed class TraitTableRow
 {
     public HediffDef Def { get; }
     public bool IsBad { get; }
+
+    /// <summary>Whether ATS passes the trait to offspring under its current inheritance settings.</summary>
+    public bool Inheritable { get; }
     public IReadOnlyDictionary<StatDef, (float Value, string Text)> Stats => stats;
     public IReadOnlyDictionary<PawnCapacityDef, (float Value, string Text)> Caps => caps;
 
@@ -22,6 +25,7 @@ public sealed class TraitTableRow
     {
         Def = def;
         IsBad = def.isBad;
+        Inheritable = AtsApi.IsInheritable(def);
 
         // Every stage, not just the first: a multi-stage trait (ATS Extended, other AnimalTrait_* mods) shows all of
         // its modifiers.

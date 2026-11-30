@@ -129,6 +129,9 @@
   <ASM.Good>Хорошая</ASM.Good>
   <ASM.Bad>Плохая</ASM.Bad>
   <ASM.TypeCol>Тип</ASM.TypeCol>
+  <ASM.InheritabilityCol>Наследуемость</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Наследуется</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Не наследуется</ASM.TraitNotInheritable>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
