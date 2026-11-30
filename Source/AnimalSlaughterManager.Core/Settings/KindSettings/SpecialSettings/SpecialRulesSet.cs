@@ -1,22 +1,103 @@
 using System.Collections.Generic;
+using System.Linq;
 using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// An ordered list of special rules scribed under its label; the element type is the integration's own
-/// (see ISpecialRule).
+/// One special-rules list of a kind — protection or force-cull: the elements are the integrations' rule types
+/// (see ISpecialRule), while the list itself — the editing and the list preset — is the core's. Scribed under its
+/// label.
 /// </summary>
-public class SpecialRulesSet<T> where T : ISpecialRule
+public class SpecialRulesSet<T> where T : class, ISpecialRule
 {
     public List<T> rules = [];
 
+    public SpecialRulesSet(SpecialListKind list, string presetsFolder)
+    {
+        List = list;
+        PresetsFolder = presetsFolder;
+    }
+
+    /// <summary>The special-rules list this is — the kind of its list presets.</summary>
+    public SpecialListKind List { get; }
+
+    /// <summary>The preset subfolder the list saves into.</summary>
+    public string PresetsFolder { get; }
+
+    public int Count => rules.Count;
+
     public bool HasRules => rules.Count > 0;
+
+    public T this[int index] => rules[index];
+
+    public void Add(IEnumerable<T> added)
+    {
+        rules.AddRange(added);
+        SettingsChangeTracker.Raise();
+    }
+
+    /// <summary>Moves a rule; to is its index in the list without the moved rule (ReorderableWidget's convention).</summary>
+    public void Move(int from, int to)
+    {
+        if (from < 0 || to < 0 || from == to || from >= rules.Count || to > rules.Count)
+        {
+            return;
+        }
+
+        var rule = rules[from];
+        rules.RemoveAt(from);
+        rules.Insert(from < to ? to - 1 : to, rule);
+        SettingsChangeTracker.Raise();
+    }
+
+    public void CopyAt(int index)
+    {
+        rules.Insert(index + 1, (T)rules[index].Copy());
+        SettingsChangeTracker.Raise();
+    }
+
+    public void RemoveAt(int index)
+    {
+        rules.RemoveAt(index);
+        SettingsChangeTracker.Raise();
+    }
+
+    /// <summary>Replaces the rule at the index with the given ones: one changed rule, or several split from it.</summary>
+    public void ReplaceAt(int index, IEnumerable<T> replacements)
+    {
+        rules.RemoveAt(index);
+        rules.InsertRange(index, replacements);
+        SettingsChangeTracker.Raise();
+    }
 
     public void Clear()
     {
         rules.Clear();
         SettingsChangeTracker.Raise();
+    }
+
+    /// <summary>The whole list as a list preset.</summary>
+    public SpecialListPreset ToPreset() => new()
+    {
+        List = List,
+        Rules = [.. rules.Select(r => r.ToPreset())]
+    };
+
+    /// <summary>
+    /// The list from a preset of this list kind: the preset's rules of this list's type whose def resolved; false
+    /// when the preset is of the other list.
+    /// </summary>
+    public bool FromPreset(SpecialListPreset dto)
+    {
+        if (dto.List != List)
+        {
+            return false;
+        }
+
+        rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef)];
+        SettingsChangeTracker.Raise();
+        return true;
     }
 
     public void ExposeData(string label)

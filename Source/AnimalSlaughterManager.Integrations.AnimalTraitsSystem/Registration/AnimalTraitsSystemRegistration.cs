@@ -16,13 +16,18 @@ public static class AnimalTraitsSystemRegistration
     static AnimalTraitsSystemRegistration()
     {
         // Unconditional: the rule types live in this assembly, so a save of main still loads its
-        // trait rules with ATS off (the core prunes the rules whose trait def is missing), and the
-        // special-rules tab shows the source's notice instead of the section.
+        // trait rules with ATS off (the core prunes the rules whose trait def is missing), a preset's
+        // trait rules convert whatever ATS's state, and the special-rules tab shows the source's
+        // notice instead of the section.
 #pragma warning disable CS0612, CS0618
         ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
         ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
 #pragma warning restore CS0612, CS0618
         ServiceRegistry.Add<ISpecialSettingsSectionSource>(new TraitSettingsSections());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
+        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
+        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 
         if (!ModsConfig.IsActive(PackageId))
         {

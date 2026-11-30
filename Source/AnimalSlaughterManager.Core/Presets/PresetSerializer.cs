@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Reflection;
 using System.Text;
 using System.Xml.Serialization;
 using Verse;
@@ -11,20 +9,32 @@ namespace ASM;
 
 /// <summary>
 /// The preset format layer. Every current-format preset is one file form (PresetFile); versions above the current one
-/// are refused. The content models' polymorphic members need every registered subtype passed to the XmlSerializer
-/// constructor: the subtypes are discovered over the loaded assemblies once, the serializers are cached per root type.
+/// are refused. The content models' polymorphic members need every rule file model passed to the XmlSerializer
+/// constructor: the subtypes are the file model types of the registered rule converters, of every version. A
+/// registration after the first use rebuilds the serializers; the serializers are cached per root type otherwise.
 /// </summary>
 public static class PresetSerializer
 {
     // XmlSerializer generates a serialization assembly on first use — cache the instances.
     private static readonly Dictionary<Type, XmlSerializer> serializers = [];
 
-    private static readonly Type[] Subtypes =
-    [
-        ..AppDomain.CurrentDomain.GetAssemblies()
-            .SelectMany(SafeTypes)
-            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(V2RulePreset)) || t.IsSubclassOf(typeof(V2SpecialRulePreset))))
-    ];
+    private static int subtypesVersion = -1;
+    private static Type[] subtypes = [];
+
+    private static Type[] Subtypes
+    {
+        get
+        {
+            if (subtypesVersion != RuleConverters.Version)
+            {
+                subtypes = RuleConverters.FileTypes();
+                subtypesVersion = RuleConverters.Version;
+                serializers.Clear();
+            }
+
+            return subtypes;
+        }
+    }
 
     /// <summary>The file form's text.</summary>
     public static string Serialize(PresetFile file)
@@ -68,10 +78,10 @@ public static class PresetSerializer
     }
 
     /// <summary>The file's content as the model; null when the type name does not match.</summary>
-    public static T? DeserializeContent<T>(PresetFile file) where T : class =>
-        file.Type == typeof(T).Name ? Deserialize<T>(file.Content) : null;
+    public static T? DeserializeContent<T>(PresetFile file, string type) where T : class =>
+        file.Type == type ? Deserialize<T>(file.Content) : null;
 
-    /// <summary>The cached serializer of a model type, aware of every registered subtype.</summary>
+    /// <summary>The cached serializer of a model type, aware of every rule file model.</summary>
     internal static XmlSerializer GetSerializer(Type type)
     {
         if (!serializers.TryGetValue(type, out var ser))
@@ -98,18 +108,6 @@ public static class PresetSerializer
         catch
         {
             return null;
-        }
-    }
-
-    private static IEnumerable<Type> SafeTypes(Assembly assembly)
-    {
-        try
-        {
-            return assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException e)
-        {
-            return e.Types.Where(t => t != null)!;
         }
     }
 }

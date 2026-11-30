@@ -4,6 +4,7 @@ namespace ASM;
 
 /// <summary>The version-2 file model of the force-cull trait rule, mirroring the Settings
 /// TraitCullRulePreset.</summary>
+[System.Xml.Serialization.XmlType("TraitCull")]
 public class V2TraitCullRulePreset : V2SpecialRulePreset
 {
     [XmlAttribute]

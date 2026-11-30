@@ -8,7 +8,10 @@ namespace ASM;
 [XmlRoot("SpecialList")]
 public class V2SpecialListPreset
 {
+    /// <summary>The model's name in the envelope's Type field — a format constant, not the class name.</summary>
+    public const string FileTypeName = "SpecialList";
     public SpecialListKind List;
 
+    [XmlArrayItem("Rule")]
     public List<V2SpecialRulePreset> Rules = [];
 }

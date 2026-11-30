@@ -1,8 +1,8 @@
 namespace ASM;
 
-/// <summary>The base of the version-2 file models of the priority rules (one per rule, named
-/// "V2" + the Settings DTO's name). The payload's serialized shape mirrors the Settings DTO's
-/// today; owning it here lets the Settings models change without touching the file format.</summary>
+/// <summary>The base of the version-2 file models of the priority rules (one per rule). The frozen
+/// file format: a rule's converter (IV2PriorityRuleConverter) maps its Settings DTO to and from the
+/// model, so the DTO may change while the file does not.</summary>
 public abstract class V2RulePreset
 {
 }

@@ -1,8 +1,8 @@
 namespace ASM;
 
-/// <summary>The base of the version-2 file models of the special rules (one subclass per rule
-/// type, named "V2" + the Settings DTO's name). The serializer knows every registered
-/// subtype.</summary>
+/// <summary>The base of the version-2 file models of the special rules (one per rule). The frozen
+/// file format: a rule's converter (IV2SpecialRuleConverter) maps its Settings DTO to and from the
+/// model; the serializer knows every registered subtype.</summary>
 public abstract class V2SpecialRulePreset
 {
 }

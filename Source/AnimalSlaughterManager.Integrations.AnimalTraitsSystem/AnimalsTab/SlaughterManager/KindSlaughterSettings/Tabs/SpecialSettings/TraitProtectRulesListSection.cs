@@ -3,11 +3,13 @@ using Verse;
 
 namespace ASM;
 
-public class TraitProtectRulesListSection(IEditableTraitsRuleSet<TraitProtectRule> rules) : BaseTraitRulesListSection<TraitProtectRule>(rules)
+public class TraitProtectRulesListSection(SpecialRulesSet<IProtectRule> rules) : BaseTraitRulesListSection<TraitProtectRule, IProtectRule>(rules)
 {
     protected override string TitleKey { get; } = ASMKeys.KeepTraits;
     protected override string HelpKey { get; } = ASMKeys.KeepTraitsHelp;
     protected override string PresetsTitleKey { get; } = ASMKeys.PresetTitleKeep;
+
+    protected override TraitProtectRule Create(HediffDef trait) => new(trait);
 
     protected override float DrawHeader(float x, float y, float width)
     {
@@ -48,7 +50,7 @@ public class TraitProtectRulesListSection(IEditableTraitsRuleSet<TraitProtectRul
 
     protected override void DrawRow(Rect row, int index)
     {
-        var rule = RuleSet.Get(index);
+        var rule = Get(index);
 
         // TODO: filter nulls in settings
         if (rule.trait is null)
@@ -95,7 +97,7 @@ public class TraitProtectRulesListSection(IEditableTraitsRuleSet<TraitProtectRul
 
         if (ReorderableList.CopyButton(copyButtonRect, ASMKeys.Copy))
         {
-            RuleSet.CopyAt(index);
+            Rules.CopyAt(index);
         }
 
         left += UIConstants.IconSize + UIConstants.GapX;
@@ -103,7 +105,7 @@ public class TraitProtectRulesListSection(IEditableTraitsRuleSet<TraitProtectRul
 
         if (ReorderableList.RemoveButton(removeButtonRect, ASMKeys.RemoveTrait))
         {
-            RuleSet.RemoveAt(index);
+            Rules.RemoveAt(index);
         }
 
         Text.Anchor = anchor;

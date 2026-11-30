@@ -18,7 +18,7 @@ Source/AnimalSlaughterManager.Core/              — ядро; верхний у
                      Presets/; SpecialSettings/ — Rules/, Presets/; Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
                      Presets/ (AllKindsPreset, BasePreset)
-  Presets/           форматный слой: PresetRepository, PresetSerializer, PresetsRegistration, Common/,
+  Presets/           форматный слой: PresetRepository, PresetSerializer, RuleConverters, PresetsRegistration, Common/,
                      Converters/ (V1/, V2/), IO/, Interfaces/, Models/ (PresetFile, PresetEntry, V2/), Windows/
   AnimalsTab/        SlaughterManager/ (окно вида KindSlaughterSettings/ с Tabs/, таблица
                      Dialog_SlaughterManager + Elements/), Buttons/ (кнопка открытия),
@@ -65,9 +65,16 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 - **Пресеты**: Settings-модели по скоупу (`AllKindsPreset`/`KindPreset`/`PriorityListPreset`/
   `SpecialListPreset`, база `BasePreset`) с To/FromPreset у владельцев; списковые несут DTO самих
   правил. Файл — `PresetFile` (Version/Scope/Bucket/Type/Content); пишут и читают V2-конвертеры
-  (`IPresetConverter<TModel>`, файловые модели в `Presets/Models/V2/`, XmlSerializer с найденными по
-  сборкам подтипами), файлы версии 1 читают V1-конвертеры через Legacy. Смену модели сопровождать bump
-  `PresetFormat.CurrentVersion` + конвертером новой версии. Спека — `Specs/presets.md`.
+  (`IPresetConverter<TModel>`), файлы версии 1 читают V1-конвертеры через Legacy. **Правила
+  конвертируются по одному**: у каждого типа правила и каждой версии файла свой конвертер
+  (`IV2PriorityRuleConverter`/`IV2SpecialRuleConverter`, наследник `V2PriorityRuleConverter<,>`/
+  `V2SpecialRuleConverter<,>` рядом с DTO правила; у ванильных — в `Rules/<правило>/Presets/`),
+  регистрируется только через `RuleConverters.Add` — он же даёт сериализатору подтипы. Файловые
+  модели V2 (`Presets/Models/V2/`) заморожены: меняется DTO — правится конвертер; нужна другая
+  файловая модель — bump `PresetFormat.CurrentVersion` + конвертеры новой версии (рецепт в спеке).
+  Имена в файле — константы формата: `[XmlType]` на V2-модели правила (тип в `xsi:type`),
+  `FileTypeName` модели (поле `Type` конверта), элементы списков — `Rule`; имена классов в файл не
+  попадают. Спека — `Specs/presets.md`.
 - **Устаревшее** — `Legacy/`, фасады `LegacyPresets`/`LegacyListPresets`/`LegacyRulePresets`/
   `LegacyKindPriority`. Снаружи их зовут только `PresetRepository.ListPresets`, V1-конвертеры и
   `KindPrioritySettings.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и

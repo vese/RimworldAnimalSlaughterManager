@@ -8,5 +8,8 @@ namespace ASM;
 [XmlRoot("PriorityList")]
 public class V2PriorityListPreset
 {
+    /// <summary>The model's name in the envelope's Type field — a format constant, not the class name.</summary>
+    public const string FileTypeName = "PriorityList";
+    [XmlArrayItem("Rule")]
     public List<V2RulePreset> Rules = [];
 }

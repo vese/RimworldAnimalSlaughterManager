@@ -12,12 +12,12 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
         Version = PresetFormat.CurrentVersion,
         Scope = scope,
         Bucket = bucket,
-        Type = nameof(V2KindPreset),
+        Type = V2KindPreset.FileTypeName,
         Content = PresetSerializer.SerializeContent(ToContent(model))
     };
 
     public KindPreset? ToModel(PresetFile file, ThingDef? targetDef = null) =>
-        PresetSerializer.DeserializeContent<V2KindPreset>(file) is { } content ? ToModel(content) : null;
+        PresetSerializer.DeserializeContent<V2KindPreset>(file, V2KindPreset.FileTypeName) is { } content ? ToModel(content) : null;
 
     internal static V2KindPreset ToContent(KindPreset model) => new()
     {
@@ -29,12 +29,12 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
             MaleYoungPref = model.Preferences.MaleYoungPref,
             FemaleYoungPref = model.Preferences.FemaleYoungPref
         },
-        PriorityRulesAdultMale = ToV2Rules(model.Priorities.PriorityRulesAdultMale),
-        PriorityRulesYoungMale = ToV2Rules(model.Priorities.PriorityRulesYoungMale),
-        PriorityRulesAdultFemale = ToV2Rules(model.Priorities.PriorityRulesAdultFemale),
-        PriorityRulesYoungFemale = ToV2Rules(model.Priorities.PriorityRulesYoungFemale),
-        ProtectRules = ToV2SpecialRules(model.ProtectRules),
-        ForceCullRules = ToV2SpecialRules(model.ForceCullRules)
+        PriorityRulesAdultMale = ToFileRules(model.Priorities.PriorityRulesAdultMale),
+        PriorityRulesYoungMale = ToFileRules(model.Priorities.PriorityRulesYoungMale),
+        PriorityRulesAdultFemale = ToFileRules(model.Priorities.PriorityRulesAdultFemale),
+        PriorityRulesYoungFemale = ToFileRules(model.Priorities.PriorityRulesYoungFemale),
+        ProtectRules = ToFileSpecialRules(model.ProtectRules),
+        ForceCullRules = ToFileSpecialRules(model.ForceCullRules)
     };
 
     internal static KindPreset ToModel(V2KindPreset content)
@@ -51,27 +51,27 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
             },
             Priorities = new PrioritySettingsPreset
             {
-                PriorityRulesAdultMale = ToSettingsRules(content.PriorityRulesAdultMale),
-                PriorityRulesYoungMale = ToSettingsRules(content.PriorityRulesYoungMale),
-                PriorityRulesAdultFemale = ToSettingsRules(content.PriorityRulesAdultFemale),
-                PriorityRulesYoungFemale = ToSettingsRules(content.PriorityRulesYoungFemale)
+                PriorityRulesAdultMale = ToDtoRules(content.PriorityRulesAdultMale),
+                PriorityRulesYoungMale = ToDtoRules(content.PriorityRulesYoungMale),
+                PriorityRulesAdultFemale = ToDtoRules(content.PriorityRulesAdultFemale),
+                PriorityRulesYoungFemale = ToDtoRules(content.PriorityRulesYoungFemale)
             },
-            ProtectRules = ToSettingsSpecialRules(content.ProtectRules),
-            ForceCullRules = ToSettingsSpecialRules(content.ForceCullRules)
+            ProtectRules = ToDtoSpecialRules(content.ProtectRules),
+            ForceCullRules = ToDtoSpecialRules(content.ForceCullRules)
         };
 
         return model;
     }
 
-    private static List<V2RulePreset> ToV2Rules(List<BasePriorityRulePreset> rules) =>
-        [.. rules.Select(r => V2Conversion.ToV2(r)).OfType<V2RulePreset>()];
+    private static List<V2RulePreset> ToFileRules(List<BasePriorityRulePreset> rules) =>
+        [.. rules.Select(V2RuleConversion.ToFile).OfType<V2RulePreset>()];
 
-    private static List<BasePriorityRulePreset> ToSettingsRules(List<V2RulePreset> rules) =>
-        [.. rules.Select(r => V2Conversion.ToSettings(r)).OfType<BasePriorityRulePreset>()];
+    private static List<BasePriorityRulePreset> ToDtoRules(List<V2RulePreset> rules) =>
+        [.. rules.Select(V2RuleConversion.ToModel).OfType<BasePriorityRulePreset>()];
 
-    private static List<V2SpecialRulePreset> ToV2SpecialRules(List<BaseSpecialRulePreset> rules) =>
-        [.. rules.Select(r => V2Conversion.ToV2(r)).OfType<V2SpecialRulePreset>()];
+    private static List<V2SpecialRulePreset> ToFileSpecialRules(List<BaseSpecialRulePreset> rules) =>
+        [.. rules.Select(V2RuleConversion.ToFile).OfType<V2SpecialRulePreset>()];
 
-    private static List<BaseSpecialRulePreset> ToSettingsSpecialRules(List<V2SpecialRulePreset> rules) =>
-        [.. rules.Select(r => V2Conversion.ToSettings(r)).OfType<BaseSpecialRulePreset>()];
+    private static List<BaseSpecialRulePreset> ToDtoSpecialRules(List<V2SpecialRulePreset> rules) =>
+        [.. rules.Select(V2RuleConversion.ToModel).OfType<BaseSpecialRulePreset>()];
 }

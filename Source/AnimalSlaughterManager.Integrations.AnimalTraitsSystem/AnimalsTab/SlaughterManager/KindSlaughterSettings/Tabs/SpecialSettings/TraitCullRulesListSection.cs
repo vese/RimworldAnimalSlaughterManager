@@ -3,11 +3,13 @@ using Verse;
 
 namespace ASM;
 
-public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rules) : BaseTraitRulesListSection<TraitCullRule>(rules)
+public class TraitCullRulesListSection(SpecialRulesSet<ISpecialRule> rules) : BaseTraitRulesListSection<TraitCullRule, ISpecialRule>(rules)
 {
     protected override string TitleKey { get; } = ASMKeys.ForceCullTraits;
     protected override string HelpKey { get; } = ASMKeys.ForceCullTraitsHelp;
     protected override string PresetsTitleKey { get; } = ASMKeys.PresetTitleForceCull;
+
+    protected override TraitCullRule Create(HediffDef trait) => new(trait);
 
     protected override float DrawHeader(float x, float y, float width)
     {
@@ -45,7 +47,7 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
     protected override void DrawRow(Rect row, int index)
     {
-        var rule = RuleSet.Get(index);
+        var rule = Get(index);
 
         // TODO: filter nulls in settings
         if (rule.trait is null)
@@ -80,7 +82,7 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         if (ReorderableList.CopyButton(copyButtonRect, ASMKeys.Copy))
         {
-            RuleSet.CopyAt(index);
+            Rules.CopyAt(index);
         }
 
         left += UIConstants.IconSize + UIConstants.GapX;
@@ -88,7 +90,7 @@ public class TraitCullRulesListSection(IEditableTraitsRuleSet<TraitCullRule> rul
 
         if (ReorderableList.RemoveButton(removeButtonRect, ASMKeys.RemoveTrait))
         {
-            RuleSet.RemoveAt(index);
+            Rules.RemoveAt(index);
         }
 
         Text.Anchor = anchor;

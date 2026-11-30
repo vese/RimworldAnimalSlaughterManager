@@ -11,12 +11,12 @@ public class V2AllKindsPresetConverter : IV2PresetConverter<AllKindsPreset>
         Version = PresetFormat.CurrentVersion,
         Scope = scope,
         Bucket = bucket,
-        Type = nameof(V2AllKindsPreset),
+        Type = V2AllKindsPreset.FileTypeName,
         Content = PresetSerializer.SerializeContent(new V2AllKindsPreset { Kinds = [.. model.Kinds.Select(V2KindPresetConverter.ToContent)] })
     };
 
     public AllKindsPreset? ToModel(PresetFile file, ThingDef? targetDef = null) =>
-        PresetSerializer.DeserializeContent<V2AllKindsPreset>(file) is { } content
+        PresetSerializer.DeserializeContent<V2AllKindsPreset>(file, V2AllKindsPreset.FileTypeName) is { } content
             ? new AllKindsPreset { Kinds = [.. content.Kinds.Select(V2KindPresetConverter.ToModel)] }
             : null;
 }

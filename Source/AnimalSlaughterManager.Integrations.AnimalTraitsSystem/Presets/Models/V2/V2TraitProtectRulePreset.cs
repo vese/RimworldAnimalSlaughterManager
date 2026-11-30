@@ -4,6 +4,7 @@ namespace ASM;
 
 /// <summary>The version-2 file model of the keep-trait rule, mirroring the Settings
 /// TraitProtectRulePreset.</summary>
+[System.Xml.Serialization.XmlType("TraitProtect")]
 public class V2TraitProtectRulePreset : V2SpecialRulePreset
 {
     [XmlAttribute]

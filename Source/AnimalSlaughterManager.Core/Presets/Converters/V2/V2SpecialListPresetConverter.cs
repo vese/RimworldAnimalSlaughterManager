@@ -12,17 +12,17 @@ public class V2SpecialListPresetConverter : IV2PresetConverter<SpecialListPreset
         Version = PresetFormat.CurrentVersion,
         Scope = scope,
         Bucket = bucket,
-        Type = nameof(V2SpecialListPreset),
+        Type = V2SpecialListPreset.FileTypeName,
         Content = PresetSerializer.SerializeContent(new V2SpecialListPreset
         {
             List = model.List,
-            Rules = [.. model.Rules.Select(r => V2Conversion.ToV2(r)).OfType<V2SpecialRulePreset>()]
+            Rules = [.. model.Rules.Select(V2RuleConversion.ToFile).OfType<V2SpecialRulePreset>()]
         })
     };
 
     public SpecialListPreset? ToModel(PresetFile file, ThingDef? targetDef = null)
     {
-        if (PresetSerializer.DeserializeContent<V2SpecialListPreset>(file) is not { } content)
+        if (PresetSerializer.DeserializeContent<V2SpecialListPreset>(file, V2SpecialListPreset.FileTypeName) is not { } content)
         {
             return null;
         }
@@ -30,7 +30,7 @@ public class V2SpecialListPresetConverter : IV2PresetConverter<SpecialListPreset
         return new SpecialListPreset
         {
             List = content.List,
-            Rules = [.. content.Rules.Select(r => V2Conversion.ToSettings(r)).OfType<BaseSpecialRulePreset>()]
+            Rules = [.. content.Rules.Select(V2RuleConversion.ToModel).OfType<BaseSpecialRulePreset>()]
         };
     }
 }

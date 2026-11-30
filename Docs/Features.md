@@ -177,6 +177,7 @@ flowchart TB
 ## Core: пресеты
 
 Фича `Presets/` хранит и конвертирует; модели-владельцы — в `Settings/` (и у интеграций).
+Правила конвертируются по одному: конвертер для каждой версии файла лежит рядом с DTO правила.
 Спека — `Specs/presets.md`.
 
 ```mermaid
@@ -201,21 +202,23 @@ flowchart TB
         REPO["PresetRepository<br/>ListPresets · Save · Delete · Read*"]
         SER["PresetSerializer<br/>PresetFile: Version · Scope · Bucket · Type · Content"]
         CF["Converters/<br/>PresetConverterFactory → IV1 · IV2"]
-        M2["Models/V2/<br/>файловые модели V2*"]
+        RC["Converters/<br/>RuleConverters — регистрация конвертеров правил<br/>V2RuleConversion — конвертер по типу DTO<br/>(запись) и файловой модели (чтение)"]
+        M2["Models/V2/<br/>файловые модели V2* — замороженный формат"]
         SCOPE["Common/<br/>PresetScope · PresetFormat"]
         STORE["IO/<br/>IPresetStore → FilePresetStore"]
-        IFACE["Interfaces/<br/>IPresettable · IPresettableRuleSet"]
+        IFACE["Interfaces/<br/>IPresettable"]
     end
 
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
+    RCR["конвертеры правил — рядом с DTO правила<br/>Core: Rules/<правило>/Presets/V2<правило>Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
         M3["KindPreset<br/>KindSettings.ToPreset · FromPreset"]
         M4["PrioritySettingsPreset · PriorityListPreset<br/>KindPrioritySettings (IPresettable)"]
-        M5["SpecialListPreset<br/>список интеграции (IPresettableRuleSet)"]
+        M5["SpecialListPreset<br/>весь список: SpecialRulesSet.ToPreset · FromPreset"]
     end
 
     BASE -->|"все операции"| REPO
@@ -223,12 +226,14 @@ flowchart TB
     REPO -->|"читать и писать файл"| SER
     REPO -->|"по версии файла"| CF
     CF -.->|"резолвит конвертеры"| REG
-    CF -->|"V2: serialize ↔ V2-модель"| M2
+    CF -->|"V2: каждое правило — своим конвертером"| RC
     CF -->|"V1: старые форматы"| LG
-    SER -->|"подтипы V2RulePreset · V2SpecialRulePreset<br/>по всем загруженным сборкам — Core и интеграций"| M2
+    RC -->|"DTO ↔ V2-модель"| M2
+    RCR -.->|"RuleConverters.Add: под контракт версии<br/>и в общий список файловых моделей"| RC
+    SER -->|"подтипы — файловые модели<br/>зарегистрированных конвертеров"| RC
     REPO --> M1 & M3 & M4 & M5
     REPO -.->|"листинг v1-папок"| LG
-    M5 -.->|"элементы"| A["ATS: KindTraitsRuleSet<br/>ProtectRuleSet · ForceCullRuleSet"]
+    M4 & M5 -.->|"DTO правил"| RCR
 
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
 ```
@@ -280,7 +285,7 @@ flowchart TB
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
-        ASEC["ATS: Ui/SpecialRules<br/>TraitSettingsSections<br/>→ TraitSettingsSection"]
+        ASEC["ATS: KindSlaughterSettings/Tabs/SpecialSettings<br/>TraitSettingsSections<br/>→ TraitSettingsSection"]
         PD1["SettingsPresetBrowserDialog<br/>(All)"]
         PD2["KindSettingsPresetBrowserDialog<br/>(Kind + All)"]
         PD3["KindPrioritiesListPresetBrowserDialog<br/>(PriorityList + Kind + All)"]
@@ -352,35 +357,38 @@ flowchart TB
 
         subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
             TROS["TraitRuleOptionsSource"]
-            TR["TraitPriorityRule<br/>Presets/PriorityTraitRulePreset"]
-            TGR["TraitGeneralPriorityRule<br/>Presets/PriorityTraitGeneralRulePreset"]
+            TR["TraitPriorityRule<br/>Presets/: PriorityTraitRulePreset<br/>V2PriorityTraitRuleConverter"]
+            TGR["TraitGeneralPriorityRule<br/>Presets/: PriorityTraitGeneralRulePreset<br/>V2PriorityTraitGeneralRuleConverter"]
             ATS_SET["Validation/AnimalTraitSet"]
+            COM["Common/<br/>TraitInheritability · TraitType"]
         end
 
         subgraph ASR["Settings/KindSettings/SpecialSettings/SpecialRules/"]
-            KTS["KindTraitsSettings<br/>KindTraitsRuleSet · ProtectRuleSet<br/>ForceCullRuleSet<br/>типизированные представления<br/>над списками Core"]
-            TPR["Protect/Trait/TraitProtectRule<br/>Presets/TraitProtectRulePreset"]
-            TCR["Cull/Trait/TraitCullRule<br/>Presets/TraitCullRulePreset"]
+            TPR["Protect/Trait/TraitProtectRule<br/>Presets/: TraitProtectRulePreset<br/>V2TraitProtectRuleConverter"]
+            TCR["Cull/Trait/TraitCullRule<br/>Presets/: TraitCullRulePreset<br/>V2TraitCullRuleConverter"]
         end
 
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCull"]
 
-        subgraph AUI["Ui/"]
-            TSE["SpecialRules/<br/>TraitSettingsSections → TraitSettingsSection<br/>TraitProtectRulesListSection<br/>TraitCullRulesListSection"]
-            TT["TraitTable/<br/>Dialog_TraitTable → Dialog_TraitPicker<br/>Dialog_TraitFlagPicker"]
+        subgraph ASEC["AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/"]
+            TSE["TraitSettingsSections → TraitSettingsSection<br/>TraitProtectRulesListSection<br/>TraitCullRulesListSection"]
         end
 
-        V2["Presets/Models/V2/<br/>V2-двойники DTO"]
+        subgraph AUI["Ui/TraitTable/"]
+            TT["Dialog_TraitTable → Dialog_TraitPicker<br/>Dialog_TraitFlagPicker"]
+        end
+
+        V2["Presets/Models/V2/<br/>файловые модели V2* — замороженный формат"]
         LEGA["Legacy/<br/>LegacyTraitConditions<br/>LegacySpecialRules"]:::legacy
     end
 
-    REGA -.->|"регистрирует в ServiceRegistry:<br/>правила, сигналы, забой — при активном ATS;<br/>секцию и легаси-читатели — безусловно"| REGC["System/ServiceRegistry"]
+    REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>секцию, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
     ACC -.->|"чужой API по имени"| MOD
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
-    TSE -->|"редактирует"| KTS
-    KTS -->|"элементы"| TPR & TCR
+    TGR -->|"тип и наследуемость"| COM
+    TSE -->|"редактируют списки Core"| TPR & TCR
     TSE -->|"пикер"| TT
 
     subgraph C["Контракты и базовые классы Core"]
@@ -391,18 +399,20 @@ flowchart TB
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset<br/>Presets/Models/V2/"]
-        C8["IPresettableRuleSet · SpecialListPreset"]:::contract
+        C8["SpecialRulesSet · SpecialRulesSettings<br/>операции списка и его пресет"]
+        C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>и их базовые классы<br/>Presets/Converters/V2/"]:::contract
     end
 
     TROS -.->|"реализует"| C1
     TR & TGR -.->|"наследуют"| C2
     ATS_SET -.->|"наследует"| C2
     TPR & TCR -.->|"элементы списков"| C3
-    KTS -.->|"реализует"| C8
+    TSE -.->|"правят списки"| C8
     TSE -.->|"реализуют"| C4
     SLA -.->|"реализуют"| C5
     LEGA -.->|"реализуют"| C6
     V2 -->|"наследуют"| C7
+    TR & TGR & TPR & TCR -.->|"конвертеры реализуют"| C9
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;

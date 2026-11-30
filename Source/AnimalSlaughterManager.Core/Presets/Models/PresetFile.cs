@@ -19,7 +19,7 @@ public class PresetFile
     /// kind); null outside the list scopes.</summary>
     public string? Bucket;
 
-    /// <summary>The content model's class name.</summary>
+    /// <summary>The content model's name in the format (the model's FileTypeName) — not its class name.</summary>
     public string Type = null!;
 
     /// <summary>The content model serialized to XML text.</summary>

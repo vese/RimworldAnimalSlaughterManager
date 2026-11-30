@@ -18,6 +18,7 @@
 | `ISpecialSettingsSectionSource` (+ `ISpecialSettingsSection`) | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида | своя секция; без мода — уведомление ниже секций |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
 | `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил | v1-секции → элементы списков |
+| `IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` (общий маркер `IRulePresetConverter`) | `Presets/Converters/V2/` | запись и чтение правил в V2-пресетах | DTO правила ↔ его V2-файловая модель; регистрация — `RuleConverters.Add` |
 
 Ядро объединяет ответы всех реализаций: сигналы складываются, опции меню и выборки
 делегируются всем, одиночные вопросы — «хоть одна». Ничего не зарегистрировано — вызовы
@@ -26,16 +27,22 @@
 Кто что реализует у ATS — на схеме в [`Features.md`](Features.md), раздел «Интеграция Animal
 Traits System»; там же видно, где фичи Core потребляют контракты.
 
-## Расширение без реестра
+## Свои правила и элементы списков
 
 - **Элементы списков спец-правил** (защита / обязательный забой) — типы, реализующие
   `ISpecialRule` (для защиты — ещё `IProtectRule`). Ядро хранит списки и скрайбит элементы по
-  имени класса; регистрация не нужна. DTO элемента — наследник `BaseSpecialRulePreset` /
-  `BaseProtectRulePreset`, файловая модель — наследник `V2SpecialRulePreset` в `Presets/Models/V2/`
-  проекта интеграции.
-- **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`)
-  и файловой моделью (`V2RulePreset`); опции меню и валидация подключаются контрактами
-  `IRuleOptionsSource` и `IRuleGroup`.
+  имени класса; правка списков и пресеты списков — тоже ядро (`SpecialRulesSet<T>`), секция
+  интеграции берёт их напрямую. DTO элемента — наследник `BaseSpecialRulePreset` /
+  `BaseProtectRulePreset`.
+- **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`);
+  опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`.
+- **Файловая форма каждого правила** — для каждой версии формата: замороженная файловая модель
+  (`V2RulePreset` / `V2SpecialRulePreset` в `Presets/Models/V2/` проекта интеграции) и конвертер
+  DTO ↔ модель (`V2PriorityRuleConverter<,>` / `V2SpecialRuleConverter<,>`, рядом с DTO), заявленный
+  через `RuleConverters.Add<IV2…RuleConverter>(…)`. Без конвертера правило в пресет не попадает —
+  с ошибкой в логе. Формат после релиза не меняется: меняется DTO — правится конвертер; нужна другая
+  файловая модель — новая версия формата со своими конвертерами (рецепт — `Specs/presets.md`).
+  Имя типа правила в файле задаёт `[XmlType]` на файловой модели — оно входит в формат, имя класса нет.
 
 ## Как делается интеграция
 
