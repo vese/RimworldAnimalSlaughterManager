@@ -19,6 +19,8 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool HasData => prioritySettings.Get(male, adult).Count > 0;
 
+    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.PriorityList, bucket);
+
     public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
     {
         this.kind = kind;

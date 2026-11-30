@@ -222,6 +222,8 @@ public static class ASMKeys
     public const string PresetLoaded = "ASM.PresetLoaded";
 
     public const string PresetNoSlice = "ASM.PresetNoSlice";
+    public const string OpenPresetsFolder = "ASM.OpenPresetsFolder";
+    public const string OpenPresetsFolderTip = "ASM.OpenPresetsFolderTip";
 
     public const string PresetOverwritten = "ASM.PresetOverwritten";
 

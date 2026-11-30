@@ -8,10 +8,11 @@ namespace ASM;
 
 internal static class SearchRow
 {
-    // Top row: magnifier, then the filter field over the rest of the width, clear ✕ at the right edge. The scope
-    // toggles, when there are several scopes, sit on a row of their own below, the broadest scope first.
+    // Top row: magnifier, then the filter field over the rest of the width, clear ✕ at the right edge. The row
+    // below holds the scope toggles at the left (when there are several scopes, the broadest first) and the
+    // open-folder button at the right.
     public static float Draw(float x, float y, float width, List<PresetScope> scopes,
-        ref Dictionary<PresetScope, bool> scopesState, ref string filterBuffer)
+        ref Dictionary<PresetScope, bool> scopesState, ref string filterBuffer, Action openFolder)
     {
         var left = x;
         var top = y;
@@ -35,25 +36,40 @@ internal static class SearchRow
         var filterInputRect = new Rect(filterInputLeft, top, clearButtonRect.x - UIConstants.GapX - filterInputLeft, height);
 
         filterBuffer = Widgets.TextField(filterInputRect, filterBuffer);
-        top += height;
+        top += height + UIConstants.GapY;
 
         if (scopes.Count > 1)
         {
-            top += UIConstants.GapY + DrawScopeToggles(left, top, height, scopes, ref scopesState);
+            DrawScopeToggles(left, top, height, scopes, ref scopesState);
         }
 
-        return top;
+        DrawOpenFolderButton(x + width, top, height, openFolder);
+
+        return top + height;
     }
 
     // The scopes come narrowest first: reversed, the broadest leads the row.
-    private static float DrawScopeToggles(float left, float y, float height, List<PresetScope> scopes, ref Dictionary<PresetScope, bool> scopesState)
+    private static void DrawScopeToggles(float left, float y, float height, List<PresetScope> scopes, ref Dictionary<PresetScope, bool> scopesState)
     {
         for (var i = scopes.Count - 1; i >= 0; i--)
         {
             left += DrawScopeToggle(left, y, height, scopes[i], ref scopesState) + UIConstants.GapX;
         }
+    }
 
-        return height;
+    // Flush right, clear of the scope toggles.
+    private static void DrawOpenFolderButton(float right, float y, float height, Action openFolder)
+    {
+        var text = ASMKeys.OpenPresetsFolder.Translate();
+        var width = Mathf.Max(UIConstants.ButtonMinWidth, Text.CalcSize(text).x + UIConstants.ButtonPaddingX);
+        var button = new Rect(right - width, y, width, height);
+
+        TooltipHandler.TipRegion(button, ASMKeys.OpenPresetsFolderTip.Translate());
+
+        if (Widgets.ButtonText(button, text))
+        {
+            openFolder();
+        }
     }
 
     private static float DrawScopeToggle(float left, float y, float height, PresetScope scope, ref Dictionary<PresetScope, bool> scopesState)

@@ -22,6 +22,8 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool HasData => hasListData?.Invoke() ?? false;
 
+    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.SpecialList, listFolder);
+
     public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey, string listFolder,
         Action<string> exportList, Func<PresetEntry, bool> applyList, Func<bool>? hasListData = null)
     {

@@ -161,4 +161,6 @@
   <ASM.ConfirmDeleteList>Delete list preset '{0}'?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Delete kind preset '{0}'?</ASM.ConfirmDeleteKind>
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
+  <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
+  <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
 </LanguageData>

@@ -108,8 +108,20 @@ public static class PresetRepository
         var file = PresetConverterFactory.GetConverter<TModel>(PresetFormat.CurrentVersion)?.ToFile(model, scope, bucket)
             ?? throw new InvalidOperationException($"No converter registered for {typeof(TModel).Name}.");
 
-        var folder = bucket == null ? ScopeFolder(scope) : Path.Combine(ScopeFolder(scope), bucket);
+        var folder = GetScopeFolder(scope, bucket);
         Store.WriteText(Path.Combine(folder, name + ".xml"), PresetSerializer.Serialize(file));
+    }
+
+    /// <summary>The folder a preset of the scope is stored in: the list's own bucket folder for a list scope.</summary>
+    public static string GetScopeFolder(PresetScope scope, string? bucket = null) =>
+        bucket == null ? ScopeFolder(scope) : Path.Combine(ScopeFolder(scope), bucket);
+
+    /// <summary>Opens the folder in the system's file browser, the way vanilla's own folder buttons do. A folder
+    /// that does not exist yet is created first: an empty one beats an error.</summary>
+    public static void OpenFolder(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Application.OpenURL(folder);
     }
 
     public static void Delete(PresetEntry entry)

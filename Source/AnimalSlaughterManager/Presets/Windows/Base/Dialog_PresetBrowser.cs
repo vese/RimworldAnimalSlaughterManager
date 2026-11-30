@@ -44,6 +44,10 @@ public abstract class Dialog_PresetBrowser : Window
     /// <summary>True when the target actually has data worth saving (enables the save row).</summary>
     protected abstract bool HasData { get; }
 
+    /// <summary>The folder this window's own presets are stored in — what the open-folder button opens. The own
+    /// scope is the narrowest one offered; a list window adds its bucket.</summary>
+    protected virtual string PresetsFolder => PresetRepository.GetScopeFolder(OfferedScopes.Max());
+
     private EntryRowController RowController =>
         field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, Apply, OverwriteEntry, targetLabel);
 
@@ -86,9 +90,8 @@ public abstract class Dialog_PresetBrowser : Window
         var top = inRect.y + UIConstants.GapX;
         var scopes = ScopeValues.Where(OfferedScopes.Contains).ToList();
 
-        // TODO: an "Open presets folder" button by the search row — opens the window's scope folder under
-        //  Application.persistentDataPath/AnimalSlaughterManagerPresets in the file browser.
-        top = SearchRow.Draw(inRect.x, top, inRect.width, scopes, ref scopesState, ref filterBuffer);
+        top = SearchRow.Draw(inRect.x, top, inRect.width, scopes, ref scopesState, ref filterBuffer,
+            () => PresetRepository.OpenFolder(PresetsFolder));
 
         // The preset list fills everything between the search row and the save row.
         var listTop = top + UIConstants.GapX;

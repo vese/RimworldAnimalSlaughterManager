@@ -161,4 +161,6 @@
   <ASM.ConfirmDeleteList>Удалить пресет списка «{0}»?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Удалить пресет вида «{0}»?</ASM.ConfirmDeleteKind>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
+  <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
+  <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
 </LanguageData>
