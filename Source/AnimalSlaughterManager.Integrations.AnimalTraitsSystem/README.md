@@ -8,6 +8,9 @@
 `AnimalSlaughterManager.Core` и регистрирует свои сервисы в `ServiceRegistry`
 (механизм — `Docs/Integrations.md`).
 
+Схема фич интеграции и её контрактов с Core (Mermaid) — `Docs/Features.md`, раздел
+«Интеграция Animal Traits System».
+
 ## Состав
 
 Раскладка — по образцу Core: верхний уровень — фичи, внутри фичи — по функциональности.

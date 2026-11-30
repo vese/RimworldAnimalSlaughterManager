@@ -56,9 +56,15 @@ Source/AnimalSlaughterManager.Core/            — ядро по фичам: Sla
                                                  System, Ui, Translations
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — интеграция с ATS
 AnimalSlaughterManager.sln    — solution для IDE
+Docs/Features.md              — схемы фич по проектам (Mermaid)
 AGENTS.md / Docs/ / Specs/    — справка для агента, доки, спеки
-CopyToGame.bat                — скрипт копирования в папку модов
+.env.example                  — пути машины: папка мода в игре (DEST для CopyToGame.bat), декомпиляции,
+                                 папка мода ATS; сам .env в .gitignore
+CopyToGame.bat                — сборка и копирование мода в папку DEST из .env, запуск игры
 ```
+
+Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): три проекта и их связи с RimWorld,
+точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич Core, интеграция ATS.
 
 ## Файлы для Steam Workshop
 

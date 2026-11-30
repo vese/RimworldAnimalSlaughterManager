@@ -33,6 +33,17 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
                                                  разложена по тем же правилам — состав в её README)
 ```
 
+Схемы фич по проектам (Mermaid; рёбра — ссылки на типы, вычисленные по коду) — `Docs/Features.md`:
+три проекта, точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич Core,
+интеграция ATS. При переносе типа между фичами — править и схему.
+
+Пути, зависящие от машины (папка мода в игре, декомпиляции RimWorld и ATS, папка мода ATS), в
+репозитории не лежат — они в `.env` в корне (`KEY=VALUE`; файл в `.gitignore`, образец с описанием
+переменных — `.env.example`). Файл построчно читает `CopyToGame.bat`, поэтому комментарии в нём —
+строки с `;` в начале (строку с `#` скрипт примет за переменную). Нужен такой путь — прочитать
+`.env`; файла нет — создать из `.env.example` и спросить значения. В документах и коде — только
+имена переменных, без значений.
+
 ## Устройство Core
 
 Верхний уровень — фичи, внутри фичи — по функциональности. Сервисные контракты регистрируются в
@@ -75,9 +86,11 @@ dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Rele
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
+`CopyToGame.bat` — на машине с игрой: `git pull` → сборка → копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+
 ## Проверенный RimWorld 1.6 API (декомпилировано из Assembly-CSharp)
 
-Декомпилированный исходник: `C:\Users\Administrator\RimWorldDecompiled` (локальный клон `Chillu1/RimWorldDecompiled`, ветка `master`). Грепать локально для RimWorld API.
+Декомпилированный исходник — локальный клон `Chillu1/RimWorldDecompiled` (ветка `master`); путь на машине — `RIMWORLD_DECOMPILED` из `.env`. Грепать локально для RimWorld API.
 
 - **`Verse.AutoSlaughterManager`**: `configs`, `AnimalsToSlaughter` (патчится Harmony), `CanAutoSlaughterNow`/`CanEverAutoSlaughter` (ВНИМАНИЕ: `CanEverAutoSlaughter` проверяет только `HomeFaction==OfPlayer && !Dryad` — **не** проверяет Animal; гизмо надо гейтить `RaceProps.Animal`). `AutoSlaughterConfig.AnyLimit` зависит ещё от флагов беременных/привязанных — для «задан ли лимит» проверять пять полей `max*` напрямую.
 - **`Verse.MapPawns.SpawnedColonyAnimals`** — приручённые животные карты (список, по нему работают движок забоя и счётчики таблицы).
@@ -96,7 +109,7 @@ dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj -c Rele
 
 ## Animal Traits System (ATS) — интеграция
 
-ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исходников публично нет; API изучен из декомпиляции DLL (папка мода — `D:\Rimworld\3652630316`, декомпиляция — `C:\Users\Administrator\AnimalTraitsSystemDecompiled`).
+ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исходников публично нет; API изучен из декомпиляции DLL: папка мода — `ATS_MOD_DIR` из `.env`, декомпиляция — `ATS_DECOMPILED` из `.env`.
 
 - **Черта ATS — это `HediffDef` с `defName` вида `AnimalTrait_*`** (`AnimalTrait_Common` — маркер «без черт»). Хранится на животном как Hediff (`pawn.health.hediffSet`). Проверка наличия: `hediffSet.HasHediff(def)`.
 - **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Достаём по имени типа (без жёсткой ссылки на сборку ATS), чтобы мод компилировался и без ATS.
