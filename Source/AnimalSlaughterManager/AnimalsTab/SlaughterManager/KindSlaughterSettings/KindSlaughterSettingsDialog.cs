@@ -36,11 +36,11 @@ public class KindSlaughterSettingsDialog : Window
         resizeable = true;
         tabs =
         [
-            new KindSlaughterPrioritiesTab(this.settingsProvider, animalDef, settings),
+            new KindSlaughterPrioritiesTab(animalDef, settings),
             new GeneralSettingsTab(this.settingsProvider.AllKindSettings, this.settingsProvider.GlobalSettings)
         ];
 
-        if (ServiceRegistry.GetServices<ISpecialSettingsSectionSource>().Count > 0)
+        if (ServiceRegistry.GetServices<ISpecialRulesSource>().Count > 0)
         {
             tabs.Insert(1, new SpecialSettingsTab(settings));
         }

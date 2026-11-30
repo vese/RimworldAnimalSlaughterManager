@@ -182,7 +182,7 @@ flowchart TB
     U1["Dialog_SlaughterManager"] -->|"«Управление пресетами...»"| D1
     U2["окно вида: шапка"] -->|"«Пресеты для вида...»"| D2
     U3["окно вида: список правил корзины"] -->|"«Пресеты...»"| D3
-    U4["вкладка «Особые правила»: секция"] -->|"«Пресеты...»"| D4
+    U4["вкладка «Особые правила»: список"] -->|"«Пресеты...»"| D4
 
     subgraph WIN["Presets/Windows/"]
         BASE["BasePresetBrowserDialog<br/>SearchRow · PresetList · EntryRow · SaveRow"]
@@ -252,9 +252,9 @@ flowchart TB
         TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>KindSlaughterSettingsDialog · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
-        T2["Tabs/SpecialSettings<br/>SpecialSettingsTab"]
+        T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
-        IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialSettingsSectionSource<br/>ISpecialSettingsSection"]:::contract
+        IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -281,7 +281,7 @@ flowchart TB
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
-        ASEC["ATS: KindSlaughterSettings/Tabs/SpecialSettings<br/>TraitSettingsSections<br/>→ TraitSettingsSection"]
+        ASEC["ATS: SpecialRules/TraitSpecialRulesSource<br/>пункты «добавить», колонки, строки"]
         PD1["SettingsPresetBrowserDialog<br/>(All)"]
         PD2["KindSettingsPresetBrowserDialog<br/>(Kind + All)"]
         PD3["KindPrioritiesListPresetBrowserDialog<br/>(PriorityList + Kind + All)"]
@@ -361,42 +361,43 @@ flowchart TB
         end
 
         subgraph ASR["Settings/KindSettings/SpecialSettings/SpecialRules/"]
+            TSRC["TraitSpecialRulesSource"]
             TPR["Protect/Trait/TraitProtectRule<br/>Presets/: TraitProtectRulePreset<br/>V2TraitProtectRuleConverter"]
             TCR["Cull/Trait/TraitCullRule<br/>Presets/: TraitCullRulePreset<br/>V2TraitCullRuleConverter"]
         end
 
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCull"]
 
-        subgraph ASEC["AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/"]
-            TSE["TraitSettingsSections → TraitSettingsSection<br/>TraitProtectRulesListSection<br/>TraitCullRulesListSection"]
+        subgraph APK["AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/"]
+            TT["Dialog_TraitTable → Dialog_TraitPicker<br/>Dialog_TraitFlagPicker · TraitRuleListButton<br/>TraitDisplay"]
         end
 
-        subgraph AUI["Ui/TraitTable/"]
-            TT["Dialog_TraitTable → Dialog_TraitPicker<br/>Dialog_TraitFlagPicker"]
+        subgraph ACM["Common/"]
+            PX["PawnExtensions<br/>HasTrait"]
         end
 
         V2["Presets/Models/V2/<br/>файловые модели V2* — замороженный формат"]
         LEGA["Legacy/<br/>LegacyTraitConditions<br/>LegacySpecialRules"]:::legacy
     end
 
-    REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>секцию, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
+    REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>источник правил спец‑списков, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
     ACC -->|"прямые вызовы типов ATS<br/>(NoInlining, только при активном ATS)"| MOD
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
     TGR -->|"тип и наследуемость"| COM
-    TSE -->|"редактируют списки мода"| TPR & TCR
-    TSE -->|"пикер"| TT
+    TSRC -->|"строки и пункты меню для правил"| TPR & TCR
+    TSRC -->|"пикер"| TT
+    TR & TGR & TPR & TCR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>ICoversRule · RuleGroup · IRuleGroup"]
         C3["IProtectRule · ISpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
-        C4["ISpecialSettingsSectionSource<br/>ISpecialSettingsSection"]:::contract
+        C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset<br/>Presets/Models/V2/"]
-        C8["SpecialRulesSet · SpecialRulesSettings<br/>операции списка и его пресет"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>и их базовые классы<br/>Presets/Converters/V2/"]:::contract
     end
 
@@ -404,8 +405,7 @@ flowchart TB
     TR & TGR -.->|"наследуют"| C2
     ATS_SET -.->|"наследует"| C2
     TPR & TCR -.->|"элементы списков"| C3
-    TSE -.->|"правят списки"| C8
-    TSE -.->|"реализуют"| C4
+    TSRC -.->|"реализует"| C4
     SLA -.->|"реализуют"| C5
     LEGA -.->|"реализуют"| C6
     V2 -->|"наследуют"| C7

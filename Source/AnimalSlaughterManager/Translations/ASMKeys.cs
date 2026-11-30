@@ -12,6 +12,7 @@ public static class ASMKeys
     public const string ATSNotDetected = "ASM.ATSNotDetected";
 
     public const string AddCondition = "ASM.AddCondition";
+    public const string AddSpecialRule = "ASM.AddSpecialRule";
 
     public const string AddSelected = "ASM.AddSelected";
 

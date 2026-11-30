@@ -23,7 +23,7 @@ public static class AnimalTraitsSystemRegistration
         ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
         ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
 #pragma warning restore CS0612, CS0618
-        ServiceRegistry.Add<ISpecialSettingsSectionSource>(new TraitSettingsSections());
+        ServiceRegistry.Add<ISpecialRulesSource>(new TraitSpecialRulesSource());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());

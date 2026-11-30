@@ -14,7 +14,7 @@
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
 
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
-  <ASM.KeepTraitsHelp>Protect a set number of animals with this trait from auto-slaughter.</ASM.KeepTraitsHelp>
+  <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
   <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
   <ASM.AgeScope>Age</ASM.AgeScope>
@@ -22,7 +22,7 @@
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
   <ASM.AddTrait>Add trait</ASM.AddTrait>
-  <ASM.ATSNotDetected>Animal Traits System not detected — install it to use trait targets.</ASM.ATSNotDetected>
+  <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
 
 
   <ASM.Manage>Slaughter manager</ASM.Manage>
@@ -85,6 +85,7 @@
   <ASM.CondNonInheritableNegativeHas>With non-inheritable negative trait</ASM.CondNonInheritableNegativeHas>
   <ASM.CondNonInheritableNegativeMissing>Without non-inheritable negative traits</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Add condition</ASM.AddCondition>
+  <ASM.AddSpecialRule>Add rule</ASM.AddSpecialRule>
   <ASM.CopyConditions>Copy</ASM.CopyConditions>
   <ASM.PasteConditions>Paste</ASM.PasteConditions>
   <ASM.CondPresets>Presets...</ASM.CondPresets>
@@ -122,13 +123,13 @@
   <ASM.TabPriorities>Priorities</ASM.TabPriorities>
   <ASM.TabExceptions>Special rules</ASM.TabExceptions>
   <ASM.ForceCullTraits>Force slaughter</ASM.ForceCullTraits>
-  <ASM.ForceCullTraitsHelp>Slaughter animals with these traits always, regardless of herd size and other settings, except those protected by traits or individually.</ASM.ForceCullTraitsHelp>
+  <ASM.ForceCullTraitsHelp>Slaughter the animals matching the rules of this list always, regardless of herd size and other settings. Individual protection and the protection rules win.</ASM.ForceCullTraitsHelp>
   <ASM.Good>Good</ASM.Good>
   <ASM.Bad>Bad</ASM.Bad>
   <ASM.TypeCol>Type</ASM.TypeCol>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
-  <ASM.RemoveTrait>Remove trait</ASM.RemoveTrait>
+  <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>
   <ASM.ClearList>Clear list</ASM.ClearList>
   <ASM.SortBy>Sort by this column</ASM.SortBy>
   <ASM.HideColumn>Hide column</ASM.HideColumn>

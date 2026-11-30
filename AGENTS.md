@@ -58,7 +58,10 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`),
   скрайбится инлайн под лейблами main `keepTraits`/`forceCullTraits`. Элементы-правила поставляют
   интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
-  спрашивает сами элементы — контрактов «источник правил» нет. Спека — `Specs/special-rules.md`.
+  спрашивает сами элементы — контрактов-источников правил для движка нет. На вкладке «Особые правила»
+  списки рисует мод (`SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты меню
+  «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`). Спека —
+  `Specs/special-rules.md`.
 - **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
   спека — `Specs/slaughter-list.md`.
 - **Пресеты**: Settings-модели по скоупу (`AllKindsPreset`/`KindPreset`/`PriorityListPreset`/

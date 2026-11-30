@@ -121,7 +121,7 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
     {
         foreach (var def in AtsApi.KnownTraitDefs)
         {
-            if (AtsApi.HasTrait(p, def)
+            if (p.HasTrait(def)
                 && (!isBad.HasValue || def.isBad == isBad.Value)
                 && inheritability.Matches(def))
             {

@@ -15,7 +15,7 @@
 | `IRuleOptionsSource` | `Settings/KindSettings/KindPrioritySettings/Rules/` | меню добавления правил приоритетов | свои опции, свои правила |
 | `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя (тай-брейкер после ранга правил) | сигналы животного (good/bad); суммы по источникам складываются |
 | `IExternalForceCullSource` | `Slaughter/Interfaces/` | проход обязательного забоя после лимитов | решение чужого мода (его UI); гейт всего прохода |
-| `ISpecialSettingsSectionSource` (+ `ISpecialSettingsSection`) | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида | своя секция; без мода — уведомление ниже секций |
+| `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил; без мода — уведомление ниже списков |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
 | `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил | v1-секции → элементы списков |
 | `IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` (общий маркер `IRulePresetConverter`) | `Presets/Converters/V2/` | запись и чтение правил в V2-пресетах | DTO правила ↔ его V2-файловая модель; регистрация — `RuleConverters.Add` |
@@ -31,9 +31,10 @@ Traits System»; там же видно, где фичи мода потребл
 
 - **Элементы списков спец-правил** (защита / обязательный забой) — типы, реализующие
   `ISpecialRule` (для защиты — ещё `IProtectRule`). Ядро хранит списки и скрайбит элементы по
-  имени класса; правка списков и пресеты списков — тоже ядро (`SpecialRulesSet<T>`), секция
-  интеграции берёт их напрямую. DTO элемента — наследник `BaseSpecialRulePreset` /
-  `BaseProtectRulePreset`.
+  имени класса; правка списков, пресеты списков и сами списки на вкладке — тоже ядро
+  (`SpecialRulesSet<T>`, `SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты
+  меню «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`). DTO элемента —
+  наследник `BaseSpecialRulePreset` / `BaseProtectRulePreset`.
 - **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`);
   опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`.
 - **Файловая форма каждого правила** — для каждой версии формата: замороженная файловая модель
@@ -56,7 +57,7 @@ Traits System»; там же видно, где фичи мода потребл
    только то, что нужно ядру.
 3. Класс регистрации `[StaticConstructorOnStartup]`: сервисы, которым нужен контент чужого мода,
    регистрируются только при активном моде (`ModsConfig.IsActive`); то, что должно объяснить себя
-   и без мода (источник секции вкладки, легаси-читатели, конвертеры файловой формы правил), —
+   и без мода (источник правил спец-списков, легаси-читатели, конвертеры файловой формы правил), —
    безусловно.
 4. Обращения к чужому моду — типизированные, без рефлексии по имени: проект ссылается на сборку
    чужого мода на компиляции (`Private="false"`, в поставку не копируется; у ATS это

@@ -6,7 +6,7 @@ using Verse;
 
 namespace ASM;
 
-public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalDef, KindSettings settings) : BaseSettingsTab
+public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings settings) : BaseSettingsTab
 {
     private const int ListsCountInRow = 2;
 
@@ -157,7 +157,7 @@ public class KindSlaughterPrioritiesTab(ISettingsProvider comp, ThingDef animalD
 
             if (Widgets.ButtonImage(pasteButtonRect, TexButton.Paste, tooltip: ASMKeys.PasteConditions.Translate()))
             {
-                settings.prioritySettings.ReplaceAll(male, adult, clipboard!.Select(c => c.Clone()).ToList());
+                settings.prioritySettings.ReplaceAll(male, adult, [.. clipboard.Select(c => c.Clone())]);
             }
         }
 

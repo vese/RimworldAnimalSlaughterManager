@@ -61,7 +61,7 @@ public class TraitCullRule : ITraitRule, IExposable
     public bool Matches(Pawn? pawn) =>
         pawn != null
         && trait != null
-        && AtsApi.HasTrait(pawn, trait)
+        && pawn.HasTrait(trait)
         && ageScope.Matches(pawn)
         && genderScope.Matches(pawn);
 

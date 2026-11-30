@@ -11,7 +11,7 @@ public sealed class TraitSlaughterSignals : IPawnSlaughterSignals
 
         foreach (var def in AtsApi.KnownTraitDefs)
         {
-            if (AtsApi.HasTrait(pawn, def))
+            if (pawn.HasTrait(def))
             {
                 if (def.isBad)
                 {

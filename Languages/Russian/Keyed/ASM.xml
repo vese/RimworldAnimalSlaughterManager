@@ -14,7 +14,7 @@
   <ASM.YoungestFirst>Сначала молодых</ASM.YoungestFirst>
 
   <ASM.KeepTraits>Защита от забоя</ASM.KeepTraits>
-  <ASM.KeepTraitsHelp>Защитить заданное количество животных с указанной чертой от авто-забоя.</ASM.KeepTraitsHelp>
+  <ASM.KeepTraitsHelp>Защитить от авто-забоя животных, выбранных правилами списка. Защищённые всё равно входят в лимиты поголовья. Действует сильнее принудительного забоя.</ASM.KeepTraitsHelp>
   <ASM.Trait>Черта</ASM.Trait>
   <ASM.Keep>Оставлять</ASM.Keep>
   <ASM.AgeScope>Возраст</ASM.AgeScope>
@@ -22,7 +22,7 @@
   <ASM.AgeAdult>Взрослые</ASM.AgeAdult>
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
   <ASM.AddTrait>Добавить черту</ASM.AddTrait>
-  <ASM.ATSNotDetected>Animal Traits System не обнаружен — установите его для работы целей по чертам.</ASM.ATSNotDetected>
+  <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
 
 
   <ASM.Manage>Менеджер забоя</ASM.Manage>
@@ -85,6 +85,7 @@
   <ASM.CondNonInheritableNegativeHas>С ненаследуемой отрицательной чертой</ASM.CondNonInheritableNegativeHas>
   <ASM.CondNonInheritableNegativeMissing>Без ненаследуемых отрицательных черт</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Добавить условие</ASM.AddCondition>
+  <ASM.AddSpecialRule>Добавить правило</ASM.AddSpecialRule>
   <ASM.CopyConditions>Копировать</ASM.CopyConditions>
   <ASM.PasteConditions>Вставить</ASM.PasteConditions>
   <ASM.CondPresets>Пресеты...</ASM.CondPresets>
@@ -122,13 +123,13 @@
   <ASM.TabPriorities>Приоритеты</ASM.TabPriorities>
   <ASM.TabExceptions>Особые правила</ASM.TabExceptions>
   <ASM.ForceCullTraits>Принудительный забой</ASM.ForceCullTraits>
-  <ASM.ForceCullTraitsHelp>Забивать животных с этими чертами всегда, независимо от поголовья и других настроек, кроме защищенных чертами и индивидуально.</ASM.ForceCullTraitsHelp>
+  <ASM.ForceCullTraitsHelp>Забивать животных, подходящих под правила списка, всегда, независимо от поголовья и других настроек. Индивидуальная защита и правила защиты сильнее.</ASM.ForceCullTraitsHelp>
   <ASM.Good>Хорошая</ASM.Good>
   <ASM.Bad>Плохая</ASM.Bad>
   <ASM.TypeCol>Тип</ASM.TypeCol>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
-  <ASM.RemoveTrait>Удалить черту</ASM.RemoveTrait>
+  <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
   <ASM.ClearList>Очистить список</ASM.ClearList>
   <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
   <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
