@@ -22,7 +22,7 @@
   <ASM.AddTrait>Add trait</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
-  <ASM.ManageDesc>Open the Animal Slaughter Manager settings (age/sex priority, breeding, cull traits, presets).</ASM.ManageDesc>
+  <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>

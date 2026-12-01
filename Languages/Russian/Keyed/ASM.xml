@@ -22,7 +22,7 @@
   <ASM.AddTrait>Добавить черту</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
-  <ASM.ManageDesc>Открыть настройки Animal Slaughter Manager (приоритет по возрасту/полу, разведение, черты для забоя, пресеты).</ASM.ManageDesc>
+  <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
