@@ -31,6 +31,6 @@ public static class PresetSectionSerialization
     public static T? Deserialize<T>(XmlElement element) where T : class
     {
         using var reader = new XmlNodeReader(element);
-        return (T?)new XmlSerializer(typeof(T)).Deserialize(reader);
+        return (T?)PresetSerializer.CreateSerializer(typeof(T)).Deserialize(reader);
     }
 }

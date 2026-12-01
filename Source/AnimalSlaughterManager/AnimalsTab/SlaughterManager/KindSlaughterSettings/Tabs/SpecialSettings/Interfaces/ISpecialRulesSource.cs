@@ -21,6 +21,10 @@ public interface ISpecialRulesSource
     /// <summary>The notice shown below the lists when <see cref="Available"/> is false.</summary>
     TaggedString MissingModNotice { get; }
 
+    /// <summary>The height the rows need for the source's content; the list makes its rows as tall as the tallest
+    /// source asks. The standard row of the list fits labels and the list's own buttons.</summary>
+    float RowHeight { get; }
+
     /// <summary>The column titles above the rows of the list; returns the height consumed, 0 when the list is not
     /// this source's.</summary>
     float DrawHeader(SpecialListKind list, float x, float y, float width);

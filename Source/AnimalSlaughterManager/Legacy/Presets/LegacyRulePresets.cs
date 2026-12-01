@@ -24,7 +24,7 @@ public static class LegacyRulePresets
     {
         if (!serializers.TryGetValue(type, out var ser))
         {
-            ser = new XmlSerializer(type);
+            ser = PresetSerializer.CreateSerializer(type);
             serializers[type] = ser;
         }
 

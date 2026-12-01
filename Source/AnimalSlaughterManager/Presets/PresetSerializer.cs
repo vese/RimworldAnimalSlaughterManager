@@ -129,6 +129,15 @@ public static class PresetSerializer
         return ser;
     }
 
+    /// <summary>The name the type's XmlRoot gives it; null when it has none.</summary>
+    internal static string? RootOf(Type type) =>
+        (Attribute.GetCustomAttribute(type, typeof(XmlRootAttribute)) as XmlRootAttribute)?.ElementName is { Length: > 0 } name ? name : null;
+
+    /// <summary>An uncached serializer of a type under the root its XmlRoot names, the name passed to XmlSerializer explicitly: a
+    /// runtime may drop the root of an obsolete type (.NET reads Obsolete as XmlIgnore), and the Legacy DTOs all are obsolete.</summary>
+    internal static XmlSerializer CreateSerializer(Type type) =>
+        RootOf(type) is { } root ? new(type, new XmlRootAttribute(root)) : new(type);
+
     // what names the text for the log.
     private static T? Deserialize<T>(string? text, string what) where T : class
     {

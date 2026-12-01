@@ -30,7 +30,7 @@ public static class LegacyPresets
     {
         if (!serializers.TryGetValue(typeof(T), out var ser))
         {
-            ser = new XmlSerializer(typeof(T));
+            ser = PresetSerializer.CreateSerializer(typeof(T));
             serializers[typeof(T)] = ser;
         }
 
@@ -59,10 +59,7 @@ public static class LegacyPresets
     }
 
     // The element a T is written under: its XmlRoot's name, else the type's own name as XmlSerializer has it.
-    private static string RootOf<T>() =>
-        (Attribute.GetCustomAttribute(typeof(T), typeof(XmlRootAttribute)) as XmlRootAttribute)?.ElementName is { Length: > 0 } name
-            ? name
-            : typeof(T).Name;
+    private static string RootOf<T>() => PresetSerializer.RootOf(typeof(T)) ?? typeof(T).Name;
 
     // What a reader was reading, for the log: the preset's name when it is known.
     private static string Reading(string? source, string what) => source is null ? what : $"{what} (the preset \"{source}\")";

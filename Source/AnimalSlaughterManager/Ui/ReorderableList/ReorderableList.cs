@@ -14,14 +14,17 @@ public static class ReorderableList
 
     private static readonly Color DividerColor = new(1f, 1f, 1f, 0.5f);
 
+    /// <summary>The standard row height: a text line plus the list's padding — fits labels and icons. A list whose
+    /// rows carry taller content passes its own height to <see cref="Draw"/>.</summary>
     public static float RowHeight => Text.LineHeight + UIConstants.TextPaddingY;
 
+    /// <param name="rowHeight">The rows' height; the standard <see cref="RowHeight"/> when null.</param>
     public static void Draw(float x, float y, float width, float height, int count,
-        ReorderableListState state, Action<int, int> reorder, Action<Rect, int> drawRow)
+        ReorderableListState state, Action<int, int> reorder, Action<Rect, int> drawRow, float? rowHeight = null)
     {
         var top = y;
-        var rowHeight = RowHeight;
-        var contentHeight = count * (rowHeight + RowGapY);
+        var rowH = rowHeight ?? RowHeight;
+        var contentHeight = count * (rowH + RowGapY);
         var outRect = new Rect(x, top, width, height);
         var view = new Rect(x, top, width - UIConstants.ScrollbarWidth, Mathf.Max(contentHeight, outRect.height));
 
@@ -34,7 +37,7 @@ public static class ReorderableList
 
         for (int i = 0; i < count; i++)
         {
-            var row = new Rect(view.x, top, view.width, rowHeight);
+            var row = new Rect(view.x, top, view.width, rowH);
 
             if (i % 2 == 1)
             {

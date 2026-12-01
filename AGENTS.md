@@ -22,7 +22,9 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
                      IndividualProtection/ (колонка на вкладке животных)
   Gizmos/            IndividualProtection/ (гизмо пешки)
   Alerts/            Alert_PriorityRuleProblems (проблемы списков правил приоритетов)
-  Legacy/            устаревшие форматы по фичам — всё [Obsolete], изолировано фасадами
+  Legacy/            устаревшие форматы по фичам — всё [Obsolete], изолировано фасадами; сериализаторы файловых моделей —
+  только через `PresetSerializer.CreateSerializer` (корень XmlRoot передаётся явно: среда может
+  отбросить корень у [Obsolete]-типа)
   System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
                      (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов
   Ui/                Dropdown, ReorderableList, UIConstants
@@ -62,7 +64,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
   спрашивает сами элементы — контрактов-источников правил для движка нет. На вкладке «Особые правила»
   списки рисует мод (`SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты меню
-  «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`). Спека —
+  «добавить», заголовки колонок, высоту и строки своих правил (`ISpecialRulesSource`). Спека —
   `Specs/special-rules.md`.
 - **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
   спека — `Specs/slaughter-list.md`.

@@ -20,6 +20,9 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 
     public TaggedString MissingModNotice => ASMKeys.ATSNotDetected.Translate();
 
+    // The controls are a button high, with the list's padding above and below.
+    public float RowHeight => UIConstants.ButtonHeight + UIConstants.TextPaddingY * 2f;
+
     public float DrawHeader(SpecialListKind list, float x, float y, float width) => list == SpecialListKind.Protect
         ? DrawProtectHeader(x, y, width)
         : DrawCullHeader(x, y, width);

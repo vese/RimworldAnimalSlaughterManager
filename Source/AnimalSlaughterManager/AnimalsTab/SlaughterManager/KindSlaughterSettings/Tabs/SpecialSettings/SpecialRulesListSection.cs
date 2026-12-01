@@ -25,6 +25,9 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
     private string PresetsTitleKey => rules.List == SpecialListKind.Protect ? ASMKeys.PresetTitleKeep : ASMKeys.PresetTitleForceCull;
 
+    // The rows fit the tallest source's content; without a source they keep the list's standard height.
+    private float RowHeight => sources.Select(source => source.RowHeight).Append(ReorderableList.RowHeight).Max();
+
     public float Draw(float x, float y, float width, float height, ThingDef animalDef)
     {
         var top = y;
@@ -40,7 +43,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
         // The list takes what the title, buttons, help and header left: given the whole height, its scroll view runs
         // over what is drawn below.
-        ReorderableList.Draw(x, top, width, height - (top - y), rules.Count, listState, rules.Move, DrawRow);
+        ReorderableList.Draw(x, top, width, height - (top - y), rules.Count, listState, rules.Move, DrawRow, RowHeight);
 
         return height;
     }
