@@ -38,7 +38,9 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
         top += DrawHeader(x, top, width);
         top += UIConstants.GapY;
 
-        ReorderableList.Draw(x, top, width, height, rules.Count, listState, rules.Move, DrawRow);
+        // The list takes what the title, buttons, help and header left: given the whole height, its scroll view runs
+        // over what is drawn below.
+        ReorderableList.Draw(x, top, width, height - (top - y), rules.Count, listState, rules.Move, DrawRow);
 
         return height;
     }

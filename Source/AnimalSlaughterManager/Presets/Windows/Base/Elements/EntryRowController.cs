@@ -12,7 +12,8 @@ internal sealed class EntryRowController(
     Func<PresetEntry, string> getConfirmDeleteText,
     Func<PresetEntry, bool> apply,
     Action<PresetEntry> overwrite,
-    TaggedString targetLabel)
+    TaggedString targetLabel,
+    float markColumnWidth)
 {
     public Func<PresetEntry, string?> GetMark => getMark;
     public Func<PresetEntry, string?> GetTip => getTip;
@@ -22,4 +23,5 @@ internal sealed class EntryRowController(
     public Func<PresetEntry, bool> Apply => apply;
     public Action<PresetEntry> Overwrite => overwrite;
     public TaggedString TargetLabel => targetLabel;
+    public float MarkColumnWidth => markColumnWidth;
 }

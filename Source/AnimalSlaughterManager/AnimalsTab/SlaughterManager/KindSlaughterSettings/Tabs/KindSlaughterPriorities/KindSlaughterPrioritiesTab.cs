@@ -99,7 +99,9 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         top += UIConstants.GapY;
 
-        DrawRuleList(left, top, listWidth, listHeight, list, ref listState, male, adult);
+        // The list takes what the header and the buttons left of the section's height: given all of it, its scroll
+        // view runs over the section below.
+        DrawRuleList(left, top, listWidth, listHeight - (top - y), list, ref listState, male, adult);
     }
 
     private float DrawRuleSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, bool male, bool adult)

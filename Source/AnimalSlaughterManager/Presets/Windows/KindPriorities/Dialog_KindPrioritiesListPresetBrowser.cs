@@ -21,6 +21,11 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
     protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.PriorityList, bucket);
 
+    // The bucket labels are marks here too: the column fits the longest of the four.
+    protected override float MarkColumnWidth => LongestMark(
+        ASMKeys.PresetAllMark.Translate(), ASMKeys.PresetKindMark.Translate(),
+        GetBucketLabel(true, true), GetBucketLabel(true, false), GetBucketLabel(false, true), GetBucketLabel(false, false));
+
     public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
     {
         this.kind = kind;
@@ -59,7 +64,7 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
         return true;
     }
 
-    // Kind/All rows carry their scope mark; a list preset saved in another bucket — that bucket's label.
+    // Kind/All rows carry their scope mark; a list preset — its bucket's label, the current one included.
     protected override string? GetRowMark(PresetEntry entry)
     {
         if (entry.scope == PresetScope.All)
@@ -72,7 +77,7 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
             return ASMKeys.PresetKindMark.Translate();
         }
 
-        if (entry.scope == PresetScope.PriorityList && entry.bucket != bucket && PriorityPresetBuckets.GetKey(entry.bucket) is { } b)
+        if (entry.scope == PresetScope.PriorityList && PriorityPresetBuckets.GetKey(entry.bucket) is { } b)
         {
             return GetBucketLabel(b.Male, b.Adult);
         }

@@ -49,7 +49,16 @@ public abstract class Dialog_PresetBrowser : Window
     protected virtual string PresetsFolder => PresetRepository.GetScopeFolder(OfferedScopes.Max());
 
     private EntryRowController RowController =>
-        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, Apply, OverwriteEntry, targetLabel);
+        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, Apply, OverwriteEntry, targetLabel, MarkColumnWidth);
+
+    private const float MarkColumnMinWidth = 80f;
+
+    /// <summary>The width of the rows' mark column: the longest of the marks this window's rows can carry — a mark
+    /// that wraps is a mark half lost.</summary>
+    protected virtual float MarkColumnWidth => LongestMark(ASMKeys.PresetAllMark.Translate(), ASMKeys.PresetKindMark.Translate());
+
+    protected static float LongestMark(params TaggedString[] marks) =>
+        Mathf.Max(MarkColumnMinWidth, marks.Select(mark => Text.CalcSize(mark).x + UIConstants.GapX).Max());
 
     protected Dialog_PresetBrowser()
     {
@@ -88,14 +97,16 @@ public abstract class Dialog_PresetBrowser : Window
         var font = Text.Font;
         Text.Font = GameFont.Small;
 
-        var top = inRect.y + UIConstants.GapX;
+        // As in vanilla's file lists: the content starts at the top edge, no gap under the title.
+        var top = inRect.y;
         var scopes = ScopeValues.Where(OfferedScopes.Contains).ToList();
 
         top = SearchRow.Draw(inRect.x, top, inRect.width, scopes, ref scopesState, ref filterBuffer,
             () => PresetRepository.OpenFolder(PresetsFolder));
 
-        // The preset list fills everything between the search row and the save row.
-        var listTop = top + UIConstants.GapX;
+        // The preset list fills everything between the search block and the save row; the block ends with the
+        // toggles-and-folder row, which needs a clear gap to read as separate from the list.
+        var listTop = top + UIConstants.GapY * 2;
         var listBottom = inRect.yMax - RowHeight - UIConstants.GapX;
         PresetList.Draw(inRect.x, listTop, inRect.width, listBottom - listTop, Gather(scopes), filterBuffer, RowController, ref scroll, ref listHeight);
 
