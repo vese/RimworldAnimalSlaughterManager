@@ -9,9 +9,8 @@ namespace ASM;
 /// </summary>
 public class SpecialRulesSettings : IExposable
 {
-    // The preset folders keep the names of the lists' first release.
-    public SpecialRulesSet<IProtectRule> protectRules = new(SpecialListKind.Protect, "Keep");
-    public SpecialRulesSet<ISpecialRule> forceCullRules = new(SpecialListKind.ForceCull, "ForceCull");
+    public SpecialRulesSet<IProtectRule> protectRules = new(SpecialListKind.Protect);
+    public SpecialRulesSet<ISpecialRule> forceCullRules = new(SpecialListKind.ForceCull);
 
     public bool Customized => protectRules.HasRules || forceCullRules.HasRules;
 

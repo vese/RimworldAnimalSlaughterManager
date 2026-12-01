@@ -57,8 +57,8 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 - **Спец-правила вида** (защита + обязательный забой): хранит сам мод — `KindSettings.specialRules`
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`),
   скрайбится инлайн под лейблами main `keepTraits`/`forceCullTraits`; в сейвах main элементы этих списков идут
-  без имени класса, поэтому первую фазу чтения ведёт сам `SpecialRulesSet` (`ReadRules`), а такой элемент
-  читает интеграция (`ILegacySpecialRulesReader.ReadSaveRule`). Элементы-правила поставляют
+  без имени класса; такой список читает `Legacy/KindSettings/LegacySavedSpecialRules` (элемент — интеграция,
+  `ILegacySpecialRulesReader.ReadSaveRule`), список текущего формата — обычный Scribe. Элементы-правила поставляют
   интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
   спрашивает сами элементы — контрактов-источников правил для движка нет. На вкладке «Особые правила»
   списки рисует мод (`SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты меню
@@ -81,7 +81,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   попадают. Спека — `Specs/presets.md`.
 - **Устаревшее** — `Legacy/`, фасады `LegacyPresets`/`LegacyListPresets`/`LegacyRulePresets`/
   `LegacyKindPriority`. Снаружи их зовут только `PresetRepository.ListPresets`, V1-конвертеры и
-  `KindPrioritySettings.ExposeData`, `SpecialRulesSet.ReadRules` (+ в ATS реализация `ILegacyConditionConverter` и
+  `KindPrioritySettings.ExposeData`, `SpecialRulesSet.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и
   `ILegacySpecialRulesReader`). Удаление Legacy = убрать эти точки. Что именно совместимо —
   `Specs/save-compatibility.md`.
 - Патчи лежат в проекте мода, применяет их `System/HarmonyInit` (`PatchAll` сборки мода). У интеграции

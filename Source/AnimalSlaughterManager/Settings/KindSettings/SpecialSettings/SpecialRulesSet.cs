@@ -1,7 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Xml;
 using Verse;
 
 namespace ASM;
@@ -15,17 +13,14 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 {
     public List<T> rules = [];
 
-    public SpecialRulesSet(SpecialListKind list, string presetsFolder)
+    public SpecialRulesSet(SpecialListKind list)
     {
         List = list;
-        PresetsFolder = presetsFolder;
     }
 
-    /// <summary>The special-rules list this is — the kind of its list presets.</summary>
+    /// <summary>The special-rules list this is — the kind of its list presets, and what names their bucket
+    /// (SpecialListPresetBuckets).</summary>
     public SpecialListKind List { get; }
-
-    /// <summary>The preset subfolder the list saves into.</summary>
-    public string PresetsFolder { get; }
 
     public int Count => rules.Count;
 
@@ -104,12 +99,14 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 
     public void ExposeData(string label)
     {
-        // A save of main lists its rules without class names: its lists were of concrete classes. Scribe builds a nameless
-        // element as the list's element type, an interface here, so the first phase of loading reads the list element by
-        // element. In the later phases a deep list is left to the elements Scribe registered itself.
-        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        // A save of main lists its rules without class names — its lists were of concrete classes, and Scribe would
+        // build such an element as the list's element type, an interface. Such a list is read by the legacy readers;
+        // a list of the current format is Scribe's own.
+#pragma warning disable CS0612, CS0618
+        if (Scribe.mode == LoadSaveMode.LoadingVars && LegacySavedSpecialRules.ReadRules<T>(List, label) is { } ofMain)
+#pragma warning restore CS0612, CS0618
         {
-            ReadRules(label);
+            rules = ofMain;
         }
         else
         {
@@ -121,56 +118,5 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             rules ??= [];
             rules.RemoveAll(t => t is null || t.HasNullDef);
         }
-    }
-
-    private void ReadRules(string label)
-    {
-        rules = null!;
-
-        if (!Scribe.EnterNode(label))
-        {
-            return;
-        }
-
-        try
-        {
-            var node = Scribe.loader.curXmlParent;
-            var isNull = node.Attributes?["IsNull"];
-
-            if (isNull == null || !isNull.Value.Equals("true", StringComparison.OrdinalIgnoreCase))
-            {
-                rules = [];
-
-                foreach (XmlNode element in node.ChildNodes)
-                {
-                    // One that failed to load is null and stays out, as PostLoadInit would drop it anyway.
-                    if ((element.Attributes["Class"] != null ? ScribeExtractor.SaveableFromNode<T>(element, []) : ReadNamelessRule(element)) is { } rule)
-                    {
-                        rules.Add(rule);
-                    }
-                }
-            }
-        }
-        finally
-        {
-            Scribe.ExitNode();
-        }
-    }
-
-    // A rule of a save of main carries no class name: the integration that made such rules reads it.
-    private T? ReadNamelessRule(XmlNode element)
-    {
-#pragma warning disable CS0612, CS0618
-        foreach (var reader in ServiceRegistry.GetServices<ILegacySpecialRulesReader>())
-        {
-            if (reader.ReadSaveRule(List, element) is T rule)
-            {
-                return rule;
-            }
-        }
-#pragma warning restore CS0612, CS0618
-
-        Log.Error("[ASM] A rule of an old save in the " + List + " list is not recognized: " + element.OuterXml);
-        return null;
     }
 }

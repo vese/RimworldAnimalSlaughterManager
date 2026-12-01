@@ -12,7 +12,7 @@ namespace ASM;
 public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 {
     private readonly ThingDef kind;
-    private readonly string listFolder;
+    private readonly SpecialListKind list;
     private readonly string listTitle;
     private readonly Action<string> exportList;
     private readonly Func<PresetEntry, bool> applyList;
@@ -22,13 +22,13 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool HasData => hasListData?.Invoke() ?? false;
 
-    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.SpecialList, listFolder);
+    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.SpecialList, SpecialListPresetBuckets.GetBucket(list));
 
-    public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey, string listFolder,
+    public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey, SpecialListKind list,
         Action<string> exportList, Func<PresetEntry, bool> applyList, Func<bool>? hasListData = null)
     {
         this.kind = kind;
-        this.listFolder = listFolder;
+        this.list = list;
         this.exportList = exportList;
         this.applyList = applyList;
         this.hasListData = hasListData;
@@ -41,7 +41,7 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool Apply(PresetEntry entry) => applyList(entry);
 
-    protected override bool Offers(PresetEntry entry) => entry.scope != PresetScope.SpecialList || entry.bucket == listFolder;
+    protected override bool CanApply(PresetEntry entry) => entry.scope != PresetScope.SpecialList || entry.bucket == SpecialListPresetBuckets.GetBucket(list);
 
     protected override string? GetRowMark(PresetEntry entry)
     {

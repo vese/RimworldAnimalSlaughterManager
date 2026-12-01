@@ -64,8 +64,9 @@ public abstract class Dialog_PresetBrowser : Window
     /// <summary>Applies the preset; false = the preset had no usable slice for this target.</summary>
     protected abstract bool Apply(PresetEntry entry);
 
-    /// <summary>Whether the window lists the entry at all; false for a preset that can never apply to its target.</summary>
-    protected virtual bool Offers(PresetEntry entry) => true;
+    /// <summary>Whether the preset can apply to this window's target at all; the ones that cannot are not
+    /// listed.</summary>
+    protected virtual bool CanApply(PresetEntry entry) => true;
 
     /// <summary>Returns the row's mark-column content (cross-scope or cross-bucket mark); null = empty.</summary>
     protected virtual string? GetRowMark(PresetEntry entry) => null;
@@ -118,7 +119,7 @@ public abstract class Dialog_PresetBrowser : Window
             // A single offered scope has no toggle and always contributes.
             if (scopes.Count == 1 || !scopesState.TryGetValue(scope, out var shown) || shown)
             {
-                entries.AddRange(PresetRepository.ListPresets(scope).Where(Offers));
+                entries.AddRange(PresetRepository.ListPresets(scope).Where(CanApply));
             }
         }
 
