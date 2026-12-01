@@ -86,7 +86,7 @@
   <ASM.CondPresets>Пресеты...</ASM.CondPresets>
   <ASM.CondPresetTitle>Пресеты приоритетов: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
-  <ASM.CondToggleTip>Клик переключает есть/нет</ASM.CondToggleTip>
+  <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
   <ASM.CondHasTip>Есть черта</ASM.CondHasTip>
   <ASM.CondMissingTip>Нет черты</ASM.CondMissingTip>

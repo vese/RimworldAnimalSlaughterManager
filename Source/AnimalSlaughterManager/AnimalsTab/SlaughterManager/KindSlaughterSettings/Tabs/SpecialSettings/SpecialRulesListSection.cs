@@ -25,8 +25,9 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
     private string PresetsTitleKey => rules.List == SpecialListKind.Protect ? ASMKeys.PresetTitleKeep : ASMKeys.PresetTitleForceCull;
 
-    // The rows fit the tallest source's content; without a source they keep the list's standard height.
-    private float RowHeight => sources.Select(source => source.RowHeight).Append(ReorderableList.RowHeight).Max();
+    // The rows are one height, a button high with the list's padding above and below: the sources' controls are
+    // buttons and fields, and at the text-line height they ran into the next row.
+    private static float RowHeight => UIConstants.ButtonHeight + UIConstants.TextPaddingY * 2f;
 
     public float Draw(float x, float y, float width, float height, ThingDef animalDef)
     {

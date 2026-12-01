@@ -15,7 +15,7 @@
 | `IRuleOptionsSource` | `Settings/KindSettings/KindPrioritySettings/Rules/` | меню добавления правил приоритетов | свои опции, свои правила |
 | `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя (тай-брейкер после ранга правил) | сигналы животного (good/bad); суммы по источникам складываются |
 | `IExternalForceCullSource` | `Slaughter/Interfaces/` | проход обязательного забоя после лимитов | решение чужого мода (его UI); гейт всего прохода |
-| `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок, высота строк и строки своих правил; без мода — уведомление ниже списков |
+| `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил; без мода — уведомление ниже списков |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
 | `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил и правил main в сейвах | v1-секции пресетов → элементы списков; элемент сейва main без имени класса → правило |
 | `IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` (общий маркер `IRulePresetConverter`) | `Presets/Converters/V2/` | запись и чтение правил в V2-пресетах | DTO правила ↔ его V2-файловая модель; регистрация — `RuleConverters.Add` |

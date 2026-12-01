@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml;
-using System.Xml.Serialization;
 using Verse;
 
 namespace ASM;
@@ -18,19 +17,6 @@ namespace ASM;
 [Obsolete]
 public static class LegacyRulePresets
 {
-    private static readonly Dictionary<Type, XmlSerializer> serializers = [];
-
-    private static XmlSerializer GetSerializer(Type type)
-    {
-        if (!serializers.TryGetValue(type, out var ser))
-        {
-            ser = PresetSerializer.CreateSerializer(type);
-            serializers[type] = ser;
-        }
-
-        return ser;
-    }
-
     /// <summary>Rule-preset wrappers from a bucket element's Rule children.</summary>
     public static List<RulePresetFile> ReadBucket(XmlElement? bucket)
     {
@@ -94,7 +80,7 @@ public static class LegacyRulePresets
         try
         {
             using var reader = new StringReader(payload[0].OuterXml);
-            return GetSerializer(dtoType).Deserialize(reader);
+            return PresetSectionSerialization.GetSerializer(dtoType).Deserialize(reader);
         }
         catch (Exception ex)
         {

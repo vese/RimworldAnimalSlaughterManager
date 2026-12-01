@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml;
-using System.Xml.Serialization;
 using Verse;
 
 namespace ASM;
@@ -22,21 +21,6 @@ public static class LegacyPresets
 {
     private static readonly IPresetStore Store = new FilePresetStore();
 
-    /// <summary>Cached serializer of a legacy DTO type (no subtypes — the legacy forms are
-    /// monomorphic).</summary>
-    private static readonly Dictionary<Type, XmlSerializer> serializers = [];
-
-    private static XmlSerializer Serializer<T>() where T : class
-    {
-        if (!serializers.TryGetValue(typeof(T), out var ser))
-        {
-            ser = PresetSerializer.CreateSerializer(typeof(T));
-            serializers[typeof(T)] = ser;
-        }
-
-        return ser;
-    }
-
     /// <summary>Deserialized text as T: null when the text is null or has another format's root — not an error.
     /// Whatever else goes wrong is logged.</summary>
     private static T? Deserialize<T>(string? text, string what) where T : class
@@ -49,7 +33,7 @@ public static class LegacyPresets
         try
         {
             using var r = new StringReader(text);
-            return (T)Serializer<T>().Deserialize(r);
+            return (T)PresetSectionSerialization.GetSerializer(typeof(T)).Deserialize(r);
         }
         catch (Exception ex)
         {
@@ -59,7 +43,7 @@ public static class LegacyPresets
     }
 
     // The element a T is written under: its XmlRoot's name, else the type's own name as XmlSerializer has it.
-    private static string RootOf<T>() => PresetSerializer.RootOf(typeof(T)) ?? typeof(T).Name;
+    private static string RootOf<T>() => PresetSectionSerialization.RootOf(typeof(T)) ?? typeof(T).Name;
 
     // What a reader was reading, for the log: the preset's name when it is known.
     private static string Reading(string? source, string what) => source is null ? what : $"{what} (the preset \"{source}\")";

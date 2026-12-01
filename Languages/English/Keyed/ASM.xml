@@ -86,7 +86,7 @@
   <ASM.CondPresets>Presets...</ASM.CondPresets>
   <ASM.CondPresetTitle>Priority presets: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
-  <ASM.CondToggleTip>Click to toggle has/missing</ASM.CondToggleTip>
+  <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
   <ASM.CondHasTip>Has this trait</ASM.CondHasTip>
   <ASM.CondMissingTip>Missing this trait</ASM.CondMissingTip>
