@@ -5,14 +5,12 @@
   <ASM.ProtectedDesc>Это животное исключено из авто-забоя.</ASM.ProtectedDesc>
   <ASM.Protect>Защитить от забоя</ASM.Protect>
   <ASM.Unprotect>Разрешить забой</ASM.Unprotect>
-
   <ASM.AdultMales>Взрослые самцы</ASM.AdultMales>
   <ASM.AdultFemales>Взрослые самки</ASM.AdultFemales>
   <ASM.YoungMales>Молодые самцы</ASM.YoungMales>
   <ASM.YoungFemales>Молодые самки</ASM.YoungFemales>
   <ASM.OldestFirst>Сначала старших</ASM.OldestFirst>
   <ASM.YoungestFirst>Сначала молодых</ASM.YoungestFirst>
-
   <ASM.KeepTraits>Защита от забоя</ASM.KeepTraits>
   <ASM.KeepTraitsHelp>Защитить от авто-забоя животных, выбранных правилами списка. Защищённые всё равно входят в лимиты поголовья. Действует сильнее принудительного забоя.</ASM.KeepTraitsHelp>
   <ASM.Trait>Черта</ASM.Trait>
@@ -23,12 +21,9 @@
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
   <ASM.AddTrait>Добавить черту</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
-
-
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Открыть настройки Animal Slaughter Manager (приоритет по возрасту/полу, разведение, черты для забоя, пресеты).</ASM.ManageDesc>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
-
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
   <ASM.DeletePreset>Удалить</ASM.DeletePreset>
@@ -36,11 +31,9 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
-  <ASM.ChangeGlobalSetting>Изменить</ASM.ChangeGlobalSetting>
   <ASM.ConfirmGlobalChange>Изменить направление возраста для «{0}»? Оно сменится у всех видов, следующих общим настройкам ({1}). Виды со своими настройками не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
-
   <ASM.GenderScope>Пол</ASM.GenderScope>
   <ASM.GenderAny>Любой</ASM.GenderAny>
   <ASM.GenderMale>Самцы</ASM.GenderMale>
@@ -136,15 +129,14 @@
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
   <ASM.ClearList>Очистить список</ASM.ClearList>
+  <ASM.No>Нет</ASM.No>
   <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
   <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
-
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
   <ASM.KindPresets>Пресеты для вида...</ASM.KindPresets>
   <ASM.TraitListPresets>Пресеты...</ASM.TraitListPresets>
-
   <ASM.PresetTitleAll>Пресеты настроек забоя</ASM.PresetTitleAll>
   <ASM.PresetTitleKind>Пресеты настроек вида: {0}</ASM.PresetTitleKind>
   <ASM.PresetTitleKeep>Пресеты защиты: {0}</ASM.PresetTitleKeep>

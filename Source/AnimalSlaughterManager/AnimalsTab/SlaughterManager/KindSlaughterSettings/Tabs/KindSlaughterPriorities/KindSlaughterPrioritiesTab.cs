@@ -40,12 +40,12 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         top += UIConstants.GapY;
 
-        var conditionsSectionsHeight = contentHeight - (top - y);
+        var rulesSectionsHeight = contentHeight - (top - y);
         
-        DrawConditionSections(x, top, width, conditionsSectionsHeight);
+        DrawRuleSections(x, top, width, rulesSectionsHeight);
     }
 
-    private void DrawConditionSections(float x, float y, float width, float contentHeight)
+    private void DrawRuleSections(float x, float y, float width, float contentHeight)
     {
         var top = y;
         var gapBetweenLists = 2 * UIConstants.GapX;
@@ -73,7 +73,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
                 var setting = settings.prioritySettings.Get(key.Male, key.Adult);
                 var listState = listsStates[i + column];
 
-                DrawConditionSection(left, top, listWidth, listHeight, title, setting, ref listState, key.Male, key.Adult);
+                DrawRuleSection(left, top, listWidth, listHeight, title, setting, ref listState, key.Male, key.Adult);
 
                 left += listWidth + gapBetweenLists;
             }
@@ -85,13 +85,13 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         }
     }
 
-    private void DrawConditionSection(float x, float y, float listWidth, float listHeight, TaggedString title,
+    private void DrawRuleSection(float x, float y, float listWidth, float listHeight, TaggedString title,
         List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
     {
         var left = x;
         var top = y;
 
-        top += DrawConditionSectionHeader(x, y, title, list, male, adult);
+        top += DrawRuleSectionHeader(x, y, title, list, male, adult);
 
         top += UIConstants.GapY;
 
@@ -99,23 +99,23 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         top += UIConstants.GapY;
 
-        DrawConditionList(left, top, listWidth, listHeight, list, ref listState, male, adult);
+        DrawRuleList(left, top, listWidth, listHeight, list, ref listState, male, adult);
     }
 
-    private float DrawConditionSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, bool male, bool adult)
+    private float DrawRuleSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, bool male, bool adult)
     {
         var color = GUI.color;
         GUI.color = Color.white;
 
-        (var titleWidth, var height) = DrawConditionSectionHeaderTitle(x, y, title);
-        DrawConditionSectionHeaderButtons(x + titleWidth, y, height, rules, male, adult);
+        (var titleWidth, var height) = DrawRuleSectionHeaderTitle(x, y, title);
+        DrawRuleSectionHeaderButtons(x + titleWidth, y, height, rules, male, adult);
 
         GUI.color = color;
 
         return height;
     }
 
-    private (float width, float height) DrawConditionSectionHeaderTitle(float x, float y, TaggedString title)
+    private (float width, float height) DrawRuleSectionHeaderTitle(float x, float y, TaggedString title)
     {
         var font = Text.Font;
         var anchor = Text.Anchor;
@@ -133,7 +133,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         return (rectWidth, rectHeight);
     }
 
-    private void DrawConditionSectionHeaderButtons(float x, float y, float height, List<BasePriorityRule> list, bool male, bool adult)
+    private void DrawRuleSectionHeaderButtons(float x, float y, float height, List<BasePriorityRule> list, bool male, bool adult)
     {
         var font = Text.Font;
         var anchor = Text.Anchor;
@@ -218,17 +218,17 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     // The problems are taken here, not higher up: by now a header button of the same section (paste, clear) may
     // have changed the list, and the cached problems follow the change at once.
-    private void DrawConditionList(float x, float y, float listWidth, float listHeight,
+    private void DrawRuleList(float x, float y, float listWidth, float listHeight,
         List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
     {
         var validation = settings.prioritySettings.Validate(male, adult);
 
         ReorderableList.Draw(x, y, listWidth, listHeight, list.Count, listState,
             (from, to) => settings.prioritySettings.Move(male, adult, from, to),
-            (row, i) => DrawConditionRow(row, list, i, validation, male, adult));
+            (row, i) => DrawRuleRow(row, list, i, validation, male, adult));
     }
 
-    private void DrawConditionRow(Rect row, List<BasePriorityRule> list, int index, List<List<string>> validation, bool male, bool adult)
+    private void DrawRuleRow(Rect row, List<BasePriorityRule> list, int index, List<List<string>> validation, bool male, bool adult)
     {
         // A button of an earlier row may have removed this one: the row is gone with the list it was drawn for.
         if (index >= list.Count)
@@ -253,7 +253,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         left += ReorderableList.DrawGrip(left, top, row.height);
         left += UIConstants.GapX;
 
-        var condition = list[index];
+        var rule = list[index];
 
         // Right-side icon group: copy, warning, remove; the label — the variant toggle — takes what is left of the row.
         var groupLeft = row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.GapX;
@@ -281,7 +281,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             labelButtonRect.y,
             labelButtonRect.width - ReorderableList.RowPaddingX,
             labelButtonRect.height);
-        Widgets.Label(labelRect, condition.Label);
+        Widgets.Label(labelRect, rule.Label);
 
         Text.WordWrap = wrap;
 
@@ -315,7 +315,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
             GUI.color = Color.white;
 
-            var tipText = ASMKeys.CondProblemTip.Translate(condition.Label);
+            var tipText = ASMKeys.CondProblemTip.Translate(rule.Label);
 
             TooltipHandler.TipRegion(warnRect, tipText);
         }

@@ -5,14 +5,12 @@
   <ASM.ProtectedDesc>This animal is excluded from auto-slaughter.</ASM.ProtectedDesc>
   <ASM.Protect>Protect from slaughter</ASM.Protect>
   <ASM.Unprotect>Allow slaughter</ASM.Unprotect>
-
   <ASM.AdultMales>Adult males</ASM.AdultMales>
   <ASM.AdultFemales>Adult females</ASM.AdultFemales>
   <ASM.YoungMales>Young males</ASM.YoungMales>
   <ASM.YoungFemales>Young females</ASM.YoungFemales>
   <ASM.OldestFirst>Oldest first</ASM.OldestFirst>
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
-
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
   <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
   <ASM.Trait>Trait</ASM.Trait>
@@ -23,12 +21,9 @@
   <ASM.AgeYoung>Young</ASM.AgeYoung>
   <ASM.AddTrait>Add trait</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
-
-
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>Open the Animal Slaughter Manager settings (age/sex priority, breeding, cull traits, presets).</ASM.ManageDesc>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
-
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
   <ASM.DeletePreset>Delete</ASM.DeletePreset>
@@ -36,11 +31,9 @@
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Loaded preset: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
-  <ASM.ChangeGlobalSetting>Change</ASM.ChangeGlobalSetting>
   <ASM.ConfirmGlobalChange>Change the age order for "{0}"? It changes for every kind following the global settings ({1}). Kinds with their own settings stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
-
   <ASM.GenderScope>Sex</ASM.GenderScope>
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
@@ -136,15 +129,14 @@
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>
   <ASM.ClearList>Clear list</ASM.ClearList>
+  <ASM.No>No</ASM.No>
   <ASM.SortBy>Sort by this column</ASM.SortBy>
   <ASM.HideColumn>Hide column</ASM.HideColumn>
-
   <ASM.ResetPriorities>Reset priorities</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Reset special rules</ASM.ResetSpecialRules>
   <ASM.ResetKind>Reset kind settings</ASM.ResetKind>
   <ASM.KindPresets>Kind presets...</ASM.KindPresets>
   <ASM.TraitListPresets>Presets...</ASM.TraitListPresets>
-
   <ASM.PresetTitleAll>Slaughter settings presets</ASM.PresetTitleAll>
   <ASM.PresetTitleKind>Kind settings presets: {0}</ASM.PresetTitleKind>
   <ASM.PresetTitleKeep>Protection presets: {0}</ASM.PresetTitleKeep>

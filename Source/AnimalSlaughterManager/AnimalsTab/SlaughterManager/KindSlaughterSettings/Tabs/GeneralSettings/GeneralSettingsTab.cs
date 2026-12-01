@@ -28,17 +28,15 @@ public class GeneralSettingsTab : BaseSettingsTab
             List<KindSettings> followers = [.. kindSettings.Values.Where(ks => ks.preferenceSettings.Matches(settings.preferenceSettings))];
             var bucket = KindPrioritySettings.ruleSetsNames[(male, adult)].Translate();
 
-            Find.WindowStack.Add(new Dialog_MessageBox(ASMKeys.ConfirmGlobalChange.Translate(bucket, followers.Count),
-                ASMKeys.ChangeGlobalSetting.Translate(), () =>
-                {
-                    settings.preferenceSettings.Set(male, adult, value);
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(ASMKeys.ConfirmGlobalChange.Translate(bucket, followers.Count), () =>
+            {
+                settings.preferenceSettings.Set(male, adult, value);
 
-                    foreach (var ks in followers)
-                    {
-                        ks.preferenceSettings.Set(male, adult, value);
-                    }
-                },
-                "No".Translate()) { doCloseX = true });
+                foreach (var ks in followers)
+                {
+                    ks.preferenceSettings.Set(male, adult, value);
+                }
+            }));
         }
 
         preferenceSettingsPanel = new(settings.preferenceSettings, SetPreference, ASMKeys.GeneralTabHelp);

@@ -21,7 +21,7 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
                      Dialog_SlaughterManager + Elements/), Buttons/ (кнопка открытия),
                      IndividualProtection/ (колонка на вкладке животных)
   Gizmos/            IndividualProtection/ (гизмо пешки)
-  Alerts/            Alert_ConditionProblems (проблемы списков правил приоритетов)
+  Alerts/            Alert_PriorityRuleProblems (проблемы списков правил приоритетов)
   Legacy/            устаревшие форматы по фичам — всё [Obsolete], изолировано фасадами
   System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
                      (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов

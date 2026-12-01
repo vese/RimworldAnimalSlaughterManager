@@ -65,7 +65,7 @@ flowchart LR
     PB -->|"кнопка «Менеджер забоя»"| TAB
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
     COL["Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
-    AL["Alerts/Alert_ConditionProblems"] --> ALERTS
+    AL["Alerts/Alert_PriorityRuleProblems"] --> ALERTS
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
@@ -262,7 +262,7 @@ flowchart TB
     end
 
     subgraph AL["Alerts/"]
-        ACP["Alert_ConditionProblems"]
+        ACP["Alert_PriorityRuleProblems"]
     end
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
