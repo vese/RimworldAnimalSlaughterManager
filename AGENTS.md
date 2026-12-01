@@ -99,7 +99,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
-`CopyToGame.bat` — на машине с игрой: `git pull` → сборка → копирует `About`, `1.6/Assemblies`, `Defs`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
 
 ## Проверенный RimWorld 1.6 API (декомпилировано из Assembly-CSharp)
 
@@ -109,6 +109,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 - **`Verse.MapPawns.SpawnedColonyAnimals`** — приручённые животные карты (список, по нему работают движок забоя и счётчики таблицы).
 - **`Verse.Window.InnerWindowOnGUI`**: `draggable=true` → `GUI.DragWindow()` без аргументов = окно двигается с любого клика. `draggable=false` + переопределённый `LateWindowOnGUI(Rect)` с `GUI.DragWindow(specificRects)` — точечные зоны перетаскивания.
 - **`Verse.TabDrawer.DrawTabs`**: рисует табы на 32px ВЫШЕ baseRect (висят с верхней кромки). Под них резервируется полоса над контентом.
+- **`RimWorld.MainTabWindow_Animals.DoWindowContents`**: ванильная кнопка «Управление забоем...» — `new Rect(rect.x, rect.y, Mathf.Min(rect.width, 260f), 32f)`; ширина — литерал в методе, полем не отдаётся, мод повторяет формулу (`Patch_AnimalsTab_Button`).
 - **`Verse.ReorderableWidget`**: `NewGroup` только на Repaint (кэшировать groupID), `Reorderable` — на каждой строке. В non-draggable окне реордер работает без `ClaimDragHandle`.
 - **`Verse.TexButton`**: `Search`, `Delete`, `CloseXSmall`, `Copy`, `Paste`, `Suspend`, `Infinity`, `Info`. Нет Save/галочки.
 - **`Verse.Widgets`**: `ThingIcon(Rect, ThingDef)`, `ButtonImageWithBG`, `ButtonImage(Rect, Texture2D)`, `ButtonInvisible`, `ButtonText(Rect,string,bool active)` (active=false = серая), `DrawHighlightIfMouseover`, `DrawLineHorizontal/Vertical`, `CheckboxDraw(x,y,active,disabled,size)`, `DrawAltRect`, `ButtonImageFitted`, `DrawBox`, `DrawTextureFast`.

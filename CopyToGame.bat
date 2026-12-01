@@ -11,14 +11,7 @@ if not defined DEST (
     exit /b 1
 )
 
-git pull
-
-dotnet build AnimalSlaughterManager.sln -c Release
-if errorlevel 1 (
-    echo ERROR: build failed
-    pause
-    exit /b 1
-)
+:: DLL не пересобираются и git не трогается: в игру уходят те DLL, что лежат в 1.6\Assemblies.
 
 :: Сохраняем PublishedFileId.txt (ID Workshop-предмета) из папки игры в репо,
 :: иначе rd ниже полностью стирает папку мода и следующая публикация в Steam

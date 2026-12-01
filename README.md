@@ -62,7 +62,7 @@ Docs/Features.md              — схемы фич по проектам (Merma
 AGENTS.md / Docs/ / Specs/    — справка для агента, доки, спеки
 .env.example                  — пути машины: папка мода в игре (DEST для CopyToGame.bat), декомпиляции,
                                  папка мода ATS; сам .env в .gitignore
-CopyToGame.bat                — сборка и копирование мода в папку DEST из .env, запуск игры
+CopyToGame.bat                — копирование мода в папку DEST из .env без сборки, запуск игры
 ```
 
 Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): проекты мода и их связи с RimWorld,
