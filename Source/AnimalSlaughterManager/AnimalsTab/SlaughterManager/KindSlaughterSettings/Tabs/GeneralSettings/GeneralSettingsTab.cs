@@ -28,7 +28,7 @@ public class GeneralSettingsTab : BaseSettingsTab
             List<KindSettings> followers = [.. kindSettings.Values.Where(ks => ks.preferenceSettings.Matches(settings.preferenceSettings))];
             var bucket = KindPrioritySettings.ruleSetsNames[(male, adult)].Translate();
 
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(ASMKeys.ConfirmGlobalChange.Translate(bucket, followers.Count), () =>
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(ASMKeys.ConfirmGlobalChange.Translate(bucket), () =>
             {
                 settings.preferenceSettings.Set(male, adult, value);
 

@@ -31,7 +31,7 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Изменить направление возраста для «{0}»? Оно сменится у всех видов, следующих общим настройкам ({1}). Виды со своими настройками не изменятся.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех четырёх группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>
@@ -103,7 +103,7 @@
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Эти настройки задают порядок забоя по возрасту для всех видов сразу. Вид, у которого есть своя настройка возраста, не меняется.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение спрашивает подтверждение.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>

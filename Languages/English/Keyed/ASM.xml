@@ -31,7 +31,7 @@
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Loaded preset: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Change the age order for "{0}"? It changes for every kind following the global settings ({1}). Kinds with their own settings stay as they are.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all four animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Sex</ASM.GenderScope>
@@ -103,7 +103,7 @@
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>These settings set the age-based slaughter order for every kind at once. A kind with an age order of its own stays as it is.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Manage presets...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Delete preset '{0}'?</ASM.ConfirmDelete>
   <ASM.Copy>Copy</ASM.Copy>
