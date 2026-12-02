@@ -148,7 +148,6 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - ProtectControlsWidth - left, buttonHeight), rule.trait, rule.Label,
             () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(SpecialListKind.Protect, rule, picked, replace))));
 
-        Text.Anchor = TextAnchor.MiddleCenter;
         var keepCountValue = Widgets.TextField(new Rect(left, top, UIConstants.ButtonMinWidth, buttonHeight), rule.keepCount.ToString());
 
         if (int.TryParse(keepCountValue, out int n) && n >= 0 && n != rule.keepCount)

@@ -26,13 +26,15 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
         int? healthyClaimer = null;                  // «sick with none of the mentioned diseases»
         int? anyClaimer = null;                      // «sick with at least one of them»
 
-        bool HealthyCovered() => healthyClaimer.HasValue || notHas.Count > 0;
+        // With `active` set, only the claims of the rules in it count.
+        bool HealthyCovered(ICollection<int>? active = null) =>
+            Counts(healthyClaimer, active) || notHas.Values.Any(i => Counts(i, active));
 
-        bool SickCovered() => anyClaimer.HasValue
-            || has.Keys.Any(notHas.ContainsKey)
-            || diseases.All(d => has.ContainsKey(d));
+        bool SickCovered(ICollection<int>? active = null) => Counts(anyClaimer, active)
+            || has.Keys.Any(d => Counts(has[d], active) && notHas.TryGetValue(d, out var i) && Counts(i, active))
+            || diseases.All(d => has.TryGetValue(d, out var i) && Counts(i, active));
 
-        bool SpaceCovered() => HealthyCovered() && SickCovered();
+        bool SpaceCovered(ICollection<int>? active = null) => HealthyCovered(active) && SickCovered(active);
 
         IEnumerable<int> AllClaimers() =>
             has.Values
@@ -64,7 +66,7 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
 
                         if (SpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, AllClaimers());
+                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SpaceCovered(active)));
                             continue;
                         }
 
@@ -87,7 +89,7 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
 
                         if (SpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, AllClaimers());
+                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SpaceCovered(active)));
                             continue;
                         }
 
@@ -114,7 +116,7 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
 
                         if (SickCovered())
                         {
-                            MarkRedundant(addProblem, index, AllClaimers());
+                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SickCovered(active)));
                             continue;
                         }
 
@@ -130,7 +132,7 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
 
                         if (HealthyCovered())
                         {
-                            MarkRedundant(addProblem, index, notHas.Values);
+                            MarkRedundant(addProblem, index, NeededClaimers(notHas.Values, active => HealthyCovered(active)));
                             continue;
                         }
 

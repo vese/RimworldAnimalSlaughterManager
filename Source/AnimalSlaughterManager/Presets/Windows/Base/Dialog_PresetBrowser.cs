@@ -90,7 +90,7 @@ public abstract class Dialog_PresetBrowser : Window
     protected virtual bool CanDelete(PresetEntry entry) => true;
 
     /// <summary>The delete-confirmation message for the entry.</summary>
-    protected virtual string GetConfirmDeleteText(PresetEntry entry) => ASMKeys.ConfirmDelete.Translate(entry.name);
+    protected virtual string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDelete.Translate(), entry.name);
 
     public override void DoWindowContents(Rect inRect)
     {
@@ -118,7 +118,7 @@ public abstract class Dialog_PresetBrowser : Window
     private void OverwriteEntry(PresetEntry e)
     {
         Save(e.name);
-        Messages.Message(ASMKeys.PresetOverwritten.Translate(e.name), MessageTypeDefOf.TaskCompletion, false);
+        Messages.Message(string.Format(ASMKeys.PresetOverwritten.Translate(), e.name), MessageTypeDefOf.TaskCompletion, false);
     }
 
     private List<PresetEntry> Gather(List<PresetScope> scopes)

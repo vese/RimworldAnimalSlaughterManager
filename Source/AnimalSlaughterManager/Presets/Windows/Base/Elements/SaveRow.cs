@@ -29,7 +29,8 @@ internal static class SaveRow
             string name = nameBuffer.Trim();
             save(name);
             nameBuffer = string.Empty;
-            Messages.Message(ASMKeys.PresetSaved.Translate(name), MessageTypeDefOf.TaskCompletion, false);
+            // string.Format keeps the name as written: Translate(args) capitalizes the letter after the colon.
+            Messages.Message(string.Format(ASMKeys.PresetSaved.Translate(), name), MessageTypeDefOf.TaskCompletion, false);
         }
 
         GUI.enabled = true;

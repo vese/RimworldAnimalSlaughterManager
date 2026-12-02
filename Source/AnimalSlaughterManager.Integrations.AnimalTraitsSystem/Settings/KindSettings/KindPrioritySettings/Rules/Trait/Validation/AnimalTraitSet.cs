@@ -39,24 +39,30 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
         int? negative = null;
         int? noNegative = null;
 
-        bool Covered(StateVariant variant, bool pos, bool neg, bool sEmpty) =>
-            (anyTrait.HasValue && (!sEmpty || variant != StateVariant.Plain)) ||
-            (noTrait.HasValue && sEmpty && variant == StateVariant.Plain) ||
-            (positive.HasValue && pos) || (noPositive.HasValue && !pos) ||
-            (negative.HasValue && neg) || (noNegative.HasValue && !neg);
+        // With `active` set, only the claims of the rules in it count.
+        bool Covered(StateVariant variant, bool pos, bool neg, bool sEmpty, ICollection<int>? active) =>
+            (Counts(anyTrait, active) && (!sEmpty || variant != StateVariant.Plain)) ||
+            (Counts(noTrait, active) && sEmpty && variant == StateVariant.Plain) ||
+            (Counts(positive, active) && pos) || (Counts(noPositive, active) && !pos) ||
+            (Counts(negative, active) && neg) || (Counts(noNegative, active) && !neg);
+
+        // The flags whose closing rule is in `active` — all of them when it is null.
+        HashSet<string> ActiveKeys(Dictionary<string, int> flags, ICollection<int>? active) =>
+            active is null ? [.. flags.Keys] : [.. flags.Where(entry => active.Contains(entry.Value)).Select(entry => entry.Key)];
 
         // An uncovered state exists in the box notHas.Keys ⊆ S ⊆ traits\has.Keys. Classes
         // (polarity profile × foreign variant × emptiness) are bounded by 15, not by 2^n.
-        bool AnyUncovered(string? required, string? forbidden, Func<StateVariant, bool, bool, bool, bool>? inMatch)
+        bool AnyUncovered(string? required, string? forbidden, Func<StateVariant, bool, bool, bool, bool>? inMatch,
+            ICollection<int>? active = null)
         {
-            var forced = notHas.Keys.ToHashSet();
+            var forced = ActiveKeys(notHas, active);
 
             if (required != null)
             {
                 forced.Add(required);
             }
 
-            var banned = has.Keys.ToHashSet();
+            var banned = ActiveKeys(has, active);
 
             if (forbidden != null)
             {
@@ -107,7 +113,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                                 if (inMatch == null || inMatch(variant, pos, neg, sEmpty))
                                 {
-                                    if (!Covered(variant, pos, neg, sEmpty))
+                                    if (!Covered(variant, pos, neg, sEmpty, active))
                                     {
                                         return true;
                                     }
@@ -122,7 +128,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (inMatch == null || inMatch(variant, pos, neg, sEmpty))
                         {
-                            if (!Covered(variant, pos, neg, sEmpty))
+                            if (!Covered(variant, pos, neg, sEmpty, active))
                             {
                                 return true;
                             }
@@ -185,7 +191,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                     if (!AnyUncovered(null, null, inMatch))
                     {
-                        MarkRedundant(addProblem, index, AllClaimers());
+                        MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => !AnyUncovered(null, null, inMatch, active)));
                         continue;
                     }
 
@@ -218,9 +224,12 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
                         continue;
                     }
 
-                    if (!AnyUncovered(specific.has ? def : null, specific.has ? null : def, null))
+                    var required = specific.has ? def : null;
+                    var forbidden = specific.has ? null : def;
+
+                    if (!AnyUncovered(required, forbidden, null))
                     {
-                        MarkRedundant(addProblem, index, AllClaimers());
+                        MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => !AnyUncovered(required, forbidden, null, active)));
                         continue;
                     }
 

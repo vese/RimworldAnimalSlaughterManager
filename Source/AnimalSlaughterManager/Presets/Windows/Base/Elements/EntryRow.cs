@@ -70,7 +70,7 @@ internal static class EntryRow
             if (Widgets.ButtonText(overwriteBtn, ASMKeys.OverwritePreset.Translate()))
             {
                 var captured = entry;
-                Find.WindowStack.Add(new Dialog_MessageBox(ASMKeys.ConfirmOverwrite.Translate(captured.name),
+                Find.WindowStack.Add(new Dialog_MessageBox(string.Format(ASMKeys.ConfirmOverwrite.Translate(), captured.name),
                     ASMKeys.OverwritePreset.Translate(),
                     () => controller.Overwrite(captured),
                     ASMKeys.No.Translate()) { doCloseX = true });
@@ -88,7 +88,7 @@ internal static class EntryRow
         {
             if (controller.Apply(entry))
             {
-                Messages.Message(ASMKeys.PresetLoaded.Translate(entry.name), MessageTypeDefOf.TaskCompletion, false);
+                Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
             }
             else
             {

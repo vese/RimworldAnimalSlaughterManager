@@ -34,8 +34,10 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
         var notHas = new Dictionary<string, int>();    // … «not learned»
         var statuses = new Dictionary<Status, int>();  // status → index of the rule that closed it
 
-        bool SkillsCovered() => notHas.Count > 0
-            && (has.Keys.Any(notHas.ContainsKey) || skills.All(s => has.ContainsKey(s)));
+        // With `active` set, only the claims of the rules in it count.
+        bool SkillsCovered(ICollection<int>? active = null) => notHas.Values.Any(i => Counts(i, active))
+            && (has.Keys.Any(d => Counts(has[d], active) && notHas.TryGetValue(d, out var i) && Counts(i, active))
+                || skills.All(s => has.TryGetValue(s, out var i) && Counts(i, active)));
 
         bool SpaceCovered() => AllStatuses.All(s => statuses.ContainsKey(s)) || SkillsCovered();
 
@@ -64,7 +66,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
                     if (SkillsCovered())
                     {
-                        MarkRedundant(addProblem, index, SkillClaimers());
+                        MarkRedundant(addProblem, index, NeededClaimers(SkillClaimers(), active => SkillsCovered(active)));
                         continue;
                     }
 
@@ -90,7 +92,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
                     if (SkillsCovered())
                     {
-                        MarkRedundant(addProblem, index, SkillClaimers());
+                        MarkRedundant(addProblem, index, NeededClaimers(SkillClaimers(), active => SkillsCovered(active)));
                         continue;
                     }
 

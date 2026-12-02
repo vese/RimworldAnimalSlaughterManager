@@ -51,5 +51,5 @@ public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
 
     protected override bool CanDelete(PresetEntry entry) => entry.DeletableFrom(PresetScope.Kind);
 
-    protected override string GetConfirmDeleteText(PresetEntry entry) => ASMKeys.ConfirmDeleteKind.Translate(entry.name);
+    protected override string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDeleteKind.Translate(), entry.name);
 }

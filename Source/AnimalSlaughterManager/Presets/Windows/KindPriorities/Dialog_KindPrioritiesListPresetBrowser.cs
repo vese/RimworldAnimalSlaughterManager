@@ -95,5 +95,5 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool CanDelete(PresetEntry entry) => entry.DeletableFrom(PresetScope.PriorityList);
 
-    protected override string GetConfirmDeleteText(PresetEntry entry) => ASMKeys.ConfirmDeleteList.Translate(entry.name);
+    protected override string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDeleteList.Translate(), entry.name);
 }
