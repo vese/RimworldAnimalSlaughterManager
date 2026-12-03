@@ -30,19 +30,15 @@ public static class AtsApi
         }
     }
 
+    private static readonly DefListCache<HediffDef> knownTraitDefs = new();
+
     /// <summary>
-    /// All ATS trait defs, sorted by label; cached — defs are immutable after load. A non-empty
-    /// list is the precise "trait content loaded" signal: the dependency stub alone defines no
-    /// traits.
+    /// All ATS trait defs, sorted by label; kept until the defs are reloaded (<see cref="DefListCache{T}"/>).
+    /// A non-empty list is the precise "trait content loaded" signal: the dependency stub alone
+    /// defines no traits.
     /// </summary>
-    public static IReadOnlyList<HediffDef> KnownTraitDefs
-    {
-        get
-        {
-            field ??= [.. DefDatabase<HediffDef>.AllDefs.Where(IsAnimalTraitDef).OrderBy(d => d.label)];
-            return field;
-        }
-    }
+    public static IReadOnlyList<HediffDef> KnownTraitDefs =>
+        knownTraitDefs.Get(() => [.. DefDatabase<HediffDef>.AllDefs.Where(IsAnimalTraitDef).OrderBy(d => d.label)]);
 
     public static bool IsAnimalTraitDef(HediffDef def) =>
         def != null && def.defName != null && def.defName.StartsWith(TraitPrefix) && def.defName != CommonMarker && def.defName != ReferenceTrait;

@@ -35,7 +35,6 @@ public static class ASMKeys
     public const string CondDiseaseAnyMissing = "ASM.CondDiseaseAnyMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasSub = "ASM.CondHasSub";
-    public const string CondHasTip = "ASM.CondHasTip";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
     public const string CondInheritableNegativeMissing = "ASM.CondInheritableNegativeMissing";
     public const string CondInheritablePositiveHas = "ASM.CondInheritablePositiveHas";
@@ -43,8 +42,6 @@ public static class ASMKeys
     public const string CondInheritableTraitHas = "ASM.CondInheritableTraitHas";
     public const string CondInheritableTraitMissing = "ASM.CondInheritableTraitMissing";
     public const string CondMissing = "ASM.CondMissing";
-    public const string CondMissingSub = "ASM.CondMissingSub";
-    public const string CondMissingTip = "ASM.CondMissingTip";
     public const string CondNegativeHas = "ASM.CondNegativeHas";
     public const string CondNegativeMissing = "ASM.CondNegativeMissing";
     public const string CondNonInheritableNegativeHas = "ASM.CondNonInheritableNegativeHas";
@@ -70,9 +67,9 @@ public static class ASMKeys
     public const string CondTrainingFull = "ASM.CondTrainingFull";
     public const string CondTrainingLearned = "ASM.CondTrainingLearned";
     public const string CondTrainingLearnedSub = "ASM.CondTrainingLearnedSub";
+    public const string CondTrainingLevel = "ASM.CondTrainingLevel";
     public const string CondTrainingNone = "ASM.CondTrainingNone";
     public const string CondTrainingNot = "ASM.CondTrainingNot";
-    public const string CondTrainingNotSub = "ASM.CondTrainingNotSub";
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
     public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
     public const string ConfigureKind = "ASM.ConfigureKind";

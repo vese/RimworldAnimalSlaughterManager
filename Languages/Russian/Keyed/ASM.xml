@@ -52,14 +52,13 @@
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
-  <ASM.CondMissingSub>{0} — нет</ASM.CondMissingSub>
   <ASM.CondTrainingLearned>Обучено: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — обучено</ASM.CondTrainingLearnedSub>
-  <ASM.CondTrainingNotSub>{0} — не обучено</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
+  <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
@@ -88,8 +87,6 @@
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
-  <ASM.CondHasTip>Есть черта</ASM.CondHasTip>
-  <ASM.CondMissingTip>Нет черты</ASM.CondMissingTip>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>

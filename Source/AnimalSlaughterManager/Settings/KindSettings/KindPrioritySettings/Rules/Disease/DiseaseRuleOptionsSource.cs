@@ -10,41 +10,31 @@ namespace ASM;
 /// disease at all.</summary>
 public sealed class DiseaseRuleOptionsSource : IRuleOptionsSource
 {
+    private static readonly DefListCache<HediffDef> sickDefs = new();
+
     public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        // TODO: cache
-        var diseaseList = DefDatabase<HediffDef>.AllDefs.Where(d => d.makesSickThought).OrderBy(d => d.LabelCap.ToString()).ToList();
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
-            () => OpenDiseaseSubmenu(diseaseList, addRule)));
-        // TODO: 1 option
+            () => OpenDiseaseSubmenu(addRule)));
         AddOption(options, ASMKeys.CondDiseaseAnyHas.Translate(), () => new DiseaseAnyPriorityRule { has = true }, addRule);
-        AddOption(options, ASMKeys.CondDiseaseAnyMissing.Translate(), () => new DiseaseAnyPriorityRule { has = false }, addRule);
     }
 
-    private static void OpenDiseaseSubmenu(List<HediffDef> defs, Action<BasePriorityRule> addRule)
+    private static void OpenDiseaseSubmenu(Action<BasePriorityRule> addRule)
     {
-        // TODO: cache
-        var dupLabels = defs
-            .GroupBy(d => d.LabelCap.ToString())
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToHashSet();
-
         var options = new List<FloatMenuOption>();
+        var sorted = sickDefs.Get(() => [.. DefDatabase<HediffDef>.AllDefs.Where(d => d.makesSickThought).OrderBy(d => d.LabelCap.ToString())]);
+        HashSet<string> namesakes = [.. sorted.GroupBy(d => d.LabelCap.ToString()).Where(g => g.Count() > 1).Select(g => g.Key)];
 
-        foreach (var def in defs)
+        foreach (var def in sorted)
         {
             var label = def.LabelCap.ToString();
 
-            if (dupLabels.Contains(label))
+            if (namesakes.Contains(label))
             {
                 label = $"{label} ({def.defName})";
             }
 
             AddOption(options, ASMKeys.CondHasSub.Translate(label), () => new DiseasePriorityRule { has = true, disease = def }, addRule);
-
-            // TODO: 1 option
-            AddOption(options, ASMKeys.CondMissingSub.Translate(label), () => new DiseasePriorityRule { has = false, disease = def }, addRule);
         }
 
         Find.WindowStack.Add(new FloatMenu(options));

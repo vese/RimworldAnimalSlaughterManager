@@ -100,20 +100,36 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
         other.trait != null &&
         other.trait.isBad == (type == TraitType.Negative);
 
+    // «Has / missing», then the trait type; once both have made a full round — the inheritability.
     protected override void ChangeVariantInternal()
     {
         has = !has;
 
-        if (has)
+        if (!has)
         {
-            type = type switch
-            {
-                TraitType.Both => TraitType.Positive,
-                TraitType.Positive => TraitType.Negative,
-                TraitType.Negative => TraitType.Both,
-                _ => throw new NotImplementedException(),
-            };
+            return;
         }
+
+        type = type switch
+        {
+            TraitType.Both => TraitType.Positive,
+            TraitType.Positive => TraitType.Negative,
+            TraitType.Negative => TraitType.Both,
+            _ => throw new NotImplementedException(),
+        };
+
+        if (type != TraitType.Both)
+        {
+            return;
+        }
+
+        inheritability = inheritability switch
+        {
+            TraitInheritability.Both => TraitInheritability.Inheritable,
+            TraitInheritability.Inheritable => TraitInheritability.NonInheritable,
+            TraitInheritability.NonInheritable => TraitInheritability.Both,
+            _ => throw new NotImplementedException(),
+        };
     }
 
     // Whether the pawn carries a known trait of the polarity and inheritability the rule names.

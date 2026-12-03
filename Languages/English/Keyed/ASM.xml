@@ -52,14 +52,13 @@
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
-  <ASM.CondMissingSub>{0} — missing</ASM.CondMissingSub>
   <ASM.CondTrainingLearned>Trained: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — trained</ASM.CondTrainingLearnedSub>
-  <ASM.CondTrainingNotSub>{0} — untrained</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
+  <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
@@ -88,8 +87,6 @@
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
-  <ASM.CondHasTip>Has this trait</ASM.CondHasTip>
-  <ASM.CondMissingTip>Missing this trait</ASM.CondMissingTip>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>

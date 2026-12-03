@@ -26,7 +26,8 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   только через `PresetSectionSerialization.GetSerializer` (корень XmlRoot передаётся явно: среда может
   отбросить корень у [Obsolete]-типа)
   System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
-                     (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов
+                     (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов;
+                     DefListCache — кэш списка def'ов до перезагрузки def'ов
   Ui/                Dropdown, ReorderableList, UIConstants
   Translations/      ASMKeys — ключи переводов (1:1 с Languages/*/Keyed/ASM.xml)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция: отдельный проект и DLL,
@@ -155,6 +156,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 
 - Гизмо на пешках: обязательно `RaceProps.Animal`.
 - Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
+- Смена языка в главном меню перезагружает все def'ы (новые объекты), а статические конструкторы модов не повторяет: список def'ов в статическом поле — и в классе с `[StaticConstructorOnStartup]` — после неё держит старые объекты. Кэшировать списки def'ов через `DefListCache`.
 - ReorderableWidget: `NewGroup` только на Repaint; колбэк получает `(from,to)` ДО `RemoveAt`.
 - Табы рисуются вверх от baseRect на 32px — резервировать полосу.
 - Non-draggable окно + `GUI.DragWindow(specificRects)` в `LateWindowOnGUI` — чтобы списки/таблицы не конфликтовали с перетаскиванием.

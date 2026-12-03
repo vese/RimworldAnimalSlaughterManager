@@ -369,7 +369,7 @@ flowchart TB
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCullSource"]
 
         subgraph APK["AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/"]
-            TT["Dialog_TraitPicker<br/>Dialog_TraitFlagPicker"]
+            TT["Dialog_TraitPicker"]
             TRB["TraitRuleListButton"]
 
             subgraph ATT["TraitTable/"]

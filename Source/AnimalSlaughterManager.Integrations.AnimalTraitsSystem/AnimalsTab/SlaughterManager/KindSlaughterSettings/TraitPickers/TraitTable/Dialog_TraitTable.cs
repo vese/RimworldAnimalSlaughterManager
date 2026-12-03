@@ -77,9 +77,6 @@ public abstract class Dialog_TraitTable : Window
     /// <summary>Called when "Add selected" is pressed with a non-empty selection.</summary>
     protected abstract void Confirm();
 
-    /// <summary>Optional content in the header's leading-column area (e.g. the ✓/✗ pair).</summary>
-    protected virtual void DrawLeadingHeaderIcons(Rect rect) { }
-
     /// <summary>Draws the data columns of a row, starting at the row's left edge. Subclasses
     /// prepend their leading column (selection checks) and call this with the shifted rect.</summary>
     protected virtual void DrawRow(Rect row, TraitTableRow r, List<TraitTableColumn> vis)
@@ -208,7 +205,6 @@ public abstract class Dialog_TraitTable : Window
         Widgets.BeginScrollView(outRect, ref scroll, view);
         Rect header = new(view.x, view.y, view.width, HeaderH);
         DrawHeader(header, visibleColumns);
-        DrawLeadingHeaderIcons(header);
 
         float y = view.y + HeaderH;
 

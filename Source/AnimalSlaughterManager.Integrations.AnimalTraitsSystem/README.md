@@ -47,8 +47,8 @@
 - **`Slaughter/`** — `TraitSlaughterSignals` (хорошие/плохие черты — тай-брейкер сортировки),
   `AtsExternalForceCullSource` (решения самого ATS из его интерфейса).
 - **`AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/`** — окна выбора черт:
-  `Dialog_TraitPicker` (пикер черт), `Dialog_TraitFlagPicker` (пикер «есть/нет») и кнопка черты
-  в строке правила (`TraitRuleListButton`); открываются из окна настроек вида.
+  `Dialog_TraitPicker` (пикер черт) и кнопка черты в строке правила (`TraitRuleListButton`);
+  открываются из окна настроек вида.
   - **`TraitPickers/TraitTable/`** — таблица черт, один компонент: окно `Dialog_TraitTable`
     (колонки имени, типа, наследуемости и модификаторов; сортировка, поиск, перестановка и скрытие
     колонок), его модель — `TraitTableColumn`,
