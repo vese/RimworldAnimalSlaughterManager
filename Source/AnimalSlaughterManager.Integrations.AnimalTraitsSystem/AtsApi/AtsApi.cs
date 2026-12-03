@@ -1,8 +1,8 @@
+using AnimalTraitExtension;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using AnimalTraitExtension;
 using Verse;
 
 namespace ASM;

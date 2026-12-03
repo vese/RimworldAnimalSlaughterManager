@@ -73,7 +73,8 @@ internal static class EntryRow
                 Find.WindowStack.Add(new Dialog_MessageBox(string.Format(ASMKeys.ConfirmOverwrite.Translate(), captured.name),
                     ASMKeys.OverwritePreset.Translate(),
                     () => controller.Overwrite(captured),
-                    ASMKeys.No.Translate()) { doCloseX = true });
+                    ASMKeys.No.Translate())
+                { doCloseX = true });
             }
         }
 
@@ -105,7 +106,8 @@ internal static class EntryRow
                 var captured = entry;
                 Find.WindowStack.Add(new Dialog_MessageBox(controller.GetConfirmDeleteText(captured),
                     ASMKeys.DeletePreset.Translate(), () => PresetRepository.Delete(captured),
-                    ASMKeys.No.Translate()) { doCloseX = true });
+                    ASMKeys.No.Translate())
+                { doCloseX = true });
             }
         }
     }

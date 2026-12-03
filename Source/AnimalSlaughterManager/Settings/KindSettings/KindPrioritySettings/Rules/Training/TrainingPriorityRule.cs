@@ -1,6 +1,6 @@
+using RimWorld;
 using System;
 using System.Collections.Generic;
-using RimWorld;
 using Verse;
 
 namespace ASM;
@@ -45,8 +45,8 @@ public class TrainingPriorityRule : BasePriorityRule, ICoversRule<TrainingGenera
 
     public override bool IsDuplicate(BasePriorityRule other) => other is TrainingPriorityRule rule && has == rule.has && trainable?.defName == rule.trainable?.defName;
 
-        /// Untrained in a skill ⊆ no training at all.
-        public bool Covers(TrainingGeneralPriorityRule other) => !has && other.type == TrainingGeneralType.None;
+    /// Untrained in a skill ⊆ no training at all.
+    public bool Covers(TrainingGeneralPriorityRule other) => !has && other.type == TrainingGeneralType.None;
 
     protected override void ChangeVariantInternal() => has = !has;
 

@@ -47,105 +47,105 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
             switch (rule)
             {
                 case DiseasePriorityRule { disease: not null } specific:
-                {
-                    var def = specific.disease.defName;
-
-                    if (specific.has)
                     {
-                        if (has.TryGetValue(def, out var flagCloser))
-                        {
-                            MarkRedundant(addProblem, index, [flagCloser]);
-                            continue;
-                        }
+                        var def = specific.disease.defName;
 
-                        if (anyClaimer is int anyIndex)
+                        if (specific.has)
                         {
-                            MarkRedundant(addProblem, index, [anyIndex]);
-                            continue;
+                            if (has.TryGetValue(def, out var flagCloser))
+                            {
+                                MarkRedundant(addProblem, index, [flagCloser]);
+                                continue;
+                            }
+
+                            if (anyClaimer is int anyIndex)
+                            {
+                                MarkRedundant(addProblem, index, [anyIndex]);
+                                continue;
+                            }
+
+                            if (IsSpaceCovered())
+                            {
+                                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
+                                continue;
+                            }
+
+                            has[def] = index;
+                        }
+                        else
+                        {
+                            if (notHas.TryGetValue(def, out var flagCloser))
+                            {
+                                MarkRedundant(addProblem, index, [flagCloser]);
+                                continue;
+                            }
+
+                            if (diseases.Count == 1 && healthyClaimer is int healthyIndex)
+                            {
+                                // The only mentioned disease: «healthy» closes the same single state.
+                                MarkRedundant(addProblem, index, [healthyIndex]);
+                                continue;
+                            }
+
+                            if (IsSpaceCovered())
+                            {
+                                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
+                                continue;
+                            }
+
+                            notHas[def] = index;
                         }
 
                         if (IsSpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
-                            continue;
+                            MarkExhausts(addProblem, index);
                         }
 
-                        has[def] = index;
+                        break;
                     }
-                    else
-                    {
-                        if (notHas.TryGetValue(def, out var flagCloser))
-                        {
-                            MarkRedundant(addProblem, index, [flagCloser]);
-                            continue;
-                        }
-
-                        if (diseases.Count == 1 && healthyClaimer is int healthyIndex)
-                        {
-                            // The only mentioned disease: «healthy» closes the same single state.
-                            MarkRedundant(addProblem, index, [healthyIndex]);
-                            continue;
-                        }
-
-                        if (IsSpaceCovered())
-                        {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
-                            continue;
-                        }
-
-                        notHas[def] = index;
-                    }
-
-                    if (IsSpaceCovered())
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
-
-                    break;
-                }
 
                 case DiseaseAnyPriorityRule any:
-                {
-                    if (any.has)
                     {
-                        if (anyClaimer is int claimer)
+                        if (any.has)
                         {
-                            MarkRedundant(addProblem, index, [claimer]);
-                            continue;
+                            if (anyClaimer is int claimer)
+                            {
+                                MarkRedundant(addProblem, index, [claimer]);
+                                continue;
+                            }
+
+                            if (IsSickCovered())
+                            {
+                                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSickCovered(active)));
+                                continue;
+                            }
+
+                            anyClaimer = index;
+                        }
+                        else
+                        {
+                            if (healthyClaimer is int claimer)
+                            {
+                                MarkRedundant(addProblem, index, [claimer]);
+                                continue;
+                            }
+
+                            if (IsHealthyCovered())
+                            {
+                                MarkRedundant(addProblem, index, GetNeededClaimers(notHas.Values, active => IsHealthyCovered(active)));
+                                continue;
+                            }
+
+                            healthyClaimer = index;
                         }
 
-                        if (IsSickCovered())
+                        if (IsSpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSickCovered(active)));
-                            continue;
+                            MarkExhausts(addProblem, index);
                         }
 
-                        anyClaimer = index;
+                        break;
                     }
-                    else
-                    {
-                        if (healthyClaimer is int claimer)
-                        {
-                            MarkRedundant(addProblem, index, [claimer]);
-                            continue;
-                        }
-
-                        if (IsHealthyCovered())
-                        {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(notHas.Values, active => IsHealthyCovered(active)));
-                            continue;
-                        }
-
-                        healthyClaimer = index;
-                    }
-
-                    if (IsSpaceCovered())
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
-
-                    break;
-                }
             }
         }
     }

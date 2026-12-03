@@ -1,6 +1,6 @@
+using RimWorld;
 using System;
 using System.Collections.Generic;
-using RimWorld;
 using Verse;
 
 namespace ASM;
@@ -41,8 +41,8 @@ public class DiseaseAnyPriorityRule : BasePriorityRule, ICoversRule<DiseasePrior
 
     public override bool IsDuplicate(BasePriorityRule other) => other is DiseaseAnyPriorityRule rule && has == rule.has;
 
-        /// Sick with a specific disease ⊆ sick.
-        public bool Covers(DiseasePriorityRule other) => has && other.has;
+    /// Sick with a specific disease ⊆ sick.
+    public bool Covers(DiseasePriorityRule other) => has && other.has;
 
     protected override void ChangeVariantInternal() => has = !has;
 }

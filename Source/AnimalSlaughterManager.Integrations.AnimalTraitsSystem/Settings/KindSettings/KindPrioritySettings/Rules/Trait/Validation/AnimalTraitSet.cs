@@ -160,88 +160,88 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             switch (rule)
             {
                 case TraitGeneralPriorityRule general:
-                {
-                    int? GetAxisClaimer() => (general.type, general.has) switch
                     {
-                        (TraitType.Both, true) => anyTrait,
-                        (TraitType.Both, false) => noTrait,
-                        (TraitType.Positive, true) => positive,
-                        (TraitType.Positive, false) => noPositive,
-                        (TraitType.Negative, true) => negative,
-                        (TraitType.Negative, false) => noNegative,
-                        _ => null,
-                    };
+                        int? GetAxisClaimer() => (general.type, general.has) switch
+                        {
+                            (TraitType.Both, true) => anyTrait,
+                            (TraitType.Both, false) => noTrait,
+                            (TraitType.Positive, true) => positive,
+                            (TraitType.Positive, false) => noPositive,
+                            (TraitType.Negative, true) => negative,
+                            (TraitType.Negative, false) => noNegative,
+                            _ => null,
+                        };
 
-                    if (GetAxisClaimer() is int claimer)
-                    {
-                        MarkRedundant(addProblem, index, [claimer]);
-                        continue;
+                        if (GetAxisClaimer() is int claimer)
+                        {
+                            MarkRedundant(addProblem, index, [claimer]);
+                            continue;
+                        }
+
+                        Func<StateVariant, bool, bool, bool, bool> inMatch = (general.type, general.has) switch
+                        {
+                            (TraitType.Both, true) => (variant, _, _, sEmpty) => !sEmpty || variant != StateVariant.Plain,
+                            (TraitType.Both, false) => (variant, _, _, sEmpty) => sEmpty && variant == StateVariant.Plain,
+                            (TraitType.Positive, true) => (_, pos, _, _) => pos,
+                            (TraitType.Positive, false) => (_, pos, _, _) => !pos,
+                            (TraitType.Negative, true) => (_, _, neg, _) => neg,
+                            (TraitType.Negative, false) => (_, _, neg, _) => !neg,
+                            _ => (_, _, _, _) => false,
+                        };
+
+                        if (!HasUncoveredState(null, null, inMatch))
+                        {
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, inMatch, active)));
+                            continue;
+                        }
+
+                        switch ((general.type, general.has))
+                        {
+                            case (TraitType.Both, true): anyTrait = index; break;
+                            case (TraitType.Both, false): noTrait = index; break;
+                            case (TraitType.Positive, true): positive = index; break;
+                            case (TraitType.Positive, false): noPositive = index; break;
+                            case (TraitType.Negative, true): negative = index; break;
+                            case (TraitType.Negative, false): noNegative = index; break;
+                        }
+
+                        if (!HasUncoveredState(null, null, null))
+                        {
+                            MarkExhausts(addProblem, index);
+                        }
+
+                        break;
                     }
-
-                    Func<StateVariant, bool, bool, bool, bool> inMatch = (general.type, general.has) switch
-                    {
-                        (TraitType.Both, true) => (variant, _, _, sEmpty) => !sEmpty || variant != StateVariant.Plain,
-                        (TraitType.Both, false) => (variant, _, _, sEmpty) => sEmpty && variant == StateVariant.Plain,
-                        (TraitType.Positive, true) => (_, pos, _, _) => pos,
-                        (TraitType.Positive, false) => (_, pos, _, _) => !pos,
-                        (TraitType.Negative, true) => (_, _, neg, _) => neg,
-                        (TraitType.Negative, false) => (_, _, neg, _) => !neg,
-                        _ => (_, _, _, _) => false,
-                    };
-
-                    if (!HasUncoveredState(null, null, inMatch))
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, inMatch, active)));
-                        continue;
-                    }
-
-                    switch ((general.type, general.has))
-                    {
-                        case (TraitType.Both, true): anyTrait = index; break;
-                        case (TraitType.Both, false): noTrait = index; break;
-                        case (TraitType.Positive, true): positive = index; break;
-                        case (TraitType.Positive, false): noPositive = index; break;
-                        case (TraitType.Negative, true): negative = index; break;
-                        case (TraitType.Negative, false): noNegative = index; break;
-                    }
-
-                    if (!HasUncoveredState(null, null, null))
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
-
-                    break;
-                }
 
                 case TraitPriorityRule { trait: not null } specific:
-                {
-                    var def = specific.trait.defName;
-                    var flags = specific.has ? has : notHas;
-
-                    if (flags.TryGetValue(def, out var flagCloser))
                     {
-                        MarkRedundant(addProblem, index, [flagCloser]);
-                        continue;
+                        var def = specific.trait.defName;
+                        var flags = specific.has ? has : notHas;
+
+                        if (flags.TryGetValue(def, out var flagCloser))
+                        {
+                            MarkRedundant(addProblem, index, [flagCloser]);
+                            continue;
+                        }
+
+                        var required = specific.has ? def : null;
+                        var forbidden = specific.has ? null : def;
+
+                        if (!HasUncoveredState(required, forbidden, null))
+                        {
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(required, forbidden, null, active)));
+                            continue;
+                        }
+
+                        flags[def] = index;
+
+                        if (!HasUncoveredState(null, null, null))
+                        {
+                            MarkExhausts(addProblem, index);
+                        }
+
+                        break;
                     }
-
-                    var required = specific.has ? def : null;
-                    var forbidden = specific.has ? null : def;
-
-                    if (!HasUncoveredState(required, forbidden, null))
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(required, forbidden, null, active)));
-                        continue;
-                    }
-
-                    flags[def] = index;
-
-                    if (!HasUncoveredState(null, null, null))
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
-
-                    break;
-                }
             }
         }
     }

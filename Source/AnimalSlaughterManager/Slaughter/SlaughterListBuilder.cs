@@ -1,7 +1,7 @@
+using RimWorld;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RimWorld;
 using Verse;
 
 namespace ASM;
@@ -35,7 +35,7 @@ public static class SlaughterListBuilder
     public static int CountIndividuallyProtected(List<Pawn> pawns, SlaughterSettings settings, ThingDef def)
     {
         int n = 0;
-        
+
         foreach (var pa in pawns)
         {
             if (pa.def == def && settings.individualProtection.IsProtected(pa))

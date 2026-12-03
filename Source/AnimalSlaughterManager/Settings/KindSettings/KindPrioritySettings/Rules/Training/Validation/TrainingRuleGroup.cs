@@ -48,66 +48,66 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
             switch (rule)
             {
                 case TrainingPriorityRule { trainable: not null } specific:
-                {
-                    var def = specific.trainable.defName;
-                    var flags = specific.has ? has : notHas;
-
-                    if (flags.TryGetValue(def, out var flagCloser))
                     {
-                        MarkRedundant(addProblem, index, [flagCloser]);
-                        continue;
+                        var def = specific.trainable.defName;
+                        var flags = specific.has ? has : notHas;
+
+                        if (flags.TryGetValue(def, out var flagCloser))
+                        {
+                            MarkRedundant(addProblem, index, [flagCloser]);
+                            continue;
+                        }
+
+                        if (AllStatuses.All(s => statuses.ContainsKey(s)))
+                        {
+                            MarkRedundant(addProblem, index, statuses.Values);
+                            continue;
+                        }
+
+                        if (AreSkillsCovered())
+                        {
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
+                            continue;
+                        }
+
+                        flags[def] = index;
+
+                        if (IsSpaceCovered())
+                        {
+                            MarkExhausts(addProblem, index);
+                        }
+
+                        break;
                     }
-
-                    if (AllStatuses.All(s => statuses.ContainsKey(s)))
-                    {
-                        MarkRedundant(addProblem, index, statuses.Values);
-                        continue;
-                    }
-
-                    if (AreSkillsCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
-                        continue;
-                    }
-
-                    flags[def] = index;
-
-                    if (IsSpaceCovered())
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
-
-                    break;
-                }
 
                 case TrainingGeneralPriorityRule general:
-                {
-                    var matched = GetStatuses(general.type).ToList();
-
-                    if (matched.All(s => statuses.ContainsKey(s)))
                     {
-                        MarkRedundant(addProblem, index, matched.Select(s => statuses[s]));
-                        continue;
-                    }
+                        var matched = GetStatuses(general.type).ToList();
 
-                    if (AreSkillsCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
-                        continue;
-                    }
+                        if (matched.All(s => statuses.ContainsKey(s)))
+                        {
+                            MarkRedundant(addProblem, index, matched.Select(s => statuses[s]));
+                            continue;
+                        }
 
-                    foreach (var status in matched)
-                    {
-                        statuses.TryAdd(status, index);
-                    }
+                        if (AreSkillsCovered())
+                        {
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
+                            continue;
+                        }
 
-                    if (IsSpaceCovered())
-                    {
-                        MarkExhausts(addProblem, index);
-                    }
+                        foreach (var status in matched)
+                        {
+                            statuses.TryAdd(status, index);
+                        }
 
-                    break;
-                }
+                        if (IsSpaceCovered())
+                        {
+                            MarkExhausts(addProblem, index);
+                        }
+
+                        break;
+                    }
             }
         }
     }

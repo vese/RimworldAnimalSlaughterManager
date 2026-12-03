@@ -41,7 +41,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         top += UIConstants.GapY;
 
         var rulesSectionsHeight = contentHeight - (top - y);
-        
+
         DrawRuleSections(x, top, width, rulesSectionsHeight);
     }
 

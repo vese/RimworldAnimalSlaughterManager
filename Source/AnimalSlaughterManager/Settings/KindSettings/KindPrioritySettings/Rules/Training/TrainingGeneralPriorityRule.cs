@@ -1,7 +1,6 @@
 using RimWorld;
-using System.Collections.Generic;
 using System;
-using System.Security.Policy;
+using System.Collections.Generic;
 using Verse;
 
 
@@ -59,13 +58,13 @@ public class TrainingGeneralPriorityRule : BasePriorityRule, ICoversRule<Trainin
 
     public override bool IsDuplicate(BasePriorityRule other) => other is TrainingGeneralPriorityRule rule && type == rule.type;
 
-        /// Fully trained ⊆ any training.
-        public bool Covers(TrainingGeneralPriorityRule other) =>
-            type == other.type ||
-            (type == TrainingGeneralType.PartialOrFull && other.type == TrainingGeneralType.Full);
+    /// Fully trained ⊆ any training.
+    public bool Covers(TrainingGeneralPriorityRule other) =>
+        type == other.type ||
+        (type == TrainingGeneralType.PartialOrFull && other.type == TrainingGeneralType.Full);
 
-        /// Fully trained ⇒ every skill learned.
-        public bool Covers(TrainingPriorityRule other) => type == TrainingGeneralType.Full && other.has;
+    /// Fully trained ⇒ every skill learned.
+    public bool Covers(TrainingPriorityRule other) => type == TrainingGeneralType.Full && other.has;
 
     protected override void ChangeVariantInternal() => type = type switch
     {

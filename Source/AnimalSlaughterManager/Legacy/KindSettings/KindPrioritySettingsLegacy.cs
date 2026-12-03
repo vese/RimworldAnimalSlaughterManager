@@ -13,7 +13,7 @@ public class KindPrioritySettingsLegacy
     public List<SlaughterCondition> prioYoungMale = [];
     public List<SlaughterCondition> prioAdultFemale = [];
     public List<SlaughterCondition> prioYoungFemale = [];
-    
+
     public List<BasePriorityRule> PriorityAdultMale => prioAdultMale?.Select(Convert).Where(x => x != null).Select(x => x!).ToList() ?? [];
     public List<BasePriorityRule> PriorityYoungMale => prioYoungMale?.Select(Convert).Where(x => x != null).Select(x => x!).ToList() ?? [];
     public List<BasePriorityRule> PriorityAdultFemale => prioAdultFemale?.Select(Convert).Where(x => x != null).Select(x => x!).ToList() ?? [];

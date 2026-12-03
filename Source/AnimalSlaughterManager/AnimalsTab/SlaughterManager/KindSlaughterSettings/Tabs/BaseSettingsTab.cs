@@ -2,7 +2,6 @@ using RimWorld;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Analytics;
 using Verse;
 
 namespace ASM;
@@ -63,7 +62,7 @@ public abstract class BaseSettingsTab : ISettingsTab
     protected void DrawHeader(float x, float y, float width, ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
         Widgets.ThingIcon(new Rect(x, y, HeaderIconSize, HeaderIconSize), animalDef);
-        
+
         var right = x + width - HeaderMarginRight;
         var buttons = new List<(TaggedString Text, Rect Rect, Action<ISettingsProvider, ThingDef, KindSettings> Action)>(HeaderButtons.Count);
 
