@@ -64,7 +64,7 @@ flowchart LR
     PN -->|"сбрасывает кэш списка"| ASM
     PB -->|"кнопка «Менеджер забоя»"| TAB
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
-    COL["Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
+    COL["Patches/ASM_PawnTables.xml<br/>Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
     AL["Alerts/Alert_PriorityRuleProblems"] --> ALERTS
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
@@ -247,7 +247,7 @@ flowchart TB
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
-        COL["IndividualProtection/<br/>ASM_AnimalsTabColumns<br/>PawnColumnWorker_IndivProtection"]
+        COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
         TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
@@ -267,7 +267,7 @@ flowchart TB
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
     TBL -->|"«Настроить»"| KD
-    TAB --- COL
+    TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3

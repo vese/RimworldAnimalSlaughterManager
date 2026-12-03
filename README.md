@@ -48,6 +48,7 @@ RimWorld не установлен локально — компиляция п�
 About/About.xml               — метаданные мода (описание, зависимости)
 1.6/Assemblies/*.dll          — скомпилированные DLL (мод, ATS-интеграция)
 Defs/                         — PawnColumnDef (колонка защиты)
+Patches/                      — XML-патч: колонка защиты в таблице животных
 Languages/{English,Russian}/  — переводы
 Textures/UI/Icons/             — иконки: щит, шестерёнка, ModIcon (PNG + исходники SVG рядом)
 Source/AnimalSlaughterManager/                  — мод по фичам: Slaughter (движок забоя), Settings,

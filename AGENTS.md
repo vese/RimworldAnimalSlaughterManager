@@ -6,6 +6,7 @@
 About/                         — метаданные мода
 1.6/Assemblies/                — собранные DLL (мод, ATS-интеграция)
 Defs/                          — PawnColumnDef (колонка индивидуальной защиты)
+Patches/                       — XML-патч: колонка индивидуальной защиты в таблице «Животные»
 Languages/                     — переводы (English, Russian)
 Textures/                      — иконки (щит, шестерёнка)
 Source/AnimalSlaughterManager/                  — мод (один проект); верхний уровень — фичи:
@@ -102,7 +103,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
-`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Patches`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
 
 ## Проверенный RimWorld 1.6 API (декомпилировано из Assembly-CSharp)
 
@@ -156,7 +157,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 
 - Гизмо на пешках: обязательно `RaceProps.Animal`.
 - Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
-- Смена языка в главном меню перезагружает все def'ы (новые объекты), а статические конструкторы модов не повторяет: список def'ов в статическом поле — и в классе с `[StaticConstructorOnStartup]` — после неё держит старые объекты. Кэшировать списки def'ов через `DefListCache`.
+- Смена языка в главном меню перезагружает все def'ы (новые объекты), а статические конструкторы модов не повторяет: список def'ов в статическом поле — и в классе с `[StaticConstructorOnStartup]` — после неё держит старые объекты. Кэшировать списки def'ов через `DefListCache`; менять чужой def (вставить колонку в таблицу) — XML-патчем из `Patches/`, а не из статического конструктора: патчи применяются при каждой перезагрузке, конструктор выполняется один раз за процесс.
 - ReorderableWidget: `NewGroup` только на Repaint; колбэк получает `(from,to)` ДО `RemoveAt`.
 - Табы рисуются вверх от baseRect на 32px — резервировать полосу.
 - Non-draggable окно + `GUI.DragWindow(specificRects)` в `LateWindowOnGUI` — чтобы списки/таблицы не конфликтовали с перетаскиванием.
