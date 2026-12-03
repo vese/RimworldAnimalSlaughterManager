@@ -124,13 +124,13 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
         if (dataVersion == 0)
         {
-#pragma warning disable CS0618
+#pragma warning disable CS0612
             // The v0 save format: the flat priority rule lists of main, read through Legacy.
             foreach (var (key, rules) in LegacyKindPriority.ReadRuleSets())
             {
                 ruleSets[key].rules = rules;
             }
-#pragma warning restore CS0618
+#pragma warning restore CS0612
         }
         else if (dataVersion == 1)
         {

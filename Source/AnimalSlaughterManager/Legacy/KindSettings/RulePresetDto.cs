@@ -12,6 +12,6 @@ namespace ASM;
     public class RulePresetDto
     {
         [XmlAttribute]
-        public string bucket;
+        public string bucket = null!;
         [XmlElement("Rule")] public List<PriorityRuleDto> rules = new List<PriorityRuleDto>();
     }

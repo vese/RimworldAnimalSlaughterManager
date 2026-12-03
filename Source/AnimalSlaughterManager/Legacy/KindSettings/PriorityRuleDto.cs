@@ -17,19 +17,19 @@ namespace ASM;
 public class PriorityRuleDto
 {
     [XmlAttribute]
-    public string rule;
+    public string rule = null!;
     [XmlAttribute]
     public bool has = true;
     [XmlAttribute]
-    public string trait;
+    public string? trait;
     [XmlAttribute]
-    public string disease;
+    public string? disease;
     [XmlAttribute]
-    public string trainable;
+    public string? trainable;
     [XmlAttribute]
-    public string generalType;
+    public string? generalType;
     [XmlAttribute]
-    public string inheritability;
+    public string? inheritability;
 
     public BasePriorityRule? ToRule()
     {

@@ -91,7 +91,7 @@ public static class LegacyPresets
 
     /// <summary>The rules of the pre-unification RulePresetDto format (attribute-form rules).</summary>
     public static List<BasePriorityRule>? V1Rules(List<PriorityRuleDto>? dtos) =>
-        dtos?.Select(r => r.ToRule()).Where(r => r != null).ToList();
+        dtos?.Select(r => r.ToRule()).OfType<BasePriorityRule>().ToList();
 
     // The version-1 root elements the repository's dispatch matches.
     public const string PresetRoot = "SlaughterPreset";
@@ -118,7 +118,7 @@ public static class LegacyPresets
         {
             var carrier = Deserialize<PresetDto>(text, Reading(source, "a preset of the rule-list carrier"));
 
-            return carrier == null ? null : [.. carrier.Kinds.Select(V1ToCurrent).Where(k => k != null)];
+            return carrier == null ? null : [.. carrier.Kinds.Select(V1ToCurrent).OfType<KindPreset>()];
         }
 
         try

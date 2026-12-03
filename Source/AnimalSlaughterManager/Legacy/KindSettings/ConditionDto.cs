@@ -12,17 +12,17 @@ namespace ASM;
     public class ConditionDto
     {
         [XmlAttribute]
-        public string type;
+        public string type = null!;
         [XmlAttribute]
         public bool has = true;
         [XmlAttribute]
-        public string trait;
+        public string? trait;
         [XmlAttribute]
-        public string disease;
+        public string? disease;
         [XmlAttribute]
-        public string trainable;
+        public string? trainable;
         [XmlAttribute]
-        public string inheritMode;
+        public string inheritMode = null!;
 
         public static ConditionDto From(SlaughterCondition c) => new ConditionDto
         {

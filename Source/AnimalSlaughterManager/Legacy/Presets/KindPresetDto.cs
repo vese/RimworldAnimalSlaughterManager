@@ -1,3 +1,5 @@
+#pragma warning disable CS0612, CS0618
+
 using System.Linq;
 using System;
 using System.Xml.Serialization;
@@ -18,12 +20,12 @@ public class KindPresetDto
     public const string RuleBucketPrefix = "PrioRules";
 
     [XmlAttribute]
-    public string animal;
+    public string animal = null!;
 
-    public string malePref;
-    public string femalePref;
-    public string maleYoungPref;
-    public string femaleYoungPref;
+    public string? malePref;
+    public string? femalePref;
+    public string? maleYoungPref;
+    public string? femaleYoungPref;
 
     [XmlAnyElement("PrioRulesAdultMale")]
     public XmlElement[]? PrioRulesAdultMale;

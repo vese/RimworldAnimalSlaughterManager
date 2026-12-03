@@ -78,28 +78,28 @@ public class LegacyPresetDto
 public class LegacyKindDto
 {
     [XmlAttribute]
-    public string animal;
+    public string animal = null!;
 
-    public string malePref;
-    public string femalePref;
-    public string maleYoungPref;
-    public string femaleYoungPref;
+    public string? malePref;
+    public string? femalePref;
+    public string? maleYoungPref;
+    public string? femaleYoungPref;
 
     [XmlArray("PrioAdultMale")]
     [XmlArrayItem("Cond")]
-    public List<ConditionDto> PrioAdultMale;
+    public List<ConditionDto>? PrioAdultMale;
 
     [XmlArray("PrioYoungMale")]
     [XmlArrayItem("Cond")]
-    public List<ConditionDto> PrioYoungMale;
+    public List<ConditionDto>? PrioYoungMale;
 
     [XmlArray("PrioAdultFemale")]
     [XmlArrayItem("Cond")]
-    public List<ConditionDto> PrioAdultFemale;
+    public List<ConditionDto>? PrioAdultFemale;
 
     [XmlArray("PrioYoungFemale")]
     [XmlArrayItem("Cond")]
-    public List<ConditionDto> PrioYoungFemale;
+    public List<ConditionDto>? PrioYoungFemale;
 
     [XmlAnyElement]
     public List<XmlElement> IntegrationSections = new List<XmlElement>();

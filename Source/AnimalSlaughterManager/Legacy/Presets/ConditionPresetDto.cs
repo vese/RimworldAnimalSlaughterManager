@@ -12,6 +12,6 @@ namespace ASM;
 public class ConditionPresetDto
 {
     [XmlAttribute]
-    public string bucket;
+    public string bucket = null!;
     [XmlElement("Cond")] public List<ConditionDto> conditions = new List<ConditionDto>();
 }

@@ -1,3 +1,5 @@
+#pragma warning disable CS0612, CS0618
+
 using System;
 using System.Collections.Generic;
 using System.Xml;

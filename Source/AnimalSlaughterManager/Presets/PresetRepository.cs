@@ -73,7 +73,7 @@ public static class PresetRepository
             }
 
             // The version-1 shared List root.
-#pragma warning disable CS0618
+#pragma warning disable CS0612
             if (scope is PresetScope.SpecialList)
             {
                 LegacyListPresets.AddSpecialListPresets(result, RootFolder, scope);
@@ -82,7 +82,7 @@ public static class PresetRepository
             {
                 LegacyListPresets.AddConditionPresets(result, RootFolder, scope);
             }
-#pragma warning restore CS0618
+#pragma warning restore CS0612
         }
         else
         {
@@ -92,9 +92,9 @@ public static class PresetRepository
         if (scope is PresetScope.All)
         {
             // Presets saved before scopes existed live in the root folder.
-#pragma warning disable CS0618
+#pragma warning disable CS0612
             LegacyPresets.AddRootPresets(result, RootFolder);
-#pragma warning restore CS0618
+#pragma warning restore CS0612
         }
 
         return [.. result.OrderByDescending(e => e.date).ThenBy(e => e.name)];

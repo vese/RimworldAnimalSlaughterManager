@@ -165,7 +165,7 @@ internal static class SlaughterTableRow
     private static void PregnantCountCol(Rect row, float x, int count, bool red, bool absent, ThingDef def)
     {
         var eggProps = def.GetCompProperties<CompProperties_EggLayer>();
-        ThingDef eggDef = eggProps == null ? null : (eggProps.eggFertilizedDef ?? eggProps.eggUnfertilizedDef);
+        ThingDef? eggDef = eggProps == null ? null : (eggProps.eggFertilizedDef ?? eggProps.eggUnfertilizedDef);
 
         if (eggDef == null)
         {
@@ -194,11 +194,11 @@ internal static class SlaughterTableRow
         GUI.color = color;
         float numW = Text.CalcSize(count.ToString()).x;
         Rect icon = new Rect(cell.center.x - numW / 2f - 2f - 16f, row.y + (row.height - 16f) / 2f, 16f, 16f);
-        TooltipHandler.TipRegion(icon, ASMKeys.EggLayInfo.Translate(eggDef.LabelCap, eggProps.eggLayIntervalDays.ToString("0.##")));
+        TooltipHandler.TipRegion(icon, ASMKeys.EggLayInfo.Translate(eggDef.LabelCap, eggProps!.eggLayIntervalDays.ToString("0.##")));
         Widgets.ThingIcon(icon, eggDef);
     }
 
-    private static void MaxCol(Rect row, float x, ref int val, ref string buffer, int current, Map map)
+    private static void MaxCol(Rect row, float x, ref int val, ref string? buffer, int current, Map map)
     {
         const float cw = SlaughterColumns.WCol;       // fill the whole 60px column: field(40)+gap(4)+X(16) fits 3 digits
         float cx0 = row.x + x;                         // centered => exactly the column
