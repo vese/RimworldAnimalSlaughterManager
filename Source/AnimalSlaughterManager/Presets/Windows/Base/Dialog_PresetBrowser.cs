@@ -18,7 +18,6 @@ namespace ASM;
 /// </summary>
 public abstract class Dialog_PresetBrowser : Window
 {
-    // TODO: посмотреть использования
     // Row heights follow the font, like the settings windows' controls.
     internal static readonly float RowHeight = UIConstants.ButtonHeight + 2f * UIConstants.TextPaddingY;
 

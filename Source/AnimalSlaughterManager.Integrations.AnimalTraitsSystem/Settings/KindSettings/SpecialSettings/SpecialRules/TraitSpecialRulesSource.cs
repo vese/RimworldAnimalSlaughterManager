@@ -134,7 +134,6 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 
     private static bool DrawProtectRow(Rect content, TraitProtectRule rule, Action<IEnumerable<ISpecialRule>> replace)
     {
-        // TODO: filter nulls in settings
         if (rule.trait is null)
         {
             return true;
@@ -165,7 +164,6 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 
     private static bool DrawCullRow(Rect content, TraitCullRule rule, Action<IEnumerable<ISpecialRule>> replace)
     {
-        // TODO: filter nulls in settings
         if (rule.trait is null)
         {
             return true;

@@ -70,13 +70,7 @@ public class Dialog_KindSlaughterSettings : Window
     protected override void LateWindowOnGUI(Rect inRect)
     {
         var width = inRect.xMax - inRect.x;
-        var height = inRect.yMax + inRect.y;
         GUI.DragWindow(new Rect(inRect.x, inRect.y, width, BaseSettingsTab.HeaderHeight + BaseSettingsTab.TabBarHeight + UIConstants.GapY + UIConstants.GapY)); // top frame
-        // TODO
-        //GUI.DragWindow(new Rect(0, winH - m, winW, m));                             // bottom frame
-        //GUI.DragWindow(new Rect(0, 0, m, winH));                                    // left frame
-        //GUI.DragWindow(new Rect(winW - m, 0, m, winH));                             // right frame
-        //GUI.DragWindow(new Rect(inRect.x, inRect.y, inRect.width, HeaderH + TabBarH)); // header + tab strip
     }
 
     private void DrawTabBar(float x, float y, float width, float height) => TabDrawer.DrawTabs(
