@@ -19,8 +19,8 @@ internal static class SlaughterTableRow
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only the per-kind rules are.
-        bool hasProtection = hasKs && ks.specialRules.protectRules.HasRules;
-        bool hasForceCull = hasKs && ks.specialRules.forceCullRules.HasRules;
+        bool hasProtection = hasKs && ks!.specialRules.protectRules.HasRules;
+        bool hasForceCull = hasKs && ks!.specialRules.forceCullRules.HasRules;
         bool hasPriority = hasKs && comp.settings.KindHasCustomPreferenceSettings(def);
         SlaughterTable.CountKind(map, def, config, comp, out int total, out int m, out int my, out int f, out int fy, out int preg, out int bond);
 

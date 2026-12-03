@@ -140,7 +140,7 @@ public static class PresetSerializer
         try
         {
             using var r = new StringReader(text);
-            return (T)GetSerializer(typeof(T)).Deserialize(r);
+            return (T?)GetSerializer(typeof(T)).Deserialize(r);
         }
         catch (Exception ex)
         {

@@ -158,7 +158,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
             if (Widgets.ButtonImage(pasteButtonRect, TexButton.Paste, tooltip: ASMKeys.PasteConditions.Translate()))
             {
-                settings.prioritySettings.ReplaceAll(male, adult, [.. clipboard.Select(c => c.Clone())]);
+                settings.prioritySettings.ReplaceAll(male, adult, [.. clipboard!.Select(c => c.Clone())]);
             }
         }
 
