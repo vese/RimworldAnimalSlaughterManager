@@ -1,10 +1,11 @@
 # AGENTS.md — справка для агента
 
-Репозиторий `vese/RimworldAnimalSlaughterManager`: мод **Animal Slaughter Manager** для **RimWorld 1.6**.
+Репозиторий `vese/RimworldAnimalSlaughterManager`: мод **Animal Slaughter Manager** для **RimWorld 1.6 и 1.7**.
 
 ```
 About/                         — метаданные мода
 1.6/Assemblies/                — собранные DLL (мод, ATS-интеграция)
+1.7/Assemblies/                — те же DLL для RimWorld 1.7 (.NET 10)
 Defs/                          — PawnColumnDef (колонка индивидуальной защиты)
 Patches/                       — XML-патч: колонка индивидуальной защиты в таблице «Животные»
 Languages/                     — переводы (English, Russian)
@@ -93,21 +94,40 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 
 ## Сборка
 
-Мод — два SDK-style .csproj, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono), ссылается на API через NuGet **`Krafs.Rimworld.Ref` 1.6.\*** (reference-only, игра для сборки не нужна) и **`Lib.Harmony` 2.\*** (только компиляция; сама библиотека уже в игре).
+Мод — два SDK-style .csproj с двумя целевыми фреймворками: `net472` (RimWorld 1.6 = Unity 2022.3 / Mono) и `net10.0`
+(RimWorld 1.7 = .NET 10). Фреймворк задаёт и папку результата (свойство `RimWorldVersion`: `net472` → `1.6`,
+`net10.0` → `1.7`) — каждая версия игры грузит DLL из своей папки. API — NuGet **`Krafs.Rimworld.Ref`**
+(reference-only, игра для сборки не нужна): `1.6.*` для `net472`, `1.7.*-*` для `net10.0`. **`Lib.Harmony`** — только
+компиляция: `2.*` для `net472` (сама библиотека уже в игре 1.6), `3.0.0-*` для `net10.0` (в 1.7 Harmony 3 —
+отдельный мод Harmony). Нужен .NET SDK 10.
 
 ```bash
-dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assemblies/: мод и интеграция ATS (мод ни на что не ссылается, поэтому одного его проекта мало)
+dotnet build AnimalSlaughterManager.sln -c Release   # по две DLL (мод и интеграция ATS) в 1.6/Assemblies/ и 1.7/Assemblies/ (мод ни на что не ссылается, поэтому одного его проекта мало)
 ```
+
+Промежуточные папки разведены по фреймворкам (`obj/Release/net472`, `obj/Release/net10.0`): `AppendTargetFrameworkToOutputPath=false` убирает фреймворк и из промежуточного пути, а без развода сборки решения перетирают друг друга.
 
 Интеграция компилируется против `AnimalTraits.dll` самого ATS (`ATS_MOD_DIR`); без неё решение не собирается — только проект мода `Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj`. Сборка мода от ATS не зависит.
 
-Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
+Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать** (обе версии за одной командой). После сборки `git status` по `1.6/Assemblies` и
+`1.7/Assemblies` показывает, для какой версии изменился IL: правки, которых нет в IL (например nullable-аннотации),
+оставляют DLL байт-в-байт.
 
-`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Patches`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies`, `1.7/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Patches`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+
+## Ветки версий
+
+`release/1.6` и `release/1.7` — по ветке на версию игры. В ветке 1.7 лежат DLL обеих версий (`1.6/Assemblies` и
+`1.7/Assemblies`), в ветке 1.6 — только 1.6.
+
+- **Фича для 1.6** — два PR, в обе версии: ветка от `release/1.6` вливается в обе, либо у каждой версии своя ветка,
+  но в ветку 1.7 подливается `release/1.6`, чтобы принести её DLL. Исходники общие — после подливания DLL 1.7
+  пересобираются в ветке 1.7.
+- **Фича только для 1.7** — один PR: ветка от `release/1.7` вливается в неё же.
 
 ## Проверенный RimWorld 1.6 API (декомпилировано из Assembly-CSharp)
 
-Декомпилированный исходник — локальный клон `Chillu1/RimWorldDecompiled` (ветка `master`); путь на машине — `RIMWORLD_DECOMPILED` из `.env`. Грепать локально для RimWorld API.
+Декомпилированный исходник — локальный клон `Chillu1/RimWorldDecompiled` (ветка `master`); путь на машине — `RIMWORLD_DECOMPILED` из `.env`. Грепать локально для RimWorld API. Для 1.7 тот же код собирается без ошибок (`Krafs.Rimworld.Ref` 1.7); декомпилировать 1.7 — из `Assembly-CSharp.dll` в корне папки игры, ilspycmd 8.2 на ней падает, нужен 11.x.
 
 - **`Verse.AutoSlaughterManager`**: `configs`, `AnimalsToSlaughter` (патчится Harmony), `CanAutoSlaughterNow`/`CanEverAutoSlaughter` (ВНИМАНИЕ: `CanEverAutoSlaughter` проверяет только `HomeFaction==OfPlayer && !Dryad` — **не** проверяет Animal; гизмо надо гейтить `RaceProps.Animal`). `AutoSlaughterConfig.AnyLimit` зависит ещё от флагов беременных/привязанных — для «задан ли лимит» проверять пять полей `max*` напрямую.
 - **`Verse.MapPawns.SpawnedColonyAnimals`** — приручённые животные карты (список, по нему работают движок забоя и счётчики таблицы).
@@ -131,6 +151,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 
 - **Черта ATS — это `HediffDef` с `defName` вида `AnimalTrait_*`** (`AnimalTrait_Common` — маркер «без черт»). Хранится на животном как Hediff (`pawn.health.hediffSet`). Проверка наличия: `hediffSet.HasHediff(def)`.
 - **`AnimalTraitExtension`** (`DefModExtension`, namespace `AnimalTraitExtension`): поля `isAnimalTrait`, `traitName`, `inheritChance` (int, %), `IsInheritable => inheritChance>0`. Интеграция ссылается на сборку ATS на компиляции (`AnimalTraits.dll`; путь — свойство `AtsModDir`, переменная окружения `ATS_MOD_DIR` или строка `ATS_MOD_DIR` в `.env`). Типы ATS встречаются только в двух методах `AtsApi` с `NoInlining`, вызываемых лишь при активном ATS: остальная часть интеграции загружается без сборки ATS. Типы ATS в сигнатурах, полях и базовых классах интеграции недопустимы.
+- **Сборка ATS одна на обе версии игры** (`1.6/Assemblies/AnimalTraits.dll`, `net472`; тег 1.7 в её `About.xml`) — интеграция компилируется против неё под обоими фреймворками. На игре 1.7 ссылки этой сборки на UnityEngine перенаправляются на `UnityStubs` (`WaylithClr.AssemblyNameRedirects` в `RimWorld.runtimeconfig.json` игры).
 - **Наследуемость — свойство def'а черты, не животного**: при рождении `AnimalTraitAssignmentSystem.CollectInheritableTraits` перебирает хедифы родителей (для бабушек/дедушек шанс ×0.5) и берёт только `hediff.def` — его `inheritChance`, умноженный на глобальный `inheritanceChanceMultiplier`. Пометок «как получена» у хедифа нет, ванильные гены ATS не использует. Фильтр по наследуемости есть только у общего правила приоритетов на набор черт (`TraitGeneralPriorityRule`, `TraitInheritability.Matches(def)`); у правил с одной чертой его нет — для одной черты результат постоянен. `AtsApi.IsInheritable` зовёт готовый `AnimalTraitsGameComponent.GetTraitInheritanceChance(defName)` ATS (внутри уже `inheritanceChanceMultiplier`) и проверяет его переключатель `enableTraitInheritance`.
 - **Цвет черты**: vanilla `HediffDef.isBad` (true→плохая/красная). Модификаторы — во всех стадиях `def.stages` (`statOffsets`/`statFactors`/`capMods`).
 - **Свои патчи ATS на авто-забой**: `CanAutoSlaughterNow` (не трогать «щадимых» ATS) и `AnimalsToSlaughter` (досыпает животных с cull-чертами). Наш патч того же геттера подменяет список целиком, поэтому решения ATS переносит в наш список контракт `IExternalForceCullSource`.
@@ -163,7 +184,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - Non-draggable окно + `GUI.DragWindow(specificRects)` в `LateWindowOnGUI` — чтобы списки/таблицы не конфликтовали с перетаскиванием.
 - `Messages.Message(text, MessageTypeDefOf.NegativeHealthEvent, false)` — красное сообщение. Alert (постоянное) — класс extends `Alert`, автообнаруживается.
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
-
+- Код общий для 1.6 и 1.7, и обе сборки идут без предупреждений. У API 1.7 и у .NET 10 есть nullable-разметка (у ссылок 1.6 её нет), поэтому чистое под 1.6 место под 1.7 может дать `CS86xx`; правится в коде (`!`, `T?`), а не заглушкой.
 ## Тестирование
 
 RimWorld **не установлен** локально — проверяется только **компиляция** против `Krafs.Rimworld.Ref`. Поведение проверяется в игре (лог: `Ctrl+L` → `Player.log`).

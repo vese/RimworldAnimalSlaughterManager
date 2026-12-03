@@ -18,14 +18,14 @@
 
 ## Проекты мода
 
-На выходе две DLL в `1.6/Assemblies/`: сам мод и интеграция ATS.
+На выходе две DLL — сам мод и интеграция ATS — в `1.6/Assemblies/` и в `1.7/Assemblies/`, по сборке на версию игры.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart LR
     MOD["Мод — AnimalSlaughterManager.dll<br/>движок забоя · настройки · пресеты<br/>окна и таблица · гизмо · алерт · точки входа<br/>реестр контрактов · Legacy · Ui · Translations"]:::entry
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
-    RW["RimWorld 1.6<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
+    RW["RimWorld 1.6 и 1.7<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
 
     ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
