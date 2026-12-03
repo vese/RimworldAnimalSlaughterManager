@@ -1,0 +1,426 @@
+using RimWorld;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Verse;
+
+namespace ASM;
+
+/// <summary>
+/// Builds the slaughter list that replaces the vanilla <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result
+/// when any customization is active.
+///
+/// Order: (1) the protection rules' stock is picked up front — protected animals are never slaughtered and count toward
+/// the limits; (2) each vanilla config with limits is culled by its limits, the candidates ordered by the bucket's
+/// priority rules, the tie-breaker signals (<see cref="IPawnSlaughterSignals"/>) and the age preference; (3) external
+/// force-cull (see <see cref="IExternalForceCullSource"/>); (4) the force-cull rules, regardless of limits. Individual
+/// protection and the protection rules both win over (3) and (4).
+/// </summary>
+public static class SlaughterListBuilder
+{
+    /// <summary>Animals of this kind the protection rules keep: each rule takes up to its own
+    /// count among the animals matching it, most worth keeping first — the same choice the
+    /// slaughter list is built with.</summary>
+    public static int CountProtectedByRules(List<Pawn> pawns, SlaughterSettings settings, ThingDef def)
+    {
+        if (!settings.kindSettings.TryGetValue(def, out var kindSettings))
+        {
+            return 0;
+        }
+
+        return GetProtectedPawns(pawns, settings, def, kindSettings).Count;
+    }
+
+    /// <summary>Animals of this kind individually marked protected.</summary>
+    public static int CountIndividuallyProtected(List<Pawn> pawns, SlaughterSettings settings, ThingDef def)
+    {
+        int n = 0;
+
+        foreach (var pa in pawns)
+        {
+            if (pa.def == def && settings.individualProtection.IsProtected(pa))
+            {
+                n++;
+            }
+        }
+
+        return n;
+    }
+
+    public static List<Pawn> Build(List<Pawn> pawns, SlaughterSettings settings, AutoSlaughterManager mgr)
+    {
+        var slaughterList = new List<Pawn>();
+        var protectedPawns = GetProtectedPawns(pawns, settings);
+
+        foreach (var config in mgr.configs)
+        {
+            if (config == null || config.animal == null || !HasLimits(config))
+            {
+                continue;
+            }
+
+            settings.kindSettings.TryGetValue(config.animal, out var kindSettings);
+            FillSlaughterListByLimits(pawns, config, settings, kindSettings, slaughterList, protectedPawns);
+        }
+
+        FillSlaughterListByExternalForceCull(pawns, settings, slaughterList, protectedPawns);
+        FillSlaughterListByForceCullRules(pawns, settings, slaughterList, protectedPawns);
+
+        return slaughterList;
+    }
+
+    // Protected animals are never slaughtered (it overrides even force-cull) AND they count toward the limits — part of
+    // the limit rather than kept on top of it. Each rule selects its own stock (see IProtectRule).
+    private static HashSet<Pawn> GetProtectedPawns(List<Pawn> pawns, SlaughterSettings settings)
+    {
+        var result = new HashSet<Pawn>();
+
+        foreach (var (def, kindSettings) in settings.kindSettings)
+        {
+            if (kindSettings.specialRules.protectRules.rules.Count == 0)
+            {
+                continue;
+            }
+
+            result.UnionWith(GetProtectedPawns(pawns, settings, def, kindSettings));
+        }
+
+        return result;
+    }
+
+    // The animals of one kind its protection rules keep: the candidates come most worth keeping first, by the age
+    // preference of each pawn's bucket, so a rule fills its stock in that order.
+    private static HashSet<Pawn> GetProtectedPawns(List<Pawn> pawns, SlaughterSettings settings, ThingDef def, KindSettings kindSettings)
+    {
+        var result = new HashSet<Pawn>();
+        var rules = kindSettings.specialRules.protectRules.rules;
+
+        if (rules.Count == 0)
+        {
+            return result;
+        }
+
+        var kindPawns = pawns
+            .Where(p => p.def == def)
+            .OrderBy(p => GetKeepPriority(p, settings, kindSettings))
+            .ToList();
+
+        foreach (var rule in rules)
+        {
+            result.AddRange(rule.SelectProtected(kindPawns));
+        }
+
+        return result;
+    }
+
+    // Lower comes first: the age read in the keeping direction of the pawn's bucket, the
+    // opposite of the cull order (OldestFirst culls the oldest, so the youngest are kept).
+    private static long GetKeepPriority(Pawn pawn, SlaughterSettings settings, KindSettings? kindSettings)
+    {
+        var preference = GetPreference(settings, kindSettings, pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive);
+        var keepYoungest = preference == SlaughterPreference.OldestFirst;
+        var age = pawn.ageTracker.AgeBiologicalTicks;
+
+        return keepYoungest ? age : -age;
+    }
+
+    // The bucket's age preference: the kind's own or, for a kind untouched in the mod's
+    // settings, the global default.
+    private static SlaughterPreference GetPreference(SlaughterSettings settings, KindSettings? kindSettings, bool male, bool adult) =>
+        ((BasePreferenceSettings?)kindSettings?.preferenceSettings ?? settings.globalSettings.preferenceSettings).Get(male, adult);
+
+    // Whether any vanilla limit is set for the kind: with all five unset the limit stage
+    // cannot cull anything, whatever the pregnant and bonded flags say.
+    private static bool HasLimits(AutoSlaughterConfig config) =>
+        config.maxTotal != -1 || config.maxMales != -1 || config.maxFemales != -1 || config.maxMalesYoung != -1 || config.maxFemalesYoung != -1;
+
+    // The candidates of one vanilla config: each sex × age bucket is ordered and culled down to
+    // (limit − protectedCount); the remaining animals are then culled down to the total limit.
+    private static void FillSlaughterListByLimits(
+        List<Pawn> pawns,
+        AutoSlaughterConfig config,
+        SlaughterSettings settings,
+        KindSettings? kindSettings,
+        List<Pawn> slaughterList,
+        HashSet<Pawn> protectedPawns)
+    {
+        var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
+        // Precompute each pawn's rank and signals once, so the sorts don't re-walk the rules or
+        // re-scan hediffs per comparison.
+        var signals = new Dictionary<Pawn, (int Good, int Bad, bool Sick)>();
+        var ranks = new Dictionary<Pawn, float>();
+        var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
+
+        var males = new CullBucket(Gender.Male, true, config.maxMales);
+        var malesYoung = new CullBucket(Gender.Male, false, config.maxMalesYoung);
+        var females = new CullBucket(Gender.Female, true, config.maxFemales);
+        var femalesYoung = new CullBucket(Gender.Female, false, config.maxFemalesYoung);
+        // In vanilla's cull order; the sort and the bucket lookup do not depend on it.
+        var buckets = new[] { females, femalesYoung, males, malesYoung };
+        var pregnantFemales = new List<Pawn>();
+        // The animals still within their bucket's limit; the total limit then applies to them.
+        var remaining = new HashSet<Pawn>();
+
+        // Protected animals of this kind fill their bucket's limit but are never culled, so they
+        // stay out of the buckets themselves.
+        foreach (var pawn in protectedPawns)
+        {
+            if (pawn.def != config.animal)
+            {
+                continue;
+            }
+
+            var bucket = GetBucket(pawn, buckets);
+
+            if (bucket != null)
+            {
+                bucket.ProtectedCount++;
+            }
+        }
+
+        foreach (var pawn in pawns)
+        {
+            if (pawn.def != config.animal || !CanAutoSlaughterNow(settings, pawn, protectedPawns) ||
+                !config.allowSlaughterBonded && pawn.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0)
+            {
+                continue;
+            }
+
+            // A genderless animal only counts toward the total limit.
+            var bucket = GetBucket(pawn, buckets);
+
+            // The rules of the animal's own bucket rank it; a genderless animal has none.
+            var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
+
+            signals[pawn] = GetSignals(pawn, sources);
+            ranks[pawn] = GetRuleRank(pawn, rules);
+
+            // A pregnant adult female follows the kind's PregnantSlaughterMode instead: Always — into
+            // the pregnant list, appended to the females bucket after its sort (culled last);
+            // Defer — into her bucket, counting toward the limit but spared if culled; Never —
+            // no candidate at all.
+            if (bucket == females && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
+            {
+                if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
+                {
+                    pregnantFemales.Add(pawn);
+                }
+                else if (pregnantSlaughterMode == PregnantSlaughterMode.Defer)
+                {
+                    females.Pawns.Add(pawn);
+                    remaining.Add(pawn);
+                }
+
+                continue;
+            }
+
+            bucket?.Pawns.Add(pawn);
+            remaining.Add(pawn);
+        }
+
+        // Only a bucket with a limit is culled, so only those need an order.
+        foreach (var bucket in buckets)
+        {
+            if (bucket.Limit == -1)
+            {
+                continue;
+            }
+
+            SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Male, bucket.Adult));
+        }
+
+        if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
+        {
+            // As in vanilla: behind the other females, the ones closest to birth first.
+            pregnantFemales.SortByDescending(PregnancyAndEggUtility.GetPregnancyProgress);
+            females.Pawns.AddRange(pregnantFemales);
+            remaining.UnionWith(pregnantFemales);
+        }
+
+        foreach (var bucket in buckets)
+        {
+            if (bucket.Limit == -1)
+            {
+                continue;
+            }
+
+            FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining);
+        }
+
+        // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
+        // signals, then oldest first regardless of the preference.
+        if (config.maxTotal != -1)
+        {
+            var total = remaining.ToList();
+            SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst);
+            FillSlaughterListToLimit(total, config.maxTotal, buckets.Sum(b => b.ProtectedCount), pregnantSlaughterMode, slaughterList, remaining);
+        }
+    }
+
+    // The animal's sex × age bucket; null for a genderless one.
+    private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets) =>
+        buckets.FirstOrDefault(bucket => bucket.Matches(pawn));
+
+    // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
+    // protected and was not picked by a protection rule.
+    private static bool CanAutoSlaughterNow(SlaughterSettings settings, Pawn pawn, HashSet<Pawn> protectedPawns) =>
+        AutoSlaughterManager.CanAutoSlaughterNow(pawn)
+        && !settings.individualProtection.IsProtected(pawn)
+        && !protectedPawns.Contains(pawn);
+
+    // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
+    // registered sources, and whether it is sick (the vanilla criterion,
+    // HediffSet.AnyHediffMakesSickThought).
+    private static (int Good, int Bad, bool Sick) GetSignals(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> sources)
+    {
+        int good = 0, bad = 0;
+
+        foreach (var source in sources)
+        {
+            var (sourceGood, sourceBad) = source.GetSignals(pawn);
+            good += sourceGood;
+            bad += sourceBad;
+        }
+
+        return (good, bad, pawn.health?.hediffSet?.AnyHediffMakesSickThought == true);
+    }
+
+    // Sort so index 0 is culled first: by the priority rank (top = keep, bottom = cull), then by
+    // the signals, then by the age preference.
+    private static void SortBucket(
+        List<Pawn> pawns,
+        Dictionary<Pawn, float> ranks,
+        Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
+        SlaughterPreference preference)
+    {
+        pawns.Sort((a, b) =>
+        {
+            // The lower the animal's priority, the higher the rank; the higher rank is culled
+            // first. An animal matching no rule ranks below every rule.
+            int c = ranks[b].CompareTo(ranks[a]);
+
+            if (c != 0)
+            {
+                return c;
+            }
+
+            c = CompareSignals(signals[a], signals[b]);
+
+            return c != 0 ? c : CompareAge(a, b, preference);
+        });
+    }
+
+    // The animal's priority as a cull rank: 0 is the top rule, 1 an animal matching no rule (or a bucket without
+    // rules) — the least prioritized. Relative to the list's length, so animals from buckets with rule lists of
+    // different lengths are comparable.
+    private static float GetRuleRank(Pawn pawn, List<BasePriorityRule>? rules)
+    {
+        if (rules == null)
+        {
+            return 1f;
+        }
+
+        for (int i = 0; i < rules.Count; i++)
+        {
+            if (rules[i].Matches(pawn))
+            {
+                return (float)i / rules.Count;
+            }
+        }
+
+        return 1f;
+    }
+
+    // Fewer good signals first, then more bad ones, then the sick ones.
+    private static int CompareSignals((int Good, int Bad, bool Sick) a, (int Good, int Bad, bool Sick) b)
+    {
+        int c = a.Good.CompareTo(b.Good);
+
+        if (c != 0)
+        {
+            return c;
+        }
+
+        c = b.Bad.CompareTo(a.Bad);
+
+        return c != 0 ? c : b.Sick.CompareTo(a.Sick);
+    }
+
+    private static int CompareAge(Pawn a, Pawn b, SlaughterPreference preference)
+    {
+        long ageA = a.ageTracker.AgeBiologicalTicks, ageB = b.ageTracker.AgeBiologicalTicks;
+        return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
+    }
+
+    // Fills the slaughter list from the front of an ordered list while it exceeds (limit − protectedCount): protected
+    // animals already fill part of the limit. Each culled animal is dropped from the remaining animals; in Defer mode a
+    // pregnant female that comes up is dropped without being slaughtered, so she does not take a kept slot.
+    private static void FillSlaughterListToLimit(
+        List<Pawn> pawns,
+        int limit,
+        int protectedCount,
+        PregnantSlaughterMode pregnantSlaughterMode,
+        List<Pawn> slaughterList,
+        HashSet<Pawn> remaining)
+    {
+        if (limit == -1)
+        {
+            return;
+        }
+
+        int keep = Math.Max(0, limit - protectedCount);
+
+        // The front goes first: the animals before the keep-th one are the ones over the limit.
+        for (int i = 0; i < pawns.Count - keep; i++)
+        {
+            var pawn = pawns[i];
+            remaining.Remove(pawn);
+
+            if (pregnantSlaughterMode == PregnantSlaughterMode.Defer && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
+            {
+                continue;
+            }
+
+            slaughterList.Add(pawn);
+        }
+    }
+
+    private static void FillSlaughterListByExternalForceCull(List<Pawn> pawns, SlaughterSettings settings, List<Pawn> slaughterList, HashSet<Pawn> protectedPawns)
+    {
+        var sources = ServiceRegistry.GetServices<IExternalForceCullSource>().Where(s => s.HasCullRules).ToList();
+
+        if (sources.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var pawn in pawns)
+        {
+            if (!slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && sources.Any(s => s.ShouldCull(pawn)))
+            {
+                slaughterList.Add(pawn);
+            }
+        }
+    }
+
+    private static void FillSlaughterListByForceCullRules(List<Pawn> pawns, SlaughterSettings settings, List<Pawn> slaughterList, HashSet<Pawn> protectedPawns)
+    {
+        foreach (var (def, kindSettings) in settings.kindSettings)
+        {
+            var rules = kindSettings.specialRules.forceCullRules.rules;
+
+            if (rules.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var pawn in pawns)
+            {
+                if (pawn.def == def && !slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && rules.Any(r => r.Matches(pawn)))
+                {
+                    slaughterList.Add(pawn);
+                }
+            }
+        }
+    }
+}

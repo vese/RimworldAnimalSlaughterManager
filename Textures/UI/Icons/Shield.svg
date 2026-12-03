@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Source of Shield.png (64x64): individual protection — the mod icon's shield and paw without the badge. -->
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5bc96d"/>
+      <stop offset="1" stop-color="#1d7a33"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M32 7.75 C38 11.25 45 12.75 52 12.25 L52 30.75 C52 42.75 44 51.25 32 56.25 C20 51.25 12 42.75 12 30.75 L12 12.25 C19 12.75 26 11.25 32 7.75 Z"
+        fill="url(#shield)" stroke="#0d2f16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M32 11.25 C37.5 14.25 43.5 15.5 49 15.25 L49 30.75 C49 41 42 48.5 32 53 C22 48.5 15 41 15 30.75 L15 15.25 C20.5 15.5 26.5 14.25 32 11.25 Z"
+        fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1.2"/>
+
+  <g fill="#f6f1e7">
+    <ellipse cx="22.25" cy="27.25" rx="3.9" ry="5" transform="rotate(-22 22.25 27.25)"/>
+    <ellipse cx="28.75" cy="23" rx="3.9" ry="5.2" transform="rotate(-7 28.75 23)"/>
+    <ellipse cx="35.25" cy="23" rx="3.9" ry="5.2" transform="rotate(7 35.25 23)"/>
+    <ellipse cx="41.75" cy="27.25" rx="3.9" ry="5" transform="rotate(22 41.75 27.25)"/>
+    <path d="M32 29.5 C37.8 29.5 42 33.6 42 38.8 C42 44 37.4 46.8 32 46.8 C26.6 46.8 22 44 22 38.8 C22 33.6 26.2 29.5 32 29.5 Z"/>
+  </g>
+</svg>

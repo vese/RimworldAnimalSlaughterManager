@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RimWorld 1.6 mods target .NET Framework 4.7.2 (Unity 2022.3 / Mono). -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>AnimalSlaughterManager.Integrations.AnimalTraitsSystem</AssemblyName>
+    <RootNamespace>ASM</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+
+    <OutputPath>..\..\1.6\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <DebugType>none</DebugType>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+
+  <!-- The integration calls ATS's own types, so it needs ATS's assembly to compile. Where it is: the AtsModDir
+       property, else the ATS_MOD_DIR environment variable, else the ATS_MOD_DIR line of the repo's .env. -->
+  <PropertyGroup>
+    <EnvFile>$(MSBuildThisFileDirectory)..\..\.env</EnvFile>
+    <AtsModDir Condition="'$(AtsModDir)' == ''">$(ATS_MOD_DIR)</AtsModDir>
+    <AtsModDir Condition="'$(AtsModDir)' == '' and Exists('$(EnvFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(EnvFile)')), 'ATS_MOD_DIR=([^\r\n]*)').Groups[1].Value)</AtsModDir>
+    <AnimalTraitsAssembly>$(AtsModDir)\1.6\Assemblies\AnimalTraits.dll</AnimalTraitsAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The mod is referenced at compile time only: its DLL is the mod's own, never shipped with the integration. -->
+    <ProjectReference Include="..\AnimalSlaughterManager\AnimalSlaughterManager.csproj" Private="false" />
+    <!-- ATS too: RimWorld loads the player's copy and the integration binds to it by name. -->
+    <Reference Include="AnimalTraits" HintPath="$(AnimalTraitsAssembly)" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckAnimalTraitsAssembly" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AnimalTraitsAssembly)')" Text="ATS's AnimalTraits.dll is not found at '$(AnimalTraitsAssembly)'. The integration compiles against it: set ATS_MOD_DIR in .env (see .env.example), or pass -p:AtsModDir=&lt;ATS mod folder&gt;. Without ATS only the mod itself builds: dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj" />
+  </Target>
+
+</Project>
