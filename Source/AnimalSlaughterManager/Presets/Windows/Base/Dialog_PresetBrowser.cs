@@ -133,13 +133,13 @@ public abstract class Dialog_PresetBrowser : Window
             }
         }
 
-        entries = entries.OrderByDescending(e => e.date).ThenBy(e => e.name).ToList();
+        entries = [.. entries.OrderByDescending(e => e.date).ThenBy(e => e.name)];
 
         string f = filterBuffer.Trim();
 
         if (!f.NullOrEmpty())
         {
-            entries = entries.Where(e => e.name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            entries = [.. entries.Where(e => e.name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0)];
         }
 
         return entries;

@@ -37,11 +37,13 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "UI", "UI", "{39AC4C13-A498-425E-96C1-9579990026ED}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Icons", "Icons", "{A96F6AE2-A7E2-4AAC-A330-BEDE008872F1}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ASM", "ASM", "{A5F36B45-369D-4CB4-9D65-D690B38F7691}"
 	ProjectSection(SolutionItems) = preProject
-		Textures\UI\Icons\ASM\Settings.png = Textures\UI\Icons\ASM\Settings.png
-		Textures\UI\Icons\ASM\Shield.png = Textures\UI\Icons\ASM\Shield.png
+		Textures\UI\Icons\ModIcon.png = Textures\UI\Icons\ModIcon.png
+		Textures\UI\Icons\ModIcon.svg = Textures\UI\Icons\ModIcon.svg
+		Textures\UI\Icons\Settings.png = Textures\UI\Icons\Settings.png
+		Textures\UI\Icons\Settings.svg = Textures\UI\Icons\Settings.svg
+		Textures\UI\Icons\Shield.png = Textures\UI\Icons\Shield.png
+		Textures\UI\Icons\Shield.svg = Textures\UI\Icons\Shield.svg
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager.Integrations.AnimalTraitsSystem", "Source\AnimalSlaughterManager.Integrations.AnimalTraitsSystem\AnimalSlaughterManager.Integrations.AnimalTraitsSystem.csproj", "{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}"
@@ -77,7 +79,6 @@ Global
 		{010CBD62-306F-4849-A3DC-AE4E5E4D27A8} = {45C30D94-6705-4672-B232-3706DC893E82}
 		{39AC4C13-A498-425E-96C1-9579990026ED} = {8581B51B-7F66-43CC-9FAD-84B6F09E2709}
 		{A96F6AE2-A7E2-4AAC-A330-BEDE008872F1} = {39AC4C13-A498-425E-96C1-9579990026ED}
-		{A5F36B45-369D-4CB4-9D65-D690B38F7691} = {A96F6AE2-A7E2-4AAC-A330-BEDE008872F1}
 		{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{1E4D3764-9E69-F763-BC3A-687EACFA4E17} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection

@@ -18,6 +18,10 @@ public static class ReorderableList
     /// rows carry taller content passes its own height to <see cref="Draw"/>.</summary>
     public static float RowHeight => Text.LineHeight + UIConstants.TextPaddingY;
 
+    /// <summary>The width of the rows <see cref="Draw"/> lays out inside the given width: the scrollbar's strip is kept
+    /// out of them, so titles drawn above the rows take this width too.</summary>
+    public static float GetRowWidth(float width) => width - UIConstants.ScrollbarWidth;
+
     /// <param name="rowHeight">The rows' height; the standard <see cref="RowHeight"/> when null.</param>
     public static void Draw(float x, float y, float width, float height, int count,
         ReorderableListState state, Action<int, int> reorder, Action<Rect, int> drawRow, float? rowHeight = null)
@@ -26,7 +30,7 @@ public static class ReorderableList
         var rowH = rowHeight ?? RowHeight;
         var contentHeight = count * (rowH + RowGapY);
         var outRect = new Rect(x, top, width, height);
-        var view = new Rect(x, top, width - UIConstants.ScrollbarWidth, Mathf.Max(contentHeight, outRect.height));
+        var view = new Rect(x, top, GetRowWidth(width), Mathf.Max(contentHeight, outRect.height));
 
         Widgets.BeginScrollView(outRect, ref state.scroll, view);
 

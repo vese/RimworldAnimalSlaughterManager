@@ -21,8 +21,8 @@ public interface ISpecialRulesSource
     /// <summary>The notice shown below the lists when <see cref="Available"/> is false.</summary>
     TaggedString MissingModNotice { get; }
 
-    /// <summary>The column titles above the rows of the list; returns the height consumed, 0 when the list is not
-    /// this source's.</summary>
+    /// <summary>The column titles above the rows of the list, laid out over the rows' width — x and width as the rows
+    /// get them, without the scrollbar's strip; returns the height consumed, 0 when the list is not this source's.</summary>
     float DrawHeader(SpecialListKind list, float x, float y, float width);
 
     /// <summary>The add-menu entries of the list: each creates its rules through add.</summary>
