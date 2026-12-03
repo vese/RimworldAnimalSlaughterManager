@@ -1,0 +1,75 @@
+#pragma warning disable CS0612, CS0618
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml;
+using Verse;
+
+namespace ASM;
+
+/// <summary>
+/// The special-rules lists as saved by main, read through one seam: its lists were of concrete classes, so their
+/// elements carry no class name and Scribe would build them as the list's element type — an interface now.
+/// SpecialRulesSet.ExposeData calls ReadRules while loading such a save. Delete together with the rest of the
+/// Legacy folder when the save-compatibility horizon allows.
+/// </summary>
+[Obsolete]
+public static class LegacySavedSpecialRules
+{
+    /// <summary>
+    /// The rules of the saved list when it is of main — it has an element without a class name; null when it is of
+    /// the current format (every element names its class) or is absent or null, which is Scribe's to read. Must be
+    /// called in the Scribe loading phase. A rule that failed to load stays out, as PostLoadInit would drop it.
+    /// </summary>
+    public static List<T>? ReadRules<T>(SpecialListKind list, string label) where T : class, ISpecialRule
+    {
+        if (!Scribe.EnterNode(label))
+        {
+            return null;
+        }
+
+        try
+        {
+            var node = Scribe.loader.curXmlParent;
+            List<XmlElement> elements = [.. node.ChildNodes.Cast<XmlElement>()];
+
+            if (elements.All(element => element.Attributes["Class"] != null))
+            {
+                return null;
+            }
+
+            var rules = new List<T>();
+
+            foreach (var element in elements)
+            {
+                // An element with a class name is the current format's, read as Scribe would; one without is a rule of
+                // main, read by the integration that made such rules.
+                if ((element.Attributes["Class"] != null ? ScribeExtractor.SaveableFromNode<T>(element, []) : ReadRuleOfMain<T>(list, element)) is { } rule)
+                {
+                    rules.Add(rule);
+                }
+            }
+
+            return rules;
+        }
+        finally
+        {
+            Scribe.ExitNode();
+        }
+    }
+
+    private static T? ReadRuleOfMain<T>(SpecialListKind list, XmlElement element) where T : class, ISpecialRule
+    {
+        foreach (var reader in ServiceRegistry.GetServices<ILegacySpecialRulesReader>())
+        {
+            if (reader.ReadSaveRule(list, element) is T rule)
+            {
+                return rule;
+            }
+        }
+
+        Log.Error("[ASM] A rule of an old save in the " + list + " list is not recognized: " + element.OuterXml);
+        return null;
+    }
+}

@@ -5,34 +5,25 @@
   <ASM.ProtectedDesc>This animal is excluded from auto-slaughter.</ASM.ProtectedDesc>
   <ASM.Protect>Protect from slaughter</ASM.Protect>
   <ASM.Unprotect>Allow slaughter</ASM.Unprotect>
-
   <ASM.AdultMales>Adult males</ASM.AdultMales>
   <ASM.AdultFemales>Adult females</ASM.AdultFemales>
   <ASM.YoungMales>Young males</ASM.YoungMales>
   <ASM.YoungFemales>Young females</ASM.YoungFemales>
   <ASM.OldestFirst>Oldest first</ASM.OldestFirst>
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
-
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
-  <ASM.KeepTraitsHelp>Protect a set number of animals with this trait from auto-slaughter.</ASM.KeepTraitsHelp>
+  <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
   <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
   <ASM.AgeScope>Age</ASM.AgeScope>
-  <ASM.InheritMode>Inheritable</ASM.InheritMode>
   <ASM.AgeBoth>Any</ASM.AgeBoth>
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
-  <ASM.InhBoth>Any</ASM.InhBoth>
-  <ASM.InhInheritable>Inheritable</ASM.InhInheritable>
-  <ASM.InhNonInheritable>Non-inheritable</ASM.InhNonInheritable>
   <ASM.AddTrait>Add trait</ASM.AddTrait>
-  <ASM.ATSNotDetected>Animal Traits System not detected — install it to use trait targets.</ASM.ATSNotDetected>
-
-
+  <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
-  <ASM.ManageDesc>Open the Animal Slaughter Manager settings (age/sex priority, breeding, cull traits, presets).</ASM.ManageDesc>
+  <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
-
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
   <ASM.DeletePreset>Delete</ASM.DeletePreset>
@@ -40,9 +31,9 @@
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Loaded preset: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
+  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all four animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
-
   <ASM.GenderScope>Sex</ASM.GenderScope>
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
@@ -61,28 +52,41 @@
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
-  <ASM.CondMissingSub>{0} — missing</ASM.CondMissingSub>
   <ASM.CondTrainingLearned>Trained: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — trained</ASM.CondTrainingLearnedSub>
-  <ASM.CondTrainingNotSub>{0} — untrained</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
+  <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
   <ASM.CondNegativeHas>With negative trait</ASM.CondNegativeHas>
   <ASM.CondNegativeMissing>Without negative traits</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>With any trait</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Without any traits</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>With inheritable trait</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Without inheritable traits</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>With non-inheritable trait</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Without non-inheritable traits</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>With inheritable positive trait</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Without inheritable positive traits</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>With non-inheritable positive trait</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Without non-inheritable positive traits</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>With inheritable negative trait</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Without inheritable negative traits</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>With non-inheritable negative trait</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Without non-inheritable negative traits</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Add condition</ASM.AddCondition>
+  <ASM.AddSpecialRule>Add rule</ASM.AddSpecialRule>
   <ASM.CopyConditions>Copy</ASM.CopyConditions>
   <ASM.PasteConditions>Paste</ASM.PasteConditions>
   <ASM.CondPresets>Presets...</ASM.CondPresets>
   <ASM.CondPresetTitle>Priority presets: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
-  <ASM.CondToggleTip>Click to toggle has/missing</ASM.CondToggleTip>
+  <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
-  <ASM.CondHasTip>Has this trait</ASM.CondHasTip>
-  <ASM.CondMissingTip>Missing this trait</ASM.CondMissingTip>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
@@ -96,7 +100,7 @@
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>These settings define the default age-based slaughter order for all kinds at once.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Manage presets...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Delete preset '{0}'?</ASM.ConfirmDelete>
   <ASM.Copy>Copy</ASM.Copy>
@@ -111,23 +115,25 @@
   <ASM.TabPriorities>Priorities</ASM.TabPriorities>
   <ASM.TabExceptions>Special rules</ASM.TabExceptions>
   <ASM.ForceCullTraits>Force slaughter</ASM.ForceCullTraits>
-  <ASM.ForceCullTraitsHelp>Slaughter animals with these traits always, regardless of herd size and other settings, except those protected by traits or individually.</ASM.ForceCullTraitsHelp>
+  <ASM.ForceCullTraitsHelp>Slaughter the animals matching the rules of this list always, regardless of herd size and other settings. Individual protection and the protection rules win.</ASM.ForceCullTraitsHelp>
   <ASM.Good>Good</ASM.Good>
   <ASM.Bad>Bad</ASM.Bad>
   <ASM.TypeCol>Type</ASM.TypeCol>
+  <ASM.InheritabilityCol>Inheritance</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Inheritable</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Not inheritable</ASM.TraitNotInheritable>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
-  <ASM.RemoveTrait>Remove trait</ASM.RemoveTrait>
+  <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>
   <ASM.ClearList>Clear list</ASM.ClearList>
+  <ASM.No>No</ASM.No>
   <ASM.SortBy>Sort by this column</ASM.SortBy>
   <ASM.HideColumn>Hide column</ASM.HideColumn>
-
   <ASM.ResetPriorities>Reset priorities</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Reset special rules</ASM.ResetSpecialRules>
   <ASM.ResetKind>Reset kind settings</ASM.ResetKind>
   <ASM.KindPresets>Kind presets...</ASM.KindPresets>
   <ASM.TraitListPresets>Presets...</ASM.TraitListPresets>
-
   <ASM.PresetTitleAll>Slaughter settings presets</ASM.PresetTitleAll>
   <ASM.PresetTitleKind>Kind settings presets: {0}</ASM.PresetTitleKind>
   <ASM.PresetTitleKeep>Protection presets: {0}</ASM.PresetTitleKeep>
@@ -136,11 +142,14 @@
   <ASM.NoPresetsFiltered>No matches</ASM.NoPresetsFiltered>
   <ASM.PresetAllMark>[All]</ASM.PresetAllMark>
   <ASM.PresetKindMark>[Kind]</ASM.PresetKindMark>
-  <ASM.PresetListMark>[List]</ASM.PresetListMark>
+  <ASM.PresetPriorityListMark>[Priorities]</ASM.PresetPriorityListMark>
+  <ASM.PresetSpecialListMark>[Special]</ASM.PresetSpecialListMark>
   <ASM.TipAllToKind>All-animals preset. Only the settings for {0} are applied.</ASM.TipAllToKind>
   <ASM.TipAllToList>All-animals preset. Only the '{0}' list of {1} is applied.</ASM.TipAllToList>
   <ASM.TipKindToList>Kind preset. Only the '{0}' list is applied.</ASM.TipKindToList>
   <ASM.ConfirmDeleteList>Delete list preset '{0}'?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Delete kind preset '{0}'?</ASM.ConfirmDeleteKind>
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
+  <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
+  <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
 </LanguageData>

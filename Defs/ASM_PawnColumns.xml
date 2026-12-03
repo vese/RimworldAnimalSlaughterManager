@@ -3,7 +3,7 @@
   <PawnColumnDef>
     <defName>ASM_IndivProtection</defName>
     <workerClass>ASM.PawnColumnWorker_IndivProtection</workerClass>
-    <headerIcon>UI/Icons/ASM/Shield</headerIcon>
+    <headerIcon>UI/Icons/Shield</headerIcon>
     <sortable>true</sortable>
   </PawnColumnDef>
 </Defs>

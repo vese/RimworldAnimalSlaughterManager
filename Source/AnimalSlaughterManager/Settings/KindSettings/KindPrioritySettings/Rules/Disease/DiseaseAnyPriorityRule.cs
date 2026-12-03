@@ -1,0 +1,48 @@
+using RimWorld;
+using System;
+using System.Collections.Generic;
+using Verse;
+
+namespace ASM;
+
+public class DiseaseAnyPriorityRule : BasePriorityRule, ICoversRule<DiseasePriorityRule>
+{
+    public bool has = true;
+
+    public override string Label => has ? ASMKeys.CondDiseaseAnyHas.Translate() : ASMKeys.CondDiseaseAnyMissing.Translate();
+
+    public override BasePriorityRule Clone() => new DiseaseAnyPriorityRule() { has = has };
+
+    public override BasePriorityRulePreset ToPreset() => new DiseaseAnyRulePreset { Has = has };
+
+    public DiseaseAnyPriorityRule()
+    {
+    }
+
+    public DiseaseAnyPriorityRule(DiseaseAnyRulePreset preset)
+    {
+        has = preset.Has;
+    }
+
+
+    // Sick by the vanilla criterion, the one the trade and caravan UI marks animals with.
+    public override bool Matches(Pawn? p) => (p?.health?.hediffSet?.AnyHediffMakesSickThought == true) == has;
+
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref has, "has", true);
+    }
+
+    private static readonly Type[] traitSetTypes = [typeof(HealthRuleGroup)];
+
+    public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
+
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<DiseaseAnyPriorityRule, DiseasePriorityRule>(), new SetClosureValidator()];
+
+    public override bool IsDuplicate(BasePriorityRule other) => other is DiseaseAnyPriorityRule rule && has == rule.has;
+
+    /// Sick with a specific disease ⊆ sick.
+    public bool Covers(DiseasePriorityRule other) => has && other.has;
+
+    protected override void ChangeVariantInternal() => has = !has;
+}

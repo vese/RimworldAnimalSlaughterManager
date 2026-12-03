@@ -1,0 +1,26 @@
+using Verse;
+
+namespace ASM;
+
+/// <summary>
+/// Self-registration of the core's own rules: their add-rule options and their V2 file conversions join the registry
+/// through the same contracts the integrations use.
+/// </summary>
+[StaticConstructorOnStartup]
+public static class KindPrioritySettingsRegistration
+{
+    static KindPrioritySettingsRegistration()
+    {
+        ServiceRegistry.Add<IRuleOptionsSource>(new PregnancyRuleOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new BondRuleOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new DiseaseRuleOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());
+
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+    }
+}

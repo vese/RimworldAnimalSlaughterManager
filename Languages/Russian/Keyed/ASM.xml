@@ -5,34 +5,25 @@
   <ASM.ProtectedDesc>Это животное исключено из авто-забоя.</ASM.ProtectedDesc>
   <ASM.Protect>Защитить от забоя</ASM.Protect>
   <ASM.Unprotect>Разрешить забой</ASM.Unprotect>
-
   <ASM.AdultMales>Взрослые самцы</ASM.AdultMales>
   <ASM.AdultFemales>Взрослые самки</ASM.AdultFemales>
   <ASM.YoungMales>Молодые самцы</ASM.YoungMales>
   <ASM.YoungFemales>Молодые самки</ASM.YoungFemales>
   <ASM.OldestFirst>Сначала старших</ASM.OldestFirst>
   <ASM.YoungestFirst>Сначала молодых</ASM.YoungestFirst>
-
   <ASM.KeepTraits>Защита от забоя</ASM.KeepTraits>
-  <ASM.KeepTraitsHelp>Защитить заданное количество животных с указанной чертой от авто-забоя.</ASM.KeepTraitsHelp>
+  <ASM.KeepTraitsHelp>Защитить от авто-забоя животных, выбранных правилами списка. Защищённые всё равно входят в лимиты поголовья. Действует сильнее принудительного забоя.</ASM.KeepTraitsHelp>
   <ASM.Trait>Черта</ASM.Trait>
   <ASM.Keep>Оставлять</ASM.Keep>
   <ASM.AgeScope>Возраст</ASM.AgeScope>
-  <ASM.InheritMode>Наследуемость</ASM.InheritMode>
   <ASM.AgeBoth>Любой</ASM.AgeBoth>
   <ASM.AgeAdult>Взрослые</ASM.AgeAdult>
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
-  <ASM.InhBoth>Любая</ASM.InhBoth>
-  <ASM.InhInheritable>Наследуемая</ASM.InhInheritable>
-  <ASM.InhNonInheritable>Не наследуемая</ASM.InhNonInheritable>
   <ASM.AddTrait>Добавить черту</ASM.AddTrait>
-  <ASM.ATSNotDetected>Animal Traits System не обнаружен — установите его для работы целей по чертам.</ASM.ATSNotDetected>
-
-
+  <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
-  <ASM.ManageDesc>Открыть настройки Animal Slaughter Manager (приоритет по возрасту/полу, разведение, черты для забоя, пресеты).</ASM.ManageDesc>
+  <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
-
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
   <ASM.DeletePreset>Удалить</ASM.DeletePreset>
@@ -40,9 +31,9 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
+  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех четырёх группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
-
   <ASM.GenderScope>Пол</ASM.GenderScope>
   <ASM.GenderAny>Любой</ASM.GenderAny>
   <ASM.GenderMale>Самцы</ASM.GenderMale>
@@ -61,28 +52,41 @@
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
-  <ASM.CondMissingSub>{0} — нет</ASM.CondMissingSub>
   <ASM.CondTrainingLearned>Обучено: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — обучено</ASM.CondTrainingLearnedSub>
-  <ASM.CondTrainingNotSub>{0} — не обучено</ASM.CondTrainingNotSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
+  <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
   <ASM.CondNegativeHas>С отрицательной чертой</ASM.CondNegativeHas>
   <ASM.CondNegativeMissing>Без отрицательных черт</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>С любой чертой</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Без черт</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>С наследуемой чертой</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Без наследуемых черт</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>С ненаследуемой чертой</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Без ненаследуемых черт</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>С наследуемой положительной чертой</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Без наследуемых положительных черт</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>С ненаследуемой положительной чертой</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Без ненаследуемых положительных черт</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>С наследуемой отрицательной чертой</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Без наследуемых отрицательных черт</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>С ненаследуемой отрицательной чертой</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Без ненаследуемых отрицательных черт</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Добавить условие</ASM.AddCondition>
+  <ASM.AddSpecialRule>Добавить правило</ASM.AddSpecialRule>
   <ASM.CopyConditions>Копировать</ASM.CopyConditions>
   <ASM.PasteConditions>Вставить</ASM.PasteConditions>
   <ASM.CondPresets>Пресеты...</ASM.CondPresets>
   <ASM.CondPresetTitle>Пресеты приоритетов: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
-  <ASM.CondToggleTip>Клик переключает есть/нет</ASM.CondToggleTip>
+  <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
-  <ASM.CondHasTip>Есть черта</ASM.CondHasTip>
-  <ASM.CondMissingTip>Нет черты</ASM.CondMissingTip>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
@@ -96,7 +100,7 @@
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Эти настройки задают дефолтное поведение для выбора животных на забой по возрасту для всех видов сразу.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение спрашивает подтверждение.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>
@@ -111,23 +115,25 @@
   <ASM.TabPriorities>Приоритеты</ASM.TabPriorities>
   <ASM.TabExceptions>Особые правила</ASM.TabExceptions>
   <ASM.ForceCullTraits>Принудительный забой</ASM.ForceCullTraits>
-  <ASM.ForceCullTraitsHelp>Забивать животных с этими чертами всегда, независимо от поголовья и других настроек, кроме защищенных чертами и индивидуально.</ASM.ForceCullTraitsHelp>
+  <ASM.ForceCullTraitsHelp>Забивать животных, подходящих под правила списка, всегда, независимо от поголовья и других настроек. Индивидуальная защита и правила защиты сильнее.</ASM.ForceCullTraitsHelp>
   <ASM.Good>Хорошая</ASM.Good>
   <ASM.Bad>Плохая</ASM.Bad>
   <ASM.TypeCol>Тип</ASM.TypeCol>
+  <ASM.InheritabilityCol>Наследуемость</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Наследуется</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Не наследуется</ASM.TraitNotInheritable>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
-  <ASM.RemoveTrait>Удалить черту</ASM.RemoveTrait>
+  <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
   <ASM.ClearList>Очистить список</ASM.ClearList>
+  <ASM.No>Нет</ASM.No>
   <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
   <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
-
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
   <ASM.KindPresets>Пресеты для вида...</ASM.KindPresets>
   <ASM.TraitListPresets>Пресеты...</ASM.TraitListPresets>
-
   <ASM.PresetTitleAll>Пресеты настроек забоя</ASM.PresetTitleAll>
   <ASM.PresetTitleKind>Пресеты настроек вида: {0}</ASM.PresetTitleKind>
   <ASM.PresetTitleKeep>Пресеты защиты: {0}</ASM.PresetTitleKeep>
@@ -136,11 +142,14 @@
   <ASM.NoPresetsFiltered>Ничего не найдено</ASM.NoPresetsFiltered>
   <ASM.PresetAllMark>[Все виды]</ASM.PresetAllMark>
   <ASM.PresetKindMark>[Вид]</ASM.PresetKindMark>
-  <ASM.PresetListMark>[Список]</ASM.PresetListMark>
+  <ASM.PresetPriorityListMark>[Приоритеты]</ASM.PresetPriorityListMark>
+  <ASM.PresetSpecialListMark>[Особые]</ASM.PresetSpecialListMark>
   <ASM.TipAllToKind>Пресет всех видов. Применяются только настройки вида {0}.</ASM.TipAllToKind>
   <ASM.TipAllToList>Пресет всех видов. Применяется только список «{0}» вида {1}.</ASM.TipAllToList>
   <ASM.TipKindToList>Пресет вида. Применяется только список «{0}».</ASM.TipKindToList>
   <ASM.ConfirmDeleteList>Удалить пресет списка «{0}»?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Удалить пресет вида «{0}»?</ASM.ConfirmDeleteKind>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
+  <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
+  <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
 </LanguageData>
