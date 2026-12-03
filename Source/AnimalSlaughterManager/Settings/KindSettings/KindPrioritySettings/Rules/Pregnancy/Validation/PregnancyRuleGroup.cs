@@ -12,7 +12,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
         int? closedPregnant = null;
         int? closedNotPregnant = null;
 
-        foreach (var (index, rule) in OrderedRules())
+        foreach (var (index, rule) in GetOrderedRules())
         {
             var has = ((PregnancyPriorityRule)rule).has;
             var alreadyClosed = has ? closedPregnant : closedNotPregnant;

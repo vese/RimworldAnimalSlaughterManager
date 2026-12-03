@@ -27,22 +27,22 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
         int? anyClaimer = null;                      // «sick with at least one of them»
 
         // With `active` set, only the claims of the rules in it count.
-        bool HealthyCovered(ICollection<int>? active = null) =>
-            Counts(healthyClaimer, active) || notHas.Values.Any(i => Counts(i, active));
+        bool IsHealthyCovered(ICollection<int>? active = null) =>
+            HasActiveClaim(healthyClaimer, active) || notHas.Values.Any(i => HasActiveClaim(i, active));
 
-        bool SickCovered(ICollection<int>? active = null) => Counts(anyClaimer, active)
-            || has.Keys.Any(d => Counts(has[d], active) && notHas.TryGetValue(d, out var i) && Counts(i, active))
-            || diseases.All(d => has.TryGetValue(d, out var i) && Counts(i, active));
+        bool IsSickCovered(ICollection<int>? active = null) => HasActiveClaim(anyClaimer, active)
+            || has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active))
+            || diseases.All(d => has.TryGetValue(d, out var i) && HasActiveClaim(i, active));
 
-        bool SpaceCovered(ICollection<int>? active = null) => HealthyCovered(active) && SickCovered(active);
+        bool IsSpaceCovered(ICollection<int>? active = null) => IsHealthyCovered(active) && IsSickCovered(active);
 
-        IEnumerable<int> AllClaimers() =>
+        IEnumerable<int> GetAllClaimers() =>
             has.Values
                 .Concat(notHas.Values)
                 .Concat(healthyClaimer.HasValue ? new[] { healthyClaimer.Value } : [])
                 .Concat(anyClaimer.HasValue ? new[] { anyClaimer.Value } : []);
 
-        foreach (var (index, rule) in OrderedRules())
+        foreach (var (index, rule) in GetOrderedRules())
         {
             switch (rule)
             {
@@ -64,9 +64,9 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
                             continue;
                         }
 
-                        if (SpaceCovered())
+                        if (IsSpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SpaceCovered(active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
                             continue;
                         }
 
@@ -87,16 +87,16 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
                             continue;
                         }
 
-                        if (SpaceCovered())
+                        if (IsSpaceCovered())
                         {
-                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SpaceCovered(active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
                             continue;
                         }
 
                         notHas[def] = index;
                     }
 
-                    if (SpaceCovered())
+                    if (IsSpaceCovered())
                     {
                         MarkExhausts(addProblem, index);
                     }
@@ -114,9 +114,9 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
                             continue;
                         }
 
-                        if (SickCovered())
+                        if (IsSickCovered())
                         {
-                            MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => SickCovered(active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSickCovered(active)));
                             continue;
                         }
 
@@ -130,16 +130,16 @@ public sealed class HealthRuleGroup : RuleGroup<HealthRuleGroup>
                             continue;
                         }
 
-                        if (HealthyCovered())
+                        if (IsHealthyCovered())
                         {
-                            MarkRedundant(addProblem, index, NeededClaimers(notHas.Values, active => HealthyCovered(active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(notHas.Values, active => IsHealthyCovered(active)));
                             continue;
                         }
 
                         healthyClaimer = index;
                     }
 
-                    if (SpaceCovered())
+                    if (IsSpaceCovered())
                     {
                         MarkExhausts(addProblem, index);
                     }

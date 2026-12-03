@@ -33,7 +33,7 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
     public abstract void ValidateClosure(Action<int, string> addProblem);
 
     /// <summary>The group's rules in list order.</summary>
-    protected IEnumerable<(int index, BasePriorityRule rule)> OrderedRules() =>
+    protected IEnumerable<(int index, BasePriorityRule rule)> GetOrderedRules() =>
         rules.Values.SelectMany(list => list).OrderBy(entry => entry.index);
 
     /// <summary>Marks the rule redundant, listing the 1-based numbers of the rules that
@@ -49,14 +49,14 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
         addProblem(index, ASMKeys.ValidationExhausts.Translate());
     }
 
-    /// <summary>Whether the rule that closed a state counts: with <paramref name="active"/> set, only
-    /// the rules in it do.</summary>
-    protected static bool Counts(int? claimer, ICollection<int>? active) =>
+    /// <summary>Whether the rule that closed a state still counts: it must exist and, with
+    /// <paramref name="active"/> set, be in it.</summary>
+    protected static bool HasActiveClaim(int? claimer, ICollection<int>? active) =>
         claimer.HasValue && (active is null || active.Contains(claimer.Value));
 
     /// <summary>The claimers that alone still cover the redundant rule: each one, latest first, is
     /// dropped while the remaining ones suffice.</summary>
-    protected static IEnumerable<int> NeededClaimers(IEnumerable<int> claimers, Func<ICollection<int>, bool> covered)
+    protected static IEnumerable<int> GetNeededClaimers(IEnumerable<int> claimers, Func<ICollection<int>, bool> covered)
     {
         var needed = claimers.ToHashSet();
 

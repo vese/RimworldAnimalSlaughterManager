@@ -35,15 +35,15 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
         var statuses = new Dictionary<Status, int>();  // status → index of the rule that closed it
 
         // With `active` set, only the claims of the rules in it count.
-        bool SkillsCovered(ICollection<int>? active = null) => notHas.Values.Any(i => Counts(i, active))
-            && (has.Keys.Any(d => Counts(has[d], active) && notHas.TryGetValue(d, out var i) && Counts(i, active))
-                || skills.All(s => has.TryGetValue(s, out var i) && Counts(i, active)));
+        bool AreSkillsCovered(ICollection<int>? active = null) => notHas.Values.Any(i => HasActiveClaim(i, active))
+            && (has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active))
+                || skills.All(s => has.TryGetValue(s, out var i) && HasActiveClaim(i, active)));
 
-        bool SpaceCovered() => AllStatuses.All(s => statuses.ContainsKey(s)) || SkillsCovered();
+        bool IsSpaceCovered() => AllStatuses.All(s => statuses.ContainsKey(s)) || AreSkillsCovered();
 
-        IEnumerable<int> SkillClaimers() => has.Values.Concat(notHas.Values);
+        IEnumerable<int> GetSkillClaimers() => has.Values.Concat(notHas.Values);
 
-        foreach (var (index, rule) in OrderedRules())
+        foreach (var (index, rule) in GetOrderedRules())
         {
             switch (rule)
             {
@@ -64,15 +64,15 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
                         continue;
                     }
 
-                    if (SkillsCovered())
+                    if (AreSkillsCovered())
                     {
-                        MarkRedundant(addProblem, index, NeededClaimers(SkillClaimers(), active => SkillsCovered(active)));
+                        MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
                         continue;
                     }
 
                     flags[def] = index;
 
-                    if (SpaceCovered())
+                    if (IsSpaceCovered())
                     {
                         MarkExhausts(addProblem, index);
                     }
@@ -82,7 +82,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
                 case TrainingGeneralPriorityRule general:
                 {
-                    var matched = StatusesOf(general.type).ToList();
+                    var matched = GetStatuses(general.type).ToList();
 
                     if (matched.All(s => statuses.ContainsKey(s)))
                     {
@@ -90,9 +90,9 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
                         continue;
                     }
 
-                    if (SkillsCovered())
+                    if (AreSkillsCovered())
                     {
-                        MarkRedundant(addProblem, index, NeededClaimers(SkillClaimers(), active => SkillsCovered(active)));
+                        MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
                         continue;
                     }
 
@@ -101,7 +101,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
                         statuses.TryAdd(status, index);
                     }
 
-                    if (SpaceCovered())
+                    if (IsSpaceCovered())
                     {
                         MarkExhausts(addProblem, index);
                     }
@@ -112,7 +112,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
         }
     }
 
-    private static IEnumerable<Status> StatusesOf(TrainingGeneralType type)
+    private static IEnumerable<Status> GetStatuses(TrainingGeneralType type)
     {
         switch (type)
         {

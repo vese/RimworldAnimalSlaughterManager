@@ -12,7 +12,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
         int? closedBonded = null;
         int? closedNotBonded = null;
 
-        foreach (var (index, rule) in OrderedRules())
+        foreach (var (index, rule) in GetOrderedRules())
         {
             var has = ((BondPriorityRule)rule).has;
             var alreadyClosed = has ? closedBonded : closedNotBonded;

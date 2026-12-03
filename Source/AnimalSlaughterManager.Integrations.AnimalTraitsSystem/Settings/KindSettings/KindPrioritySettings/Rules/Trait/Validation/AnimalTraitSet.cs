@@ -40,29 +40,29 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
         int? noNegative = null;
 
         // With `active` set, only the claims of the rules in it count.
-        bool Covered(StateVariant variant, bool pos, bool neg, bool sEmpty, ICollection<int>? active) =>
-            (Counts(anyTrait, active) && (!sEmpty || variant != StateVariant.Plain)) ||
-            (Counts(noTrait, active) && sEmpty && variant == StateVariant.Plain) ||
-            (Counts(positive, active) && pos) || (Counts(noPositive, active) && !pos) ||
-            (Counts(negative, active) && neg) || (Counts(noNegative, active) && !neg);
+        bool IsCovered(StateVariant variant, bool pos, bool neg, bool sEmpty, ICollection<int>? active) =>
+            (HasActiveClaim(anyTrait, active) && (!sEmpty || variant != StateVariant.Plain)) ||
+            (HasActiveClaim(noTrait, active) && sEmpty && variant == StateVariant.Plain) ||
+            (HasActiveClaim(positive, active) && pos) || (HasActiveClaim(noPositive, active) && !pos) ||
+            (HasActiveClaim(negative, active) && neg) || (HasActiveClaim(noNegative, active) && !neg);
 
         // The flags whose closing rule is in `active` — all of them when it is null.
-        HashSet<string> ActiveKeys(Dictionary<string, int> flags, ICollection<int>? active) =>
+        HashSet<string> GetActiveKeys(Dictionary<string, int> flags, ICollection<int>? active) =>
             active is null ? [.. flags.Keys] : [.. flags.Where(entry => active.Contains(entry.Value)).Select(entry => entry.Key)];
 
         // An uncovered state exists in the box notHas.Keys ⊆ S ⊆ traits\has.Keys. Classes
         // (polarity profile × foreign variant × emptiness) are bounded by 15, not by 2^n.
-        bool AnyUncovered(string? required, string? forbidden, Func<StateVariant, bool, bool, bool, bool>? inMatch,
+        bool HasUncoveredState(string? required, string? forbidden, Func<StateVariant, bool, bool, bool, bool>? inMatch,
             ICollection<int>? active = null)
         {
-            var forced = ActiveKeys(notHas, active);
+            var forced = GetActiveKeys(notHas, active);
 
             if (required != null)
             {
                 forced.Add(required);
             }
 
-            var banned = ActiveKeys(has, active);
+            var banned = GetActiveKeys(has, active);
 
             if (forbidden != null)
             {
@@ -113,7 +113,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                                 if (inMatch == null || inMatch(variant, pos, neg, sEmpty))
                                 {
-                                    if (!Covered(variant, pos, neg, sEmpty, active))
+                                    if (!IsCovered(variant, pos, neg, sEmpty, active))
                                     {
                                         return true;
                                     }
@@ -128,7 +128,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (inMatch == null || inMatch(variant, pos, neg, sEmpty))
                         {
-                            if (!Covered(variant, pos, neg, sEmpty, active))
+                            if (!IsCovered(variant, pos, neg, sEmpty, active))
                             {
                                 return true;
                             }
@@ -140,7 +140,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             return false;
         }
 
-        IEnumerable<int> AllClaimers()
+        IEnumerable<int> GetAllClaimers()
         {
             var claimers = has.Values.Concat(notHas.Values).ToList();
 
@@ -155,13 +155,13 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             return claimers;
         }
 
-        foreach (var (index, rule) in OrderedRules())
+        foreach (var (index, rule) in GetOrderedRules())
         {
             switch (rule)
             {
                 case TraitGeneralPriorityRule general:
                 {
-                    int? AxisClaimer() => (general.type, general.has) switch
+                    int? GetAxisClaimer() => (general.type, general.has) switch
                     {
                         (TraitType.Both, true) => anyTrait,
                         (TraitType.Both, false) => noTrait,
@@ -172,7 +172,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
                         _ => null,
                     };
 
-                    if (AxisClaimer() is int claimer)
+                    if (GetAxisClaimer() is int claimer)
                     {
                         MarkRedundant(addProblem, index, [claimer]);
                         continue;
@@ -189,9 +189,9 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
                         _ => (_, _, _, _) => false,
                     };
 
-                    if (!AnyUncovered(null, null, inMatch))
+                    if (!HasUncoveredState(null, null, inMatch))
                     {
-                        MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => !AnyUncovered(null, null, inMatch, active)));
+                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, inMatch, active)));
                         continue;
                     }
 
@@ -205,7 +205,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
                         case (TraitType.Negative, false): noNegative = index; break;
                     }
 
-                    if (!AnyUncovered(null, null, null))
+                    if (!HasUncoveredState(null, null, null))
                     {
                         MarkExhausts(addProblem, index);
                     }
@@ -227,15 +227,15 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
                     var required = specific.has ? def : null;
                     var forbidden = specific.has ? null : def;
 
-                    if (!AnyUncovered(required, forbidden, null))
+                    if (!HasUncoveredState(required, forbidden, null))
                     {
-                        MarkRedundant(addProblem, index, NeededClaimers(AllClaimers(), active => !AnyUncovered(required, forbidden, null, active)));
+                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(required, forbidden, null, active)));
                         continue;
                     }
 
                     flags[def] = index;
 
-                    if (!AnyUncovered(null, null, null))
+                    if (!HasUncoveredState(null, null, null))
                     {
                         MarkExhausts(addProblem, index);
                     }
