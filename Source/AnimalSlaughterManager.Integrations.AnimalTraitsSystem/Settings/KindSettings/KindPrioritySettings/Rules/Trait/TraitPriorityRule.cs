@@ -53,6 +53,8 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 
     public override bool Matches(Pawn? p) => trait != null && p.HasTrait(trait) == has;
 
+    public override string? GetKindWarning(ThingDef animalDef) => TraitDisplay.GetNotApplicableTip(trait, animalDef);
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);

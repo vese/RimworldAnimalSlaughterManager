@@ -33,6 +33,13 @@ public abstract class BasePriorityRule : IExposable
     /// <summary>True when the other rule is an identical duplicate; coverage is ICoversRule&lt;TOther&gt;.</summary>
     public virtual bool IsDuplicate(BasePriorityRule other) => false;
 
+    /// <summary>
+    /// A notice for the rule's row when the rule cannot work for the kind's animals as they can be in this game;
+    /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and
+    /// keeps matching.
+    /// </summary>
+    public virtual string? GetKindWarning(ThingDef animalDef) => null;
+
     public void ChangeVariant()
     {
         ChangeVariantInternal();
