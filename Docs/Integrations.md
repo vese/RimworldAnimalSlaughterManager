@@ -15,7 +15,7 @@
 | `IRuleOptionsSource` | `Settings/KindSettings/KindPrioritySettings/Rules/` | меню добавления правил приоритетов | свои опции, свои правила |
 | `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя (тай-брейкер после ранга правил) | сигналы животного (good/bad); суммы по источникам складываются |
 | `IExternalForceCullSource` | `Slaughter/Interfaces/` | проход обязательного забоя после лимитов | решение чужого мода (его UI); гейт всего прохода |
-| `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил; без мода — уведомление ниже списков |
+| `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил для вида окна; без мода — уведомление ниже списков |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
 | `ILegacySpecialRulesReader` | `Legacy/Presets/` | чтение v1 спец-правил и правил main в сейвах | v1-секции пресетов → элементы списков; элемент сейва main без имени класса → правило |
 | `IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` (общий маркер `IRulePresetConverter`) | `Presets/Converters/V2/` | запись и чтение правил в V2-пресетах | DTO правила ↔ его V2-файловая модель; регистрация — `RuleConverters.Add` |
@@ -33,10 +33,13 @@ Traits System»; там же видно, где фичи мода потребл
   `ISpecialRule` (для защиты — ещё `IProtectRule`). Ядро хранит списки и скрайбит элементы по
   имени класса; правка списков, пресеты списков и сами списки на вкладке — тоже ядро
   (`SpecialRulesSet<T>`, `SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты
-  меню «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`). DTO элемента —
+  меню «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`); им передаётся вид,
+  для которого рисуют строки и меню. DTO элемента —
   наследник `BaseSpecialRulePreset` / `BaseProtectRulePreset`.
 - **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`);
-  опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`.
+  опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`; уведомление
+  строки о виде, к которому правило неприменимо, — виртуальным `BasePriorityRule.GetKindWarning`
+  (жёлтый значок в строке, не валидация).
 - **Файловая форма каждого правила** — для каждой версии формата: замороженная файловая модель
   (`V2RulePreset` / `V2SpecialRulePreset` в `Presets/Models/V2/` проекта интеграции) и конвертер
   DTO ↔ модель (`V2PriorityRuleConverter<,>` / `V2SpecialRuleConverter<,>`, рядом с DTO), заявленный
