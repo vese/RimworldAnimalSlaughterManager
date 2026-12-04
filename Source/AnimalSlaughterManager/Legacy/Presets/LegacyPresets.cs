@@ -32,7 +32,7 @@ public static class LegacyPresets
         try
         {
             using var r = new StringReader(text);
-            return (T)PresetSectionSerialization.GetSerializer(typeof(T)).Deserialize(r);
+            return (T?)PresetSectionSerialization.GetSerializer(typeof(T)).Deserialize(r);
         }
         catch (Exception ex)
         {

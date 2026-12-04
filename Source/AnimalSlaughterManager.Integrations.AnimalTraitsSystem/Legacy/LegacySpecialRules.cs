@@ -33,8 +33,8 @@ public class LegacySpecialRules : ILegacySpecialRulesReader
         var legacyCull = kind[nameof(LegacyTraitsSectionDto.ForceCullTraits)];
 
         return (
-            [.. PresetSectionSerialization.Deserialize<LegacyKeepTraitsListDto>(legacyKeep)?.Trait ?? []],
-            [.. PresetSectionSerialization.Deserialize<LegacyForceCullTraitsListDto>(legacyCull)?.Trait ?? []]);
+            [.. PresetSectionSerialization.Deserialize<LegacyKeepTraitsListDto>(legacyKeep!)?.Trait ?? []],
+            [.. PresetSectionSerialization.Deserialize<LegacyForceCullTraitsListDto>(legacyCull!)?.Trait ?? []]);
     }
 
     // Main's lists were of the very classes the trait rules still are (TraitTarget and CullTrait became TraitProtectRule

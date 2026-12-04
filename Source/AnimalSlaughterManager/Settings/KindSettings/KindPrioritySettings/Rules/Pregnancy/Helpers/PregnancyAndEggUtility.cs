@@ -75,7 +75,7 @@ public static class PregnancyAndEggUtility
 
         try
         {
-            return (float)EggProgressField.GetValue(egg);
+            return (float)EggProgressField.GetValue(egg)!;
         }
         catch (Exception ex)
         {

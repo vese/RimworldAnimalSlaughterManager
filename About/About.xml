@@ -5,6 +5,7 @@
   <packageId>vesilya.animalslaughtermanager</packageId>
   <supportedVersions>
     <li>1.6</li>
+    <li>1.7</li>
   </supportedVersions>
   <description>Animal Slaughter Manager extends the built-in animal auto-slaughter (Animals tab).
 
