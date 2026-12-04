@@ -14,6 +14,13 @@ public static class TraitDisplay
     /// <summary>Green for beneficial traits, red for detrimental ones (vanilla HediffDef.isBad).</summary>
     public static Color GetColor(HediffDef def) => def == null ? Color.white : (def.isBad ? BadColor : GoodColor);
 
+    /// <summary>The notice for a trait ATS does not give to animals of the kind.</summary>
+    public static string NotApplicableTip => ASMKeys.TraitNotApplicableTip.Translate().Resolve();
+
+    /// <summary>The notice for a trait ATS does not give to animals of the kind; null when it does.</summary>
+    public static string? GetNotApplicableTip(HediffDef? trait, ThingDef? kind) =>
+        AtsApi.IsTraitApplicableToKind(trait, kind) ? null : NotApplicableTip;
+
     /// <summary>Human-readable summary of what a trait does: description + stat/capacity modifiers.</summary>
     public static string GetTip(HediffDef def)
     {

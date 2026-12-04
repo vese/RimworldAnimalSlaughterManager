@@ -24,14 +24,14 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         ? DrawProtectHeader(x, y, width)
         : DrawCullHeader(x, y, width);
 
-    public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, Action<IEnumerable<ISpecialRule>> add) =>
+    public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add) =>
         options.Add(new FloatMenuOption(ASMKeys.AddTrait.Translate(),
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => add(picked.Select(trait => CreateRule(list, trait)))))));
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(animalDef, picked => add(picked.Select(trait => CreateRule(list, trait)))))));
 
-    public bool DrawRowContent(Rect content, ISpecialRule rule, Action<IEnumerable<ISpecialRule>> replace) => rule switch
+    public bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => rule switch
     {
-        TraitProtectRule protect => DrawProtectRow(content, protect, replace),
-        TraitCullRule cull => DrawCullRow(content, cull, replace),
+        TraitProtectRule protect => DrawProtectRow(content, protect, animalDef, replace),
+        TraitCullRule cull => DrawCullRow(content, cull, animalDef, replace),
         _ => false,
     };
 
@@ -132,7 +132,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         return labelHeight;
     }
 
-    private static bool DrawProtectRow(Rect content, TraitProtectRule rule, Action<IEnumerable<ISpecialRule>> replace)
+    private static bool DrawProtectRow(Rect content, TraitProtectRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         if (rule.trait is null)
         {
@@ -144,8 +144,8 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         var top = content.y + (content.height - buttonHeight) / 2f;
         var left = content.x;
 
-        left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - ProtectControlsWidth - left, buttonHeight), rule.trait, rule.Label,
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(SpecialListKind.Protect, rule, picked, replace))));
+        left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - ProtectControlsWidth - left, buttonHeight), rule.trait, rule.Label, animalDef,
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(animalDef, picked => ReplaceWithTraits(SpecialListKind.Protect, rule, picked, replace))));
 
         var keepCountValue = Widgets.TextField(new Rect(left, top, UIConstants.ButtonMinWidth, buttonHeight), rule.keepCount.ToString());
 
@@ -162,7 +162,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         return true;
     }
 
-    private static bool DrawCullRow(Rect content, TraitCullRule rule, Action<IEnumerable<ISpecialRule>> replace)
+    private static bool DrawCullRow(Rect content, TraitCullRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         if (rule.trait is null)
         {
@@ -174,8 +174,8 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
         var top = content.y + (content.height - buttonHeight) / 2f;
         var left = content.x;
 
-        left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - CullControlsWidth - left, buttonHeight), rule.trait, rule.Label,
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked => ReplaceWithTraits(SpecialListKind.ForceCull, rule, picked, replace))));
+        left += TraitRuleListButton.Draw(new Rect(left, top, content.xMax - CullControlsWidth - left, buttonHeight), rule.trait, rule.Label, animalDef,
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(animalDef, picked => ReplaceWithTraits(SpecialListKind.ForceCull, rule, picked, replace))));
 
         Text.Anchor = TextAnchor.UpperLeft;
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), val => rule.SetAgeScope(val)) + UIConstants.GapX;

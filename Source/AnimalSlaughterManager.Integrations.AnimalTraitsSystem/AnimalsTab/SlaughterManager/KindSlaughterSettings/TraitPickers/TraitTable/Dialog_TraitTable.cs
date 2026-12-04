@@ -8,8 +8,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The shared Animal Traits System trait table: sortable (good/bad, inheritability + one column per
-/// stat/capacity modifier), searchable, with drag-paint row selection (like the Pets tab), and
+/// The shared Animal Traits System trait table: sortable (good/bad, inheritability, applicability to the kind, one
+/// column per stat/capacity modifier), searchable, with drag-paint row selection (like the Pets tab), and
 /// reorderable/hideable columns (drag the header handle, ✕ to hide).
 /// Subclasses own the selection: their leading column and what "Add selected" does.
 /// </summary>
@@ -28,10 +28,12 @@ public abstract class Dialog_TraitTable : Window
 
     private static readonly Color NegativeColor = new(1f, 0.5f, 0.5f);
     private static readonly Color PositiveColor = new(0.5f, 1f, 0.5f);
+    private static readonly Color NotApplicableColor = new(1f, 0.8f, 0.3f);
     private static readonly Color SortColumnTint = new(1f, 1f, 1f, 0.6f);
     private static readonly Color RowAltTint = new(1f, 1f, 1f, 0.45f);
     private static readonly Color DarkPanelBg = new(0.16f, 0.16f, 0.16f, 0.97f);
 
+    private readonly ThingDef animal;
     private readonly List<TraitTableRow> rows;
     private readonly List<TraitTableColumn> columns;
     private readonly HashSet<string> hidden = [];
@@ -47,8 +49,9 @@ public abstract class Dialog_TraitTable : Window
 
     public override Vector2 InitialSize => new(1120f, 640f);
 
-    protected Dialog_TraitTable()
+    protected Dialog_TraitTable(ThingDef animal)
     {
+        this.animal = animal;
         doCloseX = true;
         // Not draggable as a whole: a draggable window's GUI.DragWindow() grabs any unclaimed
         // press, so dragging a column would move the window instead. It drags from the frame and
@@ -57,12 +60,13 @@ public abstract class Dialog_TraitTable : Window
         resizeable = true;
         absorbInputAroundWindow = true;
 
-        rows = [.. AtsApi.KnownTraitDefs.Select(def => new TraitTableRow(def))];
+        rows = [.. AtsApi.KnownTraitDefs.Select(def => new TraitTableRow(def, animal))];
         columns =
         [
             TraitTableColumn.Name(),
             TraitTableColumn.Type(),
             TraitTableColumn.Inheritability(),
+            TraitTableColumn.Applicability(),
             .. rows.SelectMany(row => row.Stats.Keys).Distinct().OrderBy(stat => stat.label).Select(stat => TraitTableColumn.ForStat(stat)),
             .. rows.SelectMany(row => row.Caps.Keys).Distinct().OrderBy(cap => cap.label).Select(cap => TraitTableColumn.ForCap(cap)),
         ];
@@ -167,6 +171,7 @@ public abstract class Dialog_TraitTable : Window
         {
             TraitTableColumnKind.Type => rows.OrderBy(row => row.IsBad ? 1 : 0),
             TraitTableColumnKind.Inheritability => rows.OrderBy(row => row.Inheritable ? 0 : 1),
+            TraitTableColumnKind.Applicability => rows.OrderBy(row => row.Applicable ? 0 : 1),
             TraitTableColumnKind.Stat when col.Stat is StatDef stat => rows.OrderBy(row => row.Stats.TryGetValue(stat, out var modifier) ? modifier.Value : 0f),
             TraitTableColumnKind.Cap when col.Cap is PawnCapacityDef cap => rows.OrderBy(row => row.Caps.TryGetValue(cap, out var modifier) ? modifier.Value : 0f),
             _ => rows.OrderBy(row => row.Def.LabelCap.ToString()),
@@ -453,6 +458,18 @@ public abstract class Dialog_TraitTable : Window
                 GUI.color = row.Inheritable ? PositiveColor : Color.gray;
                 Widgets.Label(cell, (row.Inheritable ? ASMKeys.TraitInheritable : ASMKeys.TraitNotInheritable).Translate());
                 GUI.color = Color.white;
+                break;
+            case TraitTableColumnKind.Applicability:
+                Text.Anchor = TextAnchor.MiddleCenter;
+                GUI.color = row.Applicable ? PositiveColor : NotApplicableColor;
+                Widgets.Label(cell, (row.Applicable ? ASMKeys.TraitApplicable : ASMKeys.TraitNotApplicable).Translate());
+                GUI.color = Color.white;
+
+                if (!row.Applicable)
+                {
+                    TooltipHandler.TipRegion(cell, TraitDisplay.NotApplicableTip);
+                }
+
                 break;
             case TraitTableColumnKind.Stat when col.Stat is StatDef stat && row.Stats.TryGetValue(stat, out var statModifier):
                 Text.Anchor = TextAnchor.MiddleCenter;

@@ -17,7 +17,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
         }
 
         options.Add(new FloatMenuOption(ASMKeys.CondAddTrait.Translate(),
-            () => Find.WindowStack.Add(new Dialog_TraitPicker(picked =>
+            () => Find.WindowStack.Add(new Dialog_TraitPicker(animalDef, picked =>
             {
                 foreach (var def in picked)
                 {
