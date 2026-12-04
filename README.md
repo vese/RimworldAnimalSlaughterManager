@@ -8,10 +8,10 @@
 
 ## Сборка
 
-Мод — два SDK-style `.csproj` под две версии игры, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono) и `net10.0` (RimWorld 1.7 = .NET 10): `AnimalSlaughterManager` (весь мод: движок, настройки, окна, точки входа и контракты интеграций) и `Integrations.AnimalTraitsSystem` (отдельная DLL, ссылается на мод). API — через NuGet **`Krafs.Rimworld.Ref`** (reference-only; `1.6.*` для 1.6, `1.7.*-*` для 1.7) и **`Lib.Harmony`** (только компиляция: `2.*` для 1.6, `3.0.0-*` для 1.7). Нужен .NET SDK 10.
+Мод — два SDK-style `.csproj`, `net10.0` (RimWorld 1.7 = .NET 10): `AnimalSlaughterManager` (весь мод: движок, настройки, окна, точки входа и контракты интеграций) и `Integrations.AnimalTraitsSystem` (отдельная DLL, ссылается на мод). API — через NuGet **`Krafs.Rimworld.Ref` `1.7.*`** (reference-only) и **`Lib.Harmony`** (только компиляция; в 1.7 Harmony — отдельный мод, Harmony 3 для .NET 10). Нужен .NET SDK 10. Сборки 1.6 (`1.6/Assemblies/`) в этой ветке не собираются — они приходят из ветки `release/1.6`.
 
 ```bash
-dotnet build AnimalSlaughterManager.sln -c Release     # 4 DLL: мод и ATS-интеграция в 1.6/Assemblies/ и в 1.7/Assemblies/
+dotnet build AnimalSlaughterManager.sln -c Release     # 2 DLL → 1.7/Assemblies/
 ```
 
 Собранные DLL коммитятся (в `.gitignore` исключены `bin/`, `obj/`, `*.pdb`, `*.xml`). **Перед коммитом — собрать.**
@@ -46,8 +46,8 @@ RimWorld не установлен локально — компиляция п�
 
 ```
 About/About.xml               — метаданные мода (описание, зависимости)
-1.6/Assemblies/*.dll          — скомпилированные DLL (мод, ATS-интеграция)
-1.7/Assemblies/*.dll          — те же DLL для RimWorld 1.7 (net10.0)
+1.6/Assemblies/*.dll          — собранные DLL для RimWorld 1.6 (из ветки release/1.6)
+1.7/Assemblies/*.dll          — собранные DLL для RimWorld 1.7 (net10.0)
 Defs/                         — PawnColumnDef (колонка защиты)
 Patches/                      — XML-патч: колонка защиты в таблице животных
 Languages/{English,Russian}/  — переводы
@@ -76,7 +76,7 @@ BuildAndCopyToGame.bat        — сборка решения, затем CopyTo
 Для публикации мода в Steam Workshop нужны:
 
 1. **About/About.xml** — описание, автор, packageId, совместимые версии. ✓ Готово.
-2. **1.6/Assemblies/*.dll, 1.7/Assemblies/*.dll** — скомпилированные DLL (мод, ATS-интеграция) для обеих версий игры. ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
+2. **1.6/Assemblies/*.dll, 1.7/Assemblies/*.dll** — скомпилированные DLL (мод, ATS-интеграция) для обеих версий игры. ✓ Готово (Harmony в 1.6 уже в игре, в 1.7 его ставит отдельный мод Harmony; в поставку мода он не входит).
 3. **About/Preview.png** (опционально) — превью мода в списке модов (640×360): иконка мода, название и целые окна менеджера и приоритетов на размытом кадре колонии. ✓ Готово.
 4. **Иконка мода** — `modIconPath` в `About/About.xml` → `Textures/UI/Icons/ModIcon.png` (128×128; исходник — `ModIcon.svg` рядом). ✓ Готово.
 5. **Превью и скриншоты** — для страницы мастерской: постер 1920×1080 (EN и RU; JPG до 1 МБ для слота превью) и по восемь скриншотов 1920×1080 на язык (менеджер забоя, приоритеты, особые правила, пикер черт, пресеты вида и колонии, гизмо животного, вкладка «Животные»); скриншоты — PNG и JPG под лимиты Steam (до 2 МБ на изображение, до 8 МБ на все). ✓ Сделаны, лежат в папке `Workshop/` (в репозиторий не добавлены — большой бинарный вес). **Осталось загрузить через Steam.**
