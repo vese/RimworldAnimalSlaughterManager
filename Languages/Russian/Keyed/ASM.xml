@@ -94,6 +94,8 @@
   <ASM.CondProblemTip>Конфликт или дубликат: {0}</ASM.CondProblemTip>
   <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условия вверху, забиваются последними, внизу — первыми. Оставшиеся сортируются по возрасту из настроек выше.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
+  <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
+  <ASM.SettingHideVanillaSlaughterButtonDesc>Кнопка над списком животных. Открывает ванильное окно лимитов автозабоя, а менеджер забоя настраивает те же лимиты. Со скрытой кнопкой на её месте встаёт кнопка менеджера.</ASM.SettingHideVanillaSlaughterButtonDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог отладочную информацию о резервировании защиты по чертам. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
