@@ -263,16 +263,24 @@ public static class SlaughterListBuilder
 
         foreach (var bucket in buckets)
         {
-            if (bucket.Limit == -1)
+            added = slaughterList.Count;
+            deferred.Clear();
+
+            if (bucket.Limit != -1)
             {
-                log.AddLine($"{GetBucketName(bucket)}: no limit — {bucket.Pawns.Count} candidates", 2);
+                FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining, deferred);
+            }
+
+            // A bucket without candidates has nothing to tell.
+            int candidates = bucket.Pawns.Count;
+
+            if (candidates == 0)
+            {
                 continue;
             }
 
-            added = slaughterList.Count;
-            deferred.Clear();
-            FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining, deferred);
-            log.AddLine($"{GetBucketName(bucket)}: limit {bucket.Limit} ({bucket.ProtectedCount} protected) — {bucket.Pawns.Count} candidates, " +
+            string limit = bucket.Limit == -1 ? "no limit" : $"limit {bucket.Limit} ({bucket.ProtectedCount} protected)";
+            log.AddLine($"{GetBucketName(bucket)}: {limit} — {candidates} {(candidates == 1 ? "candidate" : "candidates")}, " +
                 $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
         }
 
