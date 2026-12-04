@@ -47,7 +47,11 @@ public static class SlaughterListBuilder
         return n;
     }
 
-    public static List<Pawn> Build(List<Pawn> pawns, SlaughterSettings settings, AutoSlaughterManager mgr)
+    public static List<Pawn> Build(
+        List<Pawn> pawns,
+        SlaughterSettings settings,
+        AutoSlaughterManager mgr,
+        SlaughterSelectionLog log)
     {
         var slaughterList = new List<Pawn>();
         var protectedPawns = GetProtectedPawns(pawns, settings);
@@ -60,11 +64,23 @@ public static class SlaughterListBuilder
             }
 
             settings.kindSettings.TryGetValue(config.animal, out var kindSettings);
-            FillSlaughterListByLimits(pawns, config, settings, kindSettings, slaughterList, protectedPawns);
+            FillSlaughterListByLimits(pawns, config, settings, kindSettings, slaughterList, protectedPawns, log);
         }
 
+        int added = slaughterList.Count;
         FillSlaughterListByExternalForceCull(pawns, settings, slaughterList, protectedPawns);
+        log.AddLine("external force cull: " + GetNames(slaughterList, added));
+
+        added = slaughterList.Count;
         FillSlaughterListByForceCullRules(pawns, settings, slaughterList, protectedPawns);
+        log.AddLine("force-cull rules: " + GetNames(slaughterList, added));
+
+        // An empty list has no breakdown to show.
+        if (slaughterList.Count > 0)
+        {
+            log.Write($"{slaughterList.Count} of {pawns.Count} animals; protected: {protectedPawns.Count} by rules, " +
+                $"{pawns.Count(pawn => settings.individualProtection.IsProtected(pawn))} individually");
+        }
 
         return slaughterList;
     }
@@ -142,7 +158,8 @@ public static class SlaughterListBuilder
         SlaughterSettings settings,
         KindSettings? kindSettings,
         List<Pawn> slaughterList,
-        HashSet<Pawn> protectedPawns)
+        HashSet<Pawn> protectedPawns,
+        SlaughterSelectionLog log)
     {
         var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
         // Precompute each pawn's rank and signals once, so the sorts don't re-walk the rules or
@@ -160,6 +177,13 @@ public static class SlaughterListBuilder
         var pregnantFemales = new List<Pawn>();
         // The animals still within their bucket's limit; the total limit then applies to them.
         var remaining = new HashSet<Pawn>();
+        // The pregnant females a limit came up at and dropped instead of slaughtering (Defer mode).
+        var deferred = new List<Pawn>();
+        int added;
+
+        log.AddLine($"{config.animal.label}: total limit {GetLimit(config.maxTotal)}, females {GetLimit(config.maxFemales)} / young {GetLimit(config.maxFemalesYoung)}, " +
+            $"males {GetLimit(config.maxMales)} / young {GetLimit(config.maxMalesYoung)}; pregnant: {pregnantSlaughterMode}; " +
+            $"bonded: {(config.allowSlaughterBonded ? "candidates" : "spared")}");
 
         // Protected animals of this kind fill their bucket's limit but are never culled, so they
         // stay out of the buckets themselves.
@@ -239,12 +263,25 @@ public static class SlaughterListBuilder
 
         foreach (var bucket in buckets)
         {
-            if (bucket.Limit == -1)
+            added = slaughterList.Count;
+            deferred.Clear();
+
+            if (bucket.Limit != -1)
+            {
+                FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining, deferred);
+            }
+
+            // A bucket without candidates has nothing to tell.
+            int candidates = bucket.Pawns.Count;
+
+            if (candidates == 0)
             {
                 continue;
             }
 
-            FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining);
+            string limit = bucket.Limit == -1 ? "no limit" : $"limit {bucket.Limit} ({bucket.ProtectedCount} protected)";
+            log.AddLine($"{GetBucketName(bucket)}: {limit} — {candidates} {(candidates == 1 ? "candidate" : "candidates")}, " +
+                $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
         }
 
         // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
@@ -253,7 +290,12 @@ public static class SlaughterListBuilder
         {
             var total = remaining.ToList();
             SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst);
-            FillSlaughterListToLimit(total, config.maxTotal, buckets.Sum(b => b.ProtectedCount), pregnantSlaughterMode, slaughterList, remaining);
+            int protectedTotal = buckets.Sum(b => b.ProtectedCount);
+            added = slaughterList.Count;
+            deferred.Clear();
+            FillSlaughterListToLimit(total, config.maxTotal, protectedTotal, pregnantSlaughterMode, slaughterList, remaining, deferred);
+            log.AddLine($"total: limit {config.maxTotal} ({protectedTotal} protected) — {total.Count} left after the buckets, " +
+                $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
         }
     }
 
@@ -352,16 +394,29 @@ public static class SlaughterListBuilder
         return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
     }
 
+    // The bucket as the log names it: its sex and age group.
+    private static string GetBucketName(CullBucket bucket)
+    {
+        return (bucket.Male ? "males" : "females") + (bucket.Adult ? "" : " young");
+    }
+
+    private static string GetLimit(int limit)
+    {
+        return limit == -1 ? "none" : limit.ToString();
+    }
+
     // Fills the slaughter list from the front of an ordered list while it exceeds (limit − protectedCount): protected
     // animals already fill part of the limit. Each culled animal is dropped from the remaining animals; in Defer mode a
-    // pregnant female that comes up is dropped without being slaughtered, so she does not take a kept slot.
+    // pregnant female that comes up is dropped without being slaughtered, so she does not take a kept slot, and goes to
+    // the deferred list.
     private static void FillSlaughterListToLimit(
         List<Pawn> pawns,
         int limit,
         int protectedCount,
         PregnantSlaughterMode pregnantSlaughterMode,
         List<Pawn> slaughterList,
-        HashSet<Pawn> remaining)
+        HashSet<Pawn> remaining,
+        List<Pawn> deferred)
     {
         if (limit == -1)
         {
@@ -378,6 +433,7 @@ public static class SlaughterListBuilder
 
             if (pregnantSlaughterMode == PregnantSlaughterMode.Defer && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
             {
+                deferred.Add(pawn);
                 continue;
             }
 
@@ -401,6 +457,12 @@ public static class SlaughterListBuilder
                 slaughterList.Add(pawn);
             }
         }
+    }
+
+    // The animals of the list from the index on, by name; "none" when there are none.
+    private static string GetNames(List<Pawn> pawns, int from)
+    {
+        return from == pawns.Count ? "none" : string.Join(", ", pawns.Skip(from).Select(pawn => pawn.LabelShort));
     }
 
     private static void FillSlaughterListByForceCullRules(List<Pawn> pawns, SlaughterSettings settings, List<Pawn> slaughterList, HashSet<Pawn> protectedPawns)

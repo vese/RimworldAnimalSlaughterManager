@@ -43,6 +43,7 @@ public class ASM_MapComp : MapComponent
     /// <summary>Rebuild the cached slaughter list (see <see cref="SlaughterListBuilder"/>).</summary>
     public void Recompute(AutoSlaughterManager mgr)
     {
-        markedForSlaughterPawns = SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr);
+        var log = ASMMod.Settings.enableLogging ? new SlaughterSelectionLog() : SlaughterSelectionLog.None;
+        markedForSlaughterPawns = SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
     }
 }
