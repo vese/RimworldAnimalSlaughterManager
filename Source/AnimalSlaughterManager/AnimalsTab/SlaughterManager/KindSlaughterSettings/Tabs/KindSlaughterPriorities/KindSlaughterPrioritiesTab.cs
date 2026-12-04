@@ -303,7 +303,18 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             settings.prioritySettings.CopyAt(male, adult, index);
         }
 
-        if (rowValidation is not null && rowValidation.Count > 0)
+        // One icon for the validation problems and the kind's notice: the problems first, when there are any.
+        string? warnTip = rowValidation is not null && rowValidation.Count > 0
+            ? ASMKeys.CondProblemTip.Translate(rule.Label).Resolve()
+            : null;
+        var kindWarning = rule.GetKindWarning(animalDef);
+
+        if (kindWarning != null)
+        {
+            warnTip = warnTip == null ? kindWarning : warnTip + "\n\n" + kindWarning;
+        }
+
+        if (warnTip != null)
         {
             var warnRect = new Rect(
                 row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize,
@@ -317,9 +328,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
             GUI.color = Color.white;
 
-            var tipText = ASMKeys.CondProblemTip.Translate(rule.Label);
-
-            TooltipHandler.TipRegion(warnRect, tipText);
+            TooltipHandler.TipRegion(warnRect, warnTip);
         }
 
         top = row.y + (row.height - UIConstants.IconSize) / 2f;

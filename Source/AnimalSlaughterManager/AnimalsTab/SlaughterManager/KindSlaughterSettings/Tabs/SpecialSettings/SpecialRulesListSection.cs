@@ -9,9 +9,10 @@ namespace ASM;
 /// <summary>
 /// One special-rules list of the kind — protection or force-cull — in the "Special rules" tab: the title, the buttons
 /// (add from the integrations' entries, presets, clear), the help, the column titles and the rows. The rows' content
-/// and the add entries are the integrations' (ISpecialRulesSource); the list is the mod's.
+/// and the add entries are the integrations' (ISpecialRulesSource), which get the kind the list belongs to; the list
+/// is the mod's.
 /// </summary>
-public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T : class, ISpecialRule
+public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDef animalDef) where T : class, ISpecialRule
 {
     // The copy and remove buttons at the right of every row.
     private const float RowButtonsWidth = UIConstants.IconSize + UIConstants.GapX + UIConstants.IconSize;
@@ -29,13 +30,13 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
     // buttons and fields, and at the text-line height they ran into the next row.
     private static float RowHeight => UIConstants.ButtonHeight + UIConstants.TextPaddingY * 2f;
 
-    public float Draw(float x, float y, float width, float height, ThingDef animalDef)
+    public float Draw(float x, float y, float width, float height)
     {
         var top = y;
 
         top += DrawTitle(x, top, width);
         top += UIConstants.GapY;
-        top += DrawButtons(x, top, animalDef);
+        top += DrawButtons(x, top);
         top += UIConstants.GapY;
         top += DrawHelp(x, top, width);
         top += UIConstants.GapY;
@@ -68,7 +69,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
         return height;
     }
 
-    private float DrawButtons(float x, float y, ThingDef animalDef)
+    private float DrawButtons(float x, float y)
     {
         var color = GUI.color;
         var font = Text.Font;
@@ -130,7 +131,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
         foreach (var source in sources)
         {
-            source.AddRuleOptions(options, rules.List, added => rules.Add(added.OfType<T>()));
+            source.AddRuleOptions(options, rules.List, animalDef, added => rules.Add(added.OfType<T>()));
         }
 
         if (options.Count > 0)
@@ -183,7 +184,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules) where T
 
         foreach (var source in sources)
         {
-            if (source.DrawRowContent(content, rule, replacements => rules.ReplaceAt(index, replacements.OfType<T>())))
+            if (source.DrawRowContent(content, rule, animalDef, replacements => rules.ReplaceAt(index, replacements.OfType<T>())))
             {
                 break;
             }

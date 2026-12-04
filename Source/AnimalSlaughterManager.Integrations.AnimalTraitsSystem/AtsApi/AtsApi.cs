@@ -9,8 +9,9 @@ namespace ASM;
 
 /// <summary>
 /// The integration's calls to the Animal Traits System mod (ATS, <c>luved.animaltraits</c>): whether it is running,
-/// its trait defs, the trait inheritability and ATS's own cull list. The integration references ATS's assembly, so the
-/// rest of it must stay free of ATS's types: they live only in the two methods at the end, asked only with ATS active.
+/// its trait defs, the trait inheritability, whether a trait applies to a kind and ATS's own cull list. The integration
+/// references ATS's assembly, so the rest of it must stay free of ATS's types: they live only in the three methods at
+/// the end, asked only with ATS active.
 /// A trait is a <see cref="HediffDef"/> whose defName starts with "AnimalTrait_" ("AnimalTrait_Common" marks no traits).
 /// </summary>
 public static class AtsApi
@@ -95,7 +96,28 @@ public static class AtsApi
         return result;
     }
 
-    // ATS's types appear only in these two methods, asked only with ATS active: the rest of the
+    /// <summary>Whether ATS gives the trait to animals of the kind: neither the kind's exclusion nor
+    /// the trait's own list of kinds rules it out. Asked of the ATS settings as they are now, so a change in them shows
+    /// at once. True without ATS.</summary>
+    public static bool IsTraitApplicableToKind(HediffDef? trait, ThingDef? kind)
+    {
+        if (trait == null || kind == null || !IsATSActive)
+        {
+            return true;
+        }
+
+        try
+        {
+            return IsTraitApplicableToKindCore(trait, kind);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[ASM] IsTraitApplicableToKind failed for {trait.defName}: {ex}");
+            return true;
+        }
+    }
+
+    // ATS's types appear only in these three methods, asked only with ATS active: the rest of the
     // integration must load without ATS's assembly, which would fail to resolve them. NoInlining
     // keeps each body out of its caller's.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -105,4 +127,37 @@ public static class AtsApi
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static List<string> GetCullTraitsCore() => AnimalTraitsGameComponent.Current?.GetCullTraits() ?? [];
+
+    // The rule ATS follows when it picks an animal's traits (AnimalTraitAssignmentSystem.GetAvailableTraitsForAnimal),
+    // by the kind alone: the kind's exclusion, then the trait's own list of kinds.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsTraitApplicableToKindCore(HediffDef trait, ThingDef kind)
+    {
+        var settings = AnimalTraitsModInitializer.Settings;
+
+
+        // The first exclusion of the kind is the one ATS reads; a missing list forbids nothing.
+        AnimalExclusion? exclusion = null;
+
+        if (settings?.animalExclusions != null)
+        {
+            foreach (var candidate in settings.animalExclusions)
+            {
+                if (candidate != null && candidate.animalKindDefName == kind.defName)
+                {
+                    exclusion = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (exclusion != null && (exclusion.noTraitsAtAll || exclusion.forbiddenTraitDefNames?.Contains(trait.defName) == true))
+        {
+            return false;
+        }
+
+        var onlyKinds = trait.GetModExtension<AnimalTraitExtension.AnimalTraitExtension>()?.occurOnlyInAnimals;
+
+        return onlyKinds == null || onlyKinds.Count == 0 || onlyKinds.Contains(kind.defName);
+    }
 }
