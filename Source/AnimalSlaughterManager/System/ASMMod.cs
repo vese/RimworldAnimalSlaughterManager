@@ -20,6 +20,7 @@ public class ASMMod : Mod
     {
         Listing_Standard list = new Listing_Standard();
         list.Begin(inRect);
+        list.CheckboxLabeled(ASMKeys.SettingHideVanillaSlaughterButton.Translate(), ref Settings.hideVanillaSlaughterButton, ASMKeys.SettingHideVanillaSlaughterButtonDesc.Translate());
         list.CheckboxLabeled(ASMKeys.SettingLogging.Translate(), ref Settings.enableLogging, ASMKeys.SettingLoggingDesc.Translate());
         list.End();
     }
