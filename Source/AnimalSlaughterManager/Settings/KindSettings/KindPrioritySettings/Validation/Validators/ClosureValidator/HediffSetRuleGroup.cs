@@ -7,19 +7,15 @@ namespace ASM;
 /// <summary>
 /// The axis of one kind of hediffs: per-hediff «has it / has it not» flags plus the two aggregate axes — «has none
 /// of them» and «has any of them». The combinations of hediffs are not enumerated: a rule by one hediff depends only
-/// on it, so the coverage factorizes per axis. The concrete group tells a rule by one hediff of the kind from the
-/// rule by any of them.
+/// on it, so the coverage factorizes per axis. An animal may carry a hediff of the kind that no rule names, so «has
+/// any» is closed by one hediff's two claims alone, and «has none» above does not close «has it not» below. The
+/// concrete group tells a rule by one hediff of the kind from the rule by any of them.
 /// </summary>
 public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf : HediffSetRuleGroup<TSelf>, new()
 {
-    private readonly HashSet<string> hediffs = new();
-
+    // Nothing to take: the closure keeps its books by the flags of the rules it walks.
     protected sealed override void AcceptData(BasePriorityRule rule)
     {
-        if (FlagOf(rule) is { } flag)
-        {
-            hediffs.Add(flag.Hediff);
-        }
     }
 
     /// <summary>The hediff and the polarity of a rule by one hediff of the kind; null when the rule is by none or names none.</summary>
@@ -39,9 +35,9 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
         bool IsNoneCovered(ICollection<int>? active = null) =>
             HasActiveClaim(noneClaimer, active) || notHas.Values.Any(i => HasActiveClaim(i, active));
 
+        // Every animal either carries a hediff or does not: its two claims close «has any» as a pair does.
         bool IsAnyCovered(ICollection<int>? active = null) => HasActiveClaim(anyClaimer, active)
-            || has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active))
-            || hediffs.All(d => has.TryGetValue(d, out var i) && HasActiveClaim(i, active));
+            || has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active));
 
         bool IsSpaceCovered(ICollection<int>? active = null) => IsNoneCovered(active) && IsAnyCovered(active);
 
@@ -90,13 +86,6 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
                     if (IsSpaceCovered())
                     {
                         MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
-                        continue;
-                    }
-
-                    if (hediffs.Count == 1 && noneClaimer is int noneIndex)
-                    {
-                        // The only mentioned hediff: «has none» closes the same single state.
-                        MarkRedundant(addProblem, index, [noneIndex]);
                         continue;
                     }
 
