@@ -322,11 +322,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
                 UIConstants.IconSize,
                 UIConstants.IconSize);
 
-            GUI.color = Color.yellow;
-
-            GUI.DrawTexture(warnRect, TexButton.Info);
-
-            GUI.color = Color.white;
+            GUI.DrawTexture(warnRect, UIIcons.Warning);
 
             TooltipHandler.TipRegion(warnRect, warnTip);
         }

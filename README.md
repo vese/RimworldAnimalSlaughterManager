@@ -53,7 +53,7 @@ About/About.xml               — метаданные мода (описани�
 Defs/                         — PawnColumnDef (колонка защиты)
 Patches/                      — XML-патч: колонка защиты в таблице животных
 Languages/{English,Russian}/  — переводы
-Textures/UI/Icons/             — иконки: щит, шестерёнка, ModIcon (PNG + исходники SVG рядом)
+Textures/UI/Icons/             — иконки: щит, шестерёнка, значок предупреждения, ModIcon (PNG + исходники SVG рядом)
 Source/AnimalSlaughterManager/                  — мод по фичам: Slaughter (движок забоя), Settings,
                                                  Presets, AnimalsTab, Gizmos, Alerts, Legacy,
                                                  System (точки входа, HarmonyInit, реестр), Ui,
