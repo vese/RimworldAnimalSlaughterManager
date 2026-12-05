@@ -20,6 +20,7 @@ public abstract class Dialog_TraitTable : Window
     private const float HeaderH = HeaderTopH + HeaderSubH;
     private const float RowH = 28f;
     private const float TopPad = 12f;             // keeps the scrollbar clear of the window's close-X
+    private const float BottomPad = 4f;           // the air under the last row of the table
     private const float BottomBarHeight = 40f;    // the Add-selected bar under the table
     private const float AddButtonWidth = 220f;
     private const float ShowAllButtonWidth = 180f;
@@ -200,17 +201,17 @@ public abstract class Dialog_TraitTable : Window
     private void DrawTable(Rect outRect, List<TraitTableColumn> visibleColumns, List<TraitTableRow> visibleRows)
     {
         float tableWidth = LeadingColumnWidth + visibleColumns.Sum(col => col.Width);
-        float contentHeight = HeaderH + visibleRows.Count * RowH + 4f;
-        Rect view = new(outRect.x, outRect.y, Mathf.Max(tableWidth, outRect.width), Mathf.Max(contentHeight, outRect.height));
+        float contentHeight = HeaderH + visibleRows.Count * RowH + BottomPad;
+        var (view, drawnWidth) = GetScrollLayout(outRect, tableWidth, contentHeight);
         Widgets.BeginScrollView(outRect, ref scroll, view);
-        Rect header = new(view.x, view.y, view.width, HeaderH);
+        Rect header = new(view.x, view.y, drawnWidth, HeaderH);
         DrawHeader(header, visibleColumns);
 
         float y = view.y + HeaderH;
 
         for (int i = 0; i < visibleRows.Count; i++)
         {
-            Rect row = new(view.x, y, view.width, RowH);
+            Rect row = new(view.x, y, drawnWidth, RowH);
 
             if (i % 2 == 1)
             {
@@ -228,6 +229,23 @@ public abstract class Dialog_TraitTable : Window
         {
             painting = false;
         }
+    }
+
+    // A scrollbar is drawn inside the scroll view, over its bottom or right strip, and the content scrolls only as far
+    // as the view does: where a bar will be, the view is made longer by the strip, so that the last row and the last
+    // column can be scrolled clear of the bars instead of stopping under them. The air under the last row may stay
+    // under the horizontal one: it is the row that has to clear the bar, and no scrollbar is spent on the air alone.
+    // DrawnWidth is what the header and the rows fill: the table, or the whole scroll view when the table is narrower.
+    private static (Rect View, float DrawnWidth) GetScrollLayout(Rect outRect, float tableWidth, float contentHeight)
+    {
+        bool horizontal = tableWidth > outRect.width;
+        bool vertical = contentHeight - BottomPad > outRect.height - (horizontal ? UIConstants.ScrollbarWidth : 0f);
+        horizontal |= vertical && tableWidth > outRect.width - UIConstants.ScrollbarWidth;
+        float drawnWidth = Mathf.Max(tableWidth, outRect.width);
+        float viewHeight = vertical ? contentHeight + (horizontal ? UIConstants.ScrollbarWidth : 0f) : outRect.height;
+        var view = new Rect(outRect.x, outRect.y, drawnWidth + (horizontal && vertical ? UIConstants.ScrollbarWidth : 0f), viewHeight);
+
+        return (view, drawnWidth);
     }
 
     private void DrawHeader(Rect rect, List<TraitTableColumn> visibleColumns)
