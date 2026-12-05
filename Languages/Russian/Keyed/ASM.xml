@@ -127,8 +127,8 @@
   <ASM.ApplicabilityCol>Применимость</ASM.ApplicabilityCol>
   <ASM.TraitApplicable>Применима</ASM.TraitApplicable>
   <ASM.TraitNotApplicable>Не применима</ASM.TraitNotApplicable>
-  <ASM.TraitNotApplicableTip>По данным Animal Traits System эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS. Назначить её можно и иначе — например, в режиме разработчика или другим модом.</ASM.TraitNotApplicableTip>
-  <ASM.TraitSetNotApplicableTip>По данным Animal Traits System у животных этого вида не бывает ни одной черты из этого набора. Назначить черту можно и иначе — например, в режиме разработчика или другим модом.</ASM.TraitSetNotApplicableTip>
+  <ASM.TraitNotApplicableTip>Эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS.</ASM.TraitNotApplicableTip>
+  <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
