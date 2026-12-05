@@ -18,6 +18,9 @@ public sealed class SlaughterSelectionLog
         this.enabled = enabled;
     }
 
+    /// <summary>Whether the breakdown is collected: with it off the build skips the work only the log needs.</summary>
+    public bool Enabled => enabled;
+
     /// <summary>Adds a line of the breakdown, each <paramref name="indent"/> stepping two spaces in.</summary>
     public void AddLine(string line, int indent = 1)
     {
