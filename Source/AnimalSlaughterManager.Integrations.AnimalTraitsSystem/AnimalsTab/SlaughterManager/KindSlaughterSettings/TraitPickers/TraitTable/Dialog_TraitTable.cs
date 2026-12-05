@@ -413,7 +413,7 @@ public abstract class Dialog_TraitTable : Window
             {
                 Rect over = new(cell.x, cell.y, textWidth, cell.height);
                 GUI.color = DarkPanelBg;
-                GUI.DrawTexture(over, Texture2D.whiteTexture);
+                GUI.DrawTexture(over, BaseContent.WhiteTex);
                 GUI.color = index == sortIndex ? Color.cyan : Color.white;
                 bool wrap = Text.WordWrap;
                 Text.WordWrap = false;
