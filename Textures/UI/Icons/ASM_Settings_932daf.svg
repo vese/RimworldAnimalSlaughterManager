@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Source of Settings.png (64x64): per-kind slaughter settings gizmo — a steel gear. -->
+  <!-- Source of ASM_Settings_932daf.png (64x64): per-kind slaughter settings gizmo — a steel gear. -->
   <defs>
     <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f7f9fb"/>
