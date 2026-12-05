@@ -94,8 +94,10 @@
   <ASM.CondProblemTip>Conflict or duplicate: {0}</ASM.CondProblemTip>
   <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Remaining animals are sorted by age from the settings above.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Slaughter priority conflicts</ASM.AlertConditionLabel>
+  <ASM.SettingHideVanillaSlaughterButton>Hide the vanilla auto-slaughter window button</ASM.SettingHideVanillaSlaughterButton>
+  <ASM.SettingHideVanillaSlaughterButtonDesc>The button above the animal list. It opens the vanilla window of auto-slaughter limits, and the slaughter manager sets the same limits. With the button hidden, the manager's button takes its place.</ASM.SettingHideVanillaSlaughterButtonDesc>
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
-  <ASM.SettingLoggingDesc>Log debug info about keep-trait reservation. Off by default.</ASM.SettingLoggingDesc>
+  <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>

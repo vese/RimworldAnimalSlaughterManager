@@ -49,7 +49,7 @@ flowchart LR
     subgraph P["Патчи мода"]
         PA["Slaughter/Patches/Patch_AutoSlaughter<br/>AutoSlaughterManager.AnimalsToSlaughter"]
         PN["Slaughter/Patches/Patch_Notify<br/>Notify_PawnSpawned · Notify_PawnDespawned<br/>Notify_PawnChangedFaction · Notify_ConfigChanged"]
-        PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents"]
+        PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
     end
 
@@ -62,7 +62,7 @@ flowchart LR
 
     PA -->|"подменяет список,<br/>если есть настройки мода"| ASM
     PN -->|"сбрасывает кэш списка"| ASM
-    PB -->|"кнопка «Менеджер забоя»"| TAB
+    PB -->|"кнопка «Менеджер забоя»;<br/>скрывает ванильную кнопку, когда та скрыта в настройках"| TAB
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
     COL["Patches/ASM_PawnTables.xml<br/>Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
     AL["Alerts/Alert_PriorityRuleProblems"] --> ALERTS
@@ -74,7 +74,8 @@ flowchart LR
 ## Мод: поток забоя
 
 Фича `Slaughter/`. Ванильный геттер списка забоя получает кэш компонента карты; кэш
-пересобирается, когда он грязный. Этапы — в `Specs/slaughter-list.md`.
+пересобирается, когда он грязный. Этапы — в `Specs/slaughter-list.md`; расклад выбора пишется в лог
+при «Подробном логировании».
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -91,6 +92,7 @@ flowchart TB
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
+        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»"]
     end
 
     subgraph IN["Входы Build"]
@@ -104,6 +106,7 @@ flowchart TB
     SS --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
+    B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
@@ -237,13 +240,14 @@ flowchart TB
 ## Мод: окна
 
 Фичи `AnimalsTab/` (кнопка, колонка, менеджер, окно вида) и `Gizmos/`. Спеки —
-`Specs/slaughter-manager-window.md` и `Specs/kind-settings.md`.
+`Specs/slaughter-manager-window.md`, `Specs/kind-settings.md` и `Specs/hidden-elements.md`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
@@ -268,6 +272,8 @@ flowchart TB
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
     TBL -->|"«Настроить»"| KD
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
+    SET -.->|"hideVanillaSlaughterButton"| BTN
+    BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3
