@@ -39,9 +39,7 @@ public static class TraitRuleListButton
         if (notice != null)
         {
             var icon = new Rect(button.xMax + UIConstants.GapX, rect.y + (rect.height - UIConstants.IconSize) / 2f, UIConstants.IconSize, UIConstants.IconSize);
-            GUI.color = Color.yellow;
-            GUI.DrawTexture(icon, TexButton.Info);
-            GUI.color = color;
+            GUI.DrawTexture(icon, UIIcons.Warning);
             TooltipHandler.TipRegion(icon, notice);
         }
 

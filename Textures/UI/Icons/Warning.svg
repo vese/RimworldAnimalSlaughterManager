@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Source of Warning.png (64x64): a notice icon — a yellow triangle with an exclamation mark. -->
+  <defs>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe45c"/>
+      <stop offset="1" stop-color="#f9b400"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M36.33 9.51 L59.33 49.51 A5 5 0 0 1 55.00 57.00 L9.00 57.00 A5 5 0 0 1 4.67 49.51 L27.67 9.51 A5 5 0 0 1 36.33 9.51 Z" fill="url(#amber)" stroke="#33230a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M35.90 12.42 L56.60 48.42 A4.5 4.5 0 0 1 52.70 55.17 L11.30 55.17 A4.5 4.5 0 0 1 7.40 48.42 L28.10 12.42 A4.5 4.5 0 0 1 35.90 12.42 Z" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+  <g fill="#33230a">
+    <rect x="28.75" y="25" width="6.5" height="15" rx="3.25"/>
+    <circle cx="32" cy="47.5" r="3.5"/>
+  </g>
+</svg>
