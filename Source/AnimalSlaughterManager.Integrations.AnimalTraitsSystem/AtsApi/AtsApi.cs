@@ -135,7 +135,6 @@ public static class AtsApi
     {
         var settings = AnimalTraitsModInitializer.Settings;
 
-
         // The first exclusion of the kind is the one ATS reads; a missing list forbids nothing.
         AnimalExclusion? exclusion = null;
 

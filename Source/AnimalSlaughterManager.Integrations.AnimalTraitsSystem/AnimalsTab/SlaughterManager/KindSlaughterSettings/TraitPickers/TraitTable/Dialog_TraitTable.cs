@@ -33,7 +33,6 @@ public abstract class Dialog_TraitTable : Window
     private static readonly Color RowAltTint = new(1f, 1f, 1f, 0.45f);
     private static readonly Color DarkPanelBg = new(0.16f, 0.16f, 0.16f, 0.97f);
 
-    private readonly ThingDef animal;
     private readonly List<TraitTableRow> rows;
     private readonly List<TraitTableColumn> columns;
     private readonly HashSet<string> hidden = [];
@@ -51,7 +50,6 @@ public abstract class Dialog_TraitTable : Window
 
     protected Dialog_TraitTable(ThingDef animal)
     {
-        this.animal = animal;
         doCloseX = true;
         // Not draggable as a whole: a draggable window's GUI.DragWindow() grabs any unclaimed
         // press, so dragging a column would move the window instead. It drags from the frame and
