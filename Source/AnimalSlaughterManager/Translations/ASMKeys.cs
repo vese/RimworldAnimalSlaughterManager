@@ -136,6 +136,8 @@ public static class ASMKeys
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";
     public const string SavePreset = "ASM.SavePreset";
+    public const string SettingHideVanillaSlaughterButton = "ASM.SettingHideVanillaSlaughterButton";
+    public const string SettingHideVanillaSlaughterButtonDesc = "ASM.SettingHideVanillaSlaughterButtonDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
