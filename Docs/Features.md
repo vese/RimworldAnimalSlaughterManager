@@ -145,18 +145,20 @@ flowchart TB
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
         BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
-        RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
+        RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
-        OPT["IRuleOptionsSource<br/>опции меню «Добавить условие»"]:::contract
+        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
-    BR --- RB & RD & RP & RT
+    BR --- RB & RD & RH & RP & RT
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
 
     subgraph VA["KindPrioritySettings/Validation/"]
         CTX["RuleValidationContext"]
+        V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V2["CoverageValidator<br/>ICoversRule"]:::contract
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
@@ -164,9 +166,10 @@ flowchart TB
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V2 & V3
+    RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
-        A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource"]
+        A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource · TraitRuleDefsSource"]
         A2["Legacy/: TraitProtectRule · TraitCullRule ·<br/>TraitRule — чтение сейвов прежних типов"]:::legacy
         A3["TraitRuleOptionsSource →<br/>условия-черты в особых правилах"]
         A4["TraitSpecialRulesSource —<br/>только уведомление"]
@@ -374,6 +377,7 @@ flowchart TB
 
         subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
             TROS["TraitRuleOptionsSource"]
+            TRDS["TraitRuleDefsSource"]
             TR["TraitPriorityRule<br/>Presets/: PriorityTraitRulePreset<br/>V2PriorityTraitRuleConverter"]
             TGR["TraitGeneralPriorityRule<br/>Presets/: PriorityTraitGeneralRulePreset<br/>V2PriorityTraitGeneralRuleConverter"]
             ATS_SET["Validation/AnimalTraitSet"]
@@ -409,12 +413,13 @@ flowchart TB
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
+    TRDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
-        C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
+        C1["IRuleOptionsSource · IRuleDefsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>ICoversRule · RuleGroup · IRuleGroup"]
         C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
@@ -424,7 +429,7 @@ flowchart TB
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>и их базовые классы<br/>Presets/Converters/V2/"]:::contract
     end
 
-    TROS -.->|"реализует"| C1
+    TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2
     ATS_SET -.->|"наследует"| C2
     TPR & TCR -.->|"читают прежние файловые типы,<br/>создают правила по условию"| C3
