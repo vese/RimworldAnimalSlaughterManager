@@ -71,33 +71,39 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
 
     public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<TraitGeneralPriorityRule, TraitGeneralPriorityRule>(), new CoverageValidator<TraitGeneralPriorityRule, TraitPriorityRule>(), new SetClosureValidator()];
+
     public override bool IsDuplicate(BasePriorityRule other) =>
-        other is TraitGeneralPriorityRule rule && type == rule.type && inheritability == rule.inheritability;
+        other is TraitGeneralPriorityRule rule && has == rule.has && type == rule.type && inheritability == rule.inheritability;
 
     public bool Covers(TraitGeneralPriorityRule other)
     {
-        if (inheritability != other.inheritability)
+        if (has != other.has)
         {
             return false;
         }
 
-        // "Any trait" covers "positive/negative only" for "has".
-        if (type == other.type || (has && type == TraitType.Both && other.type != TraitType.Both))
-        {
-            return true;
-        }
-
-        // "Without positive/negative" covers "without any trait".
-        return !has && type != TraitType.Both && other.type == TraitType.Both;
+        // "Has a trait of the class": the wider class takes in the narrower one.
+        // "Has no trait of the class": the narrower class leaves more animals without one.
+        return has
+            ? Encloses(type, other.type) && Encloses(inheritability, other.inheritability)
+            : Encloses(other.type, type) && Encloses(other.inheritability, inheritability);
     }
 
-    // A specific positive/negative trait ⊆ the matching "has" general rule.
+    // A specific trait is within a "has" rule when it is one of the traits the general rules look at, and its
+    // polarity and inheritability fit the rule's filters.
     public bool Covers(TraitPriorityRule other) =>
-        other.has == has &&
-        inheritability == TraitInheritability.Both &&
-        type != TraitType.Both &&
+        has &&
+        other.has &&
         other.trait != null &&
-        other.trait.isBad == (type == TraitType.Negative);
+        AtsApi.IsAnimalTraitDef(other.trait) &&
+        (type == TraitType.Both || other.trait.isBad == (type == TraitType.Negative)) &&
+        inheritability.Matches(other.trait);
+
+    // "Any" takes in both of the others; otherwise only the same value does.
+    private static bool Encloses(TraitType wider, TraitType narrower) => wider == TraitType.Both || wider == narrower;
+
+    private static bool Encloses(TraitInheritability wider, TraitInheritability narrower) => wider == TraitInheritability.Both || wider == narrower;
 
     // «Has / missing», then the trait type; once both have made a full round — the inheritability.
     protected override void ChangeVariantInternal()
