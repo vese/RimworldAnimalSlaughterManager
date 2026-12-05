@@ -5,15 +5,21 @@ namespace ASM;
 
 /// <summary>
 /// The breakdown of one build of the slaughter list (SlaughterListBuilder), written to the log as one message
-/// under verbose logging. With the logging off the build talks to <see cref="None"/>, which collects nothing.
+/// under verbose logging. Created with the verbose-logging setting: switched off, it collects nothing and writes nothing.
 /// </summary>
 public sealed class SlaughterSelectionLog
 {
-    /// <summary>The log of verbose logging switched off: nothing is collected and nothing is written.</summary>
-    public static readonly SlaughterSelectionLog None = new() { enabled = false };
-
     private readonly StringBuilder lines = new();
-    private bool enabled = true;
+    private readonly bool enabled;
+
+    /// <summary>Collects the breakdown only when verbose logging is on.</summary>
+    public SlaughterSelectionLog(bool enabled)
+    {
+        this.enabled = enabled;
+    }
+
+    /// <summary>Whether the breakdown is collected: with it off the build skips the work only the log needs.</summary>
+    public bool Enabled => enabled;
 
     /// <summary>Adds a line of the breakdown, each <paramref name="indent"/> stepping two spaces in.</summary>
     public void AddLine(string line, int indent = 1)
