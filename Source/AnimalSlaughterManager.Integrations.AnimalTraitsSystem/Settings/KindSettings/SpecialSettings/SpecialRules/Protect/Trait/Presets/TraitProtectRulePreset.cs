@@ -1,8 +1,12 @@
+using System;
 using System.Xml.Serialization;
 
 namespace ASM;
 
-/// <summary>The preset model of the keep-trait rule (the protection list's element).</summary>
+/// <summary>
+/// The preset model of the protection rule by a trait — the form the V2 presets had before the condition rules, which
+/// are still read: what it creates is the condition rule with that trait.
+/// </summary>
 public class TraitProtectRulePreset : BaseProtectRulePreset
 {
     [XmlAttribute]
@@ -17,5 +21,17 @@ public class TraitProtectRulePreset : BaseProtectRulePreset
     [XmlAttribute]
     public string genderScope = nameof(GenderScope.Any);
 
-    public override IProtectRule ToProtectRule() => new TraitProtectRule(this);
+    public override IProtectRule ToProtectRule()
+    {
+        Enum.TryParse(ageScope, out AgeScope age);
+        Enum.TryParse(genderScope, out GenderScope gender);
+
+        return new ConditionProtectRule(new ConditionProtectRulePreset
+        {
+            Condition = new PriorityTraitRulePreset { Has = true, Trait = trait },
+            KeepCount = keepCount,
+            AgeScope = age,
+            GenderScope = gender
+        });
+    }
 }

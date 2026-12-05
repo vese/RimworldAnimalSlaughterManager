@@ -15,7 +15,10 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   Slaughter/        движок забоя: ASM_MapComp, SlaughterListBuilder, CullBucket, Interfaces/, Patches/
   Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
-                     Presets/; SpecialSettings/ — Rules/, Presets/; Presets/),
+                     Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
+                     SpecialSettingsRegistration, Rules/ (ISpecialRule, IProtectRule, ConditionSpecialRule,
+                     ConditionCullRule, ConditionProtectRule), Presets/ (ConditionCullRulePreset,
+                     ConditionProtectRulePreset, V2Condition…Converter); Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
                      Presets/ (AllKindsPreset, BasePreset)
   Presets/           форматный слой: PresetRepository, PresetSerializer, RuleConverters, PresetsRegistration, Common/,
@@ -60,16 +63,21 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
   ICoversRule, IRuleSetValidator); вкладка «Особые правила» —
   `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида — `KindSlaughterSettings/Tabs/`.
-- **Спец-правила вида** (защита + обязательный забой): хранит сам мод — `KindSettings.specialRules`
-  (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`),
-  скрайбится инлайн под лейблами main `keepTraits`/`forceCullTraits`; в сейвах main элементы этих списков идут
-  без имени класса; такой список читает `Legacy/KindSettings/LegacySavedSpecialRules` (элемент — интеграция,
-  `ILegacySpecialRulesReader.ReadSaveRule`), список текущего формата — обычный Scribe. Элементы-правила поставляют
-  интеграции: `ISpecialRule` (Matches/Copy/ToPreset), `IProtectRule.SelectProtected` для защиты. Движок
-  спрашивает сами элементы — контрактов-источников правил для движка нет. На вкладке «Особые правила»
-  списки рисует мод (`SpecialRulesListSection<T>`); интеграция добавляет к ним только пункты меню
-  «добавить», заголовки колонок и строки своих правил (`ISpecialRulesSource`). Спека —
-  `Specs/special-rules.md`.
+- **Спец-правила вида** (защита + обязательный забой): списки хранит мод — `KindSettings.specialRules`
+  (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`).
+  Элементы — правила по условию мода (`ConditionSpecialRule`: условие — любое `BasePriorityRule` списков
+  приоритетов плюс область — возраст и пол; `ConditionProtectRule` — защита с `keepCount`
+  (`IProtectRule.SelectProtected` — первые подходящих), `ConditionCullRule` — обязательный забой (`Matches`)).
+  Интеграция может принести свой тип элемента (`ISpecialRule`, для защиты — `IProtectRule`). Движок спрашивает
+  сами элементы — контрактов-источников правил для движка нет. Скрайб — по-прежнему инлайн под лейблами main
+  `keepTraits`/`forceCullTraits`; в сейвах main элементы этих списков идут без имени класса; такой список
+  читает `Legacy/KindSettings/LegacySavedSpecialRules` (`ILegacySpecialRulesReader.ReadSaveRule`), список
+  текущего формата — обычный Scribe; правило прежнего типа (`ILegacySpecialRule`, классы в `Legacy/`
+  интеграции) при загрузке заменяется правилом по условию (`LegacySavedSpecialRules.ToCurrent`). На вкладке
+  «Особые правила» списки рисует мод (`SpecialRulesListSection<T>`); пункты меню «добавить» (собираются из
+  всех `IRuleOptionsSource`), заголовки колонок и строки даёт источник мода `ConditionSpecialRulesSource`;
+  интеграция может добавить своё через `ISpecialRulesSource`. Спеки — `Specs/special-rules.md`,
+  `Specs/save-compatibility.md`.
 - **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
   спека — `Specs/slaughter-list.md`.
 - **Пресеты**: Settings-модели по скоупу (`AllKindsPreset`/`KindPreset`/`PriorityListPreset`/
@@ -88,7 +96,8 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 - **Устаревшее** — `Legacy/`, фасады `LegacyPresets`/`LegacyListPresets`/`LegacyRulePresets`/
   `LegacyKindPriority`. Снаружи их зовут только `PresetRepository.ListPresets`, V1-конвертеры и
   `KindPrioritySettings.ExposeData`, `SpecialRulesSet.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и
-  `ILegacySpecialRulesReader`). Удаление Legacy = убрать эти точки. Что именно совместимо —
+  `ILegacySpecialRulesReader`; замена правила прежнего типа текущим при загрузке — `ILegacySpecialRule` /
+  `LegacySavedSpecialRules.ToCurrent`). Удаление Legacy = убрать эти точки. Что именно совместимо —
   `Specs/save-compatibility.md`.
 - Патчи лежат в проекте мода, применяет их `System/HarmonyInit` (`PatchAll` сборки мода). У интеграции
   своих патчей нет; появилась бы — применяла бы сама, со своим Harmony-идентификатором.
@@ -164,7 +173,9 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **`SlaughterListBuilder.Build`** порядок: (1) защита — правила защиты выбирают своих животных (`IProtectRule.SelectProtected`, кандидаты упорядочены по настройкам возраста вида); (2) для каждого вида с хоть одним ванильным лимитом — резка по лимитам корзин (самцы/самки × взрослые/молодые) и по общему лимиту; (3) обязательный забой по решению чужого мода (`IExternalForceCullSource`); (4) обязательный забой по правилам (`ISpecialRule.Matches`), вне лимитов. Индивидуальная защита и защита правилами перевешивают (3) и (4).
 - **Список забоя подменяет ванильный**, только когда есть хоть одна настройка мода (`SlaughterSettings.AnyCustomization`); иначе ванильный результат не трогается. Кэш на `ASM_MapComp`; пересчёт — по ванильным `Notify_*` (спавн/деспавн/смена фракции/конфиг) и по любому изменению настроек (`SettingsChangeTracker`).
 - **Окно «Менеджер забоя»** (`AnimalsTab/SlaughterManager/`): таблица видов — счётчики, ванильные лимиты и галочка привязанных, трёхзначная колонка беременных, числа защиты, кнопка «Настроить». Спека — `Specs/slaughter-manager-window.md`.
-- **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Спека — `Specs/kind-settings.md`.
+- **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Особые правила — правила по условию:
+новое правило приоритетов (со своим `IRuleOptionsSource`) автоматически появляется и в меню «добавить»
+особых правил. Спека — `Specs/kind-settings.md`.
 - **4 настройки возраста×пола**: глобальные (вкладка «Общие» окна вида — меняет глобальную настройку и перезаписывает её всем видам, у которых уже есть свои настройки); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
 - **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.
@@ -173,7 +184,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **Скрываемая ванильная кнопка** (`ASMMod.Settings.hideVanillaSlaughterButton`): с включённой настройкой ванильная кнопка «Управление забоем...» не рисуется, кнопка менеджера встаёт на её место. Колонку запасных черт ATS прячет сам ATS (`showSpareTraitsColumn` в его настройках). Спека — `Specs/hidden-elements.md`.
 - **Подробное логирование** (`ASMMod.Settings.enableLogging`, по умолчанию выключено): при пересчёте списка забоя с непустым результатом — одним сообщением расклад выбора (`SlaughterSelectionLog` создаётся с флажком настройки; с выключенным ничего не собирает). Под строкой корзины и под строкой общего лимита — кандидаты в порядке выбора, первым — кто режется первым: имя, ранг (значение и номер правила), сигналы, возраст, итог (`SlaughterListBuilder.LogAnimals`); беремённые, закрывающие корзину в режиме Always, помечены вместо ранга.
 - **Пресеты**: скоупы All/Kind + два вида списков (`PriorityList` — списки правил приоритетов, `SpecialList` — списки спец-правил; друг к другу не применяются). Папки — по имени значения скоупа, списковые — с подпапкой корзины. Файлы main читаются, но не пишутся. Окна — по одному на скоуп на общем каркасе `Dialog_PresetBrowser` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`). Хранение — `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
-- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) при загрузке отбрасываются — и в списках приоритетов, и в спец-правилах.
+- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) при загрузке отбрасываются — и в списках приоритетов, и в спец-правилах; то же — условие спец-правила: правило с неразрешившимся условием отбрасывается.
 
 ## Типичные правки / грабли
 
