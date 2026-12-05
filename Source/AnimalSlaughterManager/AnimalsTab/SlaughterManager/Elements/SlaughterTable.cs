@@ -9,6 +9,8 @@ namespace ASM;
 /// view, the header on top and the zebra rows below.</summary>
 internal static class SlaughterTable
 {
+    private const float RowGap = 2f;
+
     public static void Draw(Rect outRect, ASM_MapComp comp, Map map, ref Vector2 scroll, ref int paintCol, ref bool paintValue)
     {
         var configs = map?.autoSlaughterManager?.configs;
@@ -24,20 +26,20 @@ internal static class SlaughterTable
             .ThenBy(c => c.animal.LabelCap.ToString())
             .ToList();
 
-        float contentH = SlaughterColumns.HeaderH + 2f + sorted.Count * (SlaughterColumns.RowH + 2f);
-        Rect view = new Rect(outRect.x, outRect.y, SlaughterColumns.TableWidth, Mathf.Max(contentH, outRect.height));
+        float contentH = SlaughterColumns.HeaderH + RowGap + sorted.Count * (SlaughterColumns.RowH + RowGap);
+        var (view, _) = ScrollViewLayout.GetLayout(outRect, SlaughterColumns.TableWidth, contentH, RowGap);
         Widgets.BeginScrollView(outRect, ref scroll, view);
 
-        SlaughterTableHeader.Draw(new Rect(view.x, view.y, view.width, SlaughterColumns.HeaderH));
+        SlaughterTableHeader.Draw(new Rect(view.x, view.y, SlaughterColumns.TableWidth, SlaughterColumns.HeaderH));
 
-        float cy = view.y + SlaughterColumns.HeaderH + 2f;
+        float cy = view.y + SlaughterColumns.HeaderH + RowGap;
         int index = 0;
 
         foreach (var config in sorted)
         {
-            Rect row = new Rect(view.x, cy, view.width, SlaughterColumns.RowH);
+            Rect row = new Rect(view.x, cy, SlaughterColumns.TableWidth, SlaughterColumns.RowH);
             SlaughterTableRow.Draw(row, config, comp, map!, index, ref paintCol, ref paintValue);
-            cy += SlaughterColumns.RowH + 2f;
+            cy += SlaughterColumns.RowH + RowGap;
             index++;
         }
 
