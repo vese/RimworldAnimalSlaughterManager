@@ -72,7 +72,7 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
     public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
     public override bool IsDuplicate(BasePriorityRule other) =>
-        other is TraitGeneralPriorityRule rule && type == rule.type && inheritability == rule.inheritability;
+        other is TraitGeneralPriorityRule rule && has == rule.has && type == rule.type && inheritability == rule.inheritability;
 
     public bool Covers(TraitGeneralPriorityRule other)
     {
@@ -156,6 +156,7 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
 
     public override void ExposeData()
     {
+        Scribe_Values.Look(ref has, "has", true);
         Scribe_Values.Look(ref type, "type", TraitType.Both);
         Scribe_Values.Look(ref inheritability, "inheritability", TraitInheritability.Both);
     }
