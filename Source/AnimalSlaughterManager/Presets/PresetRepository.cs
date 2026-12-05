@@ -36,7 +36,7 @@ public static class PresetRepository
     /// <summary>File access of the preset subsystem; tests may substitute their own store.</summary>
     private static readonly IPresetStore Store = new FilePresetStore();
 
-    private static string RootFolder => Path.Combine(Application.persistentDataPath, RootFolderName);
+    private static string RootFolder => Path.Combine(UnityData.persistentDataPath, RootFolderName);
 
     // The scope folder is the enum value's own name.
     private static string ScopeFolder(PresetScope scope) => Path.Combine(RootFolder, scope.ToString());
