@@ -21,7 +21,7 @@ public class Dialog_KindSlaughterSettings : Window
     private readonly List<ISettingsTab> tabs;
     private ISettingsTab currentTab;
 
-    public override Vector2 InitialSize => new(WindowWidth, Screen.height * 0.85f);
+    public override Vector2 InitialSize => new(WindowWidth, UI.screenHeight * 0.85f);
 
     public Dialog_KindSlaughterSettings(ISettingsProvider settingsProvider, ThingDef animalDef)
     {
