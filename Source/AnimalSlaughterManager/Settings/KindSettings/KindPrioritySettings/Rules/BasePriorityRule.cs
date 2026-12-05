@@ -36,7 +36,7 @@ public abstract class BasePriorityRule : IExposable
     /// <summary>
     /// A notice for the rule's row when the rule cannot work for the kind's animals as they can be in this game;
     /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and
-    /// keeps matching.
+    /// keeps matching. Asked on every redraw of the row.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 

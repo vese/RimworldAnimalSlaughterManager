@@ -19,7 +19,7 @@ public static class TraitDisplay
 
     /// <summary>The notice for a trait ATS does not give to animals of the kind; null when it does.</summary>
     public static string? GetNotApplicableTip(HediffDef? trait, ThingDef? kind) =>
-        AtsApi.IsTraitApplicableToKind(trait, kind) ? null : NotApplicableTip;
+        TraitApplicabilityMarks.AppliesToKind(trait, kind) ? null : NotApplicableTip;
 
     /// <summary>Human-readable summary of what a trait does: description + stat/capacity modifiers.</summary>
     public static string GetTip(HediffDef def)
