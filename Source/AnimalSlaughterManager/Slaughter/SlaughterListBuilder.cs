@@ -1,6 +1,7 @@
 using RimWorld;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Verse;
 
@@ -165,7 +166,9 @@ public static class SlaughterListBuilder
         // Precompute each pawn's rank and signals once, so the sorts don't re-walk the rules or
         // re-scan hediffs per comparison.
         var signals = new Dictionary<Pawn, (int Good, int Bad, bool Sick)>();
-        var ranks = new Dictionary<Pawn, float>();
+        // The rule that matched the pawn first and the bucket's rule count — the rank is their ratio (GetRuleRank);
+        // the count is zero and the rule negative when the bucket has no rules or none matched.
+        var ranks = new Dictionary<Pawn, (int Rule, int RuleCount)>();
         var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         var males = new CullBucket(Gender.Male, true, config.maxMales);
@@ -217,7 +220,7 @@ public static class SlaughterListBuilder
             var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
 
             signals[pawn] = GetSignals(pawn, sources);
-            ranks[pawn] = GetRuleRank(pawn, rules);
+            ranks[pawn] = GetRuleMatch(pawn, rules);
 
             // A pregnant adult female follows the kind's PregnantSlaughterMode instead: Always — into
             // the pregnant list, appended to the females bucket after its sort (culled last);
@@ -242,14 +245,10 @@ public static class SlaughterListBuilder
             remaining.Add(pawn);
         }
 
-        // Only a bucket with a limit is culled, so only those need an order.
+        // Every bucket gets its order, front = culled first: a bucket with a limit is culled by it, and the log
+        // shows the others' too.
         foreach (var bucket in buckets)
         {
-            if (bucket.Limit == -1)
-            {
-                continue;
-            }
-
             SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Male, bucket.Adult));
         }
 
@@ -282,6 +281,10 @@ public static class SlaughterListBuilder
             string limit = bucket.Limit == -1 ? "no limit" : $"limit {bucket.Limit} ({bucket.ProtectedCount} protected)";
             log.AddLine($"{GetBucketName(bucket)}: {limit} — {candidates} {(candidates == 1 ? "candidate" : "candidates")}, " +
                 $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
+
+            // Out of the list are the animals the step culled and the pregnant ones it dropped instead. In Always
+            // mode the pregnant females close their bucket, ordered by their pregnancy.
+            LogAnimals(bucket.Pawns, (slaughterList.Count - added) + deferred.Count, deferred, null, pregnantFemales, ranks, signals, log);
         }
 
         // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
@@ -296,6 +299,9 @@ public static class SlaughterListBuilder
             FillSlaughterListToLimit(total, config.maxTotal, protectedTotal, pregnantSlaughterMode, slaughterList, remaining, deferred);
             log.AddLine($"total: limit {config.maxTotal} ({protectedTotal} protected) — {total.Count} left after the buckets, " +
                 $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
+
+            // The list mixes the buckets, so each animal names its own; it orders the pregnant females like the rest.
+            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, [], ranks, signals, log);
         }
     }
 
@@ -331,7 +337,7 @@ public static class SlaughterListBuilder
     // the signals, then by the age preference.
     private static void SortBucket(
         List<Pawn> pawns,
-        Dictionary<Pawn, float> ranks,
+        Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
         Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
         SlaughterPreference preference)
     {
@@ -339,7 +345,7 @@ public static class SlaughterListBuilder
         {
             // The lower the animal's priority, the higher the rank; the higher rank is culled
             // first. An animal matching no rule ranks below every rule.
-            int c = ranks[b].CompareTo(ranks[a]);
+            int c = GetRuleRank(ranks[b]).CompareTo(GetRuleRank(ranks[a]));
 
             if (c != 0)
             {
@@ -355,22 +361,40 @@ public static class SlaughterListBuilder
     // The animal's priority as a cull rank: 0 is the top rule, 1 an animal matching no rule (or a bucket without
     // rules) — the least prioritized. Relative to the list's length, so animals from buckets with rule lists of
     // different lengths are comparable.
-    private static float GetRuleRank(Pawn pawn, List<BasePriorityRule>? rules)
+    private static float GetRuleRank((int Rule, int RuleCount) rank) =>
+        rank.Rule < 0 ? 1f : (float)rank.Rule / rank.RuleCount;
+
+    // The bucket rule the animal matches first, and how many rules the bucket has: the rule is negative when none
+    // matches or the bucket has none.
+    private static (int Rule, int RuleCount) GetRuleMatch(Pawn pawn, List<BasePriorityRule>? rules)
     {
         if (rules == null)
         {
-            return 1f;
+            return (-1, 0);
         }
 
         for (int i = 0; i < rules.Count; i++)
         {
             if (rules[i].Matches(pawn))
             {
-                return (float)i / rules.Count;
+                return (i, rules.Count);
             }
         }
 
-        return 1f;
+        return (-1, rules.Count);
+    }
+
+    // The rank as the log shows it: its value and the rule behind it, the top rule numbered first.
+    private static string DescribeRank((int Rule, int RuleCount) rank)
+    {
+        if (rank.RuleCount == 0)
+        {
+            return "1 (no rules)";
+        }
+
+        return rank.Rule < 0
+            ? "1 (no rule)"
+            : $"{GetRuleRank(rank).ToString("0.###", CultureInfo.InvariantCulture)} (rule {rank.Rule + 1} of {rank.RuleCount})";
     }
 
     // Fewer good signals first, then more bad ones, then the sick ones.
@@ -440,6 +464,45 @@ public static class SlaughterListBuilder
             slaughterList.Add(pawn);
         }
     }
+
+    // The animals of an ordered list under its line, the front first: each with the rank and the signals it was
+    // ordered by, its age and what became of it. The first <paramref name="removed"/> are out of the list — culled,
+    // or a pregnant female dropped instead; the rest stay. <paramref name="byProgress"/> are the pregnant females that
+    // close a bucket in Always mode, ordered by their pregnancy rather than by the rank. A list of several buckets
+    // (<paramref name="buckets"/>) names each animal's own; a bucket's own list passes null.
+    private static void LogAnimals(
+        List<Pawn> ordered,
+        int removed,
+        List<Pawn> deferred,
+        CullBucket[]? buckets,
+        List<Pawn> byProgress,
+        Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
+        Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
+        SlaughterSelectionLog log)
+    {
+        if (!log.Enabled)
+        {
+            return;
+        }
+
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            var pawn = ordered[i];
+            var bucket = buckets == null ? null : GetBucket(pawn, buckets);
+            string name = bucket == null ? pawn.LabelShort : $"{pawn.LabelShort} ({GetBucketName(bucket)})";
+            string outcome = i < removed ? (deferred.Contains(pawn) ? "deferred as pregnant" : "culled") : "kept";
+            string detail = byProgress.Contains(pawn)
+                ? "pregnant, closest to birth first"
+                : $"rank {DescribeRank(ranks[pawn])}; signals: good {signals[pawn].Good}, bad {signals[pawn].Bad}, " +
+                    $"{(signals[pawn].Sick ? "sick" : "not sick")}; age {DescribeAge(pawn)}";
+
+            log.AddLine($"{i + 1}. {name} — {detail}; {outcome}", 3);
+        }
+    }
+
+    // The biological age in years, as the last tie-breaker reads it.
+    private static string DescribeAge(Pawn pawn) =>
+        (pawn.ageTracker.AgeBiologicalTicks / (float)GenDate.TicksPerYear).ToString("0.0", CultureInfo.InvariantCulture);
 
     private static void FillSlaughterListByExternalForceCull(List<Pawn> pawns, SlaughterSettings settings, List<Pawn> slaughterList, HashSet<Pawn> protectedPawns)
     {
