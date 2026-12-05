@@ -15,11 +15,11 @@
   <ASM.KeepTraitsHelp>Защитить от авто-забоя животных, выбранных правилами списка. Защищённые всё равно входят в лимиты поголовья. Действует сильнее принудительного забоя.</ASM.KeepTraitsHelp>
   <ASM.Trait>Черта</ASM.Trait>
   <ASM.Keep>Оставлять</ASM.Keep>
+  <ASM.KeepCountTip>Сколько животных держать этим правилом; 0 — правило не держит никого</ASM.KeepCountTip>
   <ASM.AgeScope>Возраст</ASM.AgeScope>
   <ASM.AgeBoth>Любой</ASM.AgeBoth>
   <ASM.AgeAdult>Взрослые</ASM.AgeAdult>
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
-  <ASM.AddTrait>Добавить черту</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
@@ -86,6 +86,8 @@
   <ASM.CondPresetTitle>Пресеты приоритетов: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
+  <ASM.Condition>Условие</ASM.Condition>
+  <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>

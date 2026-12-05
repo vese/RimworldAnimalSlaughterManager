@@ -8,15 +8,12 @@ namespace ASM;
 
 /// <summary>
 /// One special-rules list of the kind — protection or force-cull — in the "Special rules" tab: the title, the buttons
-/// (add from the integrations' entries, presets, clear), the help, the column titles and the rows. The rows' content
-/// and the add entries are the integrations' (ISpecialRulesSource), which get the kind the list belongs to; the list
-/// is the mod's.
+/// (add from the sources' entries, presets, clear), the help, the column titles and the rows. The rows' content and
+/// the add entries are the sources' (ISpecialRulesSource — the mod's own brings the condition rules), which get the
+/// kind the list belongs to; the list is the mod's.
 /// </summary>
 public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDef animalDef) where T : class, ISpecialRule
 {
-    // The copy and remove buttons at the right of every row.
-    private const float RowButtonsWidth = UIConstants.IconSize + UIConstants.GapX + UIConstants.IconSize;
-
     private readonly List<ISpecialRulesSource> sources = [.. ServiceRegistry.GetServices<ISpecialRulesSource>().Where(source => source.Available)];
     private readonly ReorderableListState listState = new();
 
@@ -180,7 +177,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDe
         var rule = rules[index];
 
         var left = row.x + ReorderableList.DrawGrip(row.x, row.y, row.height);
-        var content = new Rect(left, row.y, row.xMax - RowButtonsWidth - left, row.height);
+        var content = new Rect(left, row.y, row.xMax - ReorderableList.RowButtonsWidth - left, row.height);
 
         foreach (var source in sources)
         {
