@@ -174,6 +174,7 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
 
     public override void ExposeData()
     {
+        Scribe_Values.Look(ref has, "has", true);
         Scribe_Values.Look(ref type, "type", TraitType.Both);
         Scribe_Values.Look(ref inheritability, "inheritability", TraitInheritability.Both);
     }
