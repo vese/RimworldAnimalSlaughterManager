@@ -29,7 +29,8 @@
   разложено как ванильные правила мода: `TraitPriorityRule` (конкретная черта),
   `TraitGeneralPriorityRule` (положительная/отрицательная черта с фильтром наследуемости —
   только у правила на набор черт фильтр имеет смысл: у одной черты наследуемость постоянна),
-  `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO и конвертеры V2
+  `TraitRuleOptionsSource` (опции меню правил), `TraitRuleDefsSource` (заявляет черты ATS через
+  `IRuleDefsSource` — подменю эффектов мода их не предлагает вторично); `Presets/` — их DTO и конвертеры V2
   (`V2PriorityTraitRuleConverter`, `V2PriorityTraitGeneralRuleConverter`: DTO ↔ файловая модель);
   `Validation/AnimalTraitSet` — группа оси черт (`IRuleGroup`) для общей валидации списков
   правил (`Specs/validation-rules.md`); `Common/` — понятия ATS `TraitInheritability` и
