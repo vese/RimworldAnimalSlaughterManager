@@ -155,10 +155,10 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
     };
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        HasApplicableTrait(animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
+        TraitApplicabilityMarks.NamesApplicableTrait(this, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
 
     // Whether ATS gives the kind at least one trait of the rule's polarity and inheritability.
-    private bool HasApplicableTrait(ThingDef animalDef)
+    internal bool HasApplicableTrait(ThingDef animalDef)
     {
         foreach (var def in AtsApi.KnownTraitDefs)
         {

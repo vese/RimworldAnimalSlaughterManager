@@ -96,12 +96,17 @@ public static class AtsApi
         return result;
     }
 
+    // Set by the first failed question: an ATS build the question was not compiled against fails it every time, and
+    // the rule lists ask on every redraw of a row.
+    private static bool traitApplicabilityFailed;
+
     /// <summary>Whether ATS gives the trait to animals of the kind: neither the kind's exclusion nor
     /// the trait's own list of kinds rules it out. Asked of the ATS settings as they are now, so a change in them shows
-    /// at once. True without ATS.</summary>
+    /// at once; the rule lists ask through <see cref="TraitApplicabilityMarks"/>, which keeps the answers for a second.
+    /// True without ATS — and for every trait once the question has failed, until the game restarts.</summary>
     public static bool IsTraitApplicableToKind(HediffDef? trait, ThingDef? kind)
     {
-        if (trait == null || kind == null || !IsATSActive)
+        if (trait == null || kind == null || !IsATSActive || traitApplicabilityFailed)
         {
             return true;
         }
@@ -112,7 +117,8 @@ public static class AtsApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] IsTraitApplicableToKind failed for {trait.defName}: {ex}");
+            traitApplicabilityFailed = true;
+            Log.Error($"[ASM] IsTraitApplicableToKind failed for {trait.defName}; every trait counts as applicable to every kind until the game restarts: {ex}");
             return true;
         }
     }
@@ -134,7 +140,6 @@ public static class AtsApi
     private static bool IsTraitApplicableToKindCore(HediffDef trait, ThingDef kind)
     {
         var settings = AnimalTraitsModInitializer.Settings;
-
 
         // The first exclusion of the kind is the one ATS reads; a missing list forbids nothing.
         AnimalExclusion? exclusion = null;

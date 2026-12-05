@@ -39,7 +39,8 @@ Traits System»; там же видно, где фичи мода потребл
 - **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`);
   опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`; уведомление
   строки о виде, к которому правило неприменимо, — виртуальным `BasePriorityRule.GetKindWarning`
-  (жёлтый значок в строке, не валидация).
+  (жёлтый значок в строке, не валидация). Спрашивается на каждой отрисовке строки: дорогой ответ
+  чужому моду держат в коротком кэше (у ATS — `TraitApplicabilityMarks`).
 - **Файловая форма каждого правила** — для каждой версии формата: замороженная файловая модель
   (`V2RulePreset` / `V2SpecialRulePreset` в `Presets/Models/V2/` проекта интеграции) и конвертер
   DTO ↔ модель (`V2PriorityRuleConverter<,>` / `V2SpecialRuleConverter<,>`, рядом с DTO), заявленный
