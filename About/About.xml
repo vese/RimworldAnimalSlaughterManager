@@ -68,7 +68,7 @@ Animal Slaughter Manager расширяет встроенный авто-заб
 - Можно безопасно удалять. При ПЕРВОЙ загрузке после отключения мода RimWorld запишет в лог ошибку о пропущенном map-компоненте ("Could not find type named ASM.ASM_MapComp") и сбросит данные мода. Это нормальное и ожидаемое поведение для любого мода, оно безобидно — колония грузится и играется дальше. После повторного сохранения остатки данных исчезают, и сообщение больше не появляется.
 
 Исходный код: https://github.com/vese/RimworldAnimalSlaughterManager</description>
-  <modIconPath>UI/Icons/ModIcon</modIconPath>
+  <modIconPath>UI/Icons/ASM_ModIcon_932daf</modIconPath>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
