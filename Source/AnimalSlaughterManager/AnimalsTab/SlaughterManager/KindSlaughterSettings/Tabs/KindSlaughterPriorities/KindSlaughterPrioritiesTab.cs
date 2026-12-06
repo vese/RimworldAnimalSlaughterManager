@@ -257,8 +257,31 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         var rule = list[index];
 
-        // Right-side icon group: copy, warning, remove; the label — the variant toggle — takes what is left of the row.
-        var groupLeft = row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize - UIConstants.IconSize - UIConstants.GapX;
+        // One icon for the validation problems and the kind's notice: the problems first, when there are any.
+        string? warnTip = rowValidation is not null && rowValidation.Count > 0
+            ? ASMKeys.CondProblemTip.Translate(rule.Label).Resolve()
+            : null;
+        var kindWarning = rule.GetKindWarning(animalDef);
+
+        if (kindWarning != null)
+        {
+            warnTip = warnTip == null ? kindWarning : warnTip + "\n\n" + kindWarning;
+        }
+
+        // Right-side icon group: copy and remove, with the warning to their left when there is one — the place the
+        // special rules give a notice; the label — the variant toggle — takes what is left of the row.
+        var copyRect = new Rect(
+            row.xMax - UIConstants.IconSize - UIConstants.GapX - UIConstants.IconSize,
+            row.y + (row.height - UIConstants.IconSize) / 2f,
+            UIConstants.IconSize,
+            UIConstants.IconSize);
+        var groupLeft = copyRect.x;
+
+        if (warnTip != null)
+        {
+            groupLeft -= UIConstants.IconSize;
+        }
+
         var labelWidth = groupLeft - UIConstants.GapX - left;
 
         Text.Anchor = TextAnchor.MiddleLeft;
@@ -291,11 +314,6 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
 
-        var copyRect = new Rect(
-            groupLeft,
-            row.y + (row.height - UIConstants.IconSize) / 2f,
-            UIConstants.IconSize,
-            UIConstants.IconSize);
         TooltipHandler.TipRegion(copyRect, ASMKeys.Copy.Translate());
 
         if (Widgets.ButtonImage(copyRect, TexButton.Copy))
@@ -303,23 +321,13 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             settings.prioritySettings.CopyAt(male, adult, index);
         }
 
-        if (rowValidation is not null && rowValidation.Count > 0)
+        if (warnTip != null)
         {
-            var warnRect = new Rect(
-                row.xMax - UIConstants.GapX - UIConstants.IconSize - UIConstants.IconSize,
-                row.y + (row.height - UIConstants.IconSize) / 2,
-                UIConstants.IconSize,
-                UIConstants.IconSize);
+            var warnRect = new Rect(copyRect.x - UIConstants.IconSize, copyRect.y, UIConstants.IconSize, UIConstants.IconSize);
 
-            GUI.color = Color.yellow;
+            GUI.DrawTexture(warnRect, UIIcons.Warning);
 
-            GUI.DrawTexture(warnRect, TexButton.Info);
-
-            GUI.color = Color.white;
-
-            var tipText = ASMKeys.CondProblemTip.Translate(rule.Label);
-
-            TooltipHandler.TipRegion(warnRect, tipText);
+            TooltipHandler.TipRegion(warnRect, warnTip);
         }
 
         top = row.y + (row.height - UIConstants.IconSize) / 2f;

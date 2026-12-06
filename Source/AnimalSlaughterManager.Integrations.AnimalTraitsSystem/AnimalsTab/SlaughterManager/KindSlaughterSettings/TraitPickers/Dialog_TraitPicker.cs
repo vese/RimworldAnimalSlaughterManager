@@ -5,8 +5,8 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Trait picker: pick traits, "Add selected" hands their defs over.</summary>
-public class Dialog_TraitPicker(Action<List<HediffDef>> onPicked) : Dialog_TraitTable
+/// <summary>Trait picker for a kind's rules: pick traits, "Add selected" hands their defs over.</summary>
+public class Dialog_TraitPicker(ThingDef animal, Action<List<HediffDef>> onPicked) : Dialog_TraitTable(animal)
 {
     private const float CheckW = 30f;
     private const float CheckSize = 24f;
