@@ -109,9 +109,28 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope, rule.ScopeTip);
+        Dropdown.Draw(left, top, UIConstants.ButtonMinWidth, rule.genderScope.Translate(), GenderScopeOptions(rule, animalDef, rule.SetGenderScope));
 
         Text.Anchor = anchor;
+    }
+
+    // The sex options of a rule's scope: those its condition takes; for a kind without sexes the two sexed ones are
+    // gray — such a rule matches none of its animals — yet stay selectable, as a preset brings them too.
+    private static List<FloatMenuOption> GenderScopeOptions(ConditionSpecialRule rule, ThingDef animalDef, Action<GenderScope> set)
+    {
+        bool sexless = KindSex.IsSexless(animalDef);
+        var options = new List<FloatMenuOption>();
+
+        foreach (var scope in rule.GenderScopes)
+        {
+            var label = scope.Translate();
+            bool gray = sexless && scope != GenderScope.Any;
+            options.Add(gray
+                ? new GrayFloatMenuOption(label, () => set(scope), null, Color.white, Color.gray)
+                : new FloatMenuOption(label, () => set(scope)));
+        }
+
+        return options;
     }
 
     // The condition as a label button — a click switches the condition's variant — the notice icon when the

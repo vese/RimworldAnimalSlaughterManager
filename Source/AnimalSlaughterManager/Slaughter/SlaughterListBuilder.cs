@@ -171,10 +171,14 @@ public static class SlaughterListBuilder
         var ranks = new Dictionary<Pawn, (int Rule, int RuleCount)>();
         var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
+        // A kind without sexes has its animals in the two not-male buckets, of Gender.None: they take the females'
+        // limits, rule lists and age preferences (CullBucket). The kind's male buckets stay empty, as a sexed kind's
+        // do without such animals.
+        var sexless = KindSex.IsSexless(config.animal);
         var males = new CullBucket(Gender.Male, true, config.maxMales);
         var malesYoung = new CullBucket(Gender.Male, false, config.maxMalesYoung);
-        var females = new CullBucket(Gender.Female, true, config.maxFemales);
-        var femalesYoung = new CullBucket(Gender.Female, false, config.maxFemalesYoung);
+        var females = new CullBucket(sexless ? Gender.None : Gender.Female, true, config.maxFemales);
+        var femalesYoung = new CullBucket(sexless ? Gender.None : Gender.Female, false, config.maxFemalesYoung);
         // In vanilla's cull order; the sort and the bucket lookup do not depend on it.
         var buckets = new[] { females, femalesYoung, males, malesYoung };
         var pregnantFemales = new List<Pawn>();
@@ -184,8 +188,10 @@ public static class SlaughterListBuilder
         var deferred = new List<Pawn>();
         int added;
 
-        log.AddLine($"{config.animal.label}: total limit {GetLimit(config.maxTotal)}, females {GetLimit(config.maxFemales)} / young {GetLimit(config.maxFemalesYoung)}, " +
-            $"males {GetLimit(config.maxMales)} / young {GetLimit(config.maxMalesYoung)}; pregnant: {pregnantSlaughterMode}; " +
+        string limits = sexless
+            ? $"sexless {GetLimit(females.Limit)} / young {GetLimit(femalesYoung.Limit)}"
+            : $"females {GetLimit(females.Limit)} / young {GetLimit(femalesYoung.Limit)}, males {GetLimit(males.Limit)} / young {GetLimit(malesYoung.Limit)}";
+        log.AddLine($"{config.animal.label}: total limit {GetLimit(config.maxTotal)}, {limits}; pregnant: {pregnantSlaughterMode}; " +
             $"bonded: {(config.allowSlaughterBonded ? "candidates" : "spared")}");
 
         // Protected animals of this kind fill their bucket's limit but are never culled, so they
@@ -213,19 +219,21 @@ public static class SlaughterListBuilder
                 continue;
             }
 
-            // A genderless animal only counts toward the total limit.
+            // An animal of a sex the kind's buckets don't have — a male of a kind without sexes — only counts
+            // toward the total limit.
             var bucket = GetBucket(pawn, buckets);
 
-            // The rules of the animal's own bucket rank it; a genderless animal has none.
+            // The rules of the animal's own bucket rank it; an animal without a bucket has none.
             var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
 
             signals[pawn] = GetSignals(pawn, sources);
             ranks[pawn] = GetRuleMatch(pawn, rules);
 
-            // A pregnant adult female follows the kind's PregnantSlaughterMode instead: Always — into
-            // the pregnant list, appended to the females bucket after its sort (culled last);
+            // A pregnant animal of the females bucket follows the kind's PregnantSlaughterMode instead: Always — into
+            // the pregnant list, appended to the bucket after its sort (culled last);
             // Defer — into her bucket, counting toward the limit but spared if culled; Never —
-            // no candidate at all.
+            // no candidate at all. A pregnancy another mod gave an animal of a kind that cannot have one is
+            // honored the same way.
             if (bucket == females && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn))
             {
                 if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
@@ -293,7 +301,8 @@ public static class SlaughterListBuilder
         {
             var total = remaining.ToList();
             SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst);
-            int protectedTotal = buckets.Sum(b => b.ProtectedCount);
+            // Every animal the protection rules keep counts, in a bucket or out of one.
+            int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);
             added = slaughterList.Count;
             deferred.Clear();
             FillSlaughterListToLimit(total, config.maxTotal, protectedTotal, pregnantSlaughterMode, slaughterList, remaining, deferred);
@@ -305,7 +314,7 @@ public static class SlaughterListBuilder
         }
     }
 
-    // The animal's sex × age bucket; null for a genderless one.
+    // The animal's sex × age bucket; null for an animal of a sex the kind's buckets don't have.
     private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets) =>
         buckets.FirstOrDefault(bucket => bucket.Matches(pawn));
 
@@ -418,10 +427,11 @@ public static class SlaughterListBuilder
         return preference == SlaughterPreference.YoungestFirst ? ageA.CompareTo(ageB) : ageB.CompareTo(ageA);
     }
 
-    // The bucket as the log names it: its sex and age group.
+    // The bucket as the log names it: its sex and age group; a bucket of a kind without sexes is "sexless".
     private static string GetBucketName(CullBucket bucket)
     {
-        return (bucket.Male ? "males" : "females") + (bucket.Adult ? "" : " young");
+        string sex = bucket.Sexless ? "sexless" : bucket.Male ? "males" : "females";
+        return sex + (bucket.Adult ? "" : " young");
     }
 
     private static string GetLimit(int limit)
