@@ -15,8 +15,8 @@ namespace ASM;
 [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
 public static class Patch_PawnGizmos
 {
-    private static readonly Texture2D ProtectIcon = ContentFinder<Texture2D>.Get("UI/Icons/Shield");
-    private static readonly Texture2D SettingsIcon = ContentFinder<Texture2D>.Get("UI/Icons/Settings");
+    private static readonly Texture2D ProtectIcon = ContentFinder<Texture2D>.Get("UI/Icons/ASM_Shield_932daf");
+    private static readonly Texture2D SettingsIcon = ContentFinder<Texture2D>.Get("UI/Icons/ASM_Settings_932daf");
 
     public static void Postfix(Pawn __instance, ref IEnumerable<Gizmo> __result)
     {
