@@ -8,13 +8,13 @@ namespace ASM;
 
 /// <summary>The "Special rules" tab of the kind settings window: the protection and force-cull lists; the
 /// integrations whose mod is missing add only their notices, drawn below.</summary>
-public class SpecialSettingsTab(KindSettings settings) : BaseSettingsTab
+public class SpecialSettingsTab(KindSettings settings, ThingDef animalDef) : BaseSettingsTab
 {
     private const int ListsCount = 2;
     private const float ListsGapYSum = (ListsCount - 1) * 2 * UIConstants.GapY;
 
-    private readonly SpecialRulesListSection<IProtectRule> protectList = new(settings.specialRules.protectRules);
-    private readonly SpecialRulesListSection<ISpecialRule> forceCullList = new(settings.specialRules.forceCullRules);
+    private readonly SpecialRulesListSection<IProtectRule> protectList = new(settings.specialRules.protectRules, animalDef);
+    private readonly SpecialRulesListSection<ISpecialRule> forceCullList = new(settings.specialRules.forceCullRules, animalDef);
 
     // One notice per source whose mod is missing.
     private readonly List<TaggedString> missingModNotices =
@@ -46,16 +46,16 @@ public class SpecialSettingsTab(KindSettings settings) : BaseSettingsTab
         settings.Reset(comp.GlobalSettings);
     }
 
-    protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider comp, ThingDef animalDef)
+    protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider comp, ThingDef _animalDef)
     {
         var listHeight = MathF.Max(UIConstants.ListMinHeight, (contentHeight - ListsGapYSum) / ListsCount);
         var top = y;
 
-        top += protectList.Draw(x, top, width, listHeight, animalDef);
+        top += protectList.Draw(x, top, width, listHeight);
         top += UIConstants.GapY;
         DrawDivider(x, top, width);
         top += UIConstants.GapY;
-        top += forceCullList.Draw(x, top, width, listHeight, animalDef);
+        top += forceCullList.Draw(x, top, width, listHeight);
 
         foreach (var notice in missingModNotices)
         {

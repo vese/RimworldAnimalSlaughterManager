@@ -24,11 +24,12 @@ public interface ISpecialRulesSource
     /// get them, without the scrollbar's strip; returns the height consumed, 0 when the list is not this source's.</summary>
     float DrawHeader(SpecialListKind list, float x, float y, float width);
 
-    /// <summary>The add-menu entries of the list: each creates its rules through add.</summary>
-    void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, Action<IEnumerable<ISpecialRule>> add);
+    /// <summary>The add-menu entries of the list: each creates its rules through add. animalDef is the kind whose
+    /// settings are open.</summary>
+    void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add);
 
-    /// <summary>The rule's controls inside its row, between the grip and the copy/remove buttons; false when the rule
-    /// is not this source's. replace swaps the rule in its list for the given ones: the edited rule, or several split
-    /// from it.</summary>
-    bool DrawRowContent(Rect content, ISpecialRule rule, Action<IEnumerable<ISpecialRule>> replace);
+    /// <summary>The rule's controls inside its row, between the grip and the copy/remove buttons, for the kind whose
+    /// settings are open; false when the rule is not this source's. replace swaps the rule in its list for the given
+    /// ones: the edited rule, or several split from it.</summary>
+    bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace);
 }
