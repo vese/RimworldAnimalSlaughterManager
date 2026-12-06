@@ -148,7 +148,7 @@ flowchart TB
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
-        RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicability — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         CMP["CompositePriorityRule · CompositeMode<br/>условия: BasePriorityRule, группы вложены<br/>Simplify — наведение порядка"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
