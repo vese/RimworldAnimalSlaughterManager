@@ -127,8 +127,9 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         }
     }
 
+    /// <summary>One bucket's rules from a list preset: only the entries whose def resolved, as on save load.</summary>
     public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket) =>
-        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting())]);
+        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef)]);
 
     public PrioritySettingsPreset ToPreset()
     {
