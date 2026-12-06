@@ -141,6 +141,8 @@
   <ASM.TraitNotApplicable>Не применима</ASM.TraitNotApplicable>
   <ASM.TraitNotApplicableTip>Эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS.</ASM.TraitNotApplicableTip>
   <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
+  <ASM.TrainingNotApplicableTip>Животных этого вида нельзя обучить этому навыку.</ASM.TrainingNotApplicableTip>
+  <ASM.TrainingSetNotApplicableTip>Животных этого вида нельзя обучить ни одному навыку.</ASM.TrainingSetNotApplicableTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
