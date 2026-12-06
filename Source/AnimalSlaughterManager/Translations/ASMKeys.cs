@@ -158,6 +158,11 @@ public static class ASMKeys
     public const string InheritabilityCol = "ASM.InheritabilityCol";
     public const string TraitInheritable = "ASM.TraitInheritable";
     public const string TraitNotInheritable = "ASM.TraitNotInheritable";
+    public const string ApplicabilityCol = "ASM.ApplicabilityCol";
+    public const string TraitApplicable = "ASM.TraitApplicable";
+    public const string TraitNotApplicable = "ASM.TraitNotApplicable";
+    public const string TraitNotApplicableTip = "ASM.TraitNotApplicableTip";
+    public const string TraitSetNotApplicableTip = "ASM.TraitSetNotApplicableTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string YoungFemales = "ASM.YoungFemales";

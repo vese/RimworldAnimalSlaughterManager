@@ -124,6 +124,11 @@
   <ASM.InheritabilityCol>Inheritance</ASM.InheritabilityCol>
   <ASM.TraitInheritable>Inheritable</ASM.TraitInheritable>
   <ASM.TraitNotInheritable>Not inheritable</ASM.TraitNotInheritable>
+  <ASM.ApplicabilityCol>Applicability</ASM.ApplicabilityCol>
+  <ASM.TraitApplicable>Applies</ASM.TraitApplicable>
+  <ASM.TraitNotApplicable>Doesn't apply</ASM.TraitNotApplicable>
+  <ASM.TraitNotApplicableTip>This trait does not occur among animals of this kind: it is limited to other kinds or excluded for this one in the ATS settings.</ASM.TraitNotApplicableTip>
+  <ASM.TraitSetNotApplicableTip>Animals of this kind carry no trait of this set.</ASM.TraitSetNotApplicableTip>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>

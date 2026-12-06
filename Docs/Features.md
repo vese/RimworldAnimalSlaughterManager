@@ -346,7 +346,7 @@ flowchart TB
 
 Сама интеграция ничего не хранит в сейве: её правила лежат в списках мода, а типы черт берутся
 у чужого мода напрямую — проект ссылается на сборку ATS, но типы ATS встречаются только в `AtsApi/`
-(два метода с `NoInlining`, вызываемые при активном ATS); им пользуются все остальные фичи
+(три метода с `NoInlining`, вызываемые при активном ATS); им пользуются все остальные фичи
 интеграции. Состав — в README проекта.
 
 ```mermaid
@@ -379,7 +379,7 @@ flowchart TB
             TRB["TraitRuleListButton"]
 
             subgraph ATT["TraitTable/"]
-                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay"]
+                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
             end
         end
 

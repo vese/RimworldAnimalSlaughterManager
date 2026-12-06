@@ -43,12 +43,14 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "UI", "UI", "{39AC4C13-A498-
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Icons", "Icons", "{A96F6AE2-A7E2-4AAC-A330-BEDE008872F1}"
 	ProjectSection(SolutionItems) = preProject
-		Textures\UI\Icons\ModIcon.png = Textures\UI\Icons\ModIcon.png
-		Textures\UI\Icons\ModIcon.svg = Textures\UI\Icons\ModIcon.svg
-		Textures\UI\Icons\Settings.png = Textures\UI\Icons\Settings.png
-		Textures\UI\Icons\Settings.svg = Textures\UI\Icons\Settings.svg
-		Textures\UI\Icons\Shield.png = Textures\UI\Icons\Shield.png
-		Textures\UI\Icons\Shield.svg = Textures\UI\Icons\Shield.svg
+		Textures\UI\Icons\ASM_ModIcon_932daf.png = Textures\UI\Icons\ASM_ModIcon_932daf.png
+		Textures\UI\Icons\ASM_ModIcon_932daf.svg = Textures\UI\Icons\ASM_ModIcon_932daf.svg
+		Textures\UI\Icons\ASM_Settings_932daf.png = Textures\UI\Icons\ASM_Settings_932daf.png
+		Textures\UI\Icons\ASM_Settings_932daf.svg = Textures\UI\Icons\ASM_Settings_932daf.svg
+		Textures\UI\Icons\ASM_Shield_932daf.png = Textures\UI\Icons\ASM_Shield_932daf.png
+		Textures\UI\Icons\ASM_Shield_932daf.svg = Textures\UI\Icons\ASM_Shield_932daf.svg
+		Textures\UI\Icons\ASM_Warning_932daf.png = Textures\UI\Icons\ASM_Warning_932daf.png
+		Textures\UI\Icons\ASM_Warning_932daf.svg = Textures\UI\Icons\ASM_Warning_932daf.svg
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnimalSlaughterManager.Integrations.AnimalTraitsSystem", "Source\AnimalSlaughterManager.Integrations.AnimalTraitsSystem\AnimalSlaughterManager.Integrations.AnimalTraitsSystem.csproj", "{CB7E622D-5B09-8C9B-E9F8-92CECB3AD778}"
