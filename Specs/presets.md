@@ -182,13 +182,15 @@ Rule: Старая раскладка
   меняется в Settings-DTO, впитывает конвертер правила. Подтипы правил XmlSerializer получает из
   зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
-  `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
+  `[XmlType]` на его V2-модели (Bond, Composite, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
   TrainingGeneral, Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), элемент
   списка правил — `Rule`, имя модели в конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind,
   PriorityList, SpecialList). Внутри правила `ConditionProtect` / `ConditionCull` условие — вложенный
   элемент `Condition` с типом правила приоритетов (`xsi:type`), количество, возраст и пол — атрибуты
   элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения, `Has`);
-  `HediffAny` — «любой из вида» (`Kind`: Injury или Implant; иное имя читается как Injury). Типы
+  `HediffAny` — «любой из вида» (`Kind`: Injury или Implant; иное имя читается как Injury); `Composite` —
+  составное условие (`Mode`: All или Any; без элемента и с иным именем читается как All; `Conditions` —
+  вложенные элементы `Rule` с типами правил, группа внутри — тем же типом `Composite`). Типы
   `TraitProtect` и `TraitCull` только читаются: применяются как правила по условию
   «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
