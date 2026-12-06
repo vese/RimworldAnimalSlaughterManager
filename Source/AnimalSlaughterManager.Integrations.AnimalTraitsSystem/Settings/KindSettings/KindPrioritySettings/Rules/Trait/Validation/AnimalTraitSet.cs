@@ -22,7 +22,8 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
     protected override void AcceptData(BasePriorityRule rule)
     {
-        if (rule is TraitPriorityRule { trait: not null } t)
+        // The general rules look at ATS's traits only: a rule about any other def is no state of this group.
+        if (rule is TraitPriorityRule { trait: not null } t && AtsApi.IsAnimalTraitDef(t.trait))
         {
             traits[t.trait.defName] = t.trait.isBad;
         }
@@ -161,6 +162,13 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             {
                 case TraitGeneralPriorityRule general:
                     {
+                        // The states here know a trait's polarity only: a rule filtered by inheritability is left to
+                        // the pairwise coverage, which asks the rule itself.
+                        if (general.inheritability != TraitInheritability.Both)
+                        {
+                            break;
+                        }
+
                         int? GetAxisClaimer() => (general.type, general.has) switch
                         {
                             (TraitType.Both, true) => anyTrait,
@@ -215,6 +223,12 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                 case TraitPriorityRule { trait: not null } specific:
                     {
+                        // Not one of ATS's traits: no general rule sees it (see AcceptData).
+                        if (!AtsApi.IsAnimalTraitDef(specific.trait))
+                        {
+                            break;
+                        }
+
                         var def = specific.trait.defName;
                         var flags = specific.has ? has : notHas;
 
