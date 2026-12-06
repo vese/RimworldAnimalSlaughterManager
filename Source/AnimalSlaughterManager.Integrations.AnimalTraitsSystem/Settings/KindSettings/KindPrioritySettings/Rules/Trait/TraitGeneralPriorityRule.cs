@@ -154,6 +154,24 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
         _ => throw new NotImplementedException(),
     };
 
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        TraitApplicabilityMarks.NamesApplicableTrait(this, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
+
+    // Whether ATS gives the kind at least one trait of the rule's polarity and inheritability.
+    internal bool HasApplicableTrait(ThingDef animalDef)
+    {
+        foreach (var def in AtsApi.KnownTraitDefs)
+        {
+            if (inheritability.Matches(def) && (type == TraitType.Both || def.isBad == (type == TraitType.Negative))
+                && AtsApi.IsTraitApplicableToKind(def, animalDef))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
