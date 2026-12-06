@@ -31,6 +31,9 @@ public class TrainingPriorityRule : BasePriorityRule, ICoversRule<TrainingGenera
 
     public override bool Matches(Pawn? p) => trainable != null && (p?.training?.HasLearned(trainable) ?? false) == has;
 
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        TrainingApplicability.IsApplicableToKind(trainable, animalDef) ? null : ASMKeys.TrainingNotApplicableTip.Translate().Resolve();
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
