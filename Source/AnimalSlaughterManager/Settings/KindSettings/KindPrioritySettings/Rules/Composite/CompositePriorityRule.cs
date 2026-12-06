@@ -16,8 +16,9 @@ public sealed class CompositePriorityRule : BasePriorityRule
     public CompositeMode mode = CompositeMode.All;
     public List<BasePriorityRule> conditions = [];
 
-    // Without a condition to test the composite is a missing def: nothing can match it.
-    public override bool HasNullDef => !HasConditions || conditions.Any(condition => condition is not { HasNullDef: false });
+    // Without a condition to test, or with one whose def is gone, the composite is a missing def: nothing can match
+    // it. An empty group is neither: it means nothing.
+    public override bool HasNullDef => !HasConditions || conditions.Any(HasLostDef);
 
     // The conditions joined by the mode, a nested composite in parentheses.
     public override string Label => conditions.Count == 0
@@ -56,8 +57,18 @@ public sealed class CompositePriorityRule : BasePriorityRule
             return false;
         }
 
-        return mode == CompositeMode.All ? conditions.All(condition => condition.Matches(p)) : conditions.Any(condition => condition.Matches(p));
+        // An empty group neither holds nor fails: it is left out.
+        var live = conditions.Where(condition => condition is not CompositePriorityRule { HasConditions: false });
+
+        return mode == CompositeMode.All ? live.All(condition => condition.Matches(p)) : live.Any(condition => condition.Matches(p));
     }
+
+    // A condition with a lost def makes the composite one; an empty group has none to lose.
+    private static bool HasLostDef(BasePriorityRule condition) => condition switch
+    {
+        CompositePriorityRule group => group.HasConditions && group.HasNullDef,
+        _ => condition is not { HasNullDef: false }
+    };
 
     public override void ExposeData()
     {

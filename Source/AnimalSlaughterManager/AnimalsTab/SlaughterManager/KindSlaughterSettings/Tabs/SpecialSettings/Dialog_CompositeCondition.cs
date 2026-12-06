@@ -65,8 +65,9 @@ public sealed class Dialog_CompositeCondition : Window
         var top = Text.LineHeight + UIConstants.GapY * 2f;
         Text.Font = GameFont.Small;
 
+        // Below the tree: a gap, then the footer — its buttons and the line of the hint under them.
         var footerHeight = UIConstants.ButtonHeight + UIConstants.GapY + Text.LineHeight;
-        var treeRect = new Rect(inRect.x, top, inRect.width, inRect.height - top - footerHeight);
+        var treeRect = new Rect(inRect.x, top, inRect.width, inRect.height - top - footerHeight - UIConstants.GapY);
         var treeWidth = treeRect.width - UIConstants.ScrollbarWidth;
 
         cursorY = 0f;
