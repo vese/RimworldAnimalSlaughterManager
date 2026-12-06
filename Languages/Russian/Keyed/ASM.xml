@@ -124,6 +124,11 @@
   <ASM.InheritabilityCol>Наследуемость</ASM.InheritabilityCol>
   <ASM.TraitInheritable>Наследуется</ASM.TraitInheritable>
   <ASM.TraitNotInheritable>Не наследуется</ASM.TraitNotInheritable>
+  <ASM.ApplicabilityCol>Применимость</ASM.ApplicabilityCol>
+  <ASM.TraitApplicable>Применима</ASM.TraitApplicable>
+  <ASM.TraitNotApplicable>Не применима</ASM.TraitNotApplicable>
+  <ASM.TraitNotApplicableTip>Эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS.</ASM.TraitNotApplicableTip>
+  <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>

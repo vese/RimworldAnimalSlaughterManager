@@ -42,7 +42,7 @@ public class Dialog_KindSlaughterSettings : Window
 
         if (ServiceRegistry.GetServices<ISpecialRulesSource>().Count > 0)
         {
-            tabs.Insert(1, new SpecialSettingsTab(settings));
+            tabs.Insert(1, new SpecialSettingsTab(settings, animalDef));
         }
         currentTab = tabs.First();
     }
