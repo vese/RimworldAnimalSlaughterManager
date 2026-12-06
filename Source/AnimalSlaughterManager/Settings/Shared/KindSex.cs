@@ -13,9 +13,9 @@ namespace ASM;
 internal static class KindSex
 {
     /// <summary>
-    /// Whether the kind's animals have no sex: the race's hasGenders is off, so the game generates them all as
-    /// Gender.None. In the slaughter engine such a kind's animals live in the two not-male buckets — adults and
-    /// young.
+    /// Whether the kind's animals have no sex: the race's hasGenders is off, so the game generates them as Gender.None
+    /// — all but an animal whose kind fixes a sex, which PawnGenerator reads first. In the slaughter engine such a
+    /// kind's animals live in the two not-male buckets — adults and young; one that has a sex after all is in none.
     /// </summary>
     public static bool IsSexless(ThingDef? kind) => kind?.race is { hasGenders: false };
 
