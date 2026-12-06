@@ -32,8 +32,10 @@
   `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO и конвертеры V2
   (`V2PriorityTraitRuleConverter`, `V2PriorityTraitGeneralRuleConverter`: DTO ↔ файловая модель);
   `Validation/AnimalTraitSet` — группа оси черт (`IRuleGroup`) для общей валидации списков
-  правил (`Specs/validation-rules.md`); `Common/` — понятия ATS `TraitInheritability` и
-  `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах — строковые имена).
+  правил (`Specs/validation-rules.md`); общее правило с фильтром наследуемости проходит только
+  дубли и парное покрытие — замыкание по группе не различает наследуемость; `Common/` — понятия
+  ATS `TraitInheritability` и `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах —
+  строковые имена).
 - **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — элементы списков спец-правил мода,
   разложены по спискам: `Protect/Trait/TraitProtectRule` (защита: держать N животных с чертой) и
   `Cull/Trait/TraitCullRule` (обязательный забой: животные с чертой), их DTO и конвертеры V2
