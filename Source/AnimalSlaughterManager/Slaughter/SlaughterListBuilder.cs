@@ -173,7 +173,7 @@ public static class SlaughterListBuilder
 
         // A kind without sexes has its animals in the two not-male buckets, of Gender.None: they take the females'
         // limits, rule lists and age preferences (CullBucket). The kind's male buckets stay empty, as a sexed kind's
-        // do without such animals.
+        // do without such animals: an animal the kind has a sex for after all is in no bucket (GetBucket).
         var sexless = KindSex.IsSexless(config.animal);
         var males = new CullBucket(Gender.Male, true, config.maxMales);
         var malesYoung = new CullBucket(Gender.Male, false, config.maxMalesYoung);
@@ -203,7 +203,7 @@ public static class SlaughterListBuilder
                 continue;
             }
 
-            var bucket = GetBucket(pawn, buckets);
+            var bucket = GetBucket(pawn, buckets, sexless);
 
             if (bucket != null)
             {
@@ -219,9 +219,9 @@ public static class SlaughterListBuilder
                 continue;
             }
 
-            // An animal of a sex the kind's buckets don't have — a male of a kind without sexes — only counts
-            // toward the total limit.
-            var bucket = GetBucket(pawn, buckets);
+            // An animal of a sex the kind's buckets don't have — one of a kind without sexes that has a sex after
+            // all — only counts toward the total limit.
+            var bucket = GetBucket(pawn, buckets, sexless);
 
             // The rules of the animal's own bucket rank it; an animal without a bucket has none.
             var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
@@ -292,7 +292,7 @@ public static class SlaughterListBuilder
 
             // Out of the list are the animals the step culled and the pregnant ones it dropped instead. In Always
             // mode the pregnant females close their bucket, ordered by their pregnancy.
-            LogAnimals(bucket.Pawns, (slaughterList.Count - added) + deferred.Count, deferred, null, pregnantFemales, ranks, signals, log);
+            LogAnimals(bucket.Pawns, (slaughterList.Count - added) + deferred.Count, deferred, null, false, pregnantFemales, ranks, signals, log);
         }
 
         // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
@@ -310,13 +310,14 @@ public static class SlaughterListBuilder
                 $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
 
             // The list mixes the buckets, so each animal names its own; it orders the pregnant females like the rest.
-            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, [], ranks, signals, log);
+            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, sexless, [], ranks, signals, log);
         }
     }
 
-    // The animal's sex × age bucket; null for an animal of a sex the kind's buckets don't have.
-    private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets) =>
-        buckets.FirstOrDefault(bucket => bucket.Matches(pawn));
+    // The animal's sex × age bucket; null for an animal of a sex the kind's buckets don't have — for a kind without
+    // sexes every animal that has one, whoever gave it.
+    private static CullBucket? GetBucket(Pawn pawn, CullBucket[] buckets, bool sexless) =>
+        !sexless || pawn.gender == Gender.None ? buckets.FirstOrDefault(bucket => bucket.Matches(pawn)) : null;
 
     // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
     // protected and was not picked by a protection rule.
@@ -479,12 +480,14 @@ public static class SlaughterListBuilder
     // ordered by, its age and what became of it. The first <paramref name="removed"/> are out of the list — culled,
     // or a pregnant female dropped instead; the rest stay. <paramref name="byProgress"/> are the pregnant females that
     // close a bucket in Always mode, ordered by their pregnancy rather than by the rank. A list of several buckets
-    // (<paramref name="buckets"/>) names each animal's own; a bucket's own list passes null.
+    // (<paramref name="buckets"/>) names each animal's own; a bucket's own list passes null. A kind without sexes
+    // (<paramref name="sexless"/>) has no bucket for an animal that has a sex.
     private static void LogAnimals(
         List<Pawn> ordered,
         int removed,
         List<Pawn> deferred,
         CullBucket[]? buckets,
+        bool sexless,
         List<Pawn> byProgress,
         Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
         Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
@@ -498,7 +501,7 @@ public static class SlaughterListBuilder
         for (int i = 0; i < ordered.Count; i++)
         {
             var pawn = ordered[i];
-            var bucket = buckets == null ? null : GetBucket(pawn, buckets);
+            var bucket = buckets == null ? null : GetBucket(pawn, buckets, sexless);
             string name = bucket == null ? pawn.LabelShort : $"{pawn.LabelShort} ({GetBucketName(bucket)})";
             string outcome = i < removed ? (deferred.Contains(pawn) ? "deferred as pregnant" : "culled") : "kept";
             string detail = byProgress.Contains(pawn)
