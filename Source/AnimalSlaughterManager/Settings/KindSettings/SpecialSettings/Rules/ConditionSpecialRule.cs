@@ -27,10 +27,24 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
         && condition.Matches(pawn);
 
     /// <summary>
-    /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
-    /// game; null when there is nothing to notice — the condition's own notice (BasePriorityRule.GetKindWarning).
+    /// The notice for the rule's row when the rule cannot work for the kind's animals as they can be in this game;
+    /// null when there is nothing to notice. A sexed scope for a kind without sexes comes first — such a rule
+    /// matches none of its animals — then the condition's own notice (BasePriorityRule.GetKindWarning).
     /// </summary>
-    public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
+    public string? GetKindWarning(ThingDef animalDef)
+    {
+        var sexNotice = genderScope != GenderScope.Any && KindSex.IsSexless(animalDef)
+            ? ASMKeys.GenderScopeSexlessTip.Translate().Resolve()
+            : null;
+        var conditionNotice = condition?.GetKindWarning(animalDef);
+
+        if (sexNotice == null)
+        {
+            return conditionNotice;
+        }
+
+        return conditionNotice == null ? sexNotice : sexNotice + "\n\n" + conditionNotice;
+    }
 
     public abstract ISpecialRule Copy();
 

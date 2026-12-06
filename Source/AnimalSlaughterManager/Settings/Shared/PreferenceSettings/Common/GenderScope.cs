@@ -2,11 +2,11 @@ using Verse;
 
 namespace ASM;
 
-// TODO: бесполые существа (Gender.None — расы с hasGenders = false) выпадают из классификации по
-// полу: Male и Female их не матчат, только Any; в SlaughterListBuilder они не попадают в корзины
-// самцов/самок и считаются лишь в общем лимите, а порядок возраста берут по женской настройке
-// (GetKeepPriority). Решить, как с ними обращаться, и исправить здесь и в SlaughterListBuilder.
-/// <summary>Which sex a special rule applies to.</summary>
+/// <summary>
+/// Which sex a special rule applies to. An animal of a kind without sexes (KindSex.IsSexless) is Gender.None: only
+/// Any matches it, and a sexed scope of such a kind is noticed on the rule's row
+/// (ConditionSpecialRule.GetKindWarning).
+/// </summary>
 public enum GenderScope
 {
     Any = 0,

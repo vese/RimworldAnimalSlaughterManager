@@ -5,7 +5,8 @@ namespace ASM;
 
 /// <summary>
 /// Preset browser of the PriorityList scope (one age×sex bucket): the bucket presets of all four buckets plus Kind/All
-/// presets (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark.
+/// presets (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark. A kind without a
+/// sex names its two buckets by age alone (KindPrioritySettings.GetTitle); the folders stay the four.
 /// </summary>
 public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 {
@@ -21,10 +22,11 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
     protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.PriorityList, bucket);
 
-    // The bucket labels are marks here too: the column fits the longest of the four.
+    // The bucket labels are marks here too: the column fits the longest of the four as this kind names them.
     protected override float MarkColumnWidth => LongestMark(
         ASMKeys.PresetAllMark.Translate(), ASMKeys.PresetKindMark.Translate(),
-        GetBucketLabel(true, true), GetBucketLabel(true, false), GetBucketLabel(false, true), GetBucketLabel(false, false));
+        KindPrioritySettings.GetTitle(kind, (true, true)), KindPrioritySettings.GetTitle(kind, (true, false)),
+        KindPrioritySettings.GetTitle(kind, (false, true)), KindPrioritySettings.GetTitle(kind, (false, false)));
 
     public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
     {
@@ -33,17 +35,9 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
         this.adult = adult;
         this.prioritySettings = prioritySettings;
         bucket = PriorityPresetBuckets.GetBucket((male, adult));
-        targetLabel = GetBucketLabel(male, adult);
+        targetLabel = KindPrioritySettings.GetTitle(kind, (male, adult));
         optionalTitle = ASMKeys.CondPresetTitle.Translate(targetLabel);
     }
-
-    private static TaggedString GetBucketLabel(bool male, bool adult) => (male, adult) switch
-    {
-        (true, true) => ASMKeys.AdultMales.Translate(),
-        (true, false) => ASMKeys.YoungMales.Translate(),
-        (false, true) => ASMKeys.AdultFemales.Translate(),
-        _ => ASMKeys.YoungFemales.Translate(),
-    };
 
     protected override void Save(string name) => PresetRepository.Save(
         name,
@@ -79,7 +73,7 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
         if (entry.scope == PresetScope.PriorityList && PriorityPresetBuckets.GetKey(entry.bucket) is { } b)
         {
-            return GetBucketLabel(b.Male, b.Adult);
+            return KindPrioritySettings.GetTitle(kind, b);
         }
 
         return null;

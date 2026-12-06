@@ -68,6 +68,8 @@ internal static class SlaughterTable
         // pregnant/bonded toggle is off, those animals are not counted toward them.
         bool countPregnant = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant) != PregnantSlaughterMode.Never;
         bool countBonded = config.allowSlaughterBonded;
+        // An animal of a kind without sexes counts where the engine's buckets put it: with the females.
+        bool sexless = KindSex.IsSexless(def);
 
         foreach (var pa in map.mapPawns.SpawnedColonyAnimals)
         {
@@ -76,7 +78,8 @@ internal static class SlaughterTable
                 continue;
             }
 
-            bool isPregnant = pa.gender == Gender.Female && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pa);
+            bool femaleSide = pa.gender == Gender.Female || (sexless && pa.gender == Gender.None);
+            bool isPregnant = femaleSide && PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pa);
             bool isBonded = pa.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0;
 
             if ((countPregnant || !isPregnant) && (countBonded || !isBonded))
@@ -85,7 +88,7 @@ internal static class SlaughterTable
                 bool repro = pa.ageTracker.CurLifeStage.reproductive;
 
                 if (pa.gender == Gender.Male) { if (repro) m++; else my++; }
-                else if (pa.gender == Gender.Female) { if (repro) f++; else fy++; }
+                else if (femaleSide) { if (repro) f++; else fy++; }
             }
 
             if (isPregnant)
