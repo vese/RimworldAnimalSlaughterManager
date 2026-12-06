@@ -24,5 +24,6 @@ public static class KindPrioritySettingsRegistration
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2CompositeRuleConverter());
     }
 }
