@@ -69,8 +69,13 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         return labelHeight;
     }
 
-    public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add) =>
+    // The conditions of the priority lists' add menu, then the composite one: it is made in its editor, and the rule
+    // joins the list with the composite's first condition.
+    public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add)
+    {
         AddConditionOptions(options, animalDef, condition => add([CreateRule(list, condition)]));
+        options.Add(new FloatMenuOption(ASMKeys.CompositeAdd.Translate(), () => OpenCompositeEditor(animalDef, composite => add([CreateRule(list, composite)]))));
+    }
 
     public bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
@@ -97,8 +102,12 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         ? new ConditionProtectRule { condition = condition }
         : new ConditionCullRule { condition = condition };
 
+    // A new composite in its editor; onBuilt receives it once it holds a condition.
+    private static void OpenCompositeEditor(ThingDef animalDef, Action<CompositePriorityRule> onBuilt) =>
+        Find.WindowStack.Add(new Dialog_CompositeCondition(new CompositePriorityRule(), animalDef, onBuilt));
+
     // The priority lists' add entries; each brings one condition, through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<BasePriorityRule> addCondition)
+    internal static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<BasePriorityRule> addCondition)
     {
         // The bucket flags open a source's widest menu: a special rule's scope is its own, not a bucket's.
         foreach (var source in ServiceRegistry.GetServices<IRuleOptionsSource>())
@@ -130,8 +139,9 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         Text.Anchor = anchor;
     }
 
-    // The condition as a label button — a click switches the condition's variant — the notice icon when the
-    // condition cannot work for the kind, and the button replacing the condition. Returns the width drawn.
+    // The condition as a label button — a click switches a condition's variant and opens a composite's editor —
+    // the notice icon when the condition cannot work for the kind, and the button replacing the condition. Returns
+    // the width drawn.
     private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef)
     {
         var notice = rule.GetKindWarning(animalDef);
@@ -144,12 +154,22 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         var iconTop = rect.y + (rect.height - UIConstants.IconSize) / 2f;
         var button = new Rect(rect.x, rect.y, right - rect.x, rect.height);
+        var condition = rule.condition;
+        var composite = condition as CompositePriorityRule;
 
         Widgets.DrawHighlightIfMouseover(button);
 
-        if (Widgets.ButtonInvisible(button) && rule.condition is { HasNullDef: false } condition)
+        if (Widgets.ButtonInvisible(button) && condition is { HasNullDef: false })
         {
-            condition.ChangeVariant();
+            // A composite is too long for a row to show whole: its row shows the mode and the count, and opens the editor.
+            if (composite != null)
+            {
+                Find.WindowStack.Add(new Dialog_CompositeCondition(composite, animalDef));
+            }
+            else
+            {
+                condition.ChangeVariant();
+            }
         }
 
         var color = GUI.color;
@@ -157,11 +177,11 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         GUI.color = Color.white;
         Text.WordWrap = false;
         Text.Anchor = TextAnchor.MiddleLeft;
-        Widgets.Label(new Rect(button.x + ReorderableList.RowPaddingX, button.y, button.width - ReorderableList.RowPaddingX, button.height), rule.Label);
+        Widgets.Label(new Rect(button.x + ReorderableList.RowPaddingX, button.y, button.width - ReorderableList.RowPaddingX, button.height), composite?.ShortLabel ?? rule.Label);
         Text.WordWrap = wrap;
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(button, ASMKeys.CondToggleTip.Translate());
+        TooltipHandler.TipRegion(button, composite != null ? ASMKeys.CompositeEditTip.Translate(composite.Label) : ASMKeys.CondToggleTip.Translate());
 
         if (notice != null)
         {
@@ -196,11 +216,13 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
     }
 
-    // The same entries as the add menu; the chosen conditions take the rule's place on its next row.
+    // The same entries as the add menu; the chosen conditions take the rule's place on its next row — a composite
+    // once its editor has given it a condition.
     private void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef)
     {
         var options = new List<FloatMenuOption>();
         AddConditionOptions(options, animalDef, condition => replacements.Queue(rule, condition));
+        options.Add(new FloatMenuOption(ASMKeys.CompositeAdd.Translate(), () => OpenCompositeEditor(animalDef, composite => replacements.Queue(rule, composite))));
 
         if (options.Count > 0)
         {

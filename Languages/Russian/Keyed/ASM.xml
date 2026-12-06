@@ -91,6 +91,18 @@
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.Condition>Условие</ASM.Condition>
+  <ASM.CompositeAdd>Несколько условий...</ASM.CompositeAdd>
+  <ASM.CompositeAddGroup>Группа...</ASM.CompositeAddGroup>
+  <ASM.CompositeAllShort>Все условия ({0})</ASM.CompositeAllShort>
+  <ASM.CompositeAnd>и</ASM.CompositeAnd>
+  <ASM.CompositeAnyShort>Любое условие ({0})</ASM.CompositeAnyShort>
+  <ASM.CompositeEditTip>Составное условие: {0}\n\nНажмите, чтобы изменить.</ASM.CompositeEditTip>
+  <ASM.CompositeEmpty>Добавьте условия — правило появится в списке.</ASM.CompositeEmpty>
+  <ASM.CompositeLastTip>Последнее условие убрать нельзя: удалите само правило кнопкой удаления в его строке.</ASM.CompositeLastTip>
+  <ASM.CompositeModeTip>Нажмите, чтобы переключить: должны выполняться все условия группы или хотя бы одно.</ASM.CompositeModeTip>
+  <ASM.CompositeOr>или</ASM.CompositeOr>
+  <ASM.CompositeRemoveTip>Убрать</ASM.CompositeRemoveTip>
+  <ASM.CompositeTitle>Составное условие</ASM.CompositeTitle>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
