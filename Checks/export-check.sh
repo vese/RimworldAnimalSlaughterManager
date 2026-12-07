@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Checks that the assemblies committed at a worktree's HEAD are a clean build of its tree: exports HEAD with git archive
+# into a new empty folder, builds there and compares the DLLs of the version. The build needs ATS_MOD_DIR in the
+# worktree's .env.
+#   bash Checks/export-check.sh <worktree> <1.6|1.7>
+# Prints SAME or DIFF per DLL; exit code is 1 when the export does not build or a DLL differs.
+set -u
+wt="$1"
+v="$2"
+cd "$wt" || exit 2
+E="$(cygpath -m "$(mktemp -d)")"
+ATS="$(grep '^ATS_MOD_DIR=' .env | cut -d= -f2- | tr -d '\r')"
+[ -n "$ATS" ] || { echo "ATS_MOD_DIR is not set in $wt/.env"; exit 2; }
+
+git archive HEAD | tar -x -C "$E"
+if ! (cd "$E" && dotnet build AnimalSlaughterManager.sln -c Release --no-incremental "-p:AtsModDir=$ATS" > build.log 2>&1); then
+  echo "EXPORT BUILD FAILED: $(grep -E ' error ' "$E/build.log" | head -1 | sed 's/.*error /error /' | cut -c1-160)"
+  rm -rf "$E"
+  exit 1
+fi
+echo "export build: warnings $(grep -c 'warning ' "$E/build.log"), errors $(grep -c ' error ' "$E/build.log")"
+
+result=0
+dlls=("$E/$v/Assemblies/"*.dll)
+if [ ! -e "${dlls[0]}" ]; then
+  echo "NO DLLS: the export built none in $v/Assemblies"
+  rm -rf "$E"
+  exit 1
+fi
+
+for f in "${dlls[@]}"; do
+  d=$(basename "$f")
+  if cmp -s "$f" "$v/Assemblies/$d"; then echo "SAME $v/$d"; else echo "DIFF $v/$d"; result=1; fi
+done
+rm -rf "$E"
+exit $result
