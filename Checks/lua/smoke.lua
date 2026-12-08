@@ -1,0 +1,254 @@
+-- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map runs with it.
+--   node Checks/run-game-check.mjs [--ats] [--param ticks=60]        the default run; with --ats the scenario gets ats=true
+-- What it checks:
+--   1. the debug game is playable and paused, the storyteller is off;
+--   2. the mod is enabled and loaded in this session, without a configuration warning or an unsatisfied dependency; the test
+--      mod list holds nothing but Harmony, the official mods, the bridge, the mod and - with --ats only - Animal Traits
+--      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod);
+--   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its two
+--      switches, enableLogging and hideVanillaSlaughterButton;
+--   4. an animal spawns near a colonist, the map advances by params.ticks ticks (60 by default), the animal is alive and has a job.
+-- What it does not check: the slaughter engine (its settings live in the map, and the bridge sets none) and the windows (the
+-- bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings file: read here, changed in mod-settings.lua.
+-- A missing field is an error of the bridge unless it stands left of `or` or in a comparison with nil: every optional field
+-- of the bridge is read through `or "none"`.
+-- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
+local checks = 0
+local failures = 0
+local ticks = params.ticks or 60
+local wantAts = params.ats == true
+
+-- 1. the map
+local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
+local playable = start.result.state.playable or false
+local pause = rb.call("rimworld/pause_game", {})
+local paused = pause.result.paused or false
+if paused == false then
+    pause = rb.call("rimworld/pause_game", {})
+    paused = pause.result.paused or false
+end
+local st = rb.call("rimworld/set_debug_setting", { path = "Settings\\Enable Storyteller", enabled = false })
+local storytellerOn = st.result.node.on
+checks = checks + 1
+if playable == true and paused == true and storytellerOn == false then
+    rb.print("ok map: debug game playable, paused, storyteller off")
+else
+    failures = failures + 1
+    rb.print("FAIL map: playable " .. (playable and "true" or "false") .. ", paused " .. (paused and "true" or "false") .. ", storyteller " .. (storytellerOn and "on" or "off"))
+end
+
+-- 2. the mods of the session
+local mods = rb.call("rimworld/list_mods", { includeInactive = false })
+local asm = nil
+local ats = nil
+local bridge = nil
+local stranger = "none"
+for i, m in ipairs(mods.result.mods) do
+    local id = m.packageId or ""
+    local shown = m.packageIdPlayerFacing or ""
+    local known = false
+    if id == "ludeon.rimworld" or id == "ludeon.rimworld.royalty" or id == "ludeon.rimworld.ideology" or id == "ludeon.rimworld.biotech" or id == "ludeon.rimworld.anomaly" or id == "ludeon.rimworld.odyssey" then
+        known = true
+    end
+    if id == "brrainz.harmony" or shown == "brrainz.harmony" then
+        known = true
+    end
+    if id == "brrainz.rimbridgeserver" or shown == "brrainz.rimbridgeserver" then
+        known = true
+        bridge = m
+    end
+    if id == "vesilya.animalslaughtermanager" or shown == "vesilya.animalslaughtermanager" then
+        known = true
+        asm = m
+    end
+    if id == "luved.animaltraits" or shown == "luved.animaltraits" then
+        known = true
+        ats = m
+    end
+    if known == false then
+        stranger = id
+    end
+end
+checks = checks + 1
+if asm ~= nil then
+    local mismatch = false
+    if asm.matchesLoadedSession == false then
+        mismatch = true
+    end
+    local warn = asm.configurationWarning or "none"
+    local deps = "none"
+    local unsatisfied = asm.unsatisfiedDependencies or "none"
+    if unsatisfied ~= "none" then
+        deps = "listed"
+    end
+    if asm.enabled == true and asm.loadedInSession == true and mismatch == false and warn == "none" and deps == "none" then
+        rb.print("ok mod loaded: enabled, loaded in this session, no configuration warning, " .. (asm.version ~= "" and asm.version or "no version") .. ", from " .. (asm.source or "?") .. " " .. (asm.folderName or "?"))
+    else
+        failures = failures + 1
+        rb.print("FAIL mod loaded: enabled " .. (asm.enabled and "yes" or "no") .. ", loaded in session " .. (asm.loadedInSession and "yes" or "no") .. ", matches the session " .. (mismatch and "no" or "yes") .. ", warning " .. warn .. ", unsatisfied dependencies " .. deps)
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL mod loaded: not among the " .. mods.result.modCount .. " active mods")
+end
+checks = checks + 1
+if stranger == "none" then
+    rb.print("ok test mods: " .. mods.result.modCount .. " active, all of the test list")
+else
+    failures = failures + 1
+    rb.print("FAIL test mods: a mod outside the test list is active: " .. stranger)
+end
+checks = checks + 1
+if bridge ~= nil then
+    if bridge.loadedInSession == true then
+        rb.print("ok test mods: the bridge is loaded")
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: the bridge is not loaded in this session")
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL test mods: the bridge is not among the active mods")
+end
+checks = checks + 1
+if wantAts then
+    if ats ~= nil then
+        if ats.loadedInSession == true then
+            rb.print("ok test mods: Animal Traits System loaded beside the mod")
+        else
+            failures = failures + 1
+            rb.print("FAIL test mods: Animal Traits System is not loaded in this session")
+        end
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: --ats is on, but Animal Traits System is not among the active mods")
+    end
+else
+    if ats == nil then
+        rb.print("ok test mods: no Animal Traits System, as without --ats")
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: --ats is off, but Animal Traits System is among the active mods")
+    end
+end
+
+-- 3. the settings of the mod as the bridge sees them
+local surf = rb.call("rimworld/list_mod_settings_surfaces", {})
+local s = nil
+for i, x in ipairs(surf.result.surfaces) do
+    local sid = x.packageId or ""
+    local shown = x.packageIdPlayerFacing or ""
+    if sid == "vesilya.animalslaughtermanager" or shown == "vesilya.animalslaughtermanager" then
+        s = x
+    end
+end
+checks = checks + 1
+if s ~= nil then
+    local handle = s.handleTypeName or "?"
+    local kind = s.settingsType or "?"
+    if handle == "ASMMod" and kind == "ASM.ASMSettings" and s.hasSettingsWindow == true and s.hasPersistentState == true then
+        rb.print("ok settings surface: ASMMod opens a settings window and holds an ASMSettings object")
+    else
+        failures = failures + 1
+        rb.print("FAIL settings surface: handle " .. handle .. ", settings " .. kind .. ", window " .. (s.hasSettingsWindow and "yes" or "no") .. ", state " .. (s.hasPersistentState and "yes" or "no"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL settings surface: the mod is not among the " .. surf.result.surfaceCount .. " surfaces")
+end
+local stg = rb.call("rimworld/get_mod_settings", { modId = "vesilya.animalslaughtermanager", maxDepth = 2 })
+checks = checks + 1
+if stg.result.success == true then
+    local children = stg.result.root.children or {}
+    local c1 = children[1]
+    local c2 = children[2]
+    local n1 = "absent"
+    local n2 = "absent"
+    local v1 = "none"
+    local v2 = "none"
+    if c1 ~= nil then
+        n1 = c1.name or "?"
+        v1 = c1.value
+    end
+    if c2 ~= nil then
+        n2 = c2.name or "?"
+        v2 = c2.value
+    end
+    local bools = false
+    if (v1 == true or v1 == false) and (v2 == true or v2 == false) then
+        bools = true
+    end
+    if stg.result.topLevelSettingCount == 2 and n1 == "enableLogging" and n2 == "hideVanillaSlaughterButton" and bools then
+        rb.print("ok settings: ASMSettings holds two switches, enableLogging and hideVanillaSlaughterButton, each true or false")
+    else
+        failures = failures + 1
+        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, " .. n1 .. " and " .. n2 .. ", true or false " .. (bools and "both" or "not both"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL settings: the bridge did not read them: " .. (stg.result.message or (stg.message or "no message")))
+end
+
+-- 4. the map with the mod: colonists, an animal, ticks
+local col = rb.call("rimworld/list_colonists", { currentMapOnly = true })
+checks = checks + 1
+if col.result.count > 0 then
+    rb.print("ok colonists: " .. col.result.count .. " on the debug map")
+else
+    failures = failures + 1
+    rb.print("FAIL colonists: none on the debug map")
+end
+if col.result.count > 0 then
+    local first = col.result.colonists[1]
+    local cx = first.position.x
+    local cz = first.position.z
+    local near = rb.call("rimworld/find_random_cell_near", { x = cx + 6, z = cz, startingSearchRadius = 1, maxSearchRadius = 4, requireWalkable = true, requireStandable = true })
+    local sx = cx + 6
+    local sz = cz
+    if near.result.success or false then
+        sx = near.result.cell.x
+        sz = near.result.cell.z
+    end
+    local sp = rb.call("rimworld/spawn_thing", { defName = "Cow", x = sx, z = sz })
+    local cow = nil
+    if sp.result.success or false then
+        cow = sp
+    end
+    checks = checks + 1
+    if cow ~= nil then
+        rb.print("ok animal: spawned at (" .. cow.result.cell.x .. ", " .. cow.result.cell.z .. "), colonist at (" .. cx .. ", " .. cz .. ")")
+    else
+        failures = failures + 1
+        rb.print("FAIL animal: " .. (sp.result.message or (sp.message or "spawn failed")))
+    end
+    if cow ~= nil then
+        local det = rb.call("rimworld/get_pawn_details", { pawnId = cow.result.thingId })
+        checks = checks + 1
+        if det.result.pawn.defName == "Cow" and det.result.pawn.kindDef == "Cow" then
+            rb.print("ok animal: ThingDef and PawnKindDef Cow, " .. det.result.identity.lifeStage)
+        else
+            failures = failures + 1
+            rb.print("FAIL animal: ThingDef " .. det.result.pawn.defName .. ", PawnKindDef " .. det.result.pawn.kindDef .. ", expected Cow")
+        end
+        local step = rb.call("rimworld/step_game_ticks", { ticks = ticks })
+        local advanced = step.result.advancedTicks or 0
+        checks = checks + 1
+        if advanced == ticks then
+            rb.print("ok ticks: " .. advanced .. " ticks, game tick " .. (step.result.endTicksGame or 0))
+        else
+            failures = failures + 1
+            rb.print("FAIL ticks: advanced " .. advanced .. ", expected " .. ticks)
+        end
+        local after = rb.call("rimworld/get_pawn_details", { pawnId = cow.result.thingId })
+        local job = after.result.job.defName or "none"
+        checks = checks + 1
+        if job ~= "none" then
+            rb.print("ok animal after the ticks: alive, job " .. job)
+        else
+            failures = failures + 1
+            rb.print("FAIL animal after the ticks: no job, ThingDef " .. (after.result.pawn.defName or "?"))
+        end
+    end
+end
+
+rb.print(checks .. " checks, " .. failures .. " failures")
