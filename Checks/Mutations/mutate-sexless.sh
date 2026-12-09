@@ -3,7 +3,7 @@
 #   bash Checks/Mutations/mutate-sexless.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The worktree's files are backed up and restored.
 set -u
-W="$(cygpath -m "$1")"; A="${2:-1.6}"; H="${3:-sexless-animals-check}"
+W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"; H="${3:-sexless-animals-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"

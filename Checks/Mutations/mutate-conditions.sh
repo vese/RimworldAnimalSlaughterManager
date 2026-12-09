@@ -4,7 +4,7 @@
 # MUTATIONS="M3 M4" runs those mutations only.
 # The worktree's sources are backed up and restored; its assemblies are rebuilt from them at the end.
 set -u
-W="$(cygpath -m "$1")"; A="${2:-1.6}"; S="$W/Source/AnimalSlaughterManager"
+W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"; S="$W/Source/AnimalSlaughterManager"
 R="$S/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs"
 P="$S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionReplacements.cs"
 T="$(cd "$(dirname "$0")/.." && pwd)"
