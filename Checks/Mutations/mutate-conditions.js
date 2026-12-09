@@ -38,4 +38,4 @@ if (count !== 1) {
 }
 
 fs.writeFileSync(full, source.replace(from, to));
-console.log(`${id}: ${file.split('/').pop()}: ${(from.source ?? from).trim()} -> ${to.trim()} || '(removed)'}`);
+console.log(`${id}: ${file.split('/').pop()}: ${(from.source ?? from).trim()} -> ${to.trim() || '(removed)'}`);
