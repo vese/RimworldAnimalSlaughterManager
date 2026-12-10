@@ -6,13 +6,13 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A special rule whose test is a condition of the priority lists — any BasePriorityRule — narrowed to an age group
-/// and a sex. The conditions come from the same sources as the priority lists' add menu, so whatever the lists offer
-/// is a special rule too. The condition is scribed by its class.
+/// A special rule whose test is a condition (ISpecialRuleCondition — a rule of the priority lists, as a rule),
+/// narrowed to an age group and a sex. The conditions come from the same sources as the priority lists' add menu, so
+/// whatever the lists offer is a special rule too. The condition is scribed by its class.
 /// </summary>
 public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 {
-    public BasePriorityRule? condition;
+    public ISpecialRuleCondition? condition;
     public AgeScope ageScope = AgeScope.Both;
     public GenderScope genderScope = GenderScope.Any;
 
@@ -30,18 +30,18 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     /// <summary>
     /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
-    /// game; null when there is nothing to notice — the condition's own notice (BasePriorityRule.GetKindWarning).
+    /// game; null when there is nothing to notice — the condition's own notice (ISpecialRuleCondition.GetKindWarning).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
 
     /// <summary>
-    /// The age groups the rule can take — those its condition allows (BasePriorityRule.AgeScopes); the row's age
+    /// The age groups the rule can take — those its condition allows (ISpecialRuleCondition.AgeScopes); the row's age
     /// menu offers these alone. Every group without a condition.
     /// </summary>
-    public IReadOnlyList<AgeScope> AgeScopes => condition?.AgeScopes ?? BasePriorityRule.AnyAgeScope;
+    public IReadOnlyList<AgeScope> AgeScopes => condition?.AgeScopes ?? RulesConstants.AnyAgeScope;
 
     /// <summary>The sexes the rule can take — see AgeScopes.</summary>
-    public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes ?? BasePriorityRule.AnyGenderScope;
+    public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes ?? RulesConstants.AnyGenderScope;
 
     /// <summary>
     /// Replaces the age group and the sex the condition does not take with the widest it does — the first of its
@@ -65,6 +65,23 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// The rules that take this one's place with the given conditions: a copy of this rule for each condition, with
+    /// the age group and the sex this rule has where the condition takes them (FitScope). This rule itself stays as
+    /// it is.
+    /// </summary>
+    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<ISpecialRuleCondition> conditions)
+    {
+        foreach (var condition in conditions)
+        {
+            var copy = (ConditionSpecialRule)Copy();
+            copy.condition = condition;
+            copy.FitScope();
+
+            yield return copy;
+        }
     }
 
     public abstract ISpecialRule Copy();

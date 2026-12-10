@@ -129,7 +129,7 @@ flowchart TB
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
-        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: BasePriorityRule<br/>ConditionProtectRule (keepCount) · ConditionCullRule"]
+        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: ISpecialRuleCondition<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SREG["SpecialSettingsRegistration"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -143,7 +143,7 @@ flowchart TB
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>и условие особого правила (ISpecialRuleCondition)<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
@@ -154,6 +154,7 @@ flowchart TB
     KPR -->|"PriorityRuleSet.rules"| BR
     BR --- RB & RD & RP & RT
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
+    BR -.->|"как условие: ISpecialRuleCondition"| SRC
 
     subgraph VA["KindPrioritySettings/Validation/"]
         CTX["RuleValidationContext"]
@@ -219,14 +220,14 @@ flowchart TB
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
-    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Presets/V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
+    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Rules/<правило>/Presets/V2Condition…Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
         M3["KindPreset<br/>KindSettings.ToPreset · FromPreset"]
         M4["PrioritySettingsPreset · PriorityListPreset<br/>KindPrioritySettings (IPresettable)"]
         M5["SpecialListPreset<br/>весь список: SpecialRulesSet.ToPreset · FromPreset"]
-        M6["SpecialSettings/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset ·<br/>V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
+        M6["SpecialSettings/Rules/<правило>/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset<br/>и их V2-конвертеры;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
     end
 
     BASE -->|"все операции"| REPO
@@ -268,8 +269,7 @@ flowchart TB
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
-        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки"]
-        CRE["Tabs/SpecialSettings/<br/>ConditionReplacements —<br/>замена условия правила"]
+        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -290,7 +290,6 @@ flowchart TB
     KD --> T1 & T2 & T3
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    CSR -->|"замена условия"| CRE
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
@@ -415,7 +414,7 @@ flowchart TB
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ISpecialRuleCondition<br/>ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract

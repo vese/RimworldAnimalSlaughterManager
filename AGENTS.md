@@ -16,9 +16,10 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
                      Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
-                     SpecialSettingsRegistration, Rules/ (ISpecialRule, IProtectRule, ConditionSpecialRule,
-                     ConditionCullRule, ConditionProtectRule), Presets/ (ConditionCullRulePreset,
-                     ConditionProtectRulePreset, V2Condition…Converter); Presets/),
+                     SpecialSettingsRegistration, Rules/ (ISpecialRule, IProtectRule, ISpecialRuleCondition,
+                     ConditionSpecialRule,
+                     ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и V2-конвертер);
+                     Presets/ — DTO списков); Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
                      Presets/ (AllKindsPreset, BasePreset)
   Presets/           форматный слой: PresetRepository, PresetSerializer, RuleConverters, PresetsRegistration, Common/,
@@ -61,18 +62,23 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 - **Контракты лежат у фичи-потребителя**: движок забоя — `Slaughter/Interfaces/`
   (IExternalForceCullSource, IPawnSlaughterSignals); правила приоритетов —
   `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
-  IRuleSetValidator); вкладка «Особые правила» —
+  IRuleSetValidator); особые правила — `SpecialSettings/Rules/` (ISpecialRule, IProtectRule) и контракт их
+  условия `ISpecialRuleCondition` там же — его реализует `BasePriorityRule`; вкладка «Особые правила» —
   `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида — `KindSlaughterSettings/Tabs/`.
 - **Спец-правила вида** (защита + обязательный забой): списки хранит мод — `KindSettings.specialRules`
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`).
-  Элементы — правила по условию мода (`ConditionSpecialRule`: условие — любое `BasePriorityRule` списков
-  приоритетов плюс область — возраст и пол; `ConditionProtectRule` — защита с `keepCount`
+  Элементы — правила по условию мода (`ConditionSpecialRule`: условие — `ISpecialRuleCondition`, контракт
+  особых правил, который реализует любое `BasePriorityRule` списков приоритетов; плюс область — возраст и пол;
+  `ConditionProtectRule` — защита с `keepCount`
   (`IProtectRule.SelectProtected` — первые подходящих), `ConditionCullRule` — обязательный забой (`Matches`)).
-  Возраст и пол правила — только принятые его условием (`BasePriorityRule.AgeScopes` / `GenderScopes`,
-  от самого широкого; беременность — только взрослые самки): меню строки предлагает одни принятые, один вариант —
+  Особые правила, их DTO и вкладка зовут условие только по контракту, не `BasePriorityRule`; файловая модель
+  условия — модель правила приоритетов (`BasePriorityRulePreset`).
+  Возраст и пол правила — только принятые его условием (`ISpecialRuleCondition.AgeScopes` / `GenderScopes`,
+  по умолчанию все, от самого широкого — `RulesConstants.AnyAgeScope` / `AnyGenderScope`; беременность — только
+  взрослые самки): меню строки предлагает одни принятые, один вариант —
   кнопка без нажатия (`Dropdown.DrawEnum` со списком значений), а правило с непринятым возрастом или полом — новое
   или получившее его со стороны (замена условия, сейв, пресет) — берёт самый широкий принятый
-  (`ConditionSpecialRule.FitScope`; зовут `ConditionSpecialRulesSource.CreateRule`, `ConditionReplacements`,
+  (`ConditionSpecialRule.FitScope`; зовут `ConditionSpecialRulesSource.CreateRule`, `ConditionSpecialRule.WithConditions`,
   `SpecialRulesSet<T>`, `KindSettings.FromPreset`).
   Интеграция может принести свой тип элемента (`ISpecialRule`, для защиты — `IProtectRule`). Движок спрашивает
   сами элементы — контрактов-источников правил для движка нет. Скрайб — по-прежнему инлайн под лейблами main
@@ -92,7 +98,8 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   (`IPresetConverter<TModel>`), файлы версии 1 читают V1-конвертеры через Legacy. **Правила
   конвертируются по одному**: у каждого типа правила и каждой версии файла свой конвертер
   (`IV2PriorityRuleConverter`/`IV2SpecialRuleConverter`, наследник `V2PriorityRuleConverter<,>`/
-  `V2SpecialRuleConverter<,>` рядом с DTO правила; у ванильных — в `Rules/<правило>/Presets/`),
+  `V2SpecialRuleConverter<,>` в папке правила, рядом с его DTO: правила приоритетов — `Rules/<правило>/Presets/`,
+  особые правила — `SpecialSettings/Rules/<правило>/Presets/`),
   регистрируется только через `RuleConverters.Add` — он же даёт сериализатору подтипы. Файловые
   модели V2 (`Presets/Models/V2/`) заморожены: меняется DTO — правится конвертер; нужна другая
   файловая модель — bump `PresetFormat.CurrentVersion` + конвертеры новой версии (рецепт в спеке).

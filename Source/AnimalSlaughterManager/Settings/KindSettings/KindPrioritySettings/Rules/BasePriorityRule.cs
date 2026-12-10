@@ -4,7 +4,7 @@ using Verse;
 
 namespace ASM;
 
-public abstract class BasePriorityRule : IExposable
+public abstract class BasePriorityRule : ISpecialRuleCondition
 {
     /// <summary>
     /// True when a def this rule references failed to resolve on load (its mod is disabled); such entries are no-ops
@@ -17,6 +17,8 @@ public abstract class BasePriorityRule : IExposable
 
     public abstract string Label { get; }
     public abstract BasePriorityRule Clone();
+
+    ISpecialRuleCondition ISpecialRuleCondition.Clone() => Clone();
     public abstract void ExposeData();
 
     /// <summary>
@@ -42,22 +44,14 @@ public abstract class BasePriorityRule : IExposable
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
     /// <summary>
-    /// Every age group, the widest first — the order a condition's own lists keep too (AgeScopes): the first of a
-    /// list is what a rule takes when its age group is not on the list.
-    /// </summary>
-    public static readonly AgeScope[] AnyAgeScope = [AgeScope.Both, AgeScope.Adult, AgeScope.Young];
-
-    /// <summary>Every sex, the widest first — see AnyAgeScope.</summary>
-    public static readonly GenderScope[] AnyGenderScope = [GenderScope.Any, GenderScope.Male, GenderScope.Female];
-
-    /// <summary>
     /// The age groups a special rule can take with this condition: the rule's age menu offers these alone, and a
-    /// rule of another age group gets the widest of them (ConditionSpecialRule.FitScope). Every group by default.
+    /// rule of another age group gets the widest of them (ConditionSpecialRule.FitScope). Every group by default
+    /// (RulesConstants.AnyAgeScope).
     /// </summary>
-    public virtual IReadOnlyList<AgeScope> AgeScopes => AnyAgeScope;
+    public virtual IReadOnlyList<AgeScope> AgeScopes => RulesConstants.AnyAgeScope;
 
     /// <summary>The sexes a special rule can take with this condition — see AgeScopes.</summary>
-    public virtual IReadOnlyList<GenderScope> GenderScopes => AnyGenderScope;
+    public virtual IReadOnlyList<GenderScope> GenderScopes => RulesConstants.AnyGenderScope;
 
     public void ChangeVariant()
     {
