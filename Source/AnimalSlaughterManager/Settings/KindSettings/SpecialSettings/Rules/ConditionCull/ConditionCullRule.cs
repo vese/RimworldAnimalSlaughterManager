@@ -15,7 +15,7 @@ public class ConditionCullRule : ConditionSpecialRule
 
     public ConditionCullRule(ConditionCullRulePreset preset)
     {
-        condition = preset.Condition?.ToSetting();
+        condition = preset.Condition?.ToCondition();
         ageScope = preset.AgeScope;
         genderScope = preset.GenderScope;
     }

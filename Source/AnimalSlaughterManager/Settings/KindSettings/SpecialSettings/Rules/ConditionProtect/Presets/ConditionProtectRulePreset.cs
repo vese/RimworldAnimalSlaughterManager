@@ -3,7 +3,7 @@ namespace ASM;
 /// <summary>The preset model of the condition rule of the protection list.</summary>
 public class ConditionProtectRulePreset : BaseProtectRulePreset
 {
-    public BasePriorityRulePreset? Condition;
+    public ISpecialRuleConditionPreset? Condition;
 
     public int KeepCount = 1;
 

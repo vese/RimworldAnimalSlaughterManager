@@ -15,6 +15,8 @@ public abstract class BasePriorityRule : ISpecialRuleCondition
     /// <summary>The rule's preset model.</summary>
     public abstract BasePriorityRulePreset ToPreset();
 
+    ISpecialRuleConditionPreset ISpecialRuleCondition.ToPreset() => ToPreset();
+
     public abstract string Label { get; }
     public abstract BasePriorityRule Clone();
 
