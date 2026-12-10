@@ -1,0 +1,2 @@
+# Shell scripts of the checks keep LF whatever the platform's line endings: bash stops at a CR.
+*.sh text eol=lf
