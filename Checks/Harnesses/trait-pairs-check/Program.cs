@@ -58,7 +58,7 @@ Set("has any above has positive: the lower is redundant", [General(true, TraitTy
 Set("no positive above no trait: the lower is redundant", [General(false, TraitType.Positive), General(false, TraitType.Both)], 1);
 Set("has positive above a specific positive trait: the lower is redundant", [General(true, TraitType.Positive), Specific(true)], 1);
 Set("no positive above a specific missing trait: nothing is redundant", [General(false, TraitType.Positive), Specific(false)], 0);
-Set("specific missing trait above no positive: nothing is redundant", [Specific(false), General(false, TraitType.Positive)], 0);
+Set("specific missing trait above no positive: the lower is redundant", [Specific(false), General(false, TraitType.Positive)], 1);
 Set("specific rule twice: duplicates", [Specific(false), Specific(false)], 2);
 Set("specific rule, opposite variants: the pair exhausts", [Specific(true), Specific(false)], 1);
 
@@ -71,7 +71,7 @@ Set("no positive above a specific missing trait next to a pregnancy rule: not co
 Set("has positive above a specific positive trait next to a pregnancy rule: the lower is redundant", [Pregnancy(), General(true, TraitType.Positive), Specific(true)], 1);
 Set("has any above a specific trait next to a pregnancy rule: the lower is redundant", [Pregnancy(), General(true, TraitType.Both), Specific(true)], 1);
 Set("has negative above a specific positive trait next to a pregnancy rule: not covered", [Pregnancy(), General(true, TraitType.Negative), Specific(true)], 0);
-Set("has positive above a specific missing trait next to a pregnancy rule: not covered", [Pregnancy(), General(true, TraitType.Positive), Specific(false)], 0);
+Set("has positive above a specific missing trait next to a pregnancy rule: the lower exhausts", [Pregnancy(), General(true, TraitType.Positive), Specific(false)], 1);
 Set("same variant twice next to a pregnancy rule: duplicates", [Pregnancy(), General(true, TraitType.Positive), General(true, TraitType.Positive)], 2);
 Set("has any above has positive next to a pregnancy rule: the lower is redundant", [Pregnancy(), General(true, TraitType.Both), General(true, TraitType.Positive)], 1);
 Set("no positive above no trait next to a pregnancy rule: the lower is redundant", [Pregnancy(), General(false, TraitType.Positive), General(false, TraitType.Both)], 1);
