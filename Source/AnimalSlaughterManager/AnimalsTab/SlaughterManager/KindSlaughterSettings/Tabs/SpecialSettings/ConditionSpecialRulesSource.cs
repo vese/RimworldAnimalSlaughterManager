@@ -84,7 +84,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     private static float ScopeControlsWidth(bool protect) => (protect ? KeepWidth : 0f) + ScopeWidth;
 
     /// <summary>A new rule of the list for the condition, with the widest age group and sex the condition takes.</summary>
-    public static ConditionSpecialRule CreateRule(SpecialListKind list, BasePriorityRule condition)
+    public static ConditionSpecialRule CreateRule(SpecialListKind list, ISpecialRuleCondition condition)
     {
         ConditionSpecialRule rule = list == SpecialListKind.Protect
             ? new ConditionProtectRule { condition = condition }
@@ -96,7 +96,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     // The priority lists' add entries; each brings one condition, through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<BasePriorityRule> addCondition)
+    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<ISpecialRuleCondition> addCondition)
     {
         // The bucket flags open a source's widest menu: a special rule's scope is its own, not a bucket's.
         foreach (var source in ServiceRegistry.GetServices<IRuleOptionsSource>())
@@ -199,7 +199,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     // the rule's place together.
     private static void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
-        var chosen = new List<BasePriorityRule>();
+        var chosen = new List<ISpecialRuleCondition>();
         var options = new List<FloatMenuOption>();
         AddConditionOptions(options, animalDef, condition =>
         {
