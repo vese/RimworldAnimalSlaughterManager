@@ -154,12 +154,11 @@ flowchart TB
     subgraph VA["KindPrioritySettings/Validation/"]
         CTX["RuleValidationContext"]
         V1["DuplicateValidator"]
-        V2["CoverageValidator<br/>ICoversRule"]:::contract
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
     end
 
     KPR -->|"Validate"| CTX
-    CTX --> V1 & V2 & V3
+    CTX --> V1 & V3
 
     subgraph AT["Интеграция ATS"]
         A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource"]
@@ -406,7 +405,7 @@ flowchart TB
 
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
-        C2["BasePriorityRule · BasePriorityRulePreset<br/>ICoversRule · RuleGroup · IRuleGroup"]
+        C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
         C3["IProtectRule · ISpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
