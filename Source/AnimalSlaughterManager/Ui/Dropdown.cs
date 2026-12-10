@@ -22,7 +22,8 @@ public static class Dropdown
         GUI.enabled = wasEnabled && enabled;
 
         var height = UIConstants.ButtonHeight;
-        if (enabled && Widgets.ButtonText(new Rect(x, y, width, height), label))
+        // The button is drawn disabled, not skipped: a guard before the call leaves the row without it.
+        if (Widgets.ButtonText(new Rect(x, y, width, height), label))
         {
             Find.WindowStack.Add(new FloatMenu(options));
         }
