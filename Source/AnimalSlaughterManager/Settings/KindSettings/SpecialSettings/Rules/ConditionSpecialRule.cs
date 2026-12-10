@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Verse;
 
 namespace ASM;
@@ -31,6 +33,39 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// game; null when there is nothing to notice — the condition's own notice (BasePriorityRule.GetKindWarning).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
+
+    /// <summary>
+    /// The age groups the rule can take — those its condition allows (BasePriorityRule.AgeScopes); the row's age
+    /// menu offers these alone. Every group without a condition.
+    /// </summary>
+    public IReadOnlyList<AgeScope> AgeScopes => condition?.AgeScopes ?? BasePriorityRule.AnyAgeScope;
+
+    /// <summary>The sexes the rule can take — see AgeScopes.</summary>
+    public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes ?? BasePriorityRule.AnyGenderScope;
+
+    /// <summary>
+    /// Replaces the age group and the sex the condition does not take with the widest it does — the first of its
+    /// lists. A new rule gets its scope so, as does a rule that got one from elsewhere: a replaced condition, a save,
+    /// a preset. Returns whether anything changed.
+    /// </summary>
+    public bool FitScope()
+    {
+        var changed = false;
+
+        if (!AgeScopes.Contains(ageScope))
+        {
+            ageScope = AgeScopes[0];
+            changed = true;
+        }
+
+        if (!GenderScopes.Contains(genderScope))
+        {
+            genderScope = GenderScopes[0];
+            changed = true;
+        }
+
+        return changed;
+    }
 
     public abstract ISpecialRule Copy();
 

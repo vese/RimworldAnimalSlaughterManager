@@ -93,9 +93,17 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
     private static float ScopeControlsWidth(bool protect) => (protect ? KeepWidth : 0f) + ScopeWidth;
 
-    private static ConditionSpecialRule CreateRule(SpecialListKind list, BasePriorityRule condition) => list == SpecialListKind.Protect
-        ? new ConditionProtectRule { condition = condition }
-        : new ConditionCullRule { condition = condition };
+    /// <summary>A new rule of the list for the condition, with the widest age group and sex the condition takes.</summary>
+    public static ConditionSpecialRule CreateRule(SpecialListKind list, BasePriorityRule condition)
+    {
+        ConditionSpecialRule rule = list == SpecialListKind.Protect
+            ? new ConditionProtectRule { condition = condition }
+            : new ConditionCullRule { condition = condition };
+
+        rule.FitScope();
+
+        return rule;
+    }
 
     // The priority lists' add entries; each brings one condition, through addCondition.
     private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<BasePriorityRule> addCondition)
@@ -124,8 +132,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
             left += KeepWidth;
         }
 
-        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), rule.SetAgeScope) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, val => val.Translate(), rule.SetGenderScope);
+        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope) + UIConstants.GapX;
+        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope);
 
         Text.Anchor = anchor;
     }

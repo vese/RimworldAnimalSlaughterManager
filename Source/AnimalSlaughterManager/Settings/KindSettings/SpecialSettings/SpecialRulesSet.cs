@@ -93,8 +93,21 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
 
         rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef)];
+        FitScopes();
         SettingsChangeTracker.Raise();
         return true;
+    }
+
+    /// <summary>
+    /// Brings every condition rule's age group and sex among those its condition takes (ConditionSpecialRule.FitScope):
+    /// the list took its rules from a file or a save, made for other conditions or by an earlier build.
+    /// </summary>
+    public void FitScopes()
+    {
+        foreach (var rule in rules.OfType<ConditionSpecialRule>())
+        {
+            rule.FitScope();
+        }
     }
 
     public void ExposeData(string label)
@@ -121,6 +134,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
 #pragma warning restore CS0612, CS0618
+            FitScopes();
         }
     }
 }

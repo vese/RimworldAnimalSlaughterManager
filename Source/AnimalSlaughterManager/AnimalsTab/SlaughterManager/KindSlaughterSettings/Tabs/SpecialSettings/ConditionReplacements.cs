@@ -33,13 +33,20 @@ public sealed class ConditionReplacements
             return null;
         }
 
+        // Each keeps the rule's scope; what its condition does not take is replaced (FitScope).
+        var age = rule.ageScope;
+        var sex = rule.genderScope;
         rule.condition = conditions[0];
+        rule.FitScope();
         var rules = new List<ISpecialRule> { rule };
 
         for (int i = 1; i < conditions.Count; i++)
         {
             var copy = (ConditionSpecialRule)rule.Copy();
             copy.condition = conditions[i];
+            copy.ageScope = age;
+            copy.genderScope = sex;
+            copy.FitScope();
             rules.Add(copy);
         }
 

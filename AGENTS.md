@@ -66,6 +66,12 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   Элементы — правила по условию мода (`ConditionSpecialRule`: условие — любое `BasePriorityRule` списков
   приоритетов плюс область — возраст и пол; `ConditionProtectRule` — защита с `keepCount`
   (`IProtectRule.SelectProtected` — первые подходящих), `ConditionCullRule` — обязательный забой (`Matches`)).
+  Возраст и пол правила — только принятые его условием (`BasePriorityRule.AgeScopes` / `GenderScopes`,
+  от самого широкого; беременность — только взрослые самки): меню строки предлагает одни принятые, один вариант —
+  кнопка без нажатия (`Dropdown.DrawEnum` со списком значений), а правило с непринятым возрастом или полом — новое
+  или получившее его со стороны (замена условия, сейв, пресет) — берёт самый широкий принятый
+  (`ConditionSpecialRule.FitScope`; зовут `ConditionSpecialRulesSource.CreateRule`, `ConditionReplacements`,
+  `SpecialRulesSet<T>`, `KindSettings.FromPreset`).
   Интеграция может принести свой тип элемента (`ISpecialRule`, для защиты — `IProtectRule`). Движок спрашивает
   сами элементы — контрактов-источников правил для движка нет. Скрайб — по-прежнему инлайн под лейблами main
   `keepTraits`/`forceCullTraits`; в сейвах main элементы этих списков идут без имени класса; такой список
