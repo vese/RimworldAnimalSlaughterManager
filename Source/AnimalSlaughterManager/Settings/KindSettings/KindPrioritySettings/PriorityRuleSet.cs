@@ -144,7 +144,7 @@ public class PriorityRuleSet
         {
             problems[index] ??= [];
 
-            // The pairwise coverage and the closure often find the same thing: a rule shows a message once.
+            // A rule shows a message once, whatever validator repeats it.
             if (!problems[index]!.Contains(message))
             {
                 problems[index]!.Add(message);
