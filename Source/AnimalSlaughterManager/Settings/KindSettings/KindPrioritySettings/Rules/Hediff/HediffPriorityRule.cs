@@ -8,7 +8,7 @@ namespace ASM;
 /// A rule by one hediff that is not a disease — an injury, an implant, an effect —: the animal carries it, or does
 /// not. Diseases are the other kind with their own rule, by the vanilla criterion.
 /// </summary>
-public class HediffPriorityRule : BasePriorityRule, ICoversRule<HediffAnyPriorityRule>
+public class HediffPriorityRule : BasePriorityRule
 {
     public bool has = true;
     public HediffDef? hediff;
@@ -47,12 +47,9 @@ public class HediffPriorityRule : BasePriorityRule, ICoversRule<HediffAnyPriorit
         _ => Type.EmptyTypes,
     };
 
-    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<HediffPriorityRule, HediffAnyPriorityRule>(), new SetClosureValidator()];
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 
     public override bool IsDuplicate(BasePriorityRule other) => other is HediffPriorityRule rule && has == rule.has && hediff?.defName == rule.hediff?.defName;
-
-    // «Has it not» by one hediff of the kind ⊆ «has none of the kind».
-    public bool Covers(HediffAnyPriorityRule other) => !has && !other.has && hediff?.GetKind() == other.kind;
 
     protected override void ChangeVariantInternal() => has = !has;
 }

@@ -33,8 +33,10 @@
   `IRuleDefsSource` — подменю эффектов мода их не предлагает вторично); `Presets/` — их DTO и конвертеры V2
   (`V2PriorityTraitRuleConverter`, `V2PriorityTraitGeneralRuleConverter`: DTO ↔ файловая модель);
   `Validation/AnimalTraitSet` — группа оси черт (`IRuleGroup`) для общей валидации списков
-  правил (`Specs/validation-rules.md`); `Common/` — понятия ATS `TraitInheritability` и
-  `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах — строковые имена).
+  правил (`Specs/validation-rules.md`); состояния группы — классы черт «полярность ×
+  наследуемость», поэтому замыкание различает и фильтр наследуемости; `Common/` — понятия
+  ATS `TraitInheritability` и `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах —
+  строковые имена).
 - **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — вклад интеграции в спец-правила:
   `TraitSpecialRulesSource` — только доступность черт и уведомление «Animal Traits System не
   обнаружен»; особые правила с чертами — правила по условию мода (`ConditionSpecialRule`) с
