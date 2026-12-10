@@ -20,6 +20,7 @@ public abstract class Dialog_TraitTable : Window
     private const float HeaderH = HeaderTopH + HeaderSubH;
     private const float RowH = 28f;
     private const float TopPad = 12f;             // keeps the scrollbar clear of the window's close-X
+    private const float BottomPad = 4f;           // the air under the last row of the table
     private const float BottomBarHeight = 40f;    // the Add-selected bar under the table
     private const float AddButtonWidth = 220f;
     private const float ShowAllButtonWidth = 180f;
@@ -203,17 +204,17 @@ public abstract class Dialog_TraitTable : Window
     private void DrawTable(Rect outRect, List<TraitTableColumn> visibleColumns, List<TraitTableRow> visibleRows)
     {
         float tableWidth = LeadingColumnWidth + visibleColumns.Sum(col => col.Width);
-        float contentHeight = HeaderH + visibleRows.Count * RowH + 4f;
-        Rect view = new(outRect.x, outRect.y, Mathf.Max(tableWidth, outRect.width), Mathf.Max(contentHeight, outRect.height));
+        float contentHeight = HeaderH + visibleRows.Count * RowH + BottomPad;
+        var (view, drawnWidth) = ScrollViewLayout.GetLayout(outRect, tableWidth, contentHeight, BottomPad);
         Widgets.BeginScrollView(outRect, ref scroll, view);
-        Rect header = new(view.x, view.y, view.width, HeaderH);
+        Rect header = new(view.x, view.y, drawnWidth, HeaderH);
         DrawHeader(header, visibleColumns);
 
         float y = view.y + HeaderH;
 
         for (int i = 0; i < visibleRows.Count; i++)
         {
-            Rect row = new(view.x, y, view.width, RowH);
+            Rect row = new(view.x, y, drawnWidth, RowH);
 
             if (i % 2 == 1)
             {
