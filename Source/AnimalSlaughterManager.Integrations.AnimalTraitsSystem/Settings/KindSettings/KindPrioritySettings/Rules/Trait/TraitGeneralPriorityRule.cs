@@ -6,7 +6,7 @@ using Verse;
 
 namespace ASM;
 
-public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGeneralPriorityRule>, ICoversRule<TraitPriorityRule>
+public class TraitGeneralPriorityRule : BasePriorityRule
 {
     public bool has = true;
     public TraitType type = TraitType.Both;
@@ -71,33 +71,10 @@ public class TraitGeneralPriorityRule : BasePriorityRule, ICoversRule<TraitGener
 
     public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
+
     public override bool IsDuplicate(BasePriorityRule other) =>
         other is TraitGeneralPriorityRule rule && has == rule.has && type == rule.type && inheritability == rule.inheritability;
-
-    public bool Covers(TraitGeneralPriorityRule other)
-    {
-        if (inheritability != other.inheritability)
-        {
-            return false;
-        }
-
-        // "Any trait" covers "positive/negative only" for "has".
-        if (type == other.type || (has && type == TraitType.Both && other.type != TraitType.Both))
-        {
-            return true;
-        }
-
-        // "Without positive/negative" covers "without any trait".
-        return !has && type != TraitType.Both && other.type == TraitType.Both;
-    }
-
-    // A specific positive/negative trait ⊆ the matching "has" general rule.
-    public bool Covers(TraitPriorityRule other) =>
-        other.has == has &&
-        inheritability == TraitInheritability.Both &&
-        type != TraitType.Both &&
-        other.trait != null &&
-        other.trait.isBad == (type == TraitType.Negative);
 
     // «Has / missing», then the trait type; once both have made a full round — the inheritability.
     protected override void ChangeVariantInternal()
