@@ -4,9 +4,11 @@ using System.Linq;
 
 namespace ASM;
 
-/// <summary>Training axis: per-skill «learned / not learned» flags plus the shared training
-/// status axis (none/partial/full). Skill combinations are not enumerated — a specific-skill
-/// rule only depends on its own def.</summary>
+/// <summary>Training axis in three blocks of animals — not trained, trained partially, trained fully — and the
+/// per-skill «learned / not learned» claims that cut across them. «Learned X» needs an animal with a training, so
+/// it takes the partial and the full block; an animal not trained at all has not learned X either, so «not learned
+/// X» takes all three; the two claims of one skill match every animal between them. Skill combinations are not
+/// enumerated — a rule by one skill depends only on its own def.</summary>
 public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 {
     public enum Status
@@ -18,30 +20,51 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
     private static readonly Status[] AllStatuses = [Status.None, Status.Partial, Status.Full];
 
-    private readonly HashSet<string> skills = new();
-
+    // Nothing to take: the closure keeps its books by the claims of the rules it walks.
     protected override void AcceptData(BasePriorityRule rule)
     {
-        if (rule is TrainingPriorityRule { trainable: not null } t)
-        {
-            skills.Add(t.trainable.defName);
-        }
     }
 
     public override void ValidateClosure(Action<int, string> addProblem)
     {
         var has = new Dictionary<string, int>();        // defName → index of the rule that closed «learned»
         var notHas = new Dictionary<string, int>();    // … «not learned»
-        var statuses = new Dictionary<Status, int>();  // status → index of the rule that closed it
+        var statuses = new Dictionary<Status, int>();  // status → index of the rule that closed its block
 
         // With `active` set, only the claims of the rules in it count.
-        bool AreSkillsCovered(ICollection<int>? active = null) => notHas.Values.Any(i => HasActiveClaim(i, active))
-            && (has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active))
-                || skills.All(s => has.TryGetValue(s, out var i) && HasActiveClaim(i, active)));
+        bool IsNoneCovered(ICollection<int>? active = null) =>
+            (statuses.TryGetValue(Status.None, out var none) && HasActiveClaim(none, active))
+            || notHas.Values.Any(i => HasActiveClaim(i, active)); // an animal not trained at all has learned no skill
 
-        bool IsSpaceCovered() => AllStatuses.All(s => statuses.ContainsKey(s)) || AreSkillsCovered();
+        // «Learned» and «not learned» of one skill match every animal between them.
+        bool IsPairCovered(ICollection<int>? active = null) =>
+            has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active));
 
-        IEnumerable<int> GetSkillClaimers() => has.Values.Concat(notHas.Values);
+        bool IsCovered(Status status, ICollection<int>? active = null) => status switch
+        {
+            Status.None => IsNoneCovered(active),
+            _ => (statuses.TryGetValue(status, out var claimer) && HasActiveClaim(claimer, active)) || IsPairCovered(active),
+        };
+
+        IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(statuses.Values);
+
+        // All the blocks the rule matches are closed: it is redundant. Otherwise it closes its own — and is the one
+        // to close the last when no block is left.
+        void Take(int index, Status[] blocks, Action close)
+        {
+            if (blocks.All(s => IsCovered(s)))
+            {
+                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => blocks.All(s => IsCovered(s, active))));
+                return;
+            }
+
+            close();
+
+            if (AllStatuses.All(s => IsCovered(s)))
+            {
+                MarkExhausts(addProblem, index);
+            }
+        }
 
         foreach (var (index, rule) in GetOrderedRules())
         {
@@ -55,57 +78,23 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
                         if (flags.TryGetValue(def, out var flagCloser))
                         {
                             MarkRedundant(addProblem, index, [flagCloser]);
-                            continue;
+                            break;
                         }
 
-                        if (AllStatuses.All(s => statuses.ContainsKey(s)))
-                        {
-                            MarkRedundant(addProblem, index, statuses.Values);
-                            continue;
-                        }
-
-                        if (AreSkillsCovered())
-                        {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
-                            continue;
-                        }
-
-                        flags[def] = index;
-
-                        if (IsSpaceCovered())
-                        {
-                            MarkExhausts(addProblem, index);
-                        }
-
+                        Take(index, specific.has ? [Status.Partial, Status.Full] : AllStatuses, () => flags[def] = index);
                         break;
                     }
 
                 case TrainingGeneralPriorityRule general:
                     {
-                        var matched = GetStatuses(general.type).ToList();
-
-                        if (matched.All(s => statuses.ContainsKey(s)))
+                        var blocks = GetStatuses(general.type).ToArray();
+                        Take(index, blocks, () =>
                         {
-                            MarkRedundant(addProblem, index, matched.Select(s => statuses[s]));
-                            continue;
-                        }
-
-                        if (AreSkillsCovered())
-                        {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetSkillClaimers(), active => AreSkillsCovered(active)));
-                            continue;
-                        }
-
-                        foreach (var status in matched)
-                        {
-                            statuses.TryAdd(status, index);
-                        }
-
-                        if (IsSpaceCovered())
-                        {
-                            MarkExhausts(addProblem, index);
-                        }
-
+                            foreach (var status in blocks)
+                            {
+                                statuses.TryAdd(status, index);
+                            }
+                        });
                         break;
                     }
             }
