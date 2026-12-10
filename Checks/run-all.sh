@@ -21,11 +21,10 @@ unity="$(cygpath -m "$REPO_ROOT")"
 [ "$v" = 1.7 ] && unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")"
 
 DEFAULT="composite-conditions-check training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check"
-# Harnesses of features a tree may not hold: trait-pairs-check names the general validators of trait rules,
-# traittable-layout-check the scroll layout of the trait table. They are run by name; a tree that holds both features
-# moves them into DEFAULT. So are the two that are no regression: closure-test prints the closure problems of synthetic
-# rule lists and asserts nothing, rank-log-check takes the mod assemblies folder on its command line — one build serves
-# both sides of a before and an after.
+# Harnesses of features a tree may not hold: trait-pairs-check names the general validators of trait rules. It is
+# run by name; a tree that holds the feature moves it into DEFAULT. So are the two that are no regression:
+# closure-test prints the closure problems of synthetic rule lists and asserts nothing, rank-log-check takes the mod
+# assemblies folder on its command line — one build serves both sides of a before and an after.
 
 # Static checks of the tree go first: a broken key or line ending is cheaper to read than a red harness.
 node "$checks/Tools/static.js" "$REPO_ROOT"

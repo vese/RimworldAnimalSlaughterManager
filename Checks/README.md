@@ -43,7 +43,7 @@
 | `marks-check` | те же пометки и пометки условий, которых у вида не бывает | `kind-settings`, `special-rules` |
 | `preset-check` | пресеты списков: свой скоуп, срез более широкого, отсутствующие def'ы | `presets` |
 | `save-roundtrip` | каждое поле правил списков приоритетов и спец-правил пишется и читается назад | `save-compatibility` |
-| `scrolllayout-check` | раскладка прокрутки таблицы менеджера забоя | `slaughter-manager-window` |
+| `scrolllayout-check` | раскладка прокрутки под скроллами — общий помощник `ScrollViewLayout.GetLayout`: таблица менеджера забоя (отступ 2 px под последней строкой) и таблица черт (4 px) | `slaughter-manager-window` |
 | `composite-conditions-check` | составные условия спец-правил: кого находят, подписи, группы, замены, файловая форма | `special-rules`, `save-compatibility` |
 | `hediff-groups-check` | меню хедиффов по видам, правила «имеет хедифф» и «любое из вида», их валидация, дефы интеграции | `kind-settings`, `integrations`, `validation-rules`, `special-rules` |
 | `sexless-animals-check` | виды без пола и без беременности: корзины, лимиты, пометки, колонки таблицы, условия | `kind-settings`, `slaughter-list`, `slaughter-manager-window`, `pregnant-slaughter`, `special-rules` |
@@ -55,7 +55,6 @@
 | Харнесс | Почему вне набора |
 |---|---|
 | `trait-pairs-check` | пары правил черт общими валидаторами (`validation-rules`); нужно дерево, где эти валидаторы есть |
-| `traittable-layout-check` | раскладка прокрутки таблицы черт; нужно дерево, где эта раскладка есть |
 | `closure-test` | печатает проблемы замыкания синтетических списков правил (`validation-rules`) и ничего не утверждает — инструмент отладки валидаторов |
 | `rank-log-check` | после `bash Checks/build-stubs.sh 1.6`: `dotnet run --project Checks/Harnesses/rank-log-check -c Release -- <папка сборок>` — порядок забоя в корзине и строки подробного лога; одна сборка харнесса служит обеим сторонам «до и после» |
 
@@ -68,7 +67,7 @@
 | `mutate-composite` | `composite-conditions-check` |
 | `mutate-hediff` | `hediff-groups-check` |
 | `mutate-conditions` | `special-conditions-check` |
-| `mutate-layout.js` | раскладка таблицы черт (`traittable-layout-check`); применяется вручную: `node mutate-layout.js <Dialog_TraitTable.cs> <M1..M4>` |
+| `mutate-layout` | `scrolllayout-check` |
 
 ## Что харнессами не закрыто
 
