@@ -5,7 +5,7 @@ using Verse;
 
 namespace ASM;
 
-public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule>
+public class TraitPriorityRule : BasePriorityRule
 {
     public bool has = true;
     public HediffDef? trait;
@@ -36,16 +36,12 @@ public class TraitPriorityRule : BasePriorityRule, ICoversRule<TraitPriorityRule
 
     public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
-    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<TraitPriorityRule, TraitPriorityRule>(), new SetClosureValidator()];
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 
     public override bool IsDuplicate(BasePriorityRule other) =>
         other is TraitPriorityRule rule &&
         trait?.defName == rule.trait?.defName &&
         has == rule.has;
-
-    public bool Covers(TraitPriorityRule other) =>
-        trait?.defName == other.trait?.defName &&
-        has == other.has;
 
     protected override void ChangeVariantInternal() => has = !has;
 

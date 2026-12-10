@@ -5,7 +5,7 @@ using Verse;
 
 namespace ASM;
 
-public class DiseasePriorityRule : BasePriorityRule, ICoversRule<DiseaseAnyPriorityRule>
+public class DiseasePriorityRule : BasePriorityRule
 {
     public bool has = true;
     public HediffDef? disease;
@@ -41,12 +41,9 @@ public class DiseasePriorityRule : BasePriorityRule, ICoversRule<DiseaseAnyPrior
 
     public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
 
-    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new CoverageValidator<DiseasePriorityRule, DiseaseAnyPriorityRule>(), new SetClosureValidator()];
+    public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 
     public override bool IsDuplicate(BasePriorityRule other) => other is DiseasePriorityRule rule && has == rule.has && disease?.defName == rule.disease?.defName;
-
-    /// Healthy ⊆ not having a specific disease.
-    public bool Covers(DiseaseAnyPriorityRule other) => !has && !other.has;
 
     protected override void ChangeVariantInternal() => has = !has;
 
