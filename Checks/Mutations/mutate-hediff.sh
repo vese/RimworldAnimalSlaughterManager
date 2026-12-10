@@ -22,7 +22,7 @@ caught=0
 survived=0
 
 git status --short -- Source > "$B/status-before.txt"
-for id in M1 M2 M3 M4 M5 M8 M9 M10 M11 M12 M13 M14 M15 M16 M17 M18 M19 M20; do
+for id in M1 M2 M3 M4 M8 M9 M10 M11 M12 M13 M14 M15 M16 M17 M18 M20; do
   file="$W/$(node "$T/Mutations/mutate-hediff.js" "$W" "$id" --file)"
   [ -n "${MUTATIONS:-}" ] && ! grep -qw "$id" <<< "$MUTATIONS" && continue
   [ ! -f "$file" ] && { echo "$id: no file [$file]"; survived=$((survived + 1)); continue; }

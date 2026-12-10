@@ -12,14 +12,15 @@ const rules = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Hediff/';
 const group = core + 'Settings/KindSettings/KindPrioritySettings/Validation/Validators/ClosureValidator/HediffSetRuleGroup.cs';
 
 // Each mutation: the file and the one line to break (found once). M6 and M7 went with the kind checks they
-// broke: a rule reaches a hediff group by the kind of its hediff, so the group no longer re-checks it. A «from» ending in a newline takes the file's own
+// broke: a rule reaches a hediff group by the kind of its hediff, so the group no longer re-checks it. M5 and M19
+// went with the Covers methods of the hediff rules they broke: since PR #50 the closure validator checks the
+// redundancy, and its hediff group is broken by M14-M16. A «from» ending in a newline takes the file's own
 // line ending.
 const mutations = {
     M1: [rules + 'HediffKind.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
     M2: [rules + 'HediffKind.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffKind.Implant : HediffKind.Effect;', 'return HediffKind.Effect;']],
     M3: [rules + 'HediffPriorityRule.cs', ['?.HasHediff(hediff) ?? false) == has;', '?.HasHediff(hediff) ?? false) != has;']],
     M4: [rules + 'HediffAnyPriorityRule.cs', ['if (hediff.def.GetKind() == kind)', 'if (hediff.def.GetKind() != kind)']],
-    M5: [rules + 'HediffPriorityRule.cs', ['=> !has && !other.has && hediff?.GetKind() == other.kind;', '=> !has && !other.has;']],
     M8: [rules + 'HediffMenuDefs.cs', ['hediff.GetKind() == kind && !claimed.Contains(hediff.defName)', 'hediff.GetKind() == kind']],
     M9: [rules + 'HediffMenuDefs.cs', ['hediff.GetKind() == kind && !claimed.Contains(hediff.defName)', '!claimed.Contains(hediff.defName)']],
     M10: [rules + 'HediffDisplay.cs', ['var key = (Kind: hediff.GetKind(), Label:', 'var key = (Kind: HediffKind.Effect, Label:']],
@@ -31,7 +32,6 @@ const mutations = {
     M16: [group, ['|| has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active));', '|| false;']],
     M17: [rules + 'Presets/V2HediffRuleConverter.cs', ['Hediff = file.Hediff', 'Hediff = null']],
     M18: [ats + 'Settings/KindSettings/KindPrioritySettings/Rules/Trait/TraitRuleDefsSource.cs', ['Defs => AtsApi.KnownTraitDefs;', 'Defs => [];']],
-    M19: [rules + 'HediffAnyPriorityRule.cs', ['=> has && other.has && other.hediff?.GetKind() == kind;', '=> has && other.has;']],
     M20: [rules + 'HediffPriorityRule.cs', ['HediffKind.Injury => [typeof(InjuryRuleGroup)],', 'HediffKind.Injury => [typeof(ImplantRuleGroup)],']],
 };
 
