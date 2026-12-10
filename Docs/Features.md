@@ -149,11 +149,12 @@ flowchart TB
         RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        CMP["CompositePriorityRule · CompositeMode<br/>условия: BasePriorityRule, группы вложены<br/>Simplify — наведение порядка"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
-    BR --- RB & RD & RH & RP & RT
+    BR --- RB & RD & RH & RP & RT & CMP
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
 
     subgraph VA["KindPrioritySettings/Validation/"]
@@ -273,6 +274,7 @@ flowchart TB
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки"]
         CRE["Tabs/SpecialSettings/<br/>ConditionReplacements —<br/>замена условия правила"]
+        DCD["Tabs/SpecialSettings/<br/>Dialog_CompositeCondition —<br/>редактор составного условия"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -294,6 +296,8 @@ flowchart TB
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
     CSR -->|"замена условия"| CRE
+    CSR -->|"«Несколько условий...» в меню,<br/>клик по составному условию"| DCD
+    T1 -.->|"клик по составному условию<br/>в списке приоритетов"| DCD
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
