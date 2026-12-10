@@ -30,7 +30,8 @@ public abstract class BasePriorityRule : IExposable
 
     public abstract bool Matches(Pawn? p);
 
-    /// <summary>True when the other rule is an identical duplicate; coverage is ICoversRule&lt;TOther&gt;.</summary>
+    /// <summary>True when the other rule is an identical duplicate; the rules a rule makes redundant are found by
+    /// the closure of its group (<see cref="IRuleGroup"/>).</summary>
     public virtual bool IsDuplicate(BasePriorityRule other) => false;
 
     /// <summary>
