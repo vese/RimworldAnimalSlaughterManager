@@ -10,8 +10,10 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 {
     private const int ListsCountInRow = 2;
 
-    private static readonly float ListsRowsCount = Mathf.Ceil(KindPrioritySettings.keys.Count / (float)ListsCountInRow);
-    private static readonly float ListsRowsGapYSum = (ListsRowsCount - 1) * 2 * UIConstants.GapY;
+    // The kind's buckets — four, or two for a kind without a sex — and the rows their lists take.
+    private IReadOnlyList<(bool Male, bool Adult)> Buckets => KindPrioritySettings.GetBuckets(animalDef);
+    private float ListsRowsCount => Mathf.Ceil(Buckets.Count / (float)ListsCountInRow);
+    private float ListsRowsGapYSum => (ListsRowsCount - 1) * 2 * UIConstants.GapY;
 
     private static List<BasePriorityRule>? clipboard;
 
@@ -26,9 +28,9 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     private bool HasClipboard => clipboard != null && clipboard.Count > 0;
 
-    private readonly PreferenceSettingsEditor preferenceSettingsPanel = new(settings.preferenceSettings, settings.preferenceSettings.Set, ASMKeys.PriorityHelp);
+    private readonly PreferenceSettingsEditor preferenceSettingsPanel = new(settings.preferenceSettings, settings.preferenceSettings.Set, ASMKeys.PriorityHelp, animalDef);
 
-    private readonly List<ReorderableListState> listsStates = [.. KindPrioritySettings.keys.Select(x => new ReorderableListState())];
+    private readonly List<ReorderableListState> listsStates = [.. KindPrioritySettings.GetBuckets(animalDef).Select(x => new ReorderableListState())];
 
     protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider _comp, ThingDef _animalDef)
     {
@@ -53,7 +55,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         var listHeight = MathF.Max(UIConstants.ListMinHeight, (contentHeight - ListsRowsGapYSum) / ListsRowsCount);
         var verticalDividerTop = top;
 
-        for (var i = 0; i < KindPrioritySettings.keys.Count; i += ListsCountInRow)
+        for (var i = 0; i < Buckets.Count; i += ListsCountInRow)
         {
             if (i > 0)
             {
@@ -66,10 +68,10 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
             var left = x;
 
-            for (var column = 0; column < ListsCountInRow && i + column < KindPrioritySettings.keys.Count; column++)
+            for (var column = 0; column < ListsCountInRow && i + column < Buckets.Count; column++)
             {
-                var key = KindPrioritySettings.keys[i + column];
-                var title = KindPrioritySettings.ruleSetsNames[key].Translate();
+                var key = Buckets[i + column];
+                var title = KindPrioritySettings.GetTitle(animalDef, key);
                 var setting = settings.prioritySettings.Get(key.Male, key.Adult);
                 var listState = listsStates[i + column];
 

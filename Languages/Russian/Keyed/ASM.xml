@@ -9,6 +9,8 @@
   <ASM.AdultFemales>Взрослые самки</ASM.AdultFemales>
   <ASM.YoungMales>Молодые самцы</ASM.YoungMales>
   <ASM.YoungFemales>Молодые самки</ASM.YoungFemales>
+  <ASM.Adults>Взрослые</ASM.Adults>
+  <ASM.Young>Молодые</ASM.Young>
   <ASM.OldestFirst>Сначала старших</ASM.OldestFirst>
   <ASM.YoungestFirst>Сначала молодых</ASM.YoungestFirst>
   <ASM.KeepTraits>Защита от забоя</ASM.KeepTraits>
@@ -23,6 +25,8 @@
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
+  <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; в настройках вида их группы называются «Взрослые» и «Молодые».</ASM.SexlessKindTip>
+  <ASM.SexlessColumnsTip>Самцов у этого вида нет: колонка не применяется. Взрослые и молодые считаются в колонках самок.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
@@ -38,9 +42,11 @@
   <ASM.GenderAny>Любой</ASM.GenderAny>
   <ASM.GenderMale>Самцы</ASM.GenderMale>
   <ASM.GenderFemale>Самки</ASM.GenderFemale>
+  <ASM.GenderScopeSexlessTip>У животных этого вида нет пола: правило с областью «Самцы» или «Самки» не подойдёт ни одному из них.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Не забивать беременных</ASM.PregNever>
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>
+  <ASM.PregnancyImpossibleTip>Животные этого вида не беременеют: у вида нет самок либо все его животные стерильны по правилам игры.</ASM.PregnancyImpossibleTip>
   <ASM.EggLayInfo>Яйцо: {0}\nНесёт каждые {1} дн.</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Индивидуальная защита животного от авто-забоя</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
