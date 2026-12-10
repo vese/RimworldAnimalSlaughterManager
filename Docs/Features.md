@@ -129,7 +129,7 @@ flowchart TB
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
-        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: BasePriorityRule<br/>ConditionProtectRule (keepCount) · ConditionCullRule"]
+        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: BasePriorityRule<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SREG["SpecialSettingsRegistration"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -219,14 +219,14 @@ flowchart TB
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
-    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Presets/V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
+    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Rules/<правило>/Presets/V2Condition…Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
         M3["KindPreset<br/>KindSettings.ToPreset · FromPreset"]
         M4["PrioritySettingsPreset · PriorityListPreset<br/>KindPrioritySettings (IPresettable)"]
         M5["SpecialListPreset<br/>весь список: SpecialRulesSet.ToPreset · FromPreset"]
-        M6["SpecialSettings/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset ·<br/>V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
+        M6["SpecialSettings/Rules/<правило>/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset<br/>и их V2-конвертеры;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
     end
 
     BASE -->|"все операции"| REPO

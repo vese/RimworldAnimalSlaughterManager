@@ -15,8 +15,8 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
                      Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
                      SpecialSettingsRegistration, Rules/ (ISpecialRule, IProtectRule, ConditionSpecialRule,
-                     ConditionCullRule, ConditionProtectRule), Presets/ (ConditionCullRulePreset,
-                     ConditionProtectRulePreset, V2Condition…Converter); Presets/),
+                     ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и V2-конвертер);
+                     Presets/ — DTO списков); Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
                      Presets/ (AllKindsPreset, BasePreset)
   Presets/           форматный слой: PresetRepository, PresetSerializer, RuleConverters, PresetsRegistration, Common/,
@@ -90,7 +90,8 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   (`IPresetConverter<TModel>`), файлы версии 1 читают V1-конвертеры через Legacy. **Правила
   конвертируются по одному**: у каждого типа правила и каждой версии файла свой конвертер
   (`IV2PriorityRuleConverter`/`IV2SpecialRuleConverter`, наследник `V2PriorityRuleConverter<,>`/
-  `V2SpecialRuleConverter<,>` рядом с DTO правила; у ванильных — в `Rules/<правило>/Presets/`),
+  `V2SpecialRuleConverter<,>` в папке правила, рядом с его DTO: правила приоритетов — `Rules/<правило>/Presets/`,
+  особые правила — `SpecialSettings/Rules/<правило>/Presets/`),
   регистрируется только через `RuleConverters.Add` — он же даёт сериализатору подтипы. Файловые
   модели V2 (`Presets/Models/V2/`) заморожены: меняется DTO — правится конвертер; нужна другая
   файловая модель — bump `PresetFormat.CurrentVersion` + конвертеры новой версии (рецепт в спеке).
