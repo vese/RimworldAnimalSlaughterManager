@@ -31,7 +31,7 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
                      (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов;
                      DefListCache — кэш списка def'ов до перезагрузки def'ов
-  Ui/                Dropdown, ReorderableList, UIConstants, UIIcons
+  Ui/                Dropdown, ReorderableList, ScrollViewLayout, UIConstants, UIIcons
   Translations/      ASMKeys — ключи переводов (1:1 с Languages/*/Keyed/ASM.xml)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция: отдельный проект и DLL,
                                                  ссылается на мод (не наоборот); раскладка та же —
