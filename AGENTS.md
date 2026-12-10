@@ -70,7 +70,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   от самого широкого; беременность — только взрослые самки): меню строки предлагает одни принятые, один вариант —
   кнопка без нажатия (`Dropdown.DrawEnum` со списком значений), а правило с непринятым возрастом или полом — новое
   или получившее его со стороны (замена условия, сейв, пресет) — берёт самый широкий принятый
-  (`ConditionSpecialRule.FitScope`; зовут `ConditionSpecialRulesSource.CreateRule`, `ConditionReplacements`,
+  (`ConditionSpecialRule.FitScope`; зовут `ConditionSpecialRulesSource.CreateRule`, `ConditionSpecialRule.WithConditions`,
   `SpecialRulesSet<T>`, `KindSettings.FromPreset`).
   Интеграция может принести свой тип элемента (`ISpecialRule`, для защиты — `IProtectRule`). Движок спрашивает
   сами элементы — контрактов-источников правил для движка нет. Скрайб — по-прежнему инлайн под лейблами main

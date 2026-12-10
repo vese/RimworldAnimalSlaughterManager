@@ -67,6 +67,23 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
         return changed;
     }
 
+    /// <summary>
+    /// The rules that take this one's place with the given conditions: a copy of this rule for each condition, with
+    /// the age group and the sex this rule has where the condition takes them (FitScope). This rule itself stays as
+    /// it is.
+    /// </summary>
+    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<BasePriorityRule> conditions)
+    {
+        foreach (var condition in conditions)
+        {
+            var copy = (ConditionSpecialRule)Copy();
+            copy.condition = condition;
+            copy.FitScope();
+
+            yield return copy;
+        }
+    }
+
     public abstract ISpecialRule Copy();
 
     public abstract BaseSpecialRulePreset ToPreset();

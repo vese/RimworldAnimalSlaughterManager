@@ -268,8 +268,7 @@ flowchart TB
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
-        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки"]
-        CRE["Tabs/SpecialSettings/<br/>ConditionReplacements —<br/>замена условия правила"]
+        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -290,7 +289,6 @@ flowchart TB
     KD --> T1 & T2 & T3
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    CSR -->|"замена условия"| CRE
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
