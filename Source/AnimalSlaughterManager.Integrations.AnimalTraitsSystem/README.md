@@ -36,13 +36,16 @@
   наследуемость», поэтому замыкание различает и фильтр наследуемости; `Common/` — понятия
   ATS `TraitInheritability` и `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах —
   строковые имена).
-- **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — элементы списков спец-правил мода,
-  разложены по спискам: `Protect/Trait/TraitProtectRule` (защита: держать N животных с чертой) и
-  `Cull/Trait/TraitCullRule` (обязательный забой: животные с чертой), их DTO и конвертеры V2
-  (`V2TraitProtectRuleConverter`, `V2TraitCullRuleConverter`) — в `Presets/` рядом;
-  `Rules/ITraitRule` — общий интерфейс элемента; `TraitSpecialRulesSource` — вклад интеграции в
-  списки мода: пункт меню «добавить черту», заголовки колонок и содержимое строк. Сами списки — у
-  мода (`SpecialRulesSet<T>`: правка, скрайб, пресеты списков; на вкладке —
+- **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — вклад интеграции в спец-правила:
+  `TraitSpecialRulesSource` — только доступность черт и уведомление «Animal Traits System не
+  обнаружен»; особые правила с чертами — правила по условию мода (`ConditionSpecialRule`) с
+  условием `TraitPriorityRule`, пункты меню приходят из `TraitRuleOptionsSource` — как в списках
+  приоритетов. Пресеты: `Protect/Trait/Presets/` (`TraitProtectRulePreset`,
+  `V2TraitProtectRuleConverter`) и `Cull/Trait/Presets/` (`TraitCullRulePreset`,
+  `V2TraitCullRuleConverter`) читают прежние файловые типы `TraitProtect`/`TraitCull` и создают
+  правило по условию; файловые модели — `Presets/Models/V2/V2TraitProtectRulePreset.cs` и
+  `V2TraitCullRulePreset.cs`, пишутся уже только `ConditionProtect`/`ConditionCull`. Сами списки —
+  у мода (`SpecialRulesSet<T>`: правка, скрайб, пресеты списков; на вкладке —
   `SpecialRulesListSection<T>`); своих секций и обёрток интеграция не держит.
 - **`Presets/Models/V2/`** — файловые V2-модели правил: замороженный формат (как
   `Presets/Models/V2/` в моде). После релиза не меняются; если меняется DTO — правится конвертер
@@ -50,8 +53,8 @@
 - **`Slaughter/`** — `TraitSlaughterSignals` (хорошие/плохие черты — тай-брейкер сортировки),
   `AtsExternalForceCullSource` (решения самого ATS из его интерфейса).
 - **`AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/`** — окна выбора черт:
-  `Dialog_TraitPicker` (пикер черт) и кнопка черты в строке правила (`TraitRuleListButton`);
-  открываются из окна настроек вида и знают его вид — таблица помечает черты, неприменимые к нему.
+  `Dialog_TraitPicker` (пикер черт); открывается из окна настроек вида и знает его вид — таблица
+  помечает черты, неприменимые к нему.
   - **`TraitPickers/TraitTable/`** — таблица черт, один компонент: окно `Dialog_TraitTable`
     (колонки имени, типа, наследуемости, применимости к виду и модификаторов; сортировка, поиск,
     перестановка и скрытие колонок), его модель — `TraitTableColumn`,
@@ -59,11 +62,15 @@
     статов); здесь же `TraitApplicabilityMarks` — ответы на вопросы применимости, которые строки
     правил задают на каждой отрисовке: держатся секунду и спрашиваются у ATS заново.
 - **`AnimalTraitsSystemRegistration`** (в корне проекта) — саморегистрация: сервисы, которым нужны
-  черты, — только при активном ATS; источник правил спец-списков, легаси-читатели и конвертеры файловой формы
-  правил (`RuleConverters.Add`) — безусловно.
+  черты, — только при активном ATS; источник спец-списков (теперь даёт только уведомление),
+  легаси-читатели и конвертеры файловой формы правил (`RuleConverters.Add`; специальные читают
+  прежние файловые типы `TraitProtect`/`TraitCull`) — безусловно.
 - **`Legacy/`** — читатели v1-форматов и правил main в сейвах: элемент списка без имени класса читается
-  как `TraitProtectRule`/`TraitCullRule` — те же классы, что были в main (`ReadSaveRule`); удаляется вместе
-  с остальным Legacy.
+  как `TraitProtectRule`/`TraitCullRule` (`ReadSaveRule`); `TraitProtectRule.cs`, `TraitCullRule.cs`,
+  `TraitRule.cs` (`[Obsolete]`, `ILegacySpecialRule`) читают сейвы под прежними именами классов
+  (`ASM.TraitProtectRule`, `ASM.TraitCullRule`, `ASM.TraitRule`) и при загрузке становятся правилами
+  по условию (`TraitPriorityRule { has = true }` — «есть черта») с теми же количеством, возрастом и
+  полом; удаляется вместе с остальным Legacy.
 
 ## Поведение (специфика ATS)
 
@@ -81,8 +88,9 @@
   течение секунды. Неприменимая к виду черта только помечается: колонкой «Применимость» в таблице
   выбора и жёлтым треугольником с восклицательным знаком в списках правил. Выбрать её и
   написать с ней правило можно — черту назначают и иначе (режим разработчика, другие моды).
-  Пометка — уведомление (`BasePriorityRule.GetKindWarning` у правил приоритетов, значок
-  `TraitRuleListButton` в особых правилах), не проблема валидации. Сбой внутри ATS при вопросе
+  Пометка — уведомление (`BasePriorityRule.GetKindWarning` у правил приоритетов; в особых правилах
+  её даёт само условие правила — `TraitPriorityRule.GetKindWarning`, строку рисует источник мода
+  `ConditionSpecialRulesSource`), не проблема валидации. Сбой внутри ATS при вопросе
   пишется в лог один раз, и до перезапуска игры каждая черта считается применимой.
 - Защита: первые `keepCount` животных, подходящих под критерии правила, в порядке, который задаёт
   мод по настройкам возраста вида; защита перевешивает обязательный забой.
