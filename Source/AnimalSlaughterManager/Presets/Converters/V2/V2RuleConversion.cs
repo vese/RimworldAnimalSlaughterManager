@@ -22,6 +22,15 @@ internal static class V2RuleConversion
         return priorityByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2RulePreset>(dto.GetType());
     }
 
+    /// <summary>
+    /// The file model of a condition's preset model: a condition is a rule of the priority lists, so its model is
+    /// written by that rule's own converter. A model of another kind has none here.
+    /// </summary>
+    public static V2RulePreset? ToFile(ISpecialRuleConditionPreset dto)
+    {
+        return dto is BasePriorityRulePreset ofPriorityRule ? ToFile(ofPriorityRule) : Missing<V2RulePreset>(dto.GetType());
+    }
+
     public static BasePriorityRulePreset? ToModel(V2RulePreset file)
     {
         Build();

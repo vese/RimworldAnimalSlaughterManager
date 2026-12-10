@@ -6,8 +6,8 @@ namespace ASM;
 /// <summary>
 /// What a condition rule of the special lists tests an animal with (ConditionSpecialRule.condition). The contract is
 /// the special lists' own: the rules of the priority lists are conditions — BasePriorityRule implements it — and the
-/// add menu takes them from the priority lists' own sources (IRuleOptionsSource). A condition's preset model is that
-/// of a priority rule (BasePriorityRulePreset).
+/// add menu takes them from the priority lists' own sources (IRuleOptionsSource). A condition's preset model is
+/// ISpecialRuleConditionPreset.
 /// </summary>
 public interface ISpecialRuleCondition : IExposable
 {
@@ -39,5 +39,5 @@ public interface ISpecialRuleCondition : IExposable
 
     ISpecialRuleCondition Clone();
 
-    BasePriorityRulePreset ToPreset();
+    ISpecialRuleConditionPreset ToPreset();
 }

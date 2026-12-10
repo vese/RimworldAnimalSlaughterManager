@@ -19,7 +19,7 @@ public class ConditionProtectRule : ConditionSpecialRule, IProtectRule
 
     public ConditionProtectRule(ConditionProtectRulePreset preset)
     {
-        condition = preset.Condition?.ToSetting();
+        condition = preset.Condition?.ToCondition();
         ageScope = preset.AgeScope;
         genderScope = preset.GenderScope;
         keepCount = preset.KeepCount;

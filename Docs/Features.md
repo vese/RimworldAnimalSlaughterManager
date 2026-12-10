@@ -414,7 +414,7 @@ flowchart TB
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule · ISpecialRuleCondition<br/>ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ISpecialRuleCondition<br/>ISpecialRuleConditionPreset · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
