@@ -35,7 +35,7 @@ public class TraitCullRule : ILegacySpecialRule, ISpecialRule, IExposable
 
     private ConditionCullRule Current() => new()
     {
-        condition = new RuleCondition(new TraitPriorityRule { has = true, trait = trait }),
+        condition = new TraitCondition { has = true, trait = trait },
         ageScope = ageScope,
         genderScope = genderScope
     };

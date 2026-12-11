@@ -6,21 +6,19 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A special rule whose test is a condition (RuleCondition — a rule of the priority lists, taken through the special
-/// lists' own class), narrowed to an age group and a sex. The conditions come from the same sources as the priority
-/// lists' add menu, so whatever the lists offer is a special rule too. The condition is scribed as the rule it holds
-/// (RuleCondition.Look).
+/// A special rule whose test is a condition (SpecialRuleCondition — a rule of the special lists' own), narrowed to an
+/// age group and a sex. The conditions come from the registered condition sources (IConditionOptionsSource).
 /// </summary>
 public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 {
-    public RuleCondition? condition;
+    public SpecialRuleCondition? condition;
     public AgeScope ageScope = AgeScope.Both;
     public GenderScope genderScope = GenderScope.Any;
 
     public bool HasNullDef => condition is null || condition.HasNullDef;
 
     /// <summary>The condition's label.</summary>
-    public string Label => condition?.Label ?? RulesConstants.MissingLabel;
+    public string Label => condition?.Label ?? ConditionConstants.MissingLabel;
 
     public bool Matches(Pawn? pawn) =>
         pawn != null
@@ -31,18 +29,18 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     /// <summary>
     /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
-    /// game; null when there is nothing to notice — the condition's own notice (RuleCondition.GetKindWarning).
+    /// game; null when there is nothing to notice — the condition's own notice (SpecialRuleCondition.GetKindWarning).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
 
     /// <summary>
-    /// The age groups the rule can take — those its condition allows (RuleCondition.AgeScopes); the row's age
+    /// The age groups the rule can take — those its condition allows (SpecialRuleCondition.AgeScopes); the row's age
     /// menu offers these alone. Every group without a condition.
     /// </summary>
-    public IReadOnlyList<AgeScope> AgeScopes => condition?.AgeScopes ?? RulesConstants.AnyAgeScope;
+    public IReadOnlyList<AgeScope> AgeScopes => condition?.AgeScopes ?? ConditionConstants.AnyAgeScope;
 
     /// <summary>The sexes the rule can take — see AgeScopes.</summary>
-    public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes ?? RulesConstants.AnyGenderScope;
+    public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes ?? ConditionConstants.AnyGenderScope;
 
     /// <summary>
     /// Replaces the age group and the sex the condition does not take with the widest it does — the first of its
@@ -73,7 +71,7 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// the age group and the sex this rule has where the condition takes them (FitScope). This rule itself stays as
     /// it is.
     /// </summary>
-    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<RuleCondition> conditions)
+    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<SpecialRuleCondition> conditions)
     {
         foreach (var condition in conditions)
         {
@@ -103,7 +101,9 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     public virtual void ExposeData()
     {
-        RuleCondition.Look(ref condition, "condition");
+#pragma warning disable CS0612, CS0618
+        LegacySavedConditions.Look(ref condition, "condition");
+#pragma warning restore CS0612, CS0618
         Scribe_Values.Look(ref ageScope, "ageScope", AgeScope.Both);
         Scribe_Values.Look(ref genderScope, "genderScope", GenderScope.Any);
     }

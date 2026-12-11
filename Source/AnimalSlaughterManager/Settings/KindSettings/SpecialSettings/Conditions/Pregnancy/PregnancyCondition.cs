@@ -1,0 +1,44 @@
+using RimWorld;
+using System;
+using System.Collections.Generic;
+using Verse;
+
+namespace ASM;
+
+/// <summary>The pregnancy condition: whether the animal is pregnant or carrying an egg.</summary>
+public sealed class PregnancyCondition : SpecialRuleCondition
+{
+    public bool has = true;
+
+    // Only adult females get pregnant, so a rule with this condition is about them alone.
+    private static readonly AgeScope[] adultScopes = [AgeScope.Adult];
+    private static readonly GenderScope[] femaleScopes = [GenderScope.Female];
+
+    public PregnancyCondition()
+    {
+    }
+
+    public PregnancyCondition(PregnancyConditionPreset preset)
+    {
+        has = preset.Has;
+    }
+
+    public override string Label => has ? ASMKeys.CondPregnantHas.Translate() : ASMKeys.CondPregnantMissing.Translate();
+
+    public override IReadOnlyList<AgeScope> AgeScopes => adultScopes;
+
+    public override IReadOnlyList<GenderScope> GenderScopes => femaleScopes;
+
+    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;
+
+    protected override void ChangeVariantInternal() => has = !has;
+
+    public override SpecialRuleCondition Clone() => new PregnancyCondition { has = has };
+
+    public override SpecialRuleConditionPreset ToPreset() => new PregnancyConditionPreset { Has = has };
+
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref has, "has", true);
+    }
+}

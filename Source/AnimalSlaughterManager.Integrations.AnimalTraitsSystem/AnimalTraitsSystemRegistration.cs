@@ -3,9 +3,10 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Self-registration of the Animal Traits System integration: the legacy readers and the section
-/// source register unconditionally, the slaughter services only with ATS active. The core resolves
-/// them through the registry contracts only.
+/// Self-registration of the Animal Traits System integration: the legacy readers, the converters of the
+/// rules and conditions and the section source register unconditionally; the options sources of the
+/// priority rules and of the conditions and the slaughter services only with ATS active. The core
+/// resolves them through the registry contracts only.
 /// </summary>
 [StaticConstructorOnStartup]
 public static class AnimalTraitsSystemRegistration
@@ -20,10 +21,13 @@ public static class AnimalTraitsSystemRegistration
 #pragma warning disable CS0612, CS0618
         ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
         ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
+        ServiceRegistry.Add<ILegacyConditionReader>(new EarlierTraitConditionReaders());
 #pragma warning restore CS0612, CS0618
         ServiceRegistry.Add<ISpecialRulesSource>(new TraitSpecialRulesSource());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
+        RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
+        RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 
@@ -33,6 +37,7 @@ public static class AnimalTraitsSystemRegistration
         }
 
         ServiceRegistry.Add<IRuleOptionsSource>(new TraitRuleOptionsSource());
+        ServiceRegistry.Add<IConditionOptionsSource>(new TraitConditionOptionsSource());
         ServiceRegistry.Add<IPawnSlaughterSignals>(new TraitSlaughterSignals());
         ServiceRegistry.Add<IExternalForceCullSource>(new AtsExternalForceCullSource());
     }

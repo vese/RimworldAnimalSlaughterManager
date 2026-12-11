@@ -14,7 +14,7 @@ public static class TraitApplicabilityMarks
     private const double LifetimeSeconds = 1.0;
 
     private static readonly Dictionary<(HediffDef Trait, ThingDef Kind), bool> traitAnswers = new();
-    private static readonly Dictionary<(TraitGeneralPriorityRule Rule, TraitType Type, TraitInheritability Inheritability, ThingDef Kind), bool> ruleAnswers = new();
+    private static readonly Dictionary<(object Owner, TraitType Type, TraitInheritability Inheritability, ThingDef Kind), bool> ruleAnswers = new();
     private static double clearedAt;
 
     /// <summary>Whether ATS gives the trait to animals of the kind; true when either is missing.</summary>
@@ -37,7 +37,14 @@ public static class TraitApplicabilityMarks
     }
 
     /// <summary>Whether the rule names at least one trait ATS gives to animals of the kind; true without a kind.</summary>
-    public static bool NamesApplicableTrait(TraitGeneralPriorityRule rule, ThingDef? kind)
+    public static bool NamesApplicableTrait(TraitGeneralPriorityRule rule, ThingDef? kind) =>
+        NamesApplicableTrait(rule, rule.type, rule.inheritability, kind);
+
+    /// <summary>Whether the condition of the special lists names at least one trait ATS gives to animals of the kind; true without a kind.</summary>
+    public static bool NamesApplicableTrait(TraitGeneralCondition condition, ThingDef? kind) =>
+        NamesApplicableTrait(condition, condition.type, condition.inheritability, kind);
+
+    private static bool NamesApplicableTrait(object owner, TraitType type, TraitInheritability inheritability, ThingDef? kind)
     {
         if (kind == null)
         {
@@ -47,10 +54,10 @@ public static class TraitApplicabilityMarks
         Expire();
 
         // The variant is a part of the key: a click on the row changes it on the same rule, and the answer follows at once.
-        if (!ruleAnswers.TryGetValue((rule, rule.type, rule.inheritability, kind), out bool names))
+        if (!ruleAnswers.TryGetValue((owner, type, inheritability, kind), out bool names))
         {
-            names = rule.HasApplicableTrait(kind);
-            ruleAnswers[(rule, rule.type, rule.inheritability, kind)] = names;
+            names = TraitGeneral.NamesApplicableTrait(type, inheritability, kind);
+            ruleAnswers[(owner, type, inheritability, kind)] = names;
         }
 
         return names;

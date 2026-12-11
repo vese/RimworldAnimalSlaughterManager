@@ -10,14 +10,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
 {
     public TrainingGeneralType type = TrainingGeneralType.PartialOrFull;
 
-    public override string Label => type switch
-    {
-        TrainingGeneralType.None => ASMKeys.CondTrainingNone.Translate(),
-        TrainingGeneralType.Partial => ASMKeys.CondTrainingPartial.Translate(),
-        TrainingGeneralType.PartialOrFull => ASMKeys.CondTrainingPartialOrFull.Translate(),
-        TrainingGeneralType.Full => ASMKeys.CondTrainingFull.Translate(),
-        _ => throw new NotImplementedException(),
-    };
+    public override string Label => type.Label();
 
     public override BasePriorityRule Clone() => new TrainingGeneralPriorityRule() { type = type };
 
@@ -36,14 +29,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
     }
 
 
-    public override bool Matches(Pawn? p) => type switch
-    {
-        TrainingGeneralType.None => !HasAnyTraining(p),
-        TrainingGeneralType.Partial => HasAnyTraining(p) && !AllTrained(p),
-        TrainingGeneralType.PartialOrFull => HasAnyTraining(p),
-        TrainingGeneralType.Full => AllTrained(p),
-        _ => throw new NotImplementedException(),
-    };
+    public override bool Matches(Pawn? p) => type.Matches(p);
 
     public override void ExposeData()
     {
@@ -58,73 +44,5 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
 
     public override bool IsDuplicate(BasePriorityRule other) => other is TrainingGeneralPriorityRule rule && type == rule.type;
 
-    protected override void ChangeVariantInternal() => type = type switch
-    {
-        TrainingGeneralType.None => TrainingGeneralType.Partial,
-        TrainingGeneralType.Partial => TrainingGeneralType.PartialOrFull,
-        TrainingGeneralType.PartialOrFull => TrainingGeneralType.Full,
-        TrainingGeneralType.Full => TrainingGeneralType.None,
-        _ => throw new NotImplementedException(),
-    };
-
-    private static bool HasAnyTraining(Pawn? p)
-    {
-        var tracker = p?.training;
-
-        if (tracker == null)
-        {
-            return false;
-        }
-
-        foreach (var td in TrainableUtility.TrainableDefsInListOrder)
-        {
-            if (tracker.HasLearned(td))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool AllTrained(Pawn? p)
-    {
-        var tracker = p?.training;
-
-        if (tracker == null)
-        {
-            return false;
-        }
-
-        var trainability = p?.RaceProps?.trainability;
-
-        if (trainability == null || trainability == TrainabilityDefOf.None)
-        {
-            return false;
-        }
-
-        var any = false;
-
-        foreach (var td in TrainableUtility.TrainableDefsInListOrder)
-        {
-            if (td.requiredTrainability == null)
-            {
-                continue;
-            }
-
-            if (td.requiredTrainability.intelligenceOrder > trainability.intelligenceOrder)
-            {
-                continue;
-            }
-
-            any = true;
-
-            if (!tracker.HasLearned(td))
-            {
-                return false;
-            }
-        }
-
-        return any;
-    }
+    protected override void ChangeVariantInternal() => type = type.Next();
 }
