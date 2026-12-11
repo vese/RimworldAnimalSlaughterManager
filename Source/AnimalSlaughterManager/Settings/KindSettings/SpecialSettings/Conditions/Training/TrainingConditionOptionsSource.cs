@@ -24,14 +24,12 @@ public sealed class TrainingConditionOptionsSource : IConditionOptionsSource
     // the condition of a new rule.
     private static void OpenTrainingSubmenu(ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        var trainability = animalDef.race?.trainability;
         var options = new List<FloatMenuOption>();
-        bool IsAvailable(TrainableDef td) => trainability != null && td.requiredTrainability != null &&
-            td.requiredTrainability.intelligenceOrder <= trainability.intelligenceOrder;
         // The label order is cached; the availability split depends on the kind and is made per opening.
-        foreach (var def in trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())]).OrderByDescending(IsAvailable))
+        // An unavailable trainable is one the condition rows would mark: the kind can't be trained in it.
+        foreach (var def in trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())]).OrderByDescending(trainable => TrainingConditionApplicability.IsApplicableToKind(trainable, animalDef)))
         {
-            var avail = IsAvailable(def);
+            var avail = TrainingConditionApplicability.IsApplicableToKind(def, animalDef);
             var icon = string.IsNullOrEmpty(def.icon) ? null : def.Icon;
             var col = avail ? Color.white : Color.gray;
             var label = ASMKeys.CondTrainingLearnedSub.Translate(def.LabelCap);
