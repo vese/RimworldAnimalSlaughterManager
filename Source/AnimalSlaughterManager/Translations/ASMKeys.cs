@@ -175,6 +175,8 @@ public static class ASMKeys
     public const string TraitNotApplicable = "ASM.TraitNotApplicable";
     public const string TraitNotApplicableTip = "ASM.TraitNotApplicableTip";
     public const string TraitSetNotApplicableTip = "ASM.TraitSetNotApplicableTip";
+    public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
+    public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string YoungFemales = "ASM.YoungFemales";
