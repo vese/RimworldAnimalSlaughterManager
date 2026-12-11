@@ -27,9 +27,13 @@ public sealed class TrainingConditionOptionsSource : IConditionOptionsSource
         var options = new List<FloatMenuOption>();
         // The label order is cached; the availability split depends on the kind and is made per opening.
         // An unavailable trainable is one the condition rows would mark: the kind can't be trained in it.
-        foreach (var def in trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())]).OrderByDescending(trainable => TrainingApplicability.IsApplicableToKind(trainable, animalDef)))
+        var entries = trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())])
+            .Select(trainable => (trainable, available: TrainingApplicability.IsApplicableToKind(trainable, animalDef)))
+            .OrderByDescending(entry => entry.available)
+            .ToList();
+
+        foreach (var (def, avail) in entries)
         {
-            var avail = TrainingApplicability.IsApplicableToKind(def, animalDef);
             var icon = string.IsNullOrEmpty(def.icon) ? null : def.Icon;
             var col = avail ? Color.white : Color.gray;
             var label = ASMKeys.CondTrainingLearnedSub.Translate(def.LabelCap);

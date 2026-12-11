@@ -12,8 +12,11 @@ namespace ASM;
 /// </summary>
 internal static class TrainingApplicability
 {
-    /// <summary>Whether animals of the kind can be trained in the skill; true when either is missing.</summary>
-    public static bool IsApplicableToKind(TrainableDef? trainable, ThingDef? kind)
+    /// <summary>The game's answer for the skill and the kind: accepted, refused without a reason (the skill is not for
+    /// the kind at all) or refused with the reason the Training tab shows (too small, not smart enough). A refusal
+    /// without a reason carries an empty <c>Reason</c>, not a null — the game builds it so. True when the skill or
+    /// the kind is missing.</summary>
+    public static AcceptanceReport GetReport(TrainableDef? trainable, ThingDef? kind)
     {
         if (trainable == null || kind == null)
         {
@@ -27,8 +30,11 @@ internal static class TrainingApplicability
             return false;
         }
 
-        return Pawn_TrainingTracker.CanAssignToTrain(trainable, kind, out _).Accepted;
+        return Pawn_TrainingTracker.CanAssignToTrain(trainable, kind, out _);
     }
+
+    /// <summary>Whether animals of the kind can be trained in the skill; true when either is missing.</summary>
+    public static bool IsApplicableToKind(TrainableDef? trainable, ThingDef? kind) => GetReport(trainable, kind).Accepted;
 
     /// <summary>Whether animals of the kind can be trained in at least one skill; true without a kind.</summary>
     public static bool IsTrainableKind(ThingDef? kind)
