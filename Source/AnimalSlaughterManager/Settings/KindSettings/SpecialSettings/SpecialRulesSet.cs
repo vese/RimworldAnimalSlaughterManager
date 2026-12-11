@@ -101,13 +101,19 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     /// <summary>
     /// Brings every condition rule's age group and sex among those its condition takes — for animals of the kind,
     /// when the kind is known (ConditionSpecialRule.FitScope): the list took its rules from a file or a save, made
-    /// for other conditions, for another kind or by an earlier build.
+    /// for other conditions, for another kind or by an earlier build. A rule whose scope changed is named in the
+    /// log: from here on it may take animals it did not, and nothing in the window says so.
     /// </summary>
     public void FitScopes(ThingDef? kind = null)
     {
         foreach (var rule in rules.OfType<ConditionSpecialRule>())
         {
-            rule.FitScope(kind);
+            var was = (rule.ageScope, rule.genderScope);
+
+            if (rule.FitScope(kind))
+            {
+                Log.Message($"[ASM] {kind?.LabelCap ?? "The kind"}, {List} rule \"{rule.Label}\": age group {was.Item1} -> {rule.ageScope}, sex {was.Item2} -> {rule.genderScope} — the ones its condition takes for the kind's animals.");
+            }
         }
     }
 
