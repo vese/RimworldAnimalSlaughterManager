@@ -208,7 +208,10 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **Окно «Менеджер забоя»** (`AnimalsTab/SlaughterManager/`): таблица видов — счётчики, ванильные лимиты и галочка привязанных, трёхзначная колонка беременных, числа защиты, кнопка «Настроить». Спека — `Specs/slaughter-manager-window.md`.
 - **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Умения помечает `TrainingApplicability` (`KindPrioritySettings/Rules/Training/`) — вопросом правила игры о виде, без кэша; им же подменю умений делит пункты на белые и серые (серые — те, чья строка правила помечена). Особые правила — правила по условию; вид условия —
   свой класс на каждом слое (наследник `SpecialListCondition`, модель, файловая модель, конвертер,
-  `IConditionOptionsSource`), правило приоритетов им не становится. Спека — `Specs/kind-settings.md`.
+  `IConditionOptionsSource`), правило приоритетов им не становится. Условия умений особых списков
+  помечает `TrainingConditionApplicability` (`SpecialSettings/Conditions/Training/`) — тот же вопрос
+  правилу игры, своим кодом, без общих помощников с правилами приоритетов; им же подменю умений особых
+  списков делит пункты на белые и серые. Спека — `Specs/kind-settings.md`.
 - **Правила по хедиффам** (`KindPrioritySettings/Rules/`): вид хедиффа даёт `HediffKind.GetKind` по
   самому определению — болезнь (`makesSickThought`), травма (класс `Hediff_Injury` или
   `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
