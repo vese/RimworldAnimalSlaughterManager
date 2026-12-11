@@ -50,6 +50,12 @@
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
+  <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
+  <ASM.CondInjuryAnyMissing>Not injured</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Maimed</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Not maimed</ASM.CondInjuryLastingMissing>
+  <ASM.CondImplantAnyHas>With implant</ASM.CondImplantAnyHas>
+  <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
@@ -103,6 +109,9 @@
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
+  <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
+  <ASM.CondAddImplant>Implant...</ASM.CondAddImplant>
+  <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation.</ASM.GeneralTabHelp>

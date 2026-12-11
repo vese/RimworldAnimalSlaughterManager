@@ -29,7 +29,8 @@
   разложено как ванильные правила мода: `TraitPriorityRule` (конкретная черта),
   `TraitGeneralPriorityRule` (положительная/отрицательная черта с фильтром наследуемости —
   только у правила на набор черт фильтр имеет смысл: у одной черты наследуемость постоянна),
-  `TraitRuleOptionsSource` (опции меню правил); `Presets/` — их DTO и конвертеры V2
+  `TraitRuleOptionsSource` (опции меню правил), `TraitRuleDefsSource` (заявляет черты ATS через
+  `IRuleDefsSource` — подменю эффектов мода их не предлагает вторично); `Presets/` — их DTO и конвертеры V2
   (`V2PriorityTraitRuleConverter`, `V2PriorityTraitGeneralRuleConverter`: DTO ↔ файловая модель);
   `Validation/AnimalTraitSet` — группа оси черт (`IRuleGroup`) для общей валидации списков
   правил (`Specs/validation-rules.md`); состояния группы — классы черт «полярность ×
@@ -42,7 +43,8 @@
   отдельное правило особых списков, а не правило приоритетов. `TraitCondition` (конкретная черта),
   `TraitGeneralCondition` (набор черт: полярность × наследуемость) — наследники `SpecialListCondition`
   мода; `TraitConditionOptionsSource` (`IConditionOptionsSource`) — пункты меню «добавить» особых
-  списков (пикер черт, «есть черта»); `Presets/` — их DTO (`TraitConditionPreset`,
+  списков (пикер черт, «есть черта»), `TraitConditionDefsSource` (`IConditionDefsSource` — заявляет
+  черты ATS, подменю эффектов мода их не предлагает вторично); `Presets/` — их DTO (`TraitConditionPreset`,
   `TraitGeneralConditionPreset`) и конвертеры V2 (`V2TraitConditionConverter`,
   `V2TraitGeneralConditionConverter`: DTO ↔ файловая модель). Правила приоритетов об этих классах не
   знают, а эти — о правилах приоритетов: общих помощников метки, срабатывания, смены варианта и

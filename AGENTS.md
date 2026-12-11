@@ -17,7 +17,7 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
                      Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
                      SpecialSettingsRegistration, Conditions/ (SpecialListCondition, IConditionOptionsSource,
-                     <вид>/ — условие особых списков, класс на вид), Rules/ (ISpecialRule, IProtectRule,
+                     IConditionDefsSource, <вид>/ — условие особых списков, класс на вид), Rules/ (ISpecialRule, IProtectRule,
                      ConditionSpecialRule, ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и
                      V2-конвертер); Presets/ — DTO списков и SpecialListConditionPreset)); Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
@@ -61,13 +61,13 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 
 - **Контракты лежат у фичи-потребителя**: движок забоя — `Slaughter/Interfaces/`
   (IExternalForceCullSource, IPawnSlaughterSignals); правила приоритетов —
-  `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
+  `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource, IRuleDefsSource) и `Validation/` (IRuleGroup,
   IRuleSetValidator); особые правила — `SpecialSettings/Rules/` (ISpecialRule, IProtectRule); условия
-  особых списков — `SpecialSettings/Conditions/` (SpecialListCondition, IConditionOptionsSource); вкладка
-  «Особые правила» — `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида —
-  `KindSlaughterSettings/Tabs/`. Правило другого типа этим правилом не берётся — у каждого типа правила
-  свои классы на каждом слое (вид, модель для пресетов, файловая модель, конвертер, источник пунктов
-  меню): см. «Спец-правила вида».
+  особых списков — `SpecialSettings/Conditions/` (SpecialListCondition, IConditionOptionsSource,
+  IConditionDefsSource); вкладка «Особые правила» — `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`;
+  табы окна вида — `KindSlaughterSettings/Tabs/`. Правило другого типа этим правилом не берётся — у каждого
+  типа правила свои классы на каждом слое (вид, модель для пресетов, файловая модель, конвертер, источник
+  пунктов меню): см. «Спец-правила вида».
 - **Спец-правила вида** (защита + обязательный забой): списки хранит мод — `KindSettings.specialRules`
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`).
   Элементы — правила по условию мода (`ConditionSpecialRule`: условие — `SpecialListCondition`, новое
@@ -77,16 +77,19 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   (`SpecialSettings/Conditions/`): абстрактный `SpecialListCondition` (метка, `Matches`, область, смена
   варианта, `Clone`, `ToPreset`, уведомление о виде) и класс на каждый вид (`Bond/` — `BondCondition`,
   `Pregnancy/` — `PregnancyCondition`, `Disease/` — `DiseaseCondition` и `DiseaseAnyCondition`,
-  `Training/` — `TrainingCondition` и `TrainingGeneralCondition`; у ATS — `TraitCondition`,
+  `Hediff/` — `HediffCondition` и `HediffAnyCondition`, `Training/` — `TrainingCondition` и
+  `TrainingGeneralCondition`; у ATS — `TraitCondition`,
   `TraitGeneralCondition`) со своей моделью для пресетов (`SpecialListConditionPreset` в
   `SpecialSettings/Presets/` и `<вид>ConditionPreset` рядом с условием), своей файловой моделью V2
   (`V2<вид>ConditionPreset`, `Presets/Models/V2/`) и своим конвертером (`V2<вид>ConditionConverter`).
   Новое правило приоритетов условием само не становится — вид условия приносят таким же набором классов.
   Правила приоритетов об особых правилах не знают; особые правила, их DTO, вкладка, конвертеры и условия
   типами правил приоритетов не пользуются. **Семейства независимы и общего кода не имеют:** правило
-  приоритетов и условие одного вида (уровень дрессировки, набор черт) совпадают в том, что проверяют, но
-  каждое держит свой код метки, срабатывания, смены варианта и подменю выбора; общие помощники и обёртки
-  между ними не заводить, и следить, чтобы двойники не разошлись, не нужно — у каждого семейства свои
+  приоритетов и условие одного вида (уровень дрессировки, набор черт, хедифф и его вид) совпадают в том,
+  что проверяют, но каждое держит свой код метки, срабатывания, смены варианта и подменю выбора; заявки
+  def'ов — у интеграции черты своего мода, у мода беременность — читает подменю своего семейства
+  (`IRuleDefsSource` — правила, `IConditionDefsSource` — условия); общие помощники и обёртки между ними
+  не заводить, и следить, чтобы двойники не разошлись, не нужно — у каждого семейства свои
   ожидания в `condition-scope-check`. Сейв пишет и читает условие его собственным классом под меткой `condition`,
   файловую модель переводят конвертеры самих условий (`V2RuleConversion.ToFile` и `ToCondition`), без
   проверки типа.
@@ -109,8 +112,8 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   источник мода `ConditionSpecialRulesSource` (регистрируется со стороны вкладки —
   `SpecialSettingsTabRegistration`), пункты меню «добавить» он собирает из всех `IConditionOptionsSource`
   в порядке регистрации (`SpecialSettingsRegistration`; виды условия приносят свои
-  `<вид>ConditionOptionsSource` — беременность, привязанность, болезнь и тренированность в ядре, черты —
-  в интеграции);
+  `<вид>ConditionOptionsSource` — беременность, привязанность, болезнь, травмы, импланты, эффекты и
+  тренированность в ядре, черты — в интеграции);
   интеграция может добавить своё через `ISpecialRulesSource`. Спеки — `Specs/special-rules.md`,
   `Specs/save-compatibility.md`.
 - **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
@@ -221,6 +224,32 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Особые правила — правила по условию; вид условия —
   свой класс на каждом слое (наследник `SpecialListCondition`, модель, файловая модель, конвертер,
   `IConditionOptionsSource`), правило приоритетов им не становится. Спека — `Specs/kind-settings.md`.
+- **Правила по хедиффам** (`KindPrioritySettings/Rules/`): вид хедиффа даёт `HediffKind.GetKind` по
+  самому определению — болезнь (`makesSickThought`), травма (класс `Hediff_Injury` или
+  `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
+  классы в `Rules/Disease/`, у остальных видов — общие в `Rules/Hediff/`: `HediffPriorityRule` по одному
+  хедиффу (правило по одной травме не различает заживающую и постоянную) и «любой из вида»
+  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffKind.cs` (Injury,
+  LastingInjury, Implant). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
+  травму, которая ещё заживает, «Травмировано» — хоть одну постоянную травму (шрам — травма, ставшая
+  постоянной, — или отсутствующую часть тела); в меню «Травмировано» стоит после «Ранено». Подменю
+  хедиффов — `HediffMenuDefs`, подписи с различением тёзок — `HediffDisplay`; ни то, ни другое не ходит
+  по базе def'ов на каждой отрисовке. Файловый тип `Hediff` отклоняет болезнь с ошибкой в логе: правило
+  пропускается, условие удаляется. Def'ы, у которых уже есть своё правило или условие, заявляются через
+  `IRuleDefsSource`/`IConditionDefsSource` — интеграция так заявляет черты своего мода, мод — беременность
+  (`PregnancyRuleDefsSource` в `KindPrioritySettings/Rules/Pregnancy/`, `PregnancyConditionDefsSource` в
+  `SpecialSettings/Conditions/Pregnancy/`); подменю хедиффов такие def'ы пропускает. Группы валидации:
+  `InjuryRuleGroup` считает два состояния животного (заживающие травмы и постоянные), `ImplantRuleGroup`
+  и `HealthRuleGroup` — одно; общая база `HediffSetRuleGroup` (`Validation/Validators/ClosureValidator/`)
+  решает один вопрос — осталось ли животное, которого не берут заявки правил выше (правило избыточно,
+  когда такого животного нет для него; исчерпывает список, когда его нет ни для какого). Условия особых
+  списков по тем же хедиффам — свои классы в `SpecialSettings/Conditions/Hediff/` (`HediffCondition`,
+  `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано»; вид хедиффа —
+  `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
+  вида» — перечисление `HediffAnyConditionKind` (`HediffConditionKind.cs`, двойник `HediffAnyKind`);
+  подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
+  они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
+  `Specs/validation-rules.md`, `Specs/special-rules.md`.
 - **4 настройки возраста×пола**: глобальные (вкладка «Общие» окна вида — меняет глобальную настройку и перезаписывает её всем видам, у которых уже есть свои настройки); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
 - **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.
