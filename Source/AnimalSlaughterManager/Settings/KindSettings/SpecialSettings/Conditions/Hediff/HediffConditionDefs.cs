@@ -5,22 +5,23 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The hediffs the submenus of the hediff conditions offer, by group. What an integration gives its own
-/// conditions from (IConditionDefsSource) is left out — it offers those itself.
+/// The hediffs the submenus of the hediff conditions offer, by kind. What has conditions of its own already — the
+/// traits an integration gives its conditions from (IConditionDefsSource), the pregnancy — is left out: its own
+/// option offers it.
 /// </summary>
-internal static class HediffGroupDefs
+internal static class HediffConditionDefs
 {
     private static readonly DefListCache<HediffDef> hediffs = new();
 
     /// <summary>Every hediff def of the database that is not a disease, by label.</summary>
     public static IReadOnlyList<HediffDef> All => hediffs.Get(GetOrdered);
 
-    /// <summary>The hediffs of the group.</summary>
-    public static IReadOnlyList<HediffDef> Get(HediffGroup group)
+    /// <summary>The hediffs of the kind.</summary>
+    public static IReadOnlyList<HediffDef> Get(HediffConditionKind kind)
     {
         var claimed = GetClaimedNames();
 
-        return [.. All.Where(hediff => hediff.GetGroup() == group && !claimed.Contains(hediff.defName))];
+        return [.. All.Where(hediff => HediffConditionKinds.GetKind(hediff) == kind && !claimed.Contains(hediff.defName))];
     }
 
     // Diseases are left out from the start: the disease conditions have their own submenu.

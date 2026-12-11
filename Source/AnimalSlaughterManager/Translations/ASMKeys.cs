@@ -39,6 +39,8 @@ public static class ASMKeys
     public const string CondImplantAnyMissing = "ASM.CondImplantAnyMissing";
     public const string CondInjuryAnyHas = "ASM.CondInjuryAnyHas";
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
+    public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
+    public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasSub = "ASM.CondHasSub";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";

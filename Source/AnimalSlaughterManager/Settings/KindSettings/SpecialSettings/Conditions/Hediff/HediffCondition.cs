@@ -4,7 +4,8 @@ namespace ASM;
 
 /// <summary>
 /// The condition of one hediff that is not a disease — an injury, an implant, an effect: whether the animal
-/// carries it. Diseases have conditions of their own, by the vanilla criterion.
+/// carries it — a wound that still heals or the scar it turned into alike. Diseases have conditions of their
+/// own, by the vanilla criterion.
 /// </summary>
 public sealed class HediffCondition : SpecialListCondition
 {
@@ -19,11 +20,18 @@ public sealed class HediffCondition : SpecialListCondition
     {
         has = preset.Has;
         hediff = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Hediff, false);
+
+        // A disease is not this condition's hediff: its conditions are of their own class.
+        if (hediff != null && HediffConditionKinds.GetKind(hediff) == HediffConditionKind.Disease)
+        {
+            Log.Error($"[ASM] The preset names the disease \"{preset.Hediff}\" as a hediff of a condition by one hediff — the condition is dropped.");
+            hediff = null;
+        }
     }
 
     public override bool HasNullDef => hediff == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(HediffGroupLabels.Get(hediff));
+    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(HediffConditionLabels.GetLabel(hediff));
 
     public override bool Matches(Pawn? pawn) => hediff != null && (pawn?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
