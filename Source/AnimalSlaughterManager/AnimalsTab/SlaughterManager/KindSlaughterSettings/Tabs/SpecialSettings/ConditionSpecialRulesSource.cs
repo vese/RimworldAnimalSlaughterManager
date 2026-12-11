@@ -1,17 +1,16 @@
+using RimWorld;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RimWorld;
 using UnityEngine;
 using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// The mod's own contribution to the special-rules lists: the rules that test a condition of the priority lists
-/// (ConditionSpecialRule). Their add entries are the priority lists' own — every registered IRuleOptionsSource —
-/// and their rows are one drawing for every condition: the condition's label, the button replacing it and the
-/// rule's scope.
+/// The mod's own contribution to the special-rules lists: the rules that test a condition (ConditionSpecialRule).
+/// Their add entries come from every registered condition source (IConditionOptionsSource), and their rows are one
+/// drawing for every condition: the condition's label, the button replacing it and the rule's scope.
 /// </summary>
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 {
@@ -23,9 +22,6 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     // The replace button at the right end of the condition, with the notice icon to its left when there is one.
     private const float ReplaceWidth = UIConstants.IconSize;
     private const float NoticeWidth = UIConstants.IconSize + UIConstants.GapX;
-
-    // The conditions chosen through the replace button wait here for the rule's next row.
-    private readonly ConditionReplacements replacements = new();
 
     public bool Available => true;
 
@@ -70,7 +66,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add) =>
-        AddConditionOptions(options, animalDef, condition => add([CreateRule(list, condition)]));
+        AddConditionOptions(options, animalDef, condition => add([ConditionSpecialRule.For(list, condition)]));
 
     public bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
@@ -79,42 +75,30 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
             return false;
         }
 
-        // Applied as late as the row's next drawing: the choice arrives one condition at a time, and how many there
-        // are is known only when they stop coming.
-        if (replacements.Take(conditionRule) is { } replaced)
-        {
-            replace(replaced);
-        }
-
-        DrawRow(content, conditionRule, animalDef);
+        DrawRow(content, conditionRule, animalDef, replace);
 
         return true;
     }
 
     private static float ScopeControlsWidth(bool protect) => (protect ? KeepWidth : 0f) + ScopeWidth;
 
-    private static ConditionSpecialRule CreateRule(SpecialListKind list, BasePriorityRule condition) => list == SpecialListKind.Protect
-        ? new ConditionProtectRule { condition = condition }
-        : new ConditionCullRule { condition = condition };
-
-    // The priority lists' add entries; each brings one condition, through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<BasePriorityRule> addCondition)
+    // Every registered condition source's entries; each brings its condition through addCondition.
+    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        // The bucket flags open a source's widest menu: a special rule's scope is its own, not a bucket's.
-        foreach (var source in ServiceRegistry.GetServices<IRuleOptionsSource>())
+        foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
         {
-            source.AddRuleOptions(options, male: false, adult: true, animalDef, addCondition);
+            source.AddConditionOptions(options, animalDef, addCondition);
         }
     }
 
-    private void DrawRow(Rect content, ConditionSpecialRule rule, ThingDef animalDef)
+    private void DrawRow(Rect content, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var anchor = Text.Anchor;
         var top = content.y + (content.height - UIConstants.ButtonHeight) / 2f;
         var left = content.x;
         var controlsWidth = ScopeControlsWidth(rule is ConditionProtectRule);
 
-        left += DrawCondition(new Rect(left, top, content.xMax - controlsWidth - left, UIConstants.ButtonHeight), rule, animalDef);
+        left += DrawCondition(new Rect(left, top, content.xMax - controlsWidth - left, UIConstants.ButtonHeight), rule, animalDef, replace);
 
         Text.Anchor = TextAnchor.UpperLeft;
 
@@ -124,15 +108,15 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
             left += KeepWidth;
         }
 
-        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, val => val.Translate(), rule.SetAgeScope) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, val => val.Translate(), rule.SetGenderScope);
+        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
+        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope, rule.ScopeTip);
 
         Text.Anchor = anchor;
     }
 
     // The condition as a label button — a click switches the condition's variant — the notice icon when the
     // condition cannot work for the kind, and the button replacing the condition. Returns the width drawn.
-    private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef)
+    private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var notice = rule.GetKindWarning(animalDef);
         var right = rect.xMax - ReplaceWidth;
@@ -150,6 +134,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         if (Widgets.ButtonInvisible(button) && rule.condition is { HasNullDef: false } condition)
         {
             condition.ChangeVariant();
+            // A variant may take another age group or sex than the one before it: the rule follows its condition.
+            rule.FitScope();
         }
 
         var color = GUI.color;
@@ -175,7 +161,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         if (Widgets.ButtonImage(replaceRect, TexButton.Rename))
         {
-            OpenReplaceMenu(rule, animalDef);
+            OpenReplaceMenu(rule, animalDef, replace);
         }
 
         GUI.color = color;
@@ -196,11 +182,18 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
     }
 
-    // The same entries as the add menu; the chosen conditions take the rule's place on its next row.
-    private void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef)
+    // The same entries as the add menu. A chosen condition takes a copy of the rule with the rule's age group and sex;
+    // the choice may bring several — the trait picker lets more than one be picked — and all that came so far take
+    // the rule's place together.
+    private static void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
+        var chosen = new List<SpecialListCondition>();
         var options = new List<FloatMenuOption>();
-        AddConditionOptions(options, animalDef, condition => replacements.Queue(rule, condition));
+        AddConditionOptions(options, animalDef, condition =>
+        {
+            chosen.Add(condition);
+            replace(rule.WithConditions(chosen));
+        });
 
         if (options.Count > 0)
         {

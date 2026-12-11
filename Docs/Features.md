@@ -129,21 +129,23 @@ flowchart TB
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
-        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: BasePriorityRule<br/>ConditionProtectRule (keepCount) · ConditionCullRule"]
-        SREG["SpecialSettingsRegistration"]
+        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource<br/>Bond/ · Pregnancy/ · Disease/ · Training/<br/>— условия особых списков, класс на вид"]
+        SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
     end
 
     SS --> GS & IP & PS & KS
     KS --> KP & KPR & SR
-    SR --- SRC
-    SREG -.->|"регистрирует ConditionSpecialRulesSource<br/>и V2-конвертеры"| SR
+    SR --- SRC & SRCN
+    SREG -.->|"регистрирует источники условий и V2-конвертеры"| SRCN
+    SRC -->|"условие — SpecialListCondition"| SRCN
     GS --> SH
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
@@ -169,15 +171,15 @@ flowchart TB
 
     subgraph AT["Интеграция ATS"]
         A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource · TraitRuleDefsSource"]
-        A2["Legacy/: TraitProtectRule · TraitCullRule ·<br/>TraitRule — чтение сейвов прежних типов"]:::legacy
-        A3["TraitRuleOptionsSource →<br/>условия-черты в особых правилах"]
+        A2["Legacy/: TraitProtectRule · TraitCullRule ·<br/>TraitRule — чтение сейвов прежних типов;<br/>TraitProtectRulePreset · TraitCullRulePreset —<br/>прежние файловые типы"]:::legacy
+        A3["Conditions/Trait/:<br/>TraitCondition · TraitGeneralCondition<br/>TraitConditionOptionsSource — условия-черты"]
         A4["TraitSpecialRulesSource —<br/>только уведомление"]
     end
 
     A1 -.->|"расширяют"| BR
     A1 -.->|"реализует"| OPT
     A2 -.->|"при загрузке — правила по условию"| SR
-    A3 -.->|"условия в меню «добавить»"| SR
+    A3 -.->|"условия в меню «добавить»"| SRCN
     A4 -.->|"уведомление без ATS"| SR
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
@@ -222,14 +224,15 @@ flowchart TB
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
-    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Presets/V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
+    RCR["конвертеры правил и условий — рядом с их DTO<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Rules/<правило>/Presets/V2Condition…RuleConverter,<br/>SpecialSettings/Conditions/<вид>/Presets/V2<вид>ConditionConverter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/,<br/>SpecialSettings/Conditions/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
         M3["KindPreset<br/>KindSettings.ToPreset · FromPreset"]
         M4["PrioritySettingsPreset · PriorityListPreset<br/>KindPrioritySettings (IPresettable)"]
         M5["SpecialListPreset<br/>весь список: SpecialRulesSet.ToPreset · FromPreset"]
-        M6["SpecialSettings/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset ·<br/>V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
+        M6["SpecialSettings/Rules/<правило>/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset<br/>и их V2-конвертеры;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
+        M7["SpecialSettings/Presets/: SpecialListConditionPreset;<br/>Conditions/<вид>/Presets/:<br/><вид>ConditionPreset — модель условия, его V2-конвертер;<br/>файловые V2<вид>ConditionPreset"]
     end
 
     BASE -->|"все операции"| REPO
@@ -245,6 +248,8 @@ flowchart TB
     REPO --> M1 & M3 & M4 & M5 & M6
     REPO -.->|"листинг v1-папок"| LG
     M4 & M5 & M6 -.->|"DTO правил"| RCR
+    M6 -.->|"DTO условий"| M7
+    M7 -.->|"DTO условий"| RCR
 
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
 ```
@@ -268,11 +273,10 @@ flowchart TB
         TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
-        T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
+        T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
-        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки"]
-        CRE["Tabs/SpecialSettings/<br/>ConditionReplacements —<br/>замена условия правила"]
+        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -293,7 +297,6 @@ flowchart TB
     KD --> T1 & T2 & T3
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    CSR -->|"замена условия"| CRE
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
@@ -385,8 +388,17 @@ flowchart TB
 
         subgraph ASR["Settings/KindSettings/SpecialSettings/SpecialRules/"]
             TSRC["TraitSpecialRulesSource<br/>только уведомление"]
-            TPR["Protect/Trait/Presets/:<br/>TraitProtectRulePreset · V2TraitProtectRuleConverter"]
-            TCR["Cull/Trait/Presets/:<br/>TraitCullRulePreset · V2TraitCullRuleConverter"]
+        end
+
+        subgraph AFP["Legacy/ — прежние файловые типы правил черт"]
+            TPR["TraitProtectRulePreset<br/>V2TraitProtectRuleConverter"]:::legacy
+            TCR["TraitCullRulePreset<br/>V2TraitCullRuleConverter"]:::legacy
+        end
+
+        subgraph ACD["Settings/KindSettings/SpecialSettings/Conditions/Trait/"]
+            ATC["TraitCondition · TraitConditionOptionsSource"]
+            ATGC["TraitGeneralCondition"]
+            ACP["Presets/:<br/>TraitConditionPreset · TraitGeneralConditionPreset<br/>V2TraitConditionConverter · V2TraitGeneralConditionConverter"]
         end
 
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCullSource"]
@@ -404,28 +416,28 @@ flowchart TB
         end
 
         V2["Presets/Models/V2/<br/>файловые модели V2* — замороженный формат"]
-        LEGA["Legacy/<br/>LegacyTraitConditions · LegacySpecialRules ·<br/>TraitProtectRule · TraitCullRule · TraitRule<br/>— чтение сейвов прежних типов"]:::legacy
+        LEGA["Legacy/<br/>LegacyTraitConditions · LegacySpecialRules<br/>TraitProtectRule · TraitCullRule · TraitRule — чтение сейвов прежних типов"]:::legacy
     end
 
-    REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>источник правил спец‑списков, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
+    REGA -.->|"регистрирует:<br/>правила и условия, сигналы, забой — при активном ATS;<br/>источник правил спец‑списков, легаси-читатели, конвертеры правил и условий (и прежних файловых типов) — безусловно"| REGC["System/ServiceRegistry"]
     ACC -->|"прямые вызовы типов ATS<br/>(NoInlining, только при активном ATS)"| MOD
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
     TRDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
-    TGR -->|"тип и наследуемость"| COM
+    TGR & ATGC -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource · IRuleDefsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>SpecialListCondition · SpecialListConditionPreset<br/>IConditionOptionsSource<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
-        C7["V2RulePreset · V2SpecialRulePreset<br/>Presets/Models/V2/"]
-        C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>и их базовые классы<br/>Presets/Converters/V2/"]:::contract
+        C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
+        C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
     end
 
     TROS & TRDS -.->|"реализуют"| C1
@@ -436,7 +448,8 @@ flowchart TB
     SLA -.->|"реализуют"| C5
     LEGA -.->|"реализуют"| C6
     V2 -->|"наследуют"| C7
-    TR & TGR & TPR & TCR -.->|"конвертеры реализуют"| C9
+    TR & TGR & TPR & TCR & ACP -.->|"конвертеры реализуют"| C9
+    ATC & ATGC & ACP -.->|"условия особых списков: наследуют,<br/>реализуют источник пунктов меню"| C3
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
