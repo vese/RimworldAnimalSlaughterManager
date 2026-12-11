@@ -50,6 +50,12 @@
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Здоровое</ASM.CondDiseaseAnyMissing>
+  <ASM.CondInjuryAnyHas>Ранено</ASM.CondInjuryAnyHas>
+  <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
+  <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
+  <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
@@ -103,6 +109,9 @@
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
+  <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
+  <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
+  <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение спрашивает подтверждение.</ASM.GeneralTabHelp>

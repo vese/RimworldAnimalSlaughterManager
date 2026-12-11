@@ -15,11 +15,15 @@ public static class SpecialSettingsRegistration
         ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new BondConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new DiseaseConditionOptionsSource());
+        ServiceRegistry.Add<IConditionOptionsSource>(new HediffConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new TrainingConditionOptionsSource());
+        ServiceRegistry.Add<IConditionDefsSource>(new PregnancyConditionDefsSource());
         RuleConverters.Add<IV2ConditionConverter>(new V2BondConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2PregnancyConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2DiseaseConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2DiseaseAnyConditionConverter());
+        RuleConverters.Add<IV2ConditionConverter>(new V2HediffConditionConverter());
+        RuleConverters.Add<IV2ConditionConverter>(new V2HediffAnyConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TrainingConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TrainingGeneralConditionConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionCullRuleConverter());

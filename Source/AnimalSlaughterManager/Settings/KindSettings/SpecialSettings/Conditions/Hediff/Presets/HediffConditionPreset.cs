@@ -1,0 +1,14 @@
+using System.Xml.Serialization;
+
+namespace ASM;
+
+/// <summary>The preset model of the condition by one hediff that is not a disease.</summary>
+[XmlRoot("HediffCondition")]
+public class HediffConditionPreset : SpecialListConditionPreset
+{
+    public bool Has { get; set; }
+
+    public string? Hediff { get; set; }
+
+    public override SpecialListCondition ToCondition() => new HediffCondition(this);
+}
