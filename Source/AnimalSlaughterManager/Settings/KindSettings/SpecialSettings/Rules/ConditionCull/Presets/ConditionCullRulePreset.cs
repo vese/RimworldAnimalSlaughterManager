@@ -3,7 +3,7 @@ namespace ASM;
 /// <summary>The preset model of the condition rule of the force-cull list.</summary>
 public class ConditionCullRulePreset : BaseSpecialRulePreset
 {
-    public ISpecialRuleConditionPreset? Condition;
+    public RuleConditionPreset? Condition;
 
     public AgeScope AgeScope;
 

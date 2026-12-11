@@ -34,8 +34,8 @@ public class PregnancyPriorityRule : BasePriorityRule
 
     private static readonly Type[] traitSetTypes = [typeof(PregnancyRuleGroup)];
 
-    // Only adult females get pregnant, so a special rule with this condition is about them alone: adult is its only
-    // age group and female its only sex — as in the priority lists, where only the adult-female bucket holds it.
+    // Only adult females get pregnant, so the rule holds for them alone: adult is its only age group and female its
+    // only sex — in the priority lists only the adult-female bucket holds it.
     private static readonly AgeScope[] adultScopes = [AgeScope.Adult];
     private static readonly GenderScope[] femaleScopes = [GenderScope.Female];
 

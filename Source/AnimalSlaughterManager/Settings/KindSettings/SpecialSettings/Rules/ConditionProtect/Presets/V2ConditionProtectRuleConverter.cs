@@ -21,7 +21,7 @@ public class V2ConditionProtectRuleConverter : V2SpecialRuleConverter<ConditionP
 
         return new ConditionProtectRulePreset
         {
-            Condition = file.Condition is { } condition ? V2RuleConversion.ToModel(condition) : null,
+            Condition = file.Condition is { } condition ? V2RuleConversion.ToCondition(condition) : null,
             KeepCount = file.KeepCount,
             AgeScope = ageScope,
             GenderScope = genderScope

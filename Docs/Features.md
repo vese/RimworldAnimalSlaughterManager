@@ -129,7 +129,7 @@ flowchart TB
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
-        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: ISpecialRuleCondition<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
+        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: RuleCondition<br/>RuleCondition · ConditionProtect/ (keepCount) · ConditionCull/"]
         SREG["SpecialSettingsRegistration"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -143,7 +143,7 @@ flowchart TB
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule — правило приоритетов<br/>и условие особого правила (ISpecialRuleCondition)<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
@@ -154,7 +154,7 @@ flowchart TB
     KPR -->|"PriorityRuleSet.rules"| BR
     BR --- RB & RD & RP & RT
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
-    BR -.->|"как условие: ISpecialRuleCondition"| SRC
+    SRC -.->|"RuleCondition держит правило"| BR
 
     subgraph VA["KindPrioritySettings/Validation/"]
         CTX["RuleValidationContext"]
@@ -414,7 +414,7 @@ flowchart TB
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule · ISpecialRuleCondition<br/>ISpecialRuleConditionPreset · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>RuleCondition · RuleConditionPreset<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract

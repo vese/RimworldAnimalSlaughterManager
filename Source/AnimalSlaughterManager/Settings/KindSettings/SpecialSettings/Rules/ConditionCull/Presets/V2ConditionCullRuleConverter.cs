@@ -20,7 +20,7 @@ public class V2ConditionCullRuleConverter : V2SpecialRuleConverter<ConditionCull
 
         return new ConditionCullRulePreset
         {
-            Condition = file.Condition is { } condition ? V2RuleConversion.ToModel(condition) : null,
+            Condition = file.Condition is { } condition ? V2RuleConversion.ToCondition(condition) : null,
             AgeScope = ageScope,
             GenderScope = genderScope
         };

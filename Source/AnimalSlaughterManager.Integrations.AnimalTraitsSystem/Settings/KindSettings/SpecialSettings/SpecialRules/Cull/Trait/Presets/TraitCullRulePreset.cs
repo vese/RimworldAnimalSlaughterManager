@@ -25,7 +25,7 @@ public class TraitCullRulePreset : BaseSpecialRulePreset
 
         return new ConditionCullRule(new ConditionCullRulePreset
         {
-            Condition = new PriorityTraitRulePreset { Has = true, Trait = trait },
+            Condition = new RuleConditionPreset(new PriorityTraitRulePreset { Has = true, Trait = trait }),
             AgeScope = age,
             GenderScope = gender
         });
