@@ -39,6 +39,8 @@ public static class ASMKeys
     public const string CondImplantAnyMissing = "ASM.CondImplantAnyMissing";
     public const string CondInjuryAnyHas = "ASM.CondInjuryAnyHas";
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
+    public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
+    public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasSub = "ASM.CondHasSub";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
@@ -60,6 +62,7 @@ public static class ASMKeys
     public const string CondPositiveMissing = "ASM.CondPositiveMissing";
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
+    public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
     public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";

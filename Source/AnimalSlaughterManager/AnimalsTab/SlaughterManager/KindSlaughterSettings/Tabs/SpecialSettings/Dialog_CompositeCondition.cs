@@ -13,7 +13,8 @@ namespace ASM;
 /// a condition and a nested group. A condition's row is its label — a click switches the variant, as in the lists.
 /// Every node but the root has a removal, off for the one that holds all the conditions there are. Edits apply at
 /// once. The rule takes the composite through the action the dialog was opened with — once, as soon as there is a
-/// condition to take — and is edited in place from then on.
+/// condition to take — and is edited in place from then on; the rule that holds it is told of every edit, to fit
+/// its age group and sex to what the composite takes now.
 /// </summary>
 public sealed class Dialog_CompositeCondition : Window
 {
@@ -23,12 +24,16 @@ public sealed class Dialog_CompositeCondition : Window
     // Each level of the tree steps in from its parent's.
     private const float Indent = 20f;
 
-    private readonly CompositePriorityRule root;
+    private readonly CompositeCondition root;
     private readonly ThingDef animalDef;
 
     // Called once the composite holds a condition: a rule of the lists takes it. Null when the composite is a
     // rule's already.
-    private readonly Action<CompositePriorityRule>? onBuilt;
+    private readonly Action<CompositeCondition>? onBuilt;
+
+    // Called after every edit, for the rule that holds the composite: the edit may change the age groups and the
+    // sexes the composite takes. Null when the composite is not a rule's yet.
+    private readonly Action? onEdited;
     private bool built;
 
     // The tree is drawn down from this cursor, inside the scroll view.
@@ -41,11 +46,12 @@ public sealed class Dialog_CompositeCondition : Window
 
     public override Vector2 InitialSize => new(WindowWidth, WindowHeight);
 
-    public Dialog_CompositeCondition(CompositePriorityRule condition, ThingDef animalDef, Action<CompositePriorityRule>? onBuilt = null)
+    public Dialog_CompositeCondition(CompositeCondition condition, ThingDef animalDef, Action<CompositeCondition>? onBuilt = null, Action? onEdited = null)
     {
         root = condition;
         this.animalDef = animalDef;
         this.onBuilt = onBuilt;
+        this.onEdited = onEdited;
         doCloseX = true;
         draggable = true;
     }
@@ -55,7 +61,7 @@ public sealed class Dialog_CompositeCondition : Window
     {
         base.PostClose();
         root.Simplify();
-        SettingsChangeTracker.Raise();
+        Edited();
     }
 
     public override void DoWindowContents(Rect inRect)
@@ -79,17 +85,17 @@ public sealed class Dialog_CompositeCondition : Window
     }
 
     // The rows of the tree: one per node.
-    private static int RowsOf(BasePriorityRule node) => node is CompositePriorityRule group ? 1 + group.conditions.Sum(RowsOf) : 1;
+    private static int RowsOf(SpecialListCondition node) => node is CompositeCondition group ? 1 + group.conditions.Sum(RowsOf) : 1;
 
     // The conditions a node stands for: one, or as many as a group holds.
-    private static int LeavesOf(BasePriorityRule node) => node is CompositePriorityRule group ? group.LeafCount : 1;
+    private static int LeavesOf(SpecialListCondition node) => node is CompositeCondition group ? group.LeafCount : 1;
 
-    private void DrawNode(BasePriorityRule node, CompositePriorityRule? parent, int depth, float width)
+    private void DrawNode(SpecialListCondition node, CompositeCondition? parent, int depth, float width)
     {
         var row = new Rect(depth * Indent, cursorY, width - depth * Indent, UIConstants.ButtonHeight);
         cursorY += RowHeight;
 
-        if (node is not CompositePriorityRule group)
+        if (node is not CompositeCondition group)
         {
             DrawCondition(node, parent!, row);
             return;
@@ -104,7 +110,7 @@ public sealed class Dialog_CompositeCondition : Window
         }
     }
 
-    private void DrawGroup(CompositePriorityRule group, CompositePriorityRule? parent, Rect row)
+    private void DrawGroup(CompositeCondition group, CompositeCondition? parent, Rect row)
     {
         var right = row.xMax;
 
@@ -119,7 +125,7 @@ public sealed class Dialog_CompositeCondition : Window
 
         if (Widgets.ButtonText(modeRect, group.ShortLabel))
         {
-            group.SetMode(group.mode == CompositeMode.All ? CompositeMode.Any : CompositeMode.All);
+            SwitchMode(group);
         }
 
         if (parent == null)
@@ -157,7 +163,7 @@ public sealed class Dialog_CompositeCondition : Window
 
     // A condition's row: its label — a click switches the variant — the notice when the kind never has it, and the
     // removal, off while the condition is all the composite holds.
-    private void DrawCondition(BasePriorityRule condition, CompositePriorityRule parent, Rect row)
+    private void DrawCondition(SpecialListCondition condition, CompositeCondition parent, Rect row)
     {
         var iconTop = row.y + (row.height - UIConstants.IconSize) / 2f;
         var removal = new Rect(row.xMax - UIConstants.IconSize, iconTop, UIConstants.IconSize, UIConstants.IconSize);
@@ -174,7 +180,7 @@ public sealed class Dialog_CompositeCondition : Window
 
         if (Widgets.ButtonText(label, condition.Label))
         {
-            condition.ChangeVariant();
+            SwitchVariant(condition);
         }
 
         if (notice != null)
@@ -224,16 +230,16 @@ public sealed class Dialog_CompositeCondition : Window
 
     // A group inside a group takes the other mode — the parent's mode there would mean the same as the parent alone —
     // and its conditions menu opens at once: a group is added to be filled.
-    private void AddGroup(CompositePriorityRule parent)
+    private void AddGroup(CompositeCondition parent)
     {
-        var group = new CompositePriorityRule { mode = parent.mode == CompositeMode.All ? CompositeMode.Any : CompositeMode.All };
+        var group = new CompositeCondition { mode = parent.mode == CompositeMode.All ? CompositeMode.Any : CompositeMode.All };
         parent.conditions.Add(group);
-        SettingsChangeTracker.Raise();
+        Edited();
         OpenConditionMenu(group);
     }
 
-    // The priority lists' add entries; the chosen condition joins the group.
-    private void OpenConditionMenu(CompositePriorityRule group)
+    // The conditions' add entries; the chosen condition joins the group.
+    private void OpenConditionMenu(CompositeCondition group)
     {
         var options = new List<FloatMenuOption>();
         ConditionSpecialRulesSource.AddConditionOptions(options, animalDef, condition => { group.conditions.Add(condition); ConditionAdded(); });
@@ -247,7 +253,7 @@ public sealed class Dialog_CompositeCondition : Window
     // Called once a condition joined any group of the tree.
     private void ConditionAdded()
     {
-        SettingsChangeTracker.Raise();
+        Edited();
 
         if (!built)
         {
@@ -260,6 +266,27 @@ public sealed class Dialog_CompositeCondition : Window
     private void Removed()
     {
         root.Simplify();
+        Edited();
+    }
+
+    // A click on a group's mode button and one on a condition's label: the edit may change the age groups and the
+    // sexes the composite takes, so the rule that holds it is told of it.
+    private void SwitchMode(CompositeCondition group)
+    {
+        group.SetMode(group.mode == CompositeMode.All ? CompositeMode.Any : CompositeMode.All);
+        onEdited?.Invoke();
+    }
+
+    private void SwitchVariant(SpecialListCondition condition)
+    {
+        condition.ChangeVariant();
+        onEdited?.Invoke();
+    }
+
+    // Every edit is a change of the settings, and the rule that holds the composite fits its scope to it.
+    private void Edited()
+    {
         SettingsChangeTracker.Raise();
+        onEdited?.Invoke();
     }
 }

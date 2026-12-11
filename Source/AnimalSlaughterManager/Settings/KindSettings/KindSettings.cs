@@ -73,6 +73,7 @@ public class KindSettings : IExposable
         // A preset comes from a file: only the protection rules' own models can fill the list.
         specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
         specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        specialRules.FitScopes();
 
         SettingsChangeTracker.Raise();
     }
