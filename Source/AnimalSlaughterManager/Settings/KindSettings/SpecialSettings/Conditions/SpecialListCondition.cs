@@ -6,11 +6,12 @@ namespace ASM;
 
 /// <summary>
 /// A condition of the special lists: the test of a rule by condition (ConditionSpecialRule), narrowed by the rule's
-/// age group and sex. A condition is a rule of the special lists' own, not a rule of the priority lists: every kind
-/// is a class of its own (SpecialSettings/Conditions/, the ATS integration's), with a preset model
-/// (SpecialRuleConditionPreset). The add menu takes the kinds from the registered IConditionOptionsSource.
+/// age group and sex. A condition is a rule of the special lists' own, independent of the rules of the priority
+/// lists — the two coincide in what they test and share no code: every kind is a class of its own
+/// (SpecialSettings/Conditions/, the ATS integration's), with a preset model (SpecialListConditionPreset). The add
+/// menu takes the kinds from the registered IConditionOptionsSource.
 /// </summary>
-public abstract class SpecialRuleCondition : IExposable
+public abstract class SpecialListCondition : IExposable
 {
     /// <summary>True when a def the condition references failed to resolve on load; the rule is dropped then.</summary>
     public virtual bool HasNullDef => false;
@@ -34,6 +35,11 @@ public abstract class SpecialRuleCondition : IExposable
     /// matching.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
+    /// <summary>
+    /// Why the condition leaves a rule a single age group or a single sex — the tooltip over the rule's disabled age
+    /// and sex buttons; null when there is nothing to say.
+    /// </summary>
+    public virtual string? ScopeTip => null;
 
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()
@@ -44,10 +50,10 @@ public abstract class SpecialRuleCondition : IExposable
 
     protected virtual void ChangeVariantInternal() { }
 
-    public abstract SpecialRuleCondition Clone();
+    public abstract SpecialListCondition Clone();
 
     /// <summary>The condition's preset model.</summary>
-    public abstract SpecialRuleConditionPreset ToPreset();
+    public abstract SpecialListConditionPreset ToPreset();
 
     public abstract void ExposeData();
 }

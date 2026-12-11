@@ -5,7 +5,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The condition of one Animal Traits System trait: whether the animal has it.</summary>
-public sealed class TraitCondition : SpecialRuleCondition
+public sealed class TraitCondition : SpecialListCondition
 {
     public bool has = true;
     public HediffDef? trait;
@@ -30,9 +30,9 @@ public sealed class TraitCondition : SpecialRuleCondition
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    public override SpecialRuleCondition Clone() => new TraitCondition { has = has, trait = trait };
+    public override SpecialListCondition Clone() => new TraitCondition { has = has, trait = trait };
 
-    public override SpecialRuleConditionPreset ToPreset() => new TraitConditionPreset { Has = has, Trait = trait?.defName };
+    public override SpecialListConditionPreset ToPreset() => new TraitConditionPreset { Has = has, Trait = trait?.defName };
 
     public override void ExposeData()
     {

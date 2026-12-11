@@ -5,7 +5,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The condition of any disease: whether the animal is sick by the vanilla criterion, the one the trade and caravan UI marks animals with.</summary>
-public sealed class DiseaseAnyCondition : SpecialRuleCondition
+public sealed class DiseaseAnyCondition : SpecialListCondition
 {
     public bool has = true;
 
@@ -24,9 +24,9 @@ public sealed class DiseaseAnyCondition : SpecialRuleCondition
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    public override SpecialRuleCondition Clone() => new DiseaseAnyCondition { has = has };
+    public override SpecialListCondition Clone() => new DiseaseAnyCondition { has = has };
 
-    public override SpecialRuleConditionPreset ToPreset() => new DiseaseAnyConditionPreset { Has = has };
+    public override SpecialListConditionPreset ToPreset() => new DiseaseAnyConditionPreset { Has = has };
 
     public override void ExposeData()
     {

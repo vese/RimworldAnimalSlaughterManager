@@ -5,7 +5,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The bond condition: whether the animal is bonded to a pawn.</summary>
-public sealed class BondCondition : SpecialRuleCondition
+public sealed class BondCondition : SpecialListCondition
 {
     public bool has = true;
 
@@ -24,9 +24,9 @@ public sealed class BondCondition : SpecialRuleCondition
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    public override SpecialRuleCondition Clone() => new BondCondition { has = has };
+    public override SpecialListCondition Clone() => new BondCondition { has = has };
 
-    public override SpecialRuleConditionPreset ToPreset() => new BondConditionPreset { Has = has };
+    public override SpecialListConditionPreset ToPreset() => new BondConditionPreset { Has = has };
 
     public override void ExposeData()
     {

@@ -10,7 +10,7 @@ namespace ASM;
 /// </summary>
 public sealed class TraitConditionOptionsSource : IConditionOptionsSource
 {
-    public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialRuleCondition> addCondition)
+    public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
         // Trait options only when ATS trait content is actually loaded.
         if (!AtsApi.HasAvailableTraits)

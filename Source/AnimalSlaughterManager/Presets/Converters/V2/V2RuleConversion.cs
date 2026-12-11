@@ -25,16 +25,16 @@ internal static class V2RuleConversion
     }
 
     /// <summary>The file model of a condition of the special lists, through the condition's own converter.</summary>
-    public static V2ConditionPreset? ToFile(SpecialRuleConditionPreset dto)
+    public static V2ConditionPreset? ToFile(SpecialListConditionPreset dto)
     {
         Build();
         return conditionByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2ConditionPreset>(dto.GetType());
     }
 
-    public static SpecialRuleConditionPreset? ToCondition(V2ConditionPreset file)
+    public static SpecialListConditionPreset? ToCondition(V2ConditionPreset file)
     {
         Build();
-        return conditionByFile.TryGetValue(file.GetType(), out var converter) ? converter.ToModel(file) : Missing<SpecialRuleConditionPreset>(file.GetType());
+        return conditionByFile.TryGetValue(file.GetType(), out var converter) ? converter.ToModel(file) : Missing<SpecialListConditionPreset>(file.GetType());
     }
 
     public static BasePriorityRulePreset? ToModel(V2RulePreset file)

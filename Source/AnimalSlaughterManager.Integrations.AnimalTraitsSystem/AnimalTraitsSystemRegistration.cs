@@ -17,19 +17,19 @@ public static class AnimalTraitsSystemRegistration
     {
         // Unconditional: the rule types live in this assembly, so a save of main still loads its trait rules with
         // ATS off (the core prunes the rules whose trait def is missing), a preset's trait rules convert whatever
-        // ATS's state, and the special-rules tab shows the source's notice instead of the conditions.
+        // ATS's state, and the special-rules tab shows the source's notice instead of the conditions. The converters of
+        // the two former file types read the presets written before the condition rules.
 #pragma warning disable CS0612, CS0618
         ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
         ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
-        ServiceRegistry.Add<ILegacyConditionReader>(new EarlierTraitConditionReaders());
+        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
+        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 #pragma warning restore CS0612, CS0618
         ServiceRegistry.Add<ISpecialRulesSource>(new TraitSpecialRulesSource());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
-        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
-        RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 
         if (!ModsConfig.IsActive(PackageId))
         {

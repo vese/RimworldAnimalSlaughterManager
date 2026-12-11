@@ -5,7 +5,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The condition of one trainable: whether the animal has learned it.</summary>
-public sealed class TrainingCondition : SpecialRuleCondition
+public sealed class TrainingCondition : SpecialListCondition
 {
     public bool has = true;
     public TrainableDef? trainable;
@@ -28,9 +28,9 @@ public sealed class TrainingCondition : SpecialRuleCondition
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    public override SpecialRuleCondition Clone() => new TrainingCondition { has = has, trainable = trainable };
+    public override SpecialListCondition Clone() => new TrainingCondition { has = has, trainable = trainable };
 
-    public override SpecialRuleConditionPreset ToPreset() => new TrainingConditionPreset { Has = has, Trainable = trainable?.defName };
+    public override SpecialListConditionPreset ToPreset() => new TrainingConditionPreset { Has = has, Trainable = trainable?.defName };
 
     public override void ExposeData()
     {
