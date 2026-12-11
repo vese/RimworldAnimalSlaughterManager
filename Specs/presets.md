@@ -194,14 +194,16 @@ Rule: Старая раскладка
   TrainingGeneral, Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, Composite), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
   `Has`); болезнь в нём читается как незагрузившийся def — правило пропускается, в логе ошибка. `HediffAny` —
   «любой из вида» (`Kind`: Injury — заживающая травма, LastingInjury — постоянная травма, Implant; иное имя
   читается как Injury). Условия особых списков по тем же хедиффам — `HediffCondition` (`Hediff`, `Has`; болезнь —
-  так же) и `HediffAnyCondition` — «любой из вида» (`Kind`: те же три имени; иное имя читается как Injury). Типы `TraitProtect` и `TraitCull`
+  так же) и `HediffAnyCondition` — «любой из вида» (`Kind`: те же три имени; иное имя читается как Injury). Составное
+  условие особых списков — `Composite` (`Mode`: All или Any; без элемента и с иным именем читается как All;
+  `Conditions` — вложенные элементы `Condition` с типами условий, группа внутри — тем же типом `Composite`). Типы `TraitProtect` и `TraitCull`
   только читаются: применяются как правила по условию
   «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс

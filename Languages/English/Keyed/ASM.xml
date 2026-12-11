@@ -94,6 +94,18 @@
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.Condition>Condition</ASM.Condition>
+  <ASM.CompositeAdd>Several conditions...</ASM.CompositeAdd>
+  <ASM.CompositeAddGroup>Group...</ASM.CompositeAddGroup>
+  <ASM.CompositeAllShort>All conditions ({0})</ASM.CompositeAllShort>
+  <ASM.CompositeAnd>and</ASM.CompositeAnd>
+  <ASM.CompositeAnyShort>Any condition ({0})</ASM.CompositeAnyShort>
+  <ASM.CompositeEditTip>Composite condition: {0}\n\nClick to edit.</ASM.CompositeEditTip>
+  <ASM.CompositeEmpty>Add conditions — the rule joins the list.</ASM.CompositeEmpty>
+  <ASM.CompositeLastTip>The last condition cannot be removed: delete the rule itself with its row's button.</ASM.CompositeLastTip>
+  <ASM.CompositeModeTip>Click to switch: every condition of the group must hold, or any one of them.</ASM.CompositeModeTip>
+  <ASM.CompositeOr>or</ASM.CompositeOr>
+  <ASM.CompositeRemoveTip>Remove</ASM.CompositeRemoveTip>
+  <ASM.CompositeTitle>Composite condition</ASM.CompositeTitle>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>

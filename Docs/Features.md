@@ -130,7 +130,8 @@ flowchart TB
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
-        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/ · Composite/<br/>— условия особых списков, класс на вид"]
+        CMP["SpecialSettings/Conditions/Composite/:<br/>CompositeCondition · CompositeMode — составное условие<br/>Presets/: CompositeConditionPreset · V2CompositeConditionConverter"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -138,7 +139,7 @@ flowchart TB
 
     SS --> GS & IP & PS & KS
     KS --> KP & KPR & SR
-    SR --- SRC & SRCN
+    SR --- SRC & SRCN & CMP
     SREG -.->|"регистрирует источники условий и V2-конвертеры"| SRCN
     SRC -->|"условие — SpecialListCondition"| SRCN
     GS --> SH
@@ -277,6 +278,7 @@ flowchart TB
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
+        DCD["Tabs/SpecialSettings/<br/>Dialog_CompositeCondition —<br/>редактор составного условия"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -297,6 +299,7 @@ flowchart TB
     KD --> T1 & T2 & T3
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
+    CSR -->|"«Несколько условий...» в меню,<br/>клик по составному условию"| DCD
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
