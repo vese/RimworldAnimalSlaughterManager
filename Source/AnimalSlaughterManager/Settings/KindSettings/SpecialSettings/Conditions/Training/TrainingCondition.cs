@@ -27,7 +27,7 @@ public sealed class TrainingCondition : SpecialListCondition
     public override bool Matches(Pawn? pawn) => trainable != null && (pawn?.training?.HasLearned(trainable) ?? false) == has;
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TrainingConditionApplicability.IsApplicableToKind(trainable, animalDef) ? null : ASMKeys.TrainingNotApplicableTip.Translate().Resolve();
+        TrainingApplicability.IsApplicableToKind(trainable, animalDef) ? null : ASMKeys.TrainingNotApplicableTip.Translate().Resolve();
 
     protected override void ChangeVariantInternal() => has = !has;
 

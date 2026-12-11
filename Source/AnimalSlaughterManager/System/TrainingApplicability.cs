@@ -6,10 +6,11 @@ namespace ASM;
 
 /// <summary>
 /// Whether animals of the kind can be trained in a skill — by the game's own rule for the kind, the one the Training
-/// tab follows. The answer is about the kind — its own trainability and body size, not a pawn's. The special lists
-/// ask for it on every redraw of a row; the answer is cheap and is not kept.
+/// tab follows. The answer is about the kind — its own trainability and body size, not a pawn's; it depends on the
+/// game's data alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask
+/// for it on every redraw of a row; the answer is cheap and is not kept.
 /// </summary>
-internal static class TrainingConditionApplicability
+internal static class TrainingApplicability
 {
     /// <summary>Whether animals of the kind can be trained in the skill; true when either is missing.</summary>
     public static bool IsApplicableToKind(TrainableDef? trainable, ThingDef? kind)
