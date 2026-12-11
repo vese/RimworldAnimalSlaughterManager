@@ -106,7 +106,7 @@ flowchart TB
     SS --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
-    KSX["Settings/Shared/KindSex —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
+    KSX["System/KindSex —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
@@ -135,7 +135,7 @@ flowchart TB
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
-        KSS["Shared/KindSex<br/>пол и беременность вида —<br/>по правилам игры"]
+        KSS["System/KindSex<br/>пол и беременность вида —<br/>по правилам игры"]
     end
 
     SS --> GS & IP & PS & KS
@@ -316,7 +316,7 @@ flowchart TB
         PD1["Dialog_SettingsPresetBrowser<br/>(All)"]
         PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
         PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
-        KSX["Settings/Shared/KindSex<br/>пол и беременность вида"]
+        KSX["System/KindSex<br/>пол и беременность вида"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG
