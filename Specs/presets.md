@@ -192,15 +192,16 @@ Rule: Старая раскладка
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
   TrainingGeneral, Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
-  условия —
-  `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition, DiseaseAnyCondition,
-  TrainingCondition, TrainingGeneralCondition, TraitCondition, TraitGeneralCondition), элемент списка
-  правил — `Rule`, имя модели в конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind,
-  PriorityList, SpecialList). Внутри правила `ConditionProtect` / `ConditionCull` условие — вложенный
-  элемент `Condition` с типом условия (`xsi:type`), количество, возраст и пол — атрибуты элемента.
-  `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения, `Has`); `HediffAny` —
-  «любой из вида» (`Kind`: Injury или Implant; иное имя читается как Injury). Типы `TraitProtect` и
-  `TraitCull` только читаются: применяются как правила по условию
+  условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
+  DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
+  TraitCondition, TraitGeneralCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
+  `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
+  пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
+  `Has`); `HediffAny` — «любой из вида» (`Kind`: Injury или Implant; иное имя читается как Injury). Условия
+  особых списков по тем же хедиффам — `HediffCondition` (`Hediff`, `Has`) и `HediffAnyCondition` — «любой из
+  группы» (`Group`: Injury или Implant; иное имя читается как Injury). Типы `TraitProtect` и `TraitCull`
+  только читаются: применяются как правила по условию
   «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
   `IV3PresetConverter<TModel>` с конвертерами моделей, интерфейсы и базовые классы конвертеров правил
