@@ -14,9 +14,10 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
                      KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Rules/, Validation/,
                      Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
-                     SpecialSettingsRegistration, Rules/ (ISpecialRule, IProtectRule, ConditionSpecialRule,
-                     RuleCondition — условие, ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и
-                     V2-конвертер); Presets/ — DTO списков и модель условия (RuleConditionPreset)); Presets/),
+                     SpecialSettingsRegistration, Conditions/ (SpecialRuleCondition, IConditionOptionsSource,
+                     <вид>/ — условие особых списков, класс на вид), Rules/ (ISpecialRule, IProtectRule,
+                     ConditionSpecialRule, ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и
+                     V2-конвертер); Presets/ — DTO списков и SpecialRuleConditionPreset)); Presets/),
                      PregnantSlaughter/, IndividualProtection/, GlobalSettings/, Shared/PreferenceSettings/,
                      Presets/ (AllKindsPreset, BasePreset)
   Presets/           форматный слой: PresetRepository, PresetSerializer, RuleConverters, PresetsRegistration, Common/,
@@ -59,25 +60,35 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
 - **Контракты лежат у фичи-потребителя**: движок забоя — `Slaughter/Interfaces/`
   (IExternalForceCullSource, IPawnSlaughterSignals); правила приоритетов —
   `KindPrioritySettings/Rules/` (BasePriorityRule, IRuleOptionsSource) и `Validation/` (IRuleGroup,
-  IRuleSetValidator); особые правила — `SpecialSettings/Rules/` (ISpecialRule, IProtectRule); вкладка
+  IRuleSetValidator); особые правила — `SpecialSettings/Rules/` (ISpecialRule, IProtectRule); условия
+  особых списков — `SpecialSettings/Conditions/` (SpecialRuleCondition, IConditionOptionsSource); вкладка
   «Особые правила» — `KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/`; табы окна вида —
-  `KindSlaughterSettings/Tabs/`. Правило другого типа этим правилом не берётся — у потребителя свой
-  класс-переходник: см. «Спец-правила вида».
+  `KindSlaughterSettings/Tabs/`. Правило другого типа этим правилом не берётся — у каждого типа правила
+  свои классы на каждом слое (вид, модель для пресетов, файловая модель, конвертер, источник пунктов
+  меню): см. «Спец-правила вида».
 - **Спец-правила вида** (защита + обязательный забой): списки хранит мод — `KindSettings.specialRules`
   (`SpecialRulesSettings`, два списка: `SpecialRulesSet<IProtectRule>` и `SpecialRulesSet<ISpecialRule>`).
-  Элементы — правила по условию мода (`ConditionSpecialRule`: условие — `RuleCondition`; плюс область —
+  Элементы — правила по условию мода (`ConditionSpecialRule`: условие — `SpecialRuleCondition`; плюс область —
   возраст и пол; `ConditionProtectRule` — защита с `keepCount`
   (`IProtectRule.SelectProtected` — первые подходящих), `ConditionCullRule` — обязательный забой (`Matches`).
-  **Правила разных типов — отдельные классы.** Условие особого правила — правило списков приоритетов, взятое
-  через собственный класс особых правил `RuleCondition` (`SpecialSettings/Rules/`): он один держит правило
-  (`BasePriorityRule`, приватно) и отдаёт особому правилу то, что тому нужно; его модель для пресетов —
-  `RuleConditionPreset` (`SpecialSettings/Presets/`). Правила приоритетов об особых правилах не знают — не
-  реализуют их типов, — а особые правила, их DTO и вкладка не пользуются типами правил приоритетов. Сейв и файл
-  пресета хранят условие самим правилом приоритетов: `RuleCondition.Look` пишет и читает его под меткой
-  `condition`, файловую модель переводят конвертеры самих особых правил (`V2RuleConversion.ToFile` и
-  `ToCondition` для `RuleConditionPreset`), без проверки типа.
-  Возраст и пол правила — только принятые его условием (`RuleCondition.AgeScopes` / `GenderScopes`,
-  по умолчанию все, от самого широкого — `RulesConstants.AnyAgeScope` / `AnyGenderScope`; беременность — только
+  **Правила разных типов — отдельные классы.** Условие особого правила — отдельное правило особых списков
+  (`SpecialSettings/Conditions/`): абстрактный `SpecialRuleCondition` (метка, `Matches`, область, смена
+  варианта, `Clone`, `ToPreset`, уведомление о виде) и класс на каждый вид (`Bond/` — `BondCondition`,
+  `Pregnancy/` — `PregnancyCondition`, `Disease/` — `DiseaseCondition` и `DiseaseAnyCondition`,
+  `Training/` — `TrainingCondition` и `TrainingGeneralCondition`; у ATS — `TraitCondition`,
+  `TraitGeneralCondition`) со своей моделью для пресетов (`SpecialRuleConditionPreset` в
+  `SpecialSettings/Presets/` и `<вид>ConditionPreset` рядом с условием), своей файловой моделью V2
+  (`V2<вид>ConditionPreset`, `Presets/Models/V2/`) и своим конвертером (`V2<вид>ConditionConverter`).
+  Новое правило приоритетов условием само не становится — вид условия приносят таким же набором классов.
+  Правила приоритетов об особых правилах не знают; особые правила, их DTO, вкладка, конвертеры и условия
+  типами правил приоритетов не пользуются. Общее обоих списков — перечисления и чистые функции метки,
+  срабатывания, смены варианта и подменю выбора — лежит вне классов правил (`TrainingGeneralTypeExtensions`,
+  `DiseaseLabels`, `DiseaseSubmenu`, `TrainingSubmenu` — в `KindPrioritySettings/Rules/`; `TraitGeneral` —
+  в `Common/` интеграции). Сейв пишет и читает условие его собственным классом под меткой `condition`,
+  файловую модель переводят конвертеры самих условий (`V2RuleConversion.ToFile` и `ToCondition`), без
+  проверки типа.
+  Возраст и пол правила — только принятые его условием (`SpecialRuleCondition.AgeScopes` / `GenderScopes`,
+  по умолчанию все, от самого широкого — `ConditionConstants.AnyAgeScope` / `AnyGenderScope`; беременность — только
   взрослые самки): меню строки предлагает одни принятые, один вариант —
   кнопка без нажатия (`Dropdown.DrawEnum` со списком значений), а правило с непринятым возрастом или полом — новое
   или получившее его со стороны (замена условия, сейв, пресет) — берёт самый широкий принятый
@@ -89,8 +100,11 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   читает `Legacy/KindSettings/LegacySavedSpecialRules` (`ILegacySpecialRulesReader.ReadSaveRule`), список
   текущего формата — обычный Scribe; правило прежнего типа (`ILegacySpecialRule`, классы в `Legacy/`
   интеграции) при загрузке заменяется правилом по условию (`LegacySavedSpecialRules.ToCurrent`). На вкладке
-  «Особые правила» списки рисует мод (`SpecialRulesListSection<T>`); пункты меню «добавить» (собираются из
-  всех `IRuleOptionsSource`), заголовки колонок и строки даёт источник мода `ConditionSpecialRulesSource`;
+  «Особые правила» списки рисует мод (`SpecialRulesListSection<T>`); заголовки колонок и строки даёт
+  источник мода `ConditionSpecialRulesSource`, пункты меню «добавить» он собирает из всех
+  `IConditionOptionsSource` (`SpecialSettings/Conditions/`; виды условия приносят свои
+  `<вид>ConditionOptionsSource` — привязанность, беременность, болезнь и тренированность в ядре, черты —
+  в интеграции);
   интеграция может добавить своё через `ISpecialRulesSource`. Спеки — `Specs/special-rules.md`,
   `Specs/save-compatibility.md`.
 - **Список забоя** строит `SlaughterListBuilder` из животных карты и настроек (без `ASM_MapComp`);
@@ -99,23 +113,28 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-инте�
   `SpecialListPreset`, база `BasePreset`) с To/FromPreset у владельцев; списковые несут DTO самих
   правил. Файл — `PresetFile` (Version/Scope/Bucket/Type/Content); пишут и читают V2-конвертеры
   (`IPresetConverter<TModel>`), файлы версии 1 читают V1-конвертеры через Legacy. **Правила
-  конвертируются по одному**: у каждого типа правила и каждой версии файла свой конвертер
-  (`IV2PriorityRuleConverter`/`IV2SpecialRuleConverter`, наследник `V2PriorityRuleConverter<,>`/
-  `V2SpecialRuleConverter<,>` в папке правила, рядом с его DTO: правила приоритетов — `Rules/<правило>/Presets/`,
-  особые правила — `SpecialSettings/Rules/<правило>/Presets/`),
+  конвертируются по одному**: у каждого типа правила, условия и каждой версии файла свой конвертер
+  (`IV2PriorityRuleConverter`/`IV2SpecialRuleConverter`/`IV2ConditionConverter`, наследник
+  `V2PriorityRuleConverter<,>`/`V2SpecialRuleConverter<,>`/`V2ConditionConverter<,>` в папке правила или
+  условия, рядом с его DTO: правила приоритетов — `Rules/<правило>/Presets/`, особые правила —
+  `SpecialSettings/Rules/<правило>/Presets/`, условия — `SpecialSettings/Conditions/<вид>/Presets/`),
   регистрируется только через `RuleConverters.Add` — он же даёт сериализатору подтипы. Модель условия
-  особого правила (`RuleConditionPreset`) в файл пишет конвертер самого правила приоритетов — переводят
-  `V2RuleConversion.ToFile(RuleConditionPreset)` и `ToCondition`, без проверки типа. Файловые
+  (`SpecialRuleConditionPreset`) в файл переводят конвертеры самих условий — `V2RuleConversion.ToFile` и
+  `ToCondition`, по типу DTO и файловой модели, без проверки типа. Файловые
   модели V2 (`Presets/Models/V2/`) заморожены: меняется DTO — правится конвертер; нужна другая
   файловая модель — bump `PresetFormat.CurrentVersion` + конвертеры новой версии (рецепт в спеке).
-  Имена в файле — константы формата: `[XmlType]` на V2-модели правила (тип в `xsi:type`),
+  Имена в файле — константы формата: `[XmlType]` на V2-модели правила и условия (тип в `xsi:type`; у условий — `<вид>Condition`),
   `FileTypeName` модели (поле `Type` конверта), элементы списков — `Rule`; имена классов в файл не
   попадают. Спека — `Specs/presets.md`.
 - **Устаревшее** — `Legacy/`, фасады `LegacyPresets`/`LegacyListPresets`/`LegacyRulePresets`/
   `LegacyKindPriority`. Снаружи их зовут только `PresetRepository.ListPresets`, V1-конвертеры и
   `KindPrioritySettings.ExposeData`, `SpecialRulesSet.ExposeData` (+ в ATS реализация `ILegacyConditionConverter` и
   `ILegacySpecialRulesReader`; замена правила прежнего типа текущим при загрузке — `ILegacySpecialRule` /
-  `LegacySavedSpecialRules.ToCurrent`). Удаление Legacy = убрать эти точки. Что именно совместимо —
+  `LegacySavedSpecialRules.ToCurrent`). Чтение сейва невыпущенной сборки этой ветки, где условие особого
+  правила было записано правилом приоритетов (`Class="ASM.<вид>PriorityRule"`), — `[Obsolete]`
+  `LegacySavedConditions.Look` + `ILegacyConditionReader` (`Legacy/KindSettings/`; в ATS —
+  `EarlierTraitConditionReaders`); зовёт `ConditionSpecialRule.ExposeData`. Удаление Legacy = убрать эти
+  точки. Что именно совместимо —
   `Specs/save-compatibility.md`.
 - Патчи лежат в проекте мода, применяет их `System/HarmonyInit` (`PatchAll` сборки мода). У интеграции
   своих патчей нет; появилась бы — применяла бы сама, со своим Harmony-идентификатором.
@@ -177,9 +196,9 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **`SlaughterListBuilder.Build`** порядок: (1) защита — правила защиты выбирают своих животных (`IProtectRule.SelectProtected`, кандидаты упорядочены по настройкам возраста вида); (2) для каждого вида с хоть одним ванильным лимитом — резка по лимитам корзин (самцы/самки × взрослые/молодые) и по общему лимиту; (3) обязательный забой по решению чужого мода (`IExternalForceCullSource`); (4) обязательный забой по правилам (`ISpecialRule.Matches`), вне лимитов. Индивидуальная защита и защита правилами перевешивают (3) и (4).
 - **Список забоя подменяет ванильный**, только когда есть хоть одна настройка мода (`SlaughterSettings.AnyCustomization`); иначе ванильный результат не трогается. Кэш на `ASM_MapComp`; пересчёт — по ванильным `Notify_*` (спавн/деспавн/смена фракции/конфиг) и по любому изменению настроек (`SettingsChangeTracker`).
 - **Окно «Менеджер забоя»** (`AnimalsTab/SlaughterManager/`): таблица видов — счётчики, ванильные лимиты и галочка привязанных, трёхзначная колонка беременных, числа защиты, кнопка «Настроить». Спека — `Specs/slaughter-manager-window.md`.
-- **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Особые правила — правила по условию:
-новое правило приоритетов (со своим `IRuleOptionsSource`) автоматически появляется и в меню «добавить»
-особых правил. Спека — `Specs/kind-settings.md`.
+- **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Особые правила — правила по условию; вид условия —
+  свой класс на каждом слое (наследник `SpecialRuleCondition`, модель, файловая модель, конвертер,
+  `IConditionOptionsSource`), правило приоритетов им не становится. Спека — `Specs/kind-settings.md`.
 - **4 настройки возраста×пола**: глобальные (вкладка «Общие» окна вида — меняет глобальную настройку и перезаписывает её всем видам, у которых уже есть свои настройки); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
 - **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.

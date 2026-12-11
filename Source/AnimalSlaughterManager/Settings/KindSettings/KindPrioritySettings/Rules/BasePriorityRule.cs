@@ -41,15 +41,6 @@ public abstract class BasePriorityRule : IExposable
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
-    /// <summary>
-    /// The age groups the rule holds for, the widest first — a rule that holds for one alone says so here. Every
-    /// group by default (RulesConstants.AnyAgeScope).
-    /// </summary>
-    public virtual IReadOnlyList<AgeScope> AgeScopes => RulesConstants.AnyAgeScope;
-
-    /// <summary>The sexes the rule holds for — see AgeScopes.</summary>
-    public virtual IReadOnlyList<GenderScope> GenderScopes => RulesConstants.AnyGenderScope;
-
     public void ChangeVariant()
     {
         ChangeVariantInternal();

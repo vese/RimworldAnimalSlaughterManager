@@ -28,7 +28,7 @@ public class TraitProtectRulePreset : BaseProtectRulePreset
 
         return new ConditionProtectRule(new ConditionProtectRulePreset
         {
-            Condition = new RuleConditionPreset(new PriorityTraitRulePreset { Has = true, Trait = trait }),
+            Condition = new TraitConditionPreset { Has = true, Trait = trait },
             KeepCount = keepCount,
             AgeScope = age,
             GenderScope = gender

@@ -189,11 +189,13 @@ Rule: Старая раскладка
   зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Pregnancy, Training, TrainingGeneral,
-  Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), элемент списка
+  Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип условия —
+  `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition, DiseaseAnyCondition,
+  TrainingCondition, TrainingGeneralCondition, TraitCondition, TraitGeneralCondition), элемент списка
   правил — `Rule`, имя модели в конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind,
   PriorityList, SpecialList). Внутри правила `ConditionProtect` / `ConditionCull` условие — вложенный
-  элемент `Condition` с типом правила приоритетов (`xsi:type`), количество, возраст и пол — атрибуты
-  элемента. Типы `TraitProtect` и `TraitCull` только читаются: применяются как правила по условию
+  элемент `Condition` с типом условия (`xsi:type`), количество, возраст и пол — атрибуты элемента.
+  Типы `TraitProtect` и `TraitCull` только читаются: применяются как правила по условию
   «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
   `IV3PresetConverter<TModel>` с конвертерами моделей, интерфейсы и базовые классы конвертеров правил

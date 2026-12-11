@@ -15,6 +15,8 @@ internal static class V2RuleConversion
     private static readonly Dictionary<Type, IV2PriorityRuleConverter> priorityByFile = [];
     private static readonly Dictionary<Type, IV2SpecialRuleConverter> specialByDto = [];
     private static readonly Dictionary<Type, IV2SpecialRuleConverter> specialByFile = [];
+    private static readonly Dictionary<Type, IV2ConditionConverter> conditionByDto = [];
+    private static readonly Dictionary<Type, IV2ConditionConverter> conditionByFile = [];
 
     public static V2RulePreset? ToFile(BasePriorityRulePreset dto)
     {
@@ -22,18 +24,17 @@ internal static class V2RuleConversion
         return priorityByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2RulePreset>(dto.GetType());
     }
 
-    /// <summary>
-    /// The file model of a special rule's condition. The file formats keep a condition as the priority rule it
-    /// holds, written by that rule's own converter.
-    /// </summary>
-    public static V2RulePreset? ToFile(RuleConditionPreset dto)
+    /// <summary>The file model of a condition of the special lists, through the condition's own converter.</summary>
+    public static V2ConditionPreset? ToFile(SpecialRuleConditionPreset dto)
     {
-        return ToFile(dto.Rule);
+        Build();
+        return conditionByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2ConditionPreset>(dto.GetType());
     }
 
-    public static RuleConditionPreset? ToCondition(V2RulePreset file)
+    public static SpecialRuleConditionPreset? ToCondition(V2ConditionPreset file)
     {
-        return ToModel(file) is { } rule ? new RuleConditionPreset(rule) : null;
+        Build();
+        return conditionByFile.TryGetValue(file.GetType(), out var converter) ? converter.ToModel(file) : Missing<SpecialRuleConditionPreset>(file.GetType());
     }
 
     public static BasePriorityRulePreset? ToModel(V2RulePreset file)
@@ -66,6 +67,8 @@ internal static class V2RuleConversion
         priorityByFile.Clear();
         specialByDto.Clear();
         specialByFile.Clear();
+        conditionByDto.Clear();
+        conditionByFile.Clear();
 
         foreach (var converter in ServiceRegistry.GetServices<IV2PriorityRuleConverter>())
         {
@@ -77,6 +80,12 @@ internal static class V2RuleConversion
         {
             specialByDto[converter.DtoType] = converter;
             specialByFile[converter.FileType] = converter;
+        }
+
+        foreach (var converter in ServiceRegistry.GetServices<IV2ConditionConverter>())
+        {
+            conditionByDto[converter.DtoType] = converter;
+            conditionByFile[converter.FileType] = converter;
         }
 
         builtVersion = RuleConverters.Version;

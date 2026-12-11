@@ -12,7 +12,7 @@ public class DiseasePriorityRule : BasePriorityRule
 
     public override bool HasNullDef => disease == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(DiseaseLabel(disease));
+    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(DiseaseLabels.Of(disease));
 
     public override BasePriorityRule Clone() => new DiseasePriorityRule() { has = has, disease = disease };
 
@@ -46,26 +46,4 @@ public class DiseasePriorityRule : BasePriorityRule
     public override bool IsDuplicate(BasePriorityRule other) => other is DiseasePriorityRule rule && has == rule.has && disease?.defName == rule.disease?.defName;
 
     protected override void ChangeVariantInternal() => has = !has;
-
-    // If multiple disease defs share the same label, append the defName for disambiguation.
-    private static string DiseaseLabel(HediffDef? disease)
-    {
-        if (disease == null)
-        {
-            return RulesConstants.MissingLabel;
-        }
-
-        var label = disease.LabelCap.ToString();
-        bool dup = false;
-
-        foreach (var other in DefDatabase<HediffDef>.AllDefs)
-        {
-            if (other != disease && other.makesSickThought && other.LabelCap.ToString() == label)
-            {
-                dup = true;
-                break;
-            }
-        }
-        return dup ? $"{label} ({disease.defName})" : label;
-    }
 }
