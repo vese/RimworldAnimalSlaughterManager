@@ -5,9 +5,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// One special-rules list of a kind — protection or force-cull: the elements are the integrations' rule types
-/// (see ISpecialRule), while the list itself — the editing and the list preset — is the core's. Scribed under its
-/// label.
+/// One special-rules list of a kind — protection or force-cull: the elements are the mod's condition rules and the
+/// rule types the integrations bring (see ISpecialRule), while the list itself — the editing and the list preset — is
+/// the core's. Scribed under its label.
 /// </summary>
 public class SpecialRulesSet<T> where T : class, ISpecialRule
 {
@@ -117,6 +117,10 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         {
             rules ??= [];
             rules.RemoveAll(t => t is null || t.HasNullDef);
+#pragma warning disable CS0612, CS0618
+            // A rule read as one of an earlier type is the current rule from here on.
+            rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
+#pragma warning restore CS0612, CS0618
         }
     }
 }

@@ -7,7 +7,11 @@ using Verse;
 
 namespace ASM;
 
-public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<bool, bool, SlaughterPreference> setPreference, string helpTextKey)
+/// <summary>
+/// The age-direction rows of the four sex × age buckets; for a kind without a sex (animalDef) its two — adults
+/// and young.
+/// </summary>
+public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<bool, bool, SlaughterPreference> setPreference, string helpTextKey, ThingDef? animalDef = null)
 {
     private const string selectedButtonTextPrefix = "[✓] ";
     private const string notSelectedButtonTextPrefix = "[   ] ";
@@ -33,19 +37,20 @@ public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<bo
     private float DrawPreferenceRows(float x, float y)
     {
         var top = y;
-        var labels = KindPrioritySettings.ruleSetsNames.Values.Select(x => x.Translate()).ToList();
+        var buckets = KindPrioritySettings.GetBuckets(animalDef);
+        var labels = buckets.Select(bucket => KindPrioritySettings.GetTitle(animalDef, bucket)).ToList();
         var labelWidth = labels.Max(x => Text.CalcSize(x).x);
         var buttons = PreferenceChoices.Select(x => (Text: x.TextKey.Translate(), x.Value)).ToList();
         var buttonsWidth = buttons.Max(x => Text.CalcSize(x.Text).x) + ButtonPrefixWidth + UIConstants.ButtonPaddingX;
 
-        for (var i = 0; i < KindPrioritySettings.keys.Count; i++)
+        for (var i = 0; i < buckets.Count; i++)
         {
             if (i > 0)
             {
                 top += UIConstants.GapY;
             }
 
-            var key = KindPrioritySettings.keys[i];
+            var key = buckets[i];
             var label = labels[i];
             var value = settings.Get(key.Male, key.Adult);
 

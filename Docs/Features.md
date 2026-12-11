@@ -87,10 +87,10 @@ flowchart TB
     subgraph SL["Slaughter/"]
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
-        S1["1. Защита правилами<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст», затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигналы IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигналы IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
-        S4["4. Обязательный забой по правилам<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
+        S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
         LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»"]
     end
@@ -106,6 +106,7 @@ flowchart TB
     SS --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
+    KSX["Settings/Shared/KindSex —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
@@ -127,49 +128,67 @@ flowchart TB
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
-        KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
+        KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
+        SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — условие: BasePriorityRule<br/>ConditionProtectRule (keepCount) · ConditionCullRule"]
+        SREG["SpecialSettingsRegistration"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
+        KSS["Shared/KindSex<br/>пол и беременность вида —<br/>по правилам игры"]
     end
 
     SS --> GS & IP & PS & KS
     KS --> KP & KPR & SR
+    SR --- SRC
+    SREG -.->|"регистрирует ConditionSpecialRulesSource<br/>и V2-конвертеры"| SR
     GS --> SH
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
         BR["BasePriorityRule<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
-        RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup · DiseaseRuleOptionsSource"]
+        RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
-        RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
-        OPT["IRuleOptionsSource<br/>опции меню «Добавить условие»"]:::contract
+        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicability — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        CMP["CompositePriorityRule · CompositeMode<br/>условия: BasePriorityRule, группы вложены<br/>Simplify — наведение порядка"]
+        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
-    BR --- RB & RD & RP & RT
+    BR --- RB & RD & RH & RP & RT & CMP
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
 
     subgraph VA["KindPrioritySettings/Validation/"]
         CTX["RuleValidationContext"]
+        V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
-        A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource"]
-        A2["TraitProtectRule<br/>TraitCullRule"]
+        A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource · TraitRuleDefsSource"]
+        A2["Legacy/: TraitProtectRule · TraitCullRule ·<br/>TraitRule — чтение сейвов прежних типов"]:::legacy
+        A3["TraitRuleOptionsSource →<br/>условия-черты в особых правилах"]
+        A4["TraitSpecialRulesSource —<br/>только уведомление"]
     end
 
     A1 -.->|"расширяют"| BR
     A1 -.->|"реализует"| OPT
-    A2 -.->|"элементы списков"| SR
+    A2 -.->|"при загрузке — правила по условию"| SR
+    A3 -.->|"условия в меню «добавить»"| SR
+    A4 -.->|"уведомление без ATS"| SR
+    KPR -->|"какие корзины показывает виду"| KSS
+    SH -->|"строки возраста: виду без пола две"| KSS
+    SRC -->|"пометка области «пол»"| KSS
+    RP -->|"пометка условия и серый пункт"| KSS
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
+    classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
 ```
 
 ## Мод: пресеты
@@ -210,13 +229,14 @@ flowchart TB
     DISK[("папки All/ · Kind/<br/>PriorityList/корзина/ · SpecialList/вид/")]
     REG["System/ServiceRegistry"]
     LG["Legacy/Presets<br/>LegacyPresets · LegacyListPresets · LegacyRulePresets"]:::legacy
-    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
+    RCR["конвертеры правил — рядом с DTO правила<br/>мод: Rules/<правило>/Presets/V2<правило>Converter,<br/>SpecialSettings/Presets/V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter<br/>ATS: Rules/Trait/Presets/, SpecialRules/*/Trait/Presets/"]
 
     subgraph OWN["Settings/ — модели и их владельцы"]
         M1["AllKindsPreset<br/>SlaughterSettings.ToPreset · FromPreset"]
         M3["KindPreset<br/>KindSettings.ToPreset · FromPreset"]
         M4["PrioritySettingsPreset · PriorityListPreset<br/>KindPrioritySettings (IPresettable)"]
         M5["SpecialListPreset<br/>весь список: SpecialRulesSet.ToPreset · FromPreset"]
+        M6["SpecialSettings/Presets/:<br/>ConditionCullRulePreset · ConditionProtectRulePreset ·<br/>V2ConditionCullRuleConverter · V2ConditionProtectRuleConverter;<br/>файловые V2ConditionCullRulePreset · V2ConditionProtectRulePreset<br/>(Presets/Models/V2/)"]
     end
 
     BASE -->|"все операции"| REPO
@@ -229,9 +249,9 @@ flowchart TB
     RC -->|"DTO ↔ V2-модель"| M2
     RCR -.->|"RuleConverters.Add: под контракт версии<br/>и в общий список файловых моделей"| RC
     SER -->|"подтипы — файловые модели<br/>зарегистрированных конвертеров"| RC
-    REPO --> M1 & M3 & M4 & M5
+    REPO --> M1 & M3 & M4 & M5 & M6
     REPO -.->|"листинг v1-папок"| LG
-    M4 & M5 -.->|"DTO правил"| RCR
+    M4 & M5 & M6 -.->|"DTO правил"| RCR
 
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
 ```
@@ -258,6 +278,9 @@ flowchart TB
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
+        CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IRuleOptionsSource), заголовки, строки"]
+        CRE["Tabs/SpecialSettings/<br/>ConditionReplacements —<br/>замена условия правила"]
+        DCD["Tabs/SpecialSettings/<br/>Dialog_CompositeCondition —<br/>редактор составного условия"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -277,6 +300,10 @@ flowchart TB
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3
     T2 -->|"GetServices"| IFS
+    CSR -->|"реализует"| IFS
+    CSR -->|"замена условия"| CRE
+    CSR -->|"«Несколько условий...» в меню,<br/>клик по составному условию"| DCD
+    T1 -.->|"клик по составному условию<br/>в списке приоритетов"| DCD
     ACP -->|"клик: первый проблемный вид"| KD
 
     subgraph USE["Что читают и что открывают окна"]
@@ -286,13 +313,17 @@ flowchart TB
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
-        ASEC["ATS: SpecialRules/TraitSpecialRulesSource<br/>пункты «добавить», колонки, строки"]
+        ASEC["ATS: TraitSpecialRulesSource —<br/>только уведомление"]
         PD1["Dialog_SettingsPresetBrowser<br/>(All)"]
         PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
         PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
+        KSX["Settings/Shared/KindSex<br/>пол и беременность вида"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG
+    TBL -->|"прочерки: самцы у вида без пола,<br/>беременные у вида без беременности"| KSX
+    T1 -->|"две группы и два списка<br/>виду без пола"| KSX
+    CSR -->|"серые «Самцы» и «Самки»<br/>у вида без пола"| KSX
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
     TBL --> PS
@@ -359,6 +390,7 @@ flowchart TB
 
         subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Trait/"]
             TROS["TraitRuleOptionsSource"]
+            TRDS["TraitRuleDefsSource"]
             TR["TraitPriorityRule<br/>Presets/: PriorityTraitRulePreset<br/>V2PriorityTraitRuleConverter"]
             TGR["TraitGeneralPriorityRule<br/>Presets/: PriorityTraitGeneralRulePreset<br/>V2PriorityTraitGeneralRuleConverter"]
             ATS_SET["Validation/AnimalTraitSet"]
@@ -366,16 +398,15 @@ flowchart TB
         end
 
         subgraph ASR["Settings/KindSettings/SpecialSettings/SpecialRules/"]
-            TSRC["TraitSpecialRulesSource"]
-            TPR["Protect/Trait/TraitProtectRule<br/>Presets/: TraitProtectRulePreset<br/>V2TraitProtectRuleConverter"]
-            TCR["Cull/Trait/TraitCullRule<br/>Presets/: TraitCullRulePreset<br/>V2TraitCullRuleConverter"]
+            TSRC["TraitSpecialRulesSource<br/>только уведомление"]
+            TPR["Protect/Trait/Presets/:<br/>TraitProtectRulePreset · V2TraitProtectRuleConverter"]
+            TCR["Cull/Trait/Presets/:<br/>TraitCullRulePreset · V2TraitCullRuleConverter"]
         end
 
         SLA["Slaughter/<br/>TraitSlaughterSignals<br/>AtsExternalForceCullSource"]
 
         subgraph APK["AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/"]
             TT["Dialog_TraitPicker"]
-            TRB["TraitRuleListButton"]
 
             subgraph ATT["TraitTable/"]
                 TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
@@ -387,7 +418,7 @@ flowchart TB
         end
 
         V2["Presets/Models/V2/<br/>файловые модели V2* — замороженный формат"]
-        LEGA["Legacy/<br/>LegacyTraitConditions<br/>LegacySpecialRules"]:::legacy
+        LEGA["Legacy/<br/>LegacyTraitConditions · LegacySpecialRules ·<br/>TraitProtectRule · TraitCullRule · TraitRule<br/>— чтение сейвов прежних типов"]:::legacy
     end
 
     REGA -.->|"регистрирует:<br/>правила, сигналы, забой — при активном ATS;<br/>источник правил спец‑списков, легаси-читатели, конвертеры правил — безусловно"| REGC["System/ServiceRegistry"]
@@ -395,29 +426,26 @@ flowchart TB
 
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
+    TRDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR -->|"тип и наследуемость"| COM
-    TSRC -->|"строки и пункты меню для правил"| TPR & TCR
-    TSRC -->|"пикер"| TT
     TT -->|"наследуют"| TBL
-    TSRC -->|"кнопка черты"| TRB
-    TRB -->|"TraitDisplay"| TBL
-    TR & TGR & TPR & TCR & SLA -->|"HasTrait"| PX
+    TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
-        C1["IRuleOptionsSource<br/>KindPrioritySettings/Rules/"]:::contract
+        C1["IRuleOptionsSource · IRuleDefsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
-        C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader<br/>Legacy/"]:::contract
+        C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>и их базовые классы<br/>Presets/Converters/V2/"]:::contract
     end
 
-    TROS -.->|"реализует"| C1
+    TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2
     ATS_SET -.->|"наследует"| C2
-    TPR & TCR -.->|"элементы списков"| C3
+    TPR & TCR -.->|"читают прежние файловые типы,<br/>создают правила по условию"| C3
     TSRC -.->|"реализует"| C4
     SLA -.->|"реализуют"| C5
     LEGA -.->|"реализуют"| C6

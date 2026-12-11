@@ -1,0 +1,156 @@
+// Static checks of the repository: no build, no game.
+//   node Checks/Tools/static.js [<repoRoot>]
+//   keys        — the constants of the key classes and the <ASM.…> keys of a language file name the same keys
+//   usages      — every XxxKeys.Y of the sources names a constant of its class, and every constant is used
+//   languages   — English and Russian hold the same keys with the same format placeholders
+//   eol         — text files of the working tree end with CRLF and have no lone LF or CR; shell scripts have no CR
+// The last line is "static: N checks, M failures"; the exit code is 1 when a check fails.
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const root = path.resolve(process.argv[2] ?? '.');
+const languages = ['English', 'Russian'];
+let checks = 0;
+let failures = 0;
+
+function check(name, ok, fact) {
+    checks += 1;
+    if (!ok) failures += 1;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${fact}`);
+}
+
+function walk(dir, out = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            if (!['bin', 'obj', '.git'].includes(entry.name)) walk(full, out);
+        } else {
+            out.push(full);
+        }
+    }
+    return out;
+}
+
+// --- keys: the constants and the language files
+const keysDir = path.join(root, 'Source', 'AnimalSlaughterManager', 'Translations');
+const constants = new Map();
+const classes = new Set();
+const duplicated = [];
+
+for (const file of fs.readdirSync(keysDir).filter((name) => name.endsWith('Keys.cs'))) {
+    const text = fs.readFileSync(path.join(keysDir, file), 'utf8');
+    const owner = file.replace(/\.cs$/, '');
+    classes.add(owner);
+
+    for (const m of text.matchAll(/public const string (\w+) = "(ASM\.[\w.]+)";/g)) {
+        if (constants.has(m[1])) duplicated.push(m[1]);
+        constants.set(m[1], { value: m[2], owner });
+    }
+}
+
+check('key constants are unique', duplicated.length === 0,
+    duplicated.length ? `duplicated [${duplicated.join(', ')}]` : `${constants.size} constants in ${[...classes].join(', ')}`);
+
+for (const language of languages) {
+    const dir = path.join(root, 'Languages', language, 'Keyed');
+    const xml = new Set();
+
+    for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.xml'))) {
+        for (const m of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/<(ASM\.[\w.]+)\s*\/?>/g)) xml.add(m[1]);
+    }
+
+    const own = new Set([...constants.values()].map((constant) => constant.value));
+    const missingInFile = [...own].filter((key) => !xml.has(key));
+    const missingInConstants = [...xml].filter((key) => !own.has(key));
+    check(`keys ${language}`, missingInFile.length === 0 && missingInConstants.length === 0,
+        missingInFile.length || missingInConstants.length
+            ? `missing in the file [${missingInFile}], missing in the constants [${missingInConstants}]`
+            : `${xml.size} keys`);
+}
+
+// --- usages of the constants outside the key classes
+const used = new Map([...constants].map(([name]) => [name, 0]));
+const problems = [];
+
+for (const file of walk(path.join(root, 'Source'))) {
+    if (!file.endsWith('.cs') || path.resolve(file).startsWith(path.resolve(keysDir) + path.sep)) continue;
+    const where = path.relative(root, file);
+
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/\b([A-Z][A-Za-z]*Keys)\.(\w+)/g)) {
+        const [, owner, name] = m;
+
+        if (!classes.has(owner)) problems.push(`unknown key class ${owner} (${where})`);
+        else if (!constants.has(name)) problems.push(`unknown constant ${owner}.${name} (${where})`);
+        else if (constants.get(name).owner !== owner) problems.push(`${owner}.${name} lives in ${constants.get(name).owner} (${where})`);
+        else used.set(name, used.get(name) + 1);
+    }
+}
+
+check('key usages', problems.length === 0, problems.length ? `${problems.length} problems, first: ${problems[0]}` : 'every XxxKeys.Y names a constant of its class');
+const unused = [...used].filter(([, count]) => count === 0).map(([name]) => name);
+check('key constants are used', unused.length === 0, unused.length ? `unused [${unused.join(', ')}]` : 'none unused');
+
+// --- languages: the same keys, the same placeholders
+function keyed(language) {
+    const dir = path.join(root, 'Languages', language, 'Keyed');
+    const map = new Map();
+    const duplicates = [];
+
+    for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.xml'))) {
+        // <ASM.Key>text</ASM.Key>, or an empty <ASM.Key/>
+        for (const m of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/<((?:ASM|AnimalSlaughterManager)[\w.]*)>([\s\S]*?)<\/\1>|<((?:ASM|AnimalSlaughterManager)[\w.]*)\s*\/>/g)) {
+            const key = m[1] ?? m[3];
+            if (map.has(key)) duplicates.push(key);
+            map.set(key, m[2] ?? '');
+        }
+    }
+    return { map, duplicates };
+}
+
+const placeholders = (text) => (text.match(/\{\d+(?::[^}]*)?\}/g) ?? []).sort().join(',');
+const [english, russian] = languages.map(keyed);
+const onlyEnglish = [...english.map.keys()].filter((key) => !russian.map.has(key));
+const onlyRussian = [...russian.map.keys()].filter((key) => !english.map.has(key));
+check('languages hold the same keys', english.duplicates.length === 0 && russian.duplicates.length === 0 && onlyEnglish.length === 0 && onlyRussian.length === 0,
+    onlyEnglish.length || onlyRussian.length || english.duplicates.length || russian.duplicates.length
+        ? `only in English [${onlyEnglish}], only in Russian [${onlyRussian}], duplicated [${[...english.duplicates, ...russian.duplicates]}]`
+        : `${english.map.size} keys`);
+const mismatched = [...english.map].filter(([key, text]) => russian.map.has(key) && placeholders(text) !== placeholders(russian.map.get(key))).map(([key]) => key);
+check('languages hold the same placeholders', mismatched.length === 0, mismatched.length ? `mismatched [${mismatched.join(', ')}]` : 'none mismatched');
+
+// --- line endings: tracked files and new files of the folders the repository already holds
+// -z: a name with a non-ASCII character or a quote comes as it is, not quoted
+const listed = (args) => execSync(`git ls-files -z ${args}`, { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString().split('\0').filter(Boolean);
+const tracked = listed('');
+const fresh = listed('--others --exclude-standard');
+const topFolders = new Set(tracked.map((file) => file.split('/')[0]));
+const textFile = /\.(cs|csproj|md|xml|js|mjs|lua|csv|sln|bat|ps1|sh|svg|txt)$/i;
+const namedFile = /(^|\/)(\.editorconfig|\.gitignore|\.gitattributes|\.env\.example)$/;
+const files = [...new Set([...tracked, ...fresh.filter((file) => topFolders.has(file.split('/')[0]))])]
+    .filter((file) => textFile.test(file) || namedFile.test(file))
+    .map((file) => path.join(root, file))
+    .filter((file) => fs.existsSync(file));
+
+const loneLf = [];
+const loneCr = [];
+const crInShell = [];
+
+for (const file of files) {
+    const text = fs.readFileSync(file, 'utf8');
+    const where = path.relative(root, file);
+
+    if (/\r(?!\n)/.test(text)) loneCr.push(where);
+    if (file.endsWith('.sh')) {
+        if (text.includes('\r')) crInShell.push(where);
+    } else if (/(?<!\r)\n/.test(text)) {
+        loneLf.push(where);
+    }
+}
+
+check('text files are CRLF', loneLf.length === 0 && loneCr.length === 0,
+    loneLf.length || loneCr.length ? `lone LF [${loneLf}], lone CR [${loneCr}]` : `${files.length - crInShell.length} files`);
+check('shell scripts are LF', crInShell.length === 0, crInShell.length ? `CR in [${crInShell}]` : 'no CR');
+
+console.log(`static: ${checks} checks, ${failures} failures`);
+process.exitCode = failures ? 1 : 0;
