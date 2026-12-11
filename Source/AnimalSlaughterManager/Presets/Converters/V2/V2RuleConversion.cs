@@ -23,12 +23,17 @@ internal static class V2RuleConversion
     }
 
     /// <summary>
-    /// The file model of a condition's preset model: a condition is a rule of the priority lists, so its model is
-    /// written by that rule's own converter. A model of another kind has none here.
+    /// The file model of a special rule's condition. The file formats keep a condition as the priority rule it
+    /// holds, written by that rule's own converter.
     /// </summary>
-    public static V2RulePreset? ToFile(ISpecialRuleConditionPreset dto)
+    public static V2RulePreset? ToFile(RuleConditionPreset dto)
     {
-        return dto is BasePriorityRulePreset ofPriorityRule ? ToFile(ofPriorityRule) : Missing<V2RulePreset>(dto.GetType());
+        return ToFile(dto.Rule);
+    }
+
+    public static RuleConditionPreset? ToCondition(V2RulePreset file)
+    {
+        return ToModel(file) is { } rule ? new RuleConditionPreset(rule) : null;
     }
 
     public static BasePriorityRulePreset? ToModel(V2RulePreset file)

@@ -4,7 +4,7 @@ using Verse;
 
 namespace ASM;
 
-public abstract class BasePriorityRule : ISpecialRuleCondition
+public abstract class BasePriorityRule : IExposable
 {
     /// <summary>
     /// True when a def this rule references failed to resolve on load (its mod is disabled); such entries are no-ops
@@ -15,12 +15,8 @@ public abstract class BasePriorityRule : ISpecialRuleCondition
     /// <summary>The rule's preset model.</summary>
     public abstract BasePriorityRulePreset ToPreset();
 
-    ISpecialRuleConditionPreset ISpecialRuleCondition.ToPreset() => ToPreset();
-
     public abstract string Label { get; }
     public abstract BasePriorityRule Clone();
-
-    ISpecialRuleCondition ISpecialRuleCondition.Clone() => Clone();
     public abstract void ExposeData();
 
     /// <summary>
@@ -46,13 +42,12 @@ public abstract class BasePriorityRule : ISpecialRuleCondition
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
     /// <summary>
-    /// The age groups a special rule can take with this condition: the rule's age menu offers these alone, and a
-    /// rule of another age group gets the widest of them (ConditionSpecialRule.FitScope). Every group by default
-    /// (RulesConstants.AnyAgeScope).
+    /// The age groups the rule holds for, the widest first — a rule that holds for one alone says so here. Every
+    /// group by default (RulesConstants.AnyAgeScope).
     /// </summary>
     public virtual IReadOnlyList<AgeScope> AgeScopes => RulesConstants.AnyAgeScope;
 
-    /// <summary>The sexes a special rule can take with this condition — see AgeScopes.</summary>
+    /// <summary>The sexes the rule holds for — see AgeScopes.</summary>
     public virtual IReadOnlyList<GenderScope> GenderScopes => RulesConstants.AnyGenderScope;
 
     public void ChangeVariant()
