@@ -34,7 +34,8 @@ Source/AnimalSlaughterManager/                  — мод (один проек�
   отбросить корень у [Obsolete]-типа)
   System/            точка входа мода: ASMMod (Mod, окно настроек мода), ASMSettings, HarmonyInit
                      (применяет патчи мода); ServiceRegistry — реестр сервисных контрактов;
-                     DefListCache — кэш списка def'ов до перезагрузки def'ов
+                     DefListCache — кэш списка def'ов до перезагрузки def'ов;
+                     TrainingApplicability — применимость умения к виду по отчёту игры (правила и условия)
   Ui/                Dropdown, ReorderableList, ScrollViewLayout, UIConstants, UIIcons
   Translations/      ASMKeys — ключи переводов (1:1 с Languages/*/Keyed/ASM.xml)
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — ATS-интеграция: отдельный проект и DLL,
@@ -231,7 +232,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
   классы в `Rules/Disease/`, у остальных видов — общие в `Rules/Hediff/`: `HediffPriorityRule` по одному
   хедиффу (правило по одной травме не различает заживающую и постоянную) и «любой из вида»
-  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffKind.cs` (Injury,
+  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffAnyKind.cs` (Injury,
   LastingInjury, Implant). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
   травму, которая ещё заживает, «Травмировано» — хоть одну постоянную травму (шрам — травма, ставшая
   постоянной, — или отсутствующую часть тела); в меню «Травмировано» стоит после «Ранено». Подменю
@@ -248,7 +249,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   списков по тем же хедиффам — свои классы в `SpecialSettings/Conditions/Hediff/` (`HediffCondition`,
   `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано»; вид хедиффа —
   `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
-  вида» — перечисление `HediffAnyConditionKind` (`HediffConditionKind.cs`, двойник `HediffAnyKind`);
+  вида» — перечисление `HediffAnyConditionKind` (`HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
   они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
   `Specs/validation-rules.md`, `Specs/special-rules.md`.
@@ -260,11 +261,10 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   строкой в `Reason`, не с null, — развилка `string.IsNullOrEmpty(report.Reason)`. Подсказка называет
   причину игры: игра ответила с причиной («слишком мал», «недостаточно умён») — общий текст без точки,
   двоеточие и причина игры; отказа без причины (умение исключено для вида) хватает общего текста.
-  Текст пометки,
-  срабатывание, смена варианта и подменю выбора — свой код каждого семейства (подменю умений делит
-  пункты на белые и серые по тому же ответу игры); то, что определяется составом правила (например,
-  проверка дубля по полям правила), общим помощником не делается. Спеки — `Specs/kind-settings.md`,
-  `Specs/special-rules.md`.
+  Текст пометки, срабатывание, смена варианта и подменю выбора — свой код каждого семейства
+  (подменю умений делит пункты на белые и серые по тому же ответу игры); то, что определяется
+  составом правила (например, проверка дубля по полям правила), общим помощником не делается.
+  Спеки — `Specs/kind-settings.md`, `Specs/special-rules.md`.
 - **4 настройки возраста×пола**: глобальные (вкладка «Общие» окна вида — меняет глобальную настройку и перезаписывает её всем видам, у которых уже есть свои настройки); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
 - **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.
