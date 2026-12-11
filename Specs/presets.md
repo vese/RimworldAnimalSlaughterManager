@@ -179,9 +179,11 @@ Rule: Старая раскладка
   возвращают их (`null` — нечитаем).
 - Конвертер (`IPresetConverter<TModel>`) выбирается по типу модели и версии файла через
   `ServiceRegistry` (интерфейс версии); V2-конвертеры пишут и читают, V1 — только читают.
-- Правила конвертируются по одному: для каждого типа правила и каждой версии файла — свой конвертер
-  (`IV2PriorityRuleConverter` / `IV2SpecialRuleConverter`, наследник `V2PriorityRuleConverter<,>` /
-  `V2SpecialRuleConverter<,>`, лежит рядом с DTO правила), регистрируется через `RuleConverters.Add`.
+- Правила и условия конвертируются по одному: для каждого типа правила, каждого условия и каждой
+  версии файла — свой конвертер (`IV2PriorityRuleConverter` / `IV2SpecialRuleConverter` /
+  `IV2ConditionConverter`, наследник `V2PriorityRuleConverter<,>` / `V2SpecialRuleConverter<,>` /
+  `V2ConditionConverter<,>`, лежит рядом с DTO правила или условия), регистрируется через
+  `RuleConverters.Add`.
   Списковые конвертеры находят его по типу DTO (запись) и по типу файловой модели (чтение); правило
   без конвертера пропускается с ошибкой в логе.
 - Файловые модели V2 (`Presets/Models/V2/`) — замороженный формат: после релиза не меняются; всё, что
@@ -189,8 +191,14 @@ Rule: Старая раскладка
   зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Pregnancy, Training, TrainingGeneral,
-  Trait, TraitGeneral, TraitProtect, TraitCull), элемент списка правил — `Rule`, имя модели в
-  конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList).
+  Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип условия —
+  `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition, DiseaseAnyCondition,
+  TrainingCondition, TrainingGeneralCondition, TraitCondition, TraitGeneralCondition), элемент списка
+  правил — `Rule`, имя модели в конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind,
+  PriorityList, SpecialList). Внутри правила `ConditionProtect` / `ConditionCull` условие — вложенный
+  элемент `Condition` с типом условия (`xsi:type`), количество, возраст и пол — атрибуты элемента.
+  Типы `TraitProtect` и `TraitCull` только читаются: применяются как правила по условию
+  «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
   `IV3PresetConverter<TModel>` с конвертерами моделей, интерфейсы и базовые классы конвертеров правил
   V3 со своим диспетчером, случай в `PresetConverterFactory`; правила регистрируются тем же
@@ -204,3 +212,6 @@ Rule: Старая раскладка
   читать `[Obsolete]` как `[XmlIgnore]` и терять корень (в .NET 8 — так: файл main не читался с
   «was not expected», окно сообщало, что в пресете нет списка).
 - Форматы, существовавшие только в ветке (не выпущенные), переделываются без миграции.
+- Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`) и типы
+  условий — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
+  `TraitProtect`/`TraitCull` читаются их конвертерами из `Legacy/` интеграции.
