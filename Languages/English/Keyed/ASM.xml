@@ -46,7 +46,6 @@
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Not pregnant</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
-  <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
