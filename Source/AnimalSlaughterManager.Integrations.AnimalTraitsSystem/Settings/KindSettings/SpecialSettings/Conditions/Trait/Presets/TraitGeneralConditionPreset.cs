@@ -4,7 +4,7 @@ namespace ASM;
 
 /// <summary>The preset model of the general trait condition.</summary>
 [XmlRoot("TraitGeneralCondition")]
-public class TraitGeneralConditionPreset : SpecialRuleConditionPreset
+public class TraitGeneralConditionPreset : SpecialListConditionPreset
 {
     public bool Has { get; set; }
 
@@ -12,5 +12,5 @@ public class TraitGeneralConditionPreset : SpecialRuleConditionPreset
 
     public string Inheritability { get; set; } = null!;
 
-    public override SpecialRuleCondition ToCondition() => new TraitGeneralCondition(this);
+    public override SpecialListCondition ToCondition() => new TraitGeneralCondition(this);
 }

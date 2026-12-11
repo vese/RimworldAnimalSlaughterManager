@@ -66,7 +66,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add) =>
-        AddConditionOptions(options, animalDef, condition => add([CreateRule(list, condition)]));
+        AddConditionOptions(options, animalDef, condition => add([ConditionSpecialRule.For(list, condition)]));
 
     public bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
@@ -82,20 +82,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
     private static float ScopeControlsWidth(bool protect) => (protect ? KeepWidth : 0f) + ScopeWidth;
 
-    /// <summary>A new rule of the list for the condition, with the widest age group and sex the condition takes.</summary>
-    public static ConditionSpecialRule CreateRule(SpecialListKind list, SpecialRuleCondition condition)
-    {
-        ConditionSpecialRule rule = list == SpecialListKind.Protect
-            ? new ConditionProtectRule { condition = condition }
-            : new ConditionCullRule { condition = condition };
-
-        rule.FitScope();
-
-        return rule;
-    }
-
     // Every registered condition source's entries; each brings its condition through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialRuleCondition> addCondition)
+    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
         foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
         {
@@ -120,8 +108,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
             left += KeepWidth;
         }
 
-        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope);
+        left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
+        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope, rule.ScopeTip);
 
         Text.Anchor = anchor;
     }
@@ -146,6 +134,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         if (Widgets.ButtonInvisible(button) && rule.condition is { HasNullDef: false } condition)
         {
             condition.ChangeVariant();
+            // A variant may take another age group or sex than the one before it: the rule follows its condition.
+            rule.FitScope();
         }
 
         var color = GUI.color;
@@ -197,7 +187,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     // the rule's place together.
     private static void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
-        var chosen = new List<SpecialRuleCondition>();
+        var chosen = new List<SpecialListCondition>();
         var options = new List<FloatMenuOption>();
         AddConditionOptions(options, animalDef, condition =>
         {

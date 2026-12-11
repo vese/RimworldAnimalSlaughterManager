@@ -4,9 +4,9 @@ namespace ASM;
 
 /// <summary>The preset model of the bond condition.</summary>
 [XmlRoot("BondCondition")]
-public class BondConditionPreset : SpecialRuleConditionPreset
+public class BondConditionPreset : SpecialListConditionPreset
 {
     public bool Has { get; set; }
 
-    public override SpecialRuleCondition ToCondition() => new BondCondition(this);
+    public override SpecialListCondition ToCondition() => new BondCondition(this);
 }

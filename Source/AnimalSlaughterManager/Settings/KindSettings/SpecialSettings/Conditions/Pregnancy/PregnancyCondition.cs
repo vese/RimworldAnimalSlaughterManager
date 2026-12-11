@@ -6,7 +6,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>The pregnancy condition: whether the animal is pregnant or carrying an egg.</summary>
-public sealed class PregnancyCondition : SpecialRuleCondition
+public sealed class PregnancyCondition : SpecialListCondition
 {
     public bool has = true;
 
@@ -28,14 +28,15 @@ public sealed class PregnancyCondition : SpecialRuleCondition
     public override IReadOnlyList<AgeScope> AgeScopes => adultScopes;
 
     public override IReadOnlyList<GenderScope> GenderScopes => femaleScopes;
+    public override string? ScopeTip => ASMKeys.CondPregnantScopeTip.Translate();
 
     public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;
 
     protected override void ChangeVariantInternal() => has = !has;
 
-    public override SpecialRuleCondition Clone() => new PregnancyCondition { has = has };
+    public override SpecialListCondition Clone() => new PregnancyCondition { has = has };
 
-    public override SpecialRuleConditionPreset ToPreset() => new PregnancyConditionPreset { Has = has };
+    public override SpecialListConditionPreset ToPreset() => new PregnancyConditionPreset { Has = has };
 
     public override void ExposeData()
     {

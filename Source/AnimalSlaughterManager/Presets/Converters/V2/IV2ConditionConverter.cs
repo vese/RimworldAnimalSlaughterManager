@@ -9,8 +9,8 @@ namespace ASM;
 public interface IV2ConditionConverter : IRulePresetConverter
 {
     /// <summary>The condition's DTO as the file model.</summary>
-    V2ConditionPreset ToFile(SpecialRuleConditionPreset dto);
+    V2ConditionPreset ToFile(SpecialListConditionPreset dto);
 
     /// <summary>The condition's DTO from the file model.</summary>
-    SpecialRuleConditionPreset ToModel(V2ConditionPreset file);
+    SpecialListConditionPreset ToModel(V2ConditionPreset file);
 }

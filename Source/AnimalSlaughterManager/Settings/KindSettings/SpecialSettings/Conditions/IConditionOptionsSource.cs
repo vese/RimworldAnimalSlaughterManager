@@ -12,5 +12,5 @@ namespace ASM;
 /// </summary>
 public interface IConditionOptionsSource
 {
-    void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialRuleCondition> addCondition);
+    void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition);
 }

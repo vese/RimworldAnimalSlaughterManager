@@ -35,23 +35,26 @@
   правил (`Specs/validation-rules.md`); состояния группы — классы черт «полярность ×
   наследуемость», поэтому замыкание различает и фильтр наследуемости; `Common/` — понятия
   ATS `TraitInheritability` и `TraitType` (живут здесь, мод их не знает; в сейвах/пресетах —
-  строковые имена) и `TraitGeneral` — общие правилам обоих списков функции набора черт (метка, смена
-  варианта, срабатывание, применимые к виду черты); классов правил `Common/` не знает.
+  строковые имена); классов правил `Common/` не знает. Правило на набор черт держит свой код метки,
+  смены варианта и срабатывания: условие особых списков на набор черт с ним совпадает в том, что
+  проверяет, но общий код между ними не выносится — семейства независимы.
 - **`Settings/KindSettings/SpecialSettings/Conditions/Trait/`** — условия черт особых списков:
   отдельное правило особых списков, а не правило приоритетов. `TraitCondition` (конкретная черта),
-  `TraitGeneralCondition` (набор черт: полярность × наследуемость) — наследники `SpecialRuleCondition`
+  `TraitGeneralCondition` (набор черт: полярность × наследуемость) — наследники `SpecialListCondition`
   мода; `TraitConditionOptionsSource` (`IConditionOptionsSource`) — пункты меню «добавить» особых
   списков (пикер черт, «есть черта»); `Presets/` — их DTO (`TraitConditionPreset`,
   `TraitGeneralConditionPreset`) и конвертеры V2 (`V2TraitConditionConverter`,
-  `V2TraitGeneralConditionConverter`: DTO ↔ файловая модель). Правила приоритетов эти классы не
-  знают, а они — правила приоритетов.
+  `V2TraitGeneralConditionConverter`: DTO ↔ файловая модель). Правила приоритетов об этих классах не
+  знают, а эти — о правилах приоритетов: общих помощников метки, срабатывания, смены варианта и
+  подменю выбора между семействами нет, хотя условие и правило одного вида совпадают в том, что
+  проверяют.
 - **`Settings/KindSettings/SpecialSettings/SpecialRules/`** — вклад интеграции в спец-правила:
   `TraitSpecialRulesSource` — только доступность черт и уведомление «Animal Traits System не
   обнаружен»; особые правила с чертами — правила по условию мода (`ConditionSpecialRule`) с
-  условием `TraitCondition`. Пресеты: `Protect/Trait/Presets/` (`TraitProtectRulePreset`,
-  `V2TraitProtectRuleConverter`) и `Cull/Trait/Presets/` (`TraitCullRulePreset`,
-  `V2TraitCullRuleConverter`) читают прежние файловые типы `TraitProtect`/`TraitCull` и создают
-  правило по условию; файловые модели — `Presets/Models/V2/V2TraitProtectRulePreset.cs` и
+  условие `TraitCondition`. Прежние файловые типы `TraitProtect`/`TraitCull` читают
+  `TraitProtectRulePreset` с `V2TraitProtectRuleConverter` и `TraitCullRulePreset` с
+  `V2TraitCullRuleConverter` — в `Legacy/` (`[Obsolete]`), создают правило по условию; файловые модели —
+  `Presets/Models/V2/V2TraitProtectRulePreset.cs` и
   `V2TraitCullRulePreset.cs`, пишутся уже только `ConditionProtect`/`ConditionCull`. Сами списки —
   у мода (`SpecialRulesSet<T>`: правка, скрайб, пресеты списков; на вкладке —
   `SpecialRulesListSection<T>`); своих секций и обёрток интеграция не держит.
@@ -79,9 +82,10 @@
   `TraitRule.cs` (`[Obsolete]`, `ILegacySpecialRule`) читают сейвы под прежними именами классов
   (`ASM.TraitProtectRule`, `ASM.TraitCullRule`, `ASM.TraitRule`) и при загрузке становятся правилами
   по условию (`TraitCondition { has = true }` — «есть черта») с теми же количеством, возрастом и
-  полом. `EarlierTraitConditionReaders.cs` (`[Obsolete]`, `ILegacyConditionReader`) читает сейвы
-  невыпущенной сборки, где условие было записано правилом приоритетов (`ASM.TraitPriorityRule`,
-  `ASM.TraitGeneralPriorityRule`), — условием своего вида; удаляется вместе с остальным Legacy.
+  полом. `TraitProtectRulePreset.cs`, `TraitCullRulePreset.cs` с их V2-конвертерами (`[Obsolete]`)
+  читают прежние файловые типы `TraitProtect`/`TraitCull` и создают правило по условию. Сейвы
+  невыпущенных сборок, где условие было записано правилом приоритетов, не читаются: такое правило
+  отбрасывается с ошибкой в логе, остальные читаются. Всё удаляется вместе с остальным Legacy.
 
 ## Поведение (специфика ATS)
 
@@ -100,7 +104,7 @@
   выбора и жёлтым треугольником с восклицательным знаком в списках правил. Выбрать её и
   написать с ней правило можно — черту назначают и иначе (режим разработчика, другие моды).
   Пометка — уведомление (`BasePriorityRule.GetKindWarning` у правил приоритетов; в особых правилах
-  её даёт условие правила — `SpecialRuleCondition.GetKindWarning`, строку рисует источник мода
+  её даёт условие правила — `SpecialListCondition.GetKindWarning`, строку рисует источник мода
   `ConditionSpecialRulesSource`), не проблема валидации. Сбой внутри ATS при вопросе
   пишется в лог один раз, и до перезапуска игры каждая черта считается применимой.
 - Защита: первые `keepCount` животных, подходящих под критерии правила, в порядке, который задаёт

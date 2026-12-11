@@ -12,7 +12,31 @@ public class TraitGeneralPriorityRule : BasePriorityRule
     public TraitType type = TraitType.Both;
     public TraitInheritability inheritability = TraitInheritability.Both;
 
-    public override string Label => TraitGeneral.Label(has, type, inheritability);
+    public override string Label => type switch
+    {
+        TraitType.Both => inheritability switch
+        {
+            TraitInheritability.Both => (has ? ASMKeys.CondTraitHas : ASMKeys.CondTraitMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritableTraitHas : ASMKeys.CondInheritableTraitMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritableTraitHas : ASMKeys.CondNonInheritableTraitMissing).Translate(),
+            _ => throw new NotImplementedException(),
+        },
+        TraitType.Positive => inheritability switch
+        {
+            TraitInheritability.Both => (has ? ASMKeys.CondPositiveHas : ASMKeys.CondPositiveMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritablePositiveHas : ASMKeys.CondInheritablePositiveMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritablePositiveHas : ASMKeys.CondNonInheritablePositiveMissing).Translate(),
+            _ => throw new NotImplementedException(),
+        },
+        TraitType.Negative => inheritability switch
+        {
+            TraitInheritability.Both => (has ? ASMKeys.CondNegativeHas : ASMKeys.CondNegativeMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritableNegativeHas : ASMKeys.CondInheritableNegativeMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritableNegativeHas : ASMKeys.CondNonInheritableNegativeMissing).Translate(),
+            _ => throw new NotImplementedException(),
+        },
+        _ => throw new NotImplementedException(),
+    };
 
     public override BasePriorityRule Clone() => new TraitGeneralPriorityRule() { has = has, type = type, inheritability = inheritability };
 
@@ -52,14 +76,63 @@ public class TraitGeneralPriorityRule : BasePriorityRule
     public override bool IsDuplicate(BasePriorityRule other) =>
         other is TraitGeneralPriorityRule rule && has == rule.has && type == rule.type && inheritability == rule.inheritability;
 
-    protected override void ChangeVariantInternal() => (has, type, inheritability) = TraitGeneral.Next(has, type, inheritability);
+    // «Has / missing», then the trait type; once both have made a full round — the inheritability.
+    protected override void ChangeVariantInternal()
+    {
+        has = !has;
 
-    public override bool Matches(Pawn? p) => TraitGeneral.Matches(p, has, type, inheritability);
+        if (!has)
+        {
+            return;
+        }
+
+        type = type switch
+        {
+            TraitType.Both => TraitType.Positive,
+            TraitType.Positive => TraitType.Negative,
+            TraitType.Negative => TraitType.Both,
+            _ => throw new NotImplementedException(),
+        };
+
+        if (type != TraitType.Both)
+        {
+            return;
+        }
+
+        inheritability = inheritability switch
+        {
+            TraitInheritability.Both => TraitInheritability.Inheritable,
+            TraitInheritability.Inheritable => TraitInheritability.NonInheritable,
+            TraitInheritability.NonInheritable => TraitInheritability.Both,
+            _ => throw new NotImplementedException(),
+        };
+    }
+
+    // Whether the pawn carries a known trait of the polarity and inheritability the rule names.
+    private bool HasTrait(Pawn? p, bool? isBad = null)
+    {
+        foreach (var def in AtsApi.KnownTraitDefs)
+        {
+            if (p.HasTrait(def)
+                && (!isBad.HasValue || def.isBad == isBad.Value)
+                && inheritability.Matches(def))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+    public override bool Matches(Pawn? p) => type switch
+    {
+        TraitType.Both => HasTrait(p) == has,
+        TraitType.Positive => HasTrait(p, false) == has,
+        TraitType.Negative => HasTrait(p, true) == has,
+        _ => throw new NotImplementedException(),
+    };
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TraitApplicabilityMarks.NamesApplicableTrait(this, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
-
-    internal bool HasApplicableTrait(ThingDef animalDef) => TraitGeneral.NamesApplicableTrait(type, inheritability, animalDef);
+        TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
 
     public override void ExposeData()
     {
