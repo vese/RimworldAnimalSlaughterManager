@@ -64,7 +64,7 @@ public class KindSettings : IExposable
         ForceCullRules = [.. specialRules.forceCullRules.rules.Select(r => r.ToPreset())]
     };
 
-    public void FromPreset(KindPreset preset)
+    public void FromPreset(KindPreset preset, ThingDef? kind = null)
     {
         Reset();
 
@@ -73,8 +73,11 @@ public class KindSettings : IExposable
         // A preset comes from a file: only the protection rules' own models can fill the list.
         specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
         specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
-        specialRules.FitScopes();
+        specialRules.FitScopes(kind);
 
         SettingsChangeTracker.Raise();
     }
+
+    /// <summary>Brings the condition rules of both lists to the scopes their conditions take for animals of the kind.</summary>
+    public void FitScopes(ThingDef? kind) => specialRules.FitScopes(kind);
 }

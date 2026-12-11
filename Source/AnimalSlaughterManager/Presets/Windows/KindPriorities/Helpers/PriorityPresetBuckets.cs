@@ -4,7 +4,7 @@ using System.Linq;
 namespace ASM;
 
 /// <summary>The age×sex buckets of the PriorityList scope and their folder names (the version-1 layout keeps
-/// them).</summary>
+/// them). A kind without a sex keeps its two lists in the not-male folders, AdultFemale and YoungFemale.</summary>
 public static class PriorityPresetBuckets
 {
     private static readonly Dictionary<(bool Male, bool Adult), string> bucketsMap = new()
