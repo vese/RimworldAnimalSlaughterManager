@@ -52,6 +52,8 @@
   <ASM.CondDiseaseAnyMissing>Здоровое</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Ранено</ASM.CondInjuryAnyHas>
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>

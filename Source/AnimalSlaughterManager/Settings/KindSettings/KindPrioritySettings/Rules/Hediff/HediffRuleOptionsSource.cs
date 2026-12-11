@@ -6,8 +6,9 @@ namespace ASM;
 
 /// <summary>
 /// The hediff rules of the add-rule menu, by the kinds of hediffs: a disease — its own rule, by one disease or by
-/// any; an injury and an implant — a rule by one of them or by any; an effect — a rule by one. One option per rule:
-/// each adds the «has» variant, the «has not» one is reached by clicking the rule's label in the row.
+/// any; an injury — a rule by one of them, by any wound that still heals or by any lasting injury; an implant — a
+/// rule by one of them or by any; an effect — a rule by one. One option per rule: each adds the «has» variant, the
+/// «has not» one is reached by clicking the rule's label in the row.
 /// </summary>
 public sealed class HediffRuleOptionsSource : IRuleOptionsSource
 {
@@ -16,9 +17,10 @@ public sealed class HediffRuleOptionsSource : IRuleOptionsSource
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(), () => OpenSubmenu(HediffKind.Disease, disease => addRule(new DiseasePriorityRule { has = true, disease = disease }))));
         AddOption(options, ASMKeys.CondDiseaseAnyHas.Translate(), () => addRule(new DiseaseAnyPriorityRule { has = true }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddInjury.Translate(), () => OpenSubmenu(HediffKind.Injury, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
-        AddOption(options, ASMKeys.CondInjuryAnyHas.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffKind.Injury }));
+        AddOption(options, ASMKeys.CondInjuryAnyHas.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Injury }));
+        AddOption(options, ASMKeys.CondInjuryLastingHas.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.LastingInjury }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddImplant.Translate(), () => OpenSubmenu(HediffKind.Implant, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
-        AddOption(options, ASMKeys.CondImplantAnyHas.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffKind.Implant }));
+        AddOption(options, ASMKeys.CondImplantAnyHas.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Implant }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddEffect.Translate(), () => OpenSubmenu(HediffKind.Effect, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
     }
 

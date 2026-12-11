@@ -52,6 +52,8 @@
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
   <ASM.CondInjuryAnyMissing>Not injured</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Maimed</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Not maimed</ASM.CondInjuryLastingMissing>
   <ASM.CondImplantAnyHas>With implant</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>

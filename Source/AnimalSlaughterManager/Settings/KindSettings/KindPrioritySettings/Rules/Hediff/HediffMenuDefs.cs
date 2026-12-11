@@ -6,8 +6,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The hediffs the add menu offers for a kind, by label. What an integration gives its own rules from
-/// (IRuleDefsSource) is left out — it offers those itself.
+/// The hediffs the add menu offers for a kind, by label. What has rules of its own already — the traits an
+/// integration gives its rules from (IRuleDefsSource), the pregnancy — is left out: its own option offers it.
 /// </summary>
 internal static class HediffMenuDefs
 {

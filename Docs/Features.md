@@ -148,8 +148,8 @@ flowchart TB
         BR["BasePriorityRule — правило приоритетов<br/>Matches · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
-        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
-        RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource<br/>PregnancyAndEggUtility"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffAnyKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
+        RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule<br/>TrainingGeneralPriorityRule<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
@@ -172,7 +172,7 @@ flowchart TB
     subgraph AT["Интеграция ATS"]
         A1["TraitPriorityRule<br/>TraitGeneralPriorityRule<br/>AnimalTraitSet<br/>TraitRuleOptionsSource · TraitRuleDefsSource"]
         A2["Legacy/: TraitProtectRule · TraitCullRule ·<br/>TraitRule — чтение сейвов прежних типов;<br/>TraitProtectRulePreset · TraitCullRulePreset —<br/>прежние файловые типы"]:::legacy
-        A3["Conditions/Trait/:<br/>TraitCondition · TraitGeneralCondition<br/>TraitConditionOptionsSource — условия-черты"]
+        A3["Conditions/Trait/:<br/>TraitCondition · TraitGeneralCondition<br/>TraitConditionOptionsSource · TraitConditionDefsSource — условия-черты"]
         A4["TraitSpecialRulesSource —<br/>только уведомление"]
     end
 
@@ -396,7 +396,8 @@ flowchart TB
         end
 
         subgraph ACD["Settings/KindSettings/SpecialSettings/Conditions/Trait/"]
-            ATC["TraitCondition · TraitConditionOptionsSource<br/>TraitConditionDefsSource"]
+            ATC["TraitCondition · TraitConditionOptionsSource"]
+            TCDS["TraitConditionDefsSource"]
             ATGC["TraitGeneralCondition"]
             ACP["Presets/:<br/>TraitConditionPreset · TraitGeneralConditionPreset<br/>V2TraitConditionConverter · V2TraitGeneralConditionConverter"]
         end
@@ -425,6 +426,7 @@ flowchart TB
     TROS -->|"создаёт"| TR & TGR
     TROS -->|"пикер"| TT
     TRDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
+    TCDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR & ATGC -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
