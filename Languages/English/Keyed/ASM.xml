@@ -9,20 +9,24 @@
   <ASM.AdultFemales>Adult females</ASM.AdultFemales>
   <ASM.YoungMales>Young males</ASM.YoungMales>
   <ASM.YoungFemales>Young females</ASM.YoungFemales>
+  <ASM.Adults>Adults</ASM.Adults>
+  <ASM.Young>Young</ASM.Young>
   <ASM.OldestFirst>Oldest first</ASM.OldestFirst>
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
   <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
   <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
+  <ASM.KeepCountTip>How many animals this rule keeps; 0 — it keeps none</ASM.KeepCountTip>
   <ASM.AgeScope>Age</ASM.AgeScope>
   <ASM.AgeBoth>Any</ASM.AgeBoth>
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
-  <ASM.AddTrait>Add trait</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
+  <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; in the kind's settings their groups are called "Adults" and "Young".</ASM.SexlessKindTip>
+  <ASM.SexlessColumnsTip>The kind has no males: the column does not apply. Adults and young are counted in the female columns.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
@@ -38,9 +42,11 @@
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
   <ASM.GenderFemale>Female</ASM.GenderFemale>
+  <ASM.GenderScopeSexlessTip>Animals of this kind have no sex: a rule scoped to "Male" or "Female" matches none of them.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Never slaughter pregnant</ASM.PregNever>
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
+  <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
@@ -49,6 +55,10 @@
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
+  <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
+  <ASM.CondInjuryAnyMissing>Not injured</ASM.CondInjuryAnyMissing>
+  <ASM.CondImplantAnyHas>With implant</ASM.CondImplantAnyHas>
+  <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
@@ -86,6 +96,20 @@
   <ASM.CondPresetTitle>Priority presets: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
+  <ASM.Condition>Condition</ASM.Condition>
+  <ASM.CompositeAdd>Several conditions...</ASM.CompositeAdd>
+  <ASM.CompositeAddGroup>Group...</ASM.CompositeAddGroup>
+  <ASM.CompositeAllShort>All conditions ({0})</ASM.CompositeAllShort>
+  <ASM.CompositeAnd>and</ASM.CompositeAnd>
+  <ASM.CompositeAnyShort>Any condition ({0})</ASM.CompositeAnyShort>
+  <ASM.CompositeEditTip>Composite condition: {0}\n\nClick to edit.</ASM.CompositeEditTip>
+  <ASM.CompositeEmpty>Add conditions — the rule joins the list.</ASM.CompositeEmpty>
+  <ASM.CompositeLastTip>The last condition cannot be removed: delete the rule itself with its row's button.</ASM.CompositeLastTip>
+  <ASM.CompositeModeTip>Click to switch: every condition of the group must hold, or any one of them.</ASM.CompositeModeTip>
+  <ASM.CompositeOr>or</ASM.CompositeOr>
+  <ASM.CompositeRemoveTip>Remove</ASM.CompositeRemoveTip>
+  <ASM.CompositeTitle>Composite condition</ASM.CompositeTitle>
+  <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
@@ -100,6 +124,9 @@
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
+  <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
+  <ASM.CondAddImplant>Implant...</ASM.CondAddImplant>
+  <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation.</ASM.GeneralTabHelp>
@@ -129,6 +156,8 @@
   <ASM.TraitNotApplicable>Doesn't apply</ASM.TraitNotApplicable>
   <ASM.TraitNotApplicableTip>This trait does not occur among animals of this kind: it is limited to other kinds or excluded for this one in the ATS settings.</ASM.TraitNotApplicableTip>
   <ASM.TraitSetNotApplicableTip>Animals of this kind carry no trait of this set.</ASM.TraitSetNotApplicableTip>
+  <ASM.TrainingNotApplicableTip>Animals of this kind cannot be trained in this skill.</ASM.TrainingNotApplicableTip>
+  <ASM.TrainingSetNotApplicableTip>Animals of this kind cannot be trained in any skill.</ASM.TrainingSetNotApplicableTip>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>

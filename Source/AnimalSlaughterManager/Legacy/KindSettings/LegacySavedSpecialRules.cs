@@ -59,6 +59,13 @@ public static class LegacySavedSpecialRules
         }
     }
 
+    /// <summary>
+    /// The rule in the current form: a rule of an earlier type (ILegacySpecialRule) is replaced by what its
+    /// integration makes of it, any other is returned as is. SpecialRulesSet.ExposeData asks for every loaded rule.
+    /// </summary>
+    public static T ToCurrent<T>(T rule) where T : class, ISpecialRule =>
+        rule is ILegacySpecialRule ofOld && ofOld.ToCurrentRule() is T current ? current : rule;
+
     private static T? ReadRuleOfMain<T>(SpecialListKind list, XmlElement element) where T : class, ISpecialRule
     {
         foreach (var reader in ServiceRegistry.GetServices<ILegacySpecialRulesReader>())
