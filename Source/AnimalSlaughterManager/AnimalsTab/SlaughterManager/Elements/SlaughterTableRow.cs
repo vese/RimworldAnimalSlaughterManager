@@ -5,7 +5,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>One animal-kind row: the icon, the indicator-marked name, the count/limit cells,
-/// the pregnant-mode and bonded toggles, the two protection counts and the configure button.</summary>
+/// the pregnant-mode and bonded toggles, the two protection counts and the configure button. A kind
+/// without sexes has dashes for its male columns; a kind whose animals never get pregnant, for the
+/// pregnant ones.</summary>
 internal static class SlaughterTableRow
 {
     public static void Draw(Rect row, AutoSlaughterConfig config, ASM_MapComp comp, Map map, int index, ref int paintCol, ref bool paintValue)
@@ -16,6 +18,7 @@ internal static class SlaughterTableRow
         }
 
         var def = config.animal;
+        bool sexless = KindSex.IsSexless(def);
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only the per-kind rules are.
@@ -54,7 +57,7 @@ internal static class SlaughterTableRow
         string fullName = prefix + def.LabelCap.ToString();
         Rect nameRect = new Rect(row.x + SlaughterColumns.XName, row.y, SlaughterColumns.WName, row.height);
 
-        if (hasProtection || hasForceCull || hasPriority)
+        if (hasProtection || hasForceCull || hasPriority || sexless)
         {
             var parts = new System.Collections.Generic.List<string>();
 
@@ -73,23 +76,50 @@ internal static class SlaughterTableRow
                 parts.Add(ASMKeys.IndicatorProtection.Translate());
             }
 
+            // The female columns' titles misname a kind without sexes: the note says where its animals are counted.
+            if (sexless)
+            {
+                parts.Add(ASMKeys.SexlessKindTip.Translate());
+            }
+
             TooltipHandler.TipRegion(nameRect, string.Join("\n", parts));
         }
 
         bool absent = total == 0;
         CurCol(row, SlaughterColumns.XTotC, total, config.maxTotal != -1 && total > config.maxTotal, absent);
         MaxCol(row, SlaughterColumns.XTotM, ref config.maxTotal, ref config.uiMaxTotalBuffer, total, map);
-        CurCol(row, SlaughterColumns.XAMC, m, config.maxMales != -1 && m > config.maxMales, absent);
-        MaxCol(row, SlaughterColumns.XAMM, ref config.maxMales, ref config.uiMaxMalesBuffer, m, map);
+
+        if (sexless)
+        {
+            // A kind without sexes has no males: its adults and young are counted and limited in the female columns.
+            Dash(row, SlaughterColumns.XAMC, SlaughterColumns.XAMM + SlaughterColumns.WCol - SlaughterColumns.XAMC, ASMKeys.SexlessColumnsTip);
+            Dash(row, SlaughterColumns.XYMC, SlaughterColumns.XYMM + SlaughterColumns.WCol - SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip);
+        }
+        else
+        {
+            CurCol(row, SlaughterColumns.XAMC, m, config.maxMales != -1 && m > config.maxMales, absent);
+            MaxCol(row, SlaughterColumns.XAMM, ref config.maxMales, ref config.uiMaxMalesBuffer, m, map);
+            CurCol(row, SlaughterColumns.XYMC, my, config.maxMalesYoung != -1 && my > config.maxMalesYoung, absent);
+            MaxCol(row, SlaughterColumns.XYMM, ref config.maxMalesYoung, ref config.uiMaxMalesYoungBuffer, my, map);
+        }
+
         CurCol(row, SlaughterColumns.XAFC, f, config.maxFemales != -1 && f > config.maxFemales, absent);
         MaxCol(row, SlaughterColumns.XAFM, ref config.maxFemales, ref config.uiMaxFemalesBuffer, f, map);
-        CurCol(row, SlaughterColumns.XYMC, my, config.maxMalesYoung != -1 && my > config.maxMalesYoung, absent);
-        MaxCol(row, SlaughterColumns.XYMM, ref config.maxMalesYoung, ref config.uiMaxMalesYoungBuffer, my, map);
         CurCol(row, SlaughterColumns.XYFC, fy, config.maxFemalesYoung != -1 && fy > config.maxFemalesYoung, absent);
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
-        var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
-        PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
-        PregnantSlaughterModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
+
+        if (KindSex.CanGetPregnant(def))
+        {
+            var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
+            PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
+            PregnantSlaughterModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
+        }
+        else
+        {
+            // Nothing to decide for a kind whose animals never get pregnant.
+            Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip);
+        }
+
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
         PaintToggle(row, SlaughterColumns.XBondT, 1, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
         CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountProtectedByRules(map.mapPawns.SpawnedColonyAnimals, comp.settings, def), absent);
@@ -139,6 +169,20 @@ internal static class SlaughterTableRow
         var anchor = Text.Anchor;
         Text.Anchor = TextAnchor.MiddleCenter;
         Widgets.Label(new Rect(row.x + x, row.y, SlaughterColumns.WCol, row.height), count.ToString());
+        Text.Anchor = anchor;
+        GUI.color = color;
+    }
+
+    // A column group the kind has no use for: a gray dash across its cells, with the reason under the mouse.
+    private static void Dash(Rect row, float x, float width, string tip)
+    {
+        var color = GUI.color;
+        GUI.color = Color.gray;
+        var anchor = Text.Anchor;
+        Text.Anchor = TextAnchor.MiddleCenter;
+        Rect cell = new(row.x + x, row.y, width, row.height);
+        Widgets.Label(cell, "—");
+        TooltipHandler.TipRegion(cell, tip);
         Text.Anchor = anchor;
         GUI.color = color;
     }
