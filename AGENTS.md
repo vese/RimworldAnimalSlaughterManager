@@ -194,6 +194,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.7/Assembl
 - **`Verse.Widgets`**: `ThingIcon(Rect, ThingDef)`, `ButtonImageWithBG`, `ButtonImage(Rect, Texture2D)`, `ButtonInvisible`, `ButtonText(Rect,string,bool active)` (active=false = серая), `DrawHighlightIfMouseover`, `DrawLineHorizontal/Vertical`, `CheckboxDraw(x,y,active,disabled,size)`, `DrawAltRect`, `ButtonImageFitted`, `DrawBox`, `DrawTextureFast`.
 - **`RimWorld.Dialog_MessageBox(text, buttonA, actionA, buttonB)`** — confirm с Yes/No.
 - **`RimWorld.Pawn_TrainingTracker.HasLearned(TrainableDef)`** — натренирован ли навык. `TrainableUtility.TrainableDefsInListOrder` — все доступные TrainableDef.
+- **Можно ли обучить животных вида навыку — правило самой игры**: статический `RimWorld.Pawn_TrainingTracker.CanAssignToTrain(td, pawnDef, out visible, pawn = null)` (сигнатура в 1.6 и 1.7 одна; тело сверялось по декомпиляции 1.7): теги `untrainableTags`/`trainableTags` расы, особые навыки Odyssey (`specialTrainable`, список расы `specialTrainables`), `defaultTrainable`/`specialTrainable`, `minBodySize`, `requiredTrainability` против `trainability` расы; с `pawn = null` — по `baseBodySize` вида. Отвергает и то, что в списке дрессировки видно с причиной («слишком мал», «недостаточно умён»). Для расы без `trainability` падает — мод такие не спрашивает. Ответ — о виде: животное с катализатором Odyssey (`SentienceCatalyst`) игра оценивает на ступень выше, пометка его не различает. Свою сверку «уровня обучаемости» не писать.
 - **«Болен»** — `HediffSet.AnyHediffMakesSickThought` (флаг `HediffDef.makesSickThought` + `Visible`); тот же критерий, которым ваниль помечает больных животных в торговле и караване. Сам флаг подходит только для перебора def'ов (список болезней в меню правил).
 - **`RimWorld.CompEggLayer`**: `eggProgress` и счётчик оплодотворения приватные; публичны `NextEggType()` (отвечает по счётчику) и `CanLayNow`. `eggProgress` читается рефлексией.
 - **`Verse.Hediff_MissingPart`** — отсутствующая конечность.
@@ -223,7 +224,8 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - **Окно «Менеджер забоя»** (`AnimalsTab/SlaughterManager/`): таблица видов — счётчики, ванильные лимиты и галочка привязанных, трёхзначная колонка беременных, числа защиты, кнопка «Настроить». Спека — `Specs/slaughter-manager-window.md`.
 - **Окно настроек вида** (`KindSlaughterSettings/`): вкладки «Приоритеты» (возраст вида + четыре списка правил), «Особые правила», «Общие». При закрытии — сообщение о проблемах валидации. Правило может сообщить, что неприменимо к виду (`BasePriorityRule.GetKindWarning`) — жёлтый значок в строке, не проблема валидации; вид получают и `ISpecialRulesSource` (строки и меню особых правил). Особые правила — правила по условию; вид условия —
   свой класс на каждом слое (наследник `SpecialListCondition`, модель, файловая модель, конвертер,
-  `IConditionOptionsSource`), правило приоритетов им не становится. Спека — `Specs/kind-settings.md`.
+  `IConditionOptionsSource`), правило приоритетов им не становится. Пометки умений у правил и условий —
+  общий помощник (см. «Пометки умений»). Спека — `Specs/kind-settings.md`.
 - **Правила по хедиффам** (`KindPrioritySettings/Rules/`): вид хедиффа даёт `HediffKind.GetKind` по
   самому определению — болезнь (`makesSickThought`), травма (класс `Hediff_Injury` или
   `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
@@ -250,6 +252,19 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
   они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
   `Specs/validation-rules.md`, `Specs/special-rules.md`.
+- **Пометки умений** — общий помощник `TrainingApplicability` (`System/TrainingApplicability.cs`, рядом
+  с `DefListCache` — общим помощником меню обоих семейств): им пользуются и правила приоритетов, и
+  условия особых списков. Он возвращает то, что диктуется самой игрой по её данным, и о правилах не
+  знает: `GetReport(trainable, kind)` — отчёт игры (`AcceptanceReport`: принят; отказ без причины;
+  отказ с причиной), `IsApplicableToKind`, `IsTrainableKind`. Отказ без причины игра строит с пустой
+  строкой в `Reason`, не с null, — развилка `string.IsNullOrEmpty(report.Reason)`. Подсказка называет
+  причину игры: игра ответила с причиной («слишком мал», «недостаточно умён») — общий текст без точки,
+  двоеточие и причина игры; отказа без причины (умение исключено для вида) хватает общего текста.
+  Текст пометки,
+  срабатывание, смена варианта и подменю выбора — свой код каждого семейства (подменю умений делит
+  пункты на белые и серые по тому же ответу игры); то, что определяется составом правила (например,
+  проверка дубля по полям правила), общим помощником не делается. Спеки — `Specs/kind-settings.md`,
+  `Specs/special-rules.md`.
 - **4 настройки возраста×пола**: глобальные (вкладка «Общие» окна вида — меняет глобальную настройку и перезаписывает её всем видам, у которых уже есть свои настройки); per-kind — на вкладке «Приоритеты». Вид без своих настроек следует глобальным.
 - **Ранжирование**: позиция в списке правил = приоритет; животное, не подходящее ни под одно правило, наименее приоритетное (режется первым). Порядок в корзине: ранг по правилам → сигналы (`IPawnSlaughterSignals`: меньше хороших, больше плохих, больные) → возраст по настройке. Общий лимит ранжирует так же, но возраст — всегда старшие первыми.
 - **Валидация**: дубликаты и противоречия подсвечиваются (красный фон + Alert). Для тренировок: 2 из 3 состояний — нормально, все 3 или дубликаты — конфликт. Спека — `Specs/validation-rules.md`.

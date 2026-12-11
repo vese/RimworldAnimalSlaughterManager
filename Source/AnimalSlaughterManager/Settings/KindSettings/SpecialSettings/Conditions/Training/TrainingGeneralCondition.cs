@@ -39,6 +39,9 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
         _ => throw new NotImplementedException(),
     };
 
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        TrainingApplicability.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+
     protected override void ChangeVariantInternal() => type = type switch
     {
         TrainingGeneralType.None => TrainingGeneralType.Partial,

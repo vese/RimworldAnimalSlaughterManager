@@ -31,6 +31,20 @@ public class TrainingPriorityRule : BasePriorityRule
 
     public override bool Matches(Pawn? p) => trainable != null && (p?.training?.HasLearned(trainable) ?? false) == has;
 
+    public override string? GetKindWarning(ThingDef animalDef)
+    {
+        var report = TrainingApplicability.GetReport(trainable, animalDef);
+
+        if (report.Accepted)
+        {
+            return null;
+        }
+
+        var common = ASMKeys.TrainingNotApplicableTip.Translate().Resolve();
+
+        return string.IsNullOrEmpty(report.Reason) ? common : $"{common.TrimEnd('.')}: {report.Reason}";
+    }
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
