@@ -15,11 +15,26 @@ internal static class V2RuleConversion
     private static readonly Dictionary<Type, IV2PriorityRuleConverter> priorityByFile = [];
     private static readonly Dictionary<Type, IV2SpecialRuleConverter> specialByDto = [];
     private static readonly Dictionary<Type, IV2SpecialRuleConverter> specialByFile = [];
+    private static readonly Dictionary<Type, IV2ConditionConverter> conditionByDto = [];
+    private static readonly Dictionary<Type, IV2ConditionConverter> conditionByFile = [];
 
     public static V2RulePreset? ToFile(BasePriorityRulePreset dto)
     {
         Build();
         return priorityByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2RulePreset>(dto.GetType());
+    }
+
+    /// <summary>The file model of a condition of the special lists, through the condition's own converter.</summary>
+    public static V2ConditionPreset? ToFile(SpecialListConditionPreset dto)
+    {
+        Build();
+        return conditionByDto.TryGetValue(dto.GetType(), out var converter) ? converter.ToFile(dto) : Missing<V2ConditionPreset>(dto.GetType());
+    }
+
+    public static SpecialListConditionPreset? ToCondition(V2ConditionPreset file)
+    {
+        Build();
+        return conditionByFile.TryGetValue(file.GetType(), out var converter) ? converter.ToModel(file) : Missing<SpecialListConditionPreset>(file.GetType());
     }
 
     public static BasePriorityRulePreset? ToModel(V2RulePreset file)
@@ -52,6 +67,8 @@ internal static class V2RuleConversion
         priorityByFile.Clear();
         specialByDto.Clear();
         specialByFile.Clear();
+        conditionByDto.Clear();
+        conditionByFile.Clear();
 
         foreach (var converter in ServiceRegistry.GetServices<IV2PriorityRuleConverter>())
         {
@@ -63,6 +80,12 @@ internal static class V2RuleConversion
         {
             specialByDto[converter.DtoType] = converter;
             specialByFile[converter.FileType] = converter;
+        }
+
+        foreach (var converter in ServiceRegistry.GetServices<IV2ConditionConverter>())
+        {
+            conditionByDto[converter.DtoType] = converter;
+            conditionByFile[converter.FileType] = converter;
         }
 
         builtVersion = RuleConverters.Version;

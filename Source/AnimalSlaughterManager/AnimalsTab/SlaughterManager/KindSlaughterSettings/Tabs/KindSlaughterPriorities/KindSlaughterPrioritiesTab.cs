@@ -295,15 +295,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonInvisible(labelButtonRect))
         {
-            // A composite has no variant to switch: its label opens the editor of its conditions instead.
-            if (rule is CompositePriorityRule composite)
-            {
-                Find.WindowStack.Add(new Dialog_CompositeCondition(composite, animalDef));
-            }
-            else
-            {
-                settings.prioritySettings.ChangeVariant(male, adult, index);
-            }
+            settings.prioritySettings.ChangeVariant(male, adult, index);
         }
 
         var wrap = Text.WordWrap;
@@ -320,9 +312,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(labelButtonRect, rule is CompositePriorityRule
-            ? ASMKeys.CompositeEditTip.Translate(rule.Label)
-            : ASMKeys.CondToggleTip.Translate());
+        TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
 
         TooltipHandler.TipRegion(copyRect, ASMKeys.Copy.Translate());
 

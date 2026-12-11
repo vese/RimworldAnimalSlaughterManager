@@ -40,7 +40,7 @@ public class TraitProtectRule : ILegacySpecialRule, IProtectRule, IExposable
 
     private ConditionProtectRule Current() => new()
     {
-        condition = new TraitPriorityRule { has = true, trait = trait },
+        condition = new TraitCondition { has = true, trait = trait },
         keepCount = keepCount,
         ageScope = ageScope,
         genderScope = genderScope
