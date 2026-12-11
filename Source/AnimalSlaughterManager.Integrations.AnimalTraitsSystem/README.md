@@ -43,7 +43,8 @@
   отдельное правило особых списков, а не правило приоритетов. `TraitCondition` (конкретная черта),
   `TraitGeneralCondition` (набор черт: полярность × наследуемость) — наследники `SpecialListCondition`
   мода; `TraitConditionOptionsSource` (`IConditionOptionsSource`) — пункты меню «добавить» особых
-  списков (пикер черт, «есть черта»); `Presets/` — их DTO (`TraitConditionPreset`,
+  списков (пикер черт, «есть черта»), `TraitConditionDefsSource` (`IConditionDefsSource` — заявляет
+  черты ATS, подменю эффектов мода их не предлагает вторично); `Presets/` — их DTO (`TraitConditionPreset`,
   `TraitGeneralConditionPreset`) и конвертеры V2 (`V2TraitConditionConverter`,
   `V2TraitGeneralConditionConverter`: DTO ↔ файловая модель). Правила приоритетов об этих классах не
   знают, а эти — о правилах приоритетов: общих помощников метки, срабатывания, смены варианта и

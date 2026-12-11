@@ -130,7 +130,7 @@ flowchart TB
         KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
-        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource<br/>Bond/ · Pregnancy/ · Disease/ · Training/<br/>— условия особых списков, класс на вид"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -396,7 +396,7 @@ flowchart TB
         end
 
         subgraph ACD["Settings/KindSettings/SpecialSettings/Conditions/Trait/"]
-            ATC["TraitCondition · TraitConditionOptionsSource"]
+            ATC["TraitCondition · TraitConditionOptionsSource<br/>TraitConditionDefsSource"]
             ATGC["TraitGeneralCondition"]
             ACP["Presets/:<br/>TraitConditionPreset · TraitGeneralConditionPreset<br/>V2TraitConditionConverter · V2TraitGeneralConditionConverter"]
         end
@@ -432,7 +432,7 @@ flowchart TB
     subgraph C["Контракты и базовые классы мода"]
         C1["IRuleOptionsSource · IRuleDefsSource<br/>KindPrioritySettings/Rules/"]:::contract
         C2["BasePriorityRule · BasePriorityRulePreset<br/>RuleGroup · IRuleGroup"]
-        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>SpecialListCondition · SpecialListConditionPreset<br/>IConditionOptionsSource<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
+        C3["IProtectRule · ISpecialRule · ConditionSpecialRule<br/>SpecialListCondition · SpecialListConditionPreset<br/>IConditionOptionsSource · IConditionDefsSource<br/>BaseProtectRulePreset<br/>BaseSpecialRulePreset · SpecialRulesSet"]:::contract
         C4["ISpecialRulesSource"]:::contract
         C5["IPawnSlaughterSignals<br/>IExternalForceCullSource<br/>Slaughter/Interfaces/"]:::contract
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
@@ -449,7 +449,7 @@ flowchart TB
     LEGA -.->|"реализуют"| C6
     V2 -->|"наследуют"| C7
     TR & TGR & TPR & TCR & ACP -.->|"конвертеры реализуют"| C9
-    ATC & ATGC & ACP -.->|"условия особых списков: наследуют,<br/>реализуют источник пунктов меню"| C3
+    ATC & ATGC & ACP -.->|"условия особых списков: наследуют,<br/>реализуют источник пунктов меню,<br/>заявляют свои def'ы"| C3
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
