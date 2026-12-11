@@ -13,7 +13,6 @@ public static class ASMKeys
     public const string AddCondition = "ASM.AddCondition";
     public const string AddSpecialRule = "ASM.AddSpecialRule";
     public const string AddSelected = "ASM.AddSelected";
-    public const string AddTrait = "ASM.AddTrait";
     public const string AdultFemales = "ASM.AdultFemales";
     public const string AdultMales = "ASM.AdultMales";
     public const string AgeAdult = "ASM.AgeAdult";
@@ -54,6 +53,7 @@ public static class ASMKeys
     public const string CondPositiveMissing = "ASM.CondPositiveMissing";
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
+    public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
     public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";
@@ -78,6 +78,7 @@ public static class ASMKeys
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
+    public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
     public const string DeletePreset = "ASM.DeletePreset";
@@ -95,6 +96,7 @@ public static class ASMKeys
     public const string IndicatorPriority = "ASM.IndicatorPriority";
     public const string IndicatorProtection = "ASM.IndicatorProtection";
     public const string Keep = "ASM.Keep";
+    public const string KeepCountTip = "ASM.KeepCountTip";
     public const string KeepTraits = "ASM.KeepTraits";
     public const string KeepTraitsHelp = "ASM.KeepTraitsHelp";
     public const string KindPresets = "ASM.KindPresets";
@@ -132,6 +134,7 @@ public static class ASMKeys
     public const string ProtectedDesc = "ASM.ProtectedDesc";
     public const string Protection = "ASM.Protection";
     public const string RemoveTrait = "ASM.RemoveTrait";
+    public const string ReplaceCondition = "ASM.ReplaceCondition";
     public const string ResetKind = "ASM.ResetKind";
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";

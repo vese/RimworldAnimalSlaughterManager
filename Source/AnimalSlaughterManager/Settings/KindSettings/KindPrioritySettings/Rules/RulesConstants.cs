@@ -1,4 +1,4 @@
-﻿namespace ASM;
+namespace ASM;
 
 public static class RulesConstants
 {

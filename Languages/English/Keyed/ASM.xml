@@ -15,11 +15,11 @@
   <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
   <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
+  <ASM.KeepCountTip>How many animals this rule keeps; 0 — it keeps none</ASM.KeepCountTip>
   <ASM.AgeScope>Age</ASM.AgeScope>
   <ASM.AgeBoth>Any</ASM.AgeBoth>
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
-  <ASM.AddTrait>Add trait</ASM.AddTrait>
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
@@ -45,6 +45,7 @@
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Not pregnant</ASM.CondPregnantMissing>
+  <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
@@ -86,6 +87,8 @@
   <ASM.CondPresetTitle>Priority presets: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
+  <ASM.Condition>Condition</ASM.Condition>
+  <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
