@@ -215,7 +215,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
   классы в `Rules/Disease/`, у остальных видов — общие в `Rules/Hediff/`: `HediffPriorityRule` по одному
   хедиффу (правило по одной травме не различает заживающую и постоянную) и «любой из вида»
-  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffKind.cs` (Injury,
+  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffAnyKind.cs` (Injury,
   LastingInjury, Implant). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
   травму, которая ещё заживает, «Травмировано» — хоть одну постоянную травму (шрам — травма, ставшая
   постоянной, — или отсутствующую часть тела); в меню «Травмировано» стоит после «Ранено». Подменю
@@ -232,7 +232,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   списков по тем же хедиффам — свои классы в `SpecialSettings/Conditions/Hediff/` (`HediffCondition`,
   `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано»; вид хедиффа —
   `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
-  вида» — перечисление `HediffAnyConditionKind` (`HediffConditionKind.cs`, двойник `HediffAnyKind`);
+  вида» — перечисление `HediffAnyConditionKind` (`HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
   они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
   `Specs/validation-rules.md`, `Specs/special-rules.md`.
