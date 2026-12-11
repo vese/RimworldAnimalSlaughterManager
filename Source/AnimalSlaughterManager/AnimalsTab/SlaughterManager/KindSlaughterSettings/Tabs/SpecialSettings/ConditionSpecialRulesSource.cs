@@ -109,28 +109,9 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
-        Dropdown.Draw(left, top, UIConstants.ButtonMinWidth, rule.genderScope.Translate(), GenderScopeOptions(rule, animalDef, rule.SetGenderScope));
+        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopesFor(animalDef), val => val.Translate(), rule.SetGenderScope, rule.ScopeTipFor(animalDef));
 
         Text.Anchor = anchor;
-    }
-
-    // The sex options of a rule's scope: those its condition takes; for a kind without sexes the two sexed ones are
-    // gray — such a rule matches none of its animals — yet stay selectable, as a preset brings them too.
-    private static List<FloatMenuOption> GenderScopeOptions(ConditionSpecialRule rule, ThingDef animalDef, Action<GenderScope> set)
-    {
-        bool sexless = KindSex.IsSexless(animalDef);
-        var options = new List<FloatMenuOption>();
-
-        foreach (var scope in rule.GenderScopes)
-        {
-            var label = scope.Translate();
-            bool gray = sexless && scope != GenderScope.Any;
-            options.Add(gray
-                ? new GrayFloatMenuOption(label, () => set(scope), null, Color.white, Color.gray)
-                : new FloatMenuOption(label, () => set(scope)));
-        }
-
-        return options;
     }
 
     // The condition as a label button — a click switches the condition's variant — the notice icon when the
@@ -154,7 +135,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         {
             condition.ChangeVariant();
             // A variant may take another age group or sex than the one before it: the rule follows its condition.
-            rule.FitScope();
+            rule.FitScope(animalDef);
         }
 
         var color = GUI.color;
@@ -211,7 +192,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         AddConditionOptions(options, animalDef, condition =>
         {
             chosen.Add(condition);
-            replace(rule.WithConditions(chosen));
+            replace(rule.WithConditions(chosen, animalDef));
         });
 
         if (options.Count > 0)

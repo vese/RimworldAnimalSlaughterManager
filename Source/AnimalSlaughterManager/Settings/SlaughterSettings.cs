@@ -79,7 +79,7 @@ public class SlaughterSettings : ISettingsProvider
                 continue;
             }
 
-            GetKindSettings(def).FromPreset(kind);
+            GetKindSettings(def).FromPreset(kind, def);
         }
 
         SettingsChangeTracker.Raise();
@@ -101,6 +101,12 @@ public class SlaughterSettings : ISettingsProvider
             foreach (var def in kindSettings.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList())
             {
                 kindSettings.Remove(def);
+            }
+
+            // A scope the kind's animals cannot be in (a sexed scope of a kind without sexes) goes now that the kinds are known.
+            foreach (var pair in kindSettings)
+            {
+                pair.Value.FitScopes(pair.Key);
             }
         }
     }

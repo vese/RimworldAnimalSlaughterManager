@@ -36,7 +36,7 @@ public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
             return false;
         }
 
-        settings.FromPreset(kd);
+        settings.FromPreset(kd, kind);
 
         return true;
     }
