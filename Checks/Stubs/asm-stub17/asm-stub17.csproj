@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The game assembly's name and version as the 1.7 build of the mod references them; the sources are asm-stub's. -->
+    <AssemblyName>Assembly-CSharp</AssemblyName>
+    <RootNamespace>Verse</RootNamespace>
+    <Version>1.7.9833.26819</Version>
+    <!-- The game's own stand-in for Unity: the 1.7 assemblies of the mod take Unity's types from it. Where it is: the
+         UnityStubsReal property, else the RIMWORLD_GAME_DIR environment variable, else the RIMWORLD_GAME_DIR line of the
+         repository's .env; the build says so when it is found nowhere. -->
+    <EnvFile>$(MSBuildThisFileDirectory)..\..\..\.env</EnvFile>
+    <RimworldGameDir Condition="'$(RimworldGameDir)' == ''">$(RIMWORLD_GAME_DIR)</RimworldGameDir>
+    <RimworldGameDir Condition="'$(RimworldGameDir)' == '' and Exists('$(EnvFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(EnvFile)')), 'RIMWORLD_GAME_DIR=([^\r\n]*)').Groups[1].Value)</RimworldGameDir>
+    <UnityStubsReal Condition="'$(UnityStubsReal)' == ''">$(RimworldGameDir)\UnityStubs.dll</UnityStubsReal>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\asm-stub\*.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="CheckUnityStubs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(UnityStubsReal)')" Text="asm-stub17 needs the game's UnityStubs.dll: set RIMWORLD_GAME_DIR in .env of the repository (see .env.example), or pass -p:UnityStubsReal=&lt;game folder&gt;/UnityStubs.dll" />
+  </Target>
+  <!-- The menu option's constructor names Unity's Rect — the same type the mod's 1.7 assemblies name. Compile-time
+       only: nothing of the game's folder is copied next to the stand-in; a harness brings its own reference. -->
+  <ItemGroup>
+    <Reference Include="UnityStubs" Private="false">
+      <HintPath>$(UnityStubsReal)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

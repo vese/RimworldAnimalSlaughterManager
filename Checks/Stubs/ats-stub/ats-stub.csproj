@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The name and the version of the real mod's assembly: the integration's reference binds to it. -->
+    <AssemblyName>AnimalTraits</AssemblyName>
+    <Version>0.0.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\asm-stub\asm-stub.csproj" />
+  </ItemGroup>
+</Project>

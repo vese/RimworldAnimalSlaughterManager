@@ -36,15 +36,43 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         (false, false)
     ];
 
+    // The buckets of a kind without a sex: adults and young, the not-male half of the four.
+    public static readonly List<(bool Male, bool Adult)> sexlessKeys =
+    [
+        (false, true),
+        (false, false)
+    ];
+
+    /// <summary>
+    /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four, or for a
+    /// kind without a sex its two.
+    /// </summary>
+    public static IReadOnlyList<(bool Male, bool Adult)> GetBuckets(ThingDef? kind) => KindSex.IsSexless(kind) ? sexlessKeys : keys;
+
+    /// <summary>
+    /// The bucket's title as a kind's window shows it: by sex and age; for a kind without a sex the two buckets
+    /// are titled by age alone.
+    /// </summary>
+    public static TaggedString GetTitle(ThingDef? kind, (bool Male, bool Adult) bucket)
+    {
+        if (KindSex.IsSexless(kind))
+        {
+            return bucket.Adult ? ASMKeys.Adults.Translate() : ASMKeys.Young.Translate();
+        }
+
+        return ruleSetsNames[bucket].Translate();
+    }
+
     /// <summary>Number of rules with validation problems, across all buckets.</summary>
     public int CountProblems() => ruleSets.Values.Sum(set => set.ProblemCount);
 
-    public string? GetProblemsCountsMessage()
+    /// <summary>The problem counts bucket by bucket, as the kind's window names the buckets; null without problems.</summary>
+    public string? GetProblemsCountsMessage(ThingDef? animalDef = null)
     {
         var messages = ruleSets.Keys
             .Select(key => (Key: key, ProblemsCount: ruleSets[key].ProblemCount))
             .Where(x => x.ProblemsCount > 0)
-            .Select(x => $"{ruleSetsNames[x.Key].Translate()} ({x.ProblemsCount})")
+            .Select(x => $"{GetTitle(animalDef, x.Key)} ({x.ProblemsCount})")
             .ToList();
         return messages.Count > 0 ? string.Join(", ", messages) : null;
     }

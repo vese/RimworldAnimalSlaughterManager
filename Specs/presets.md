@@ -90,6 +90,13 @@ Rule: Метки чужих скоупов
   And пометки в одну строку: колонка пометок шире самого длинного из них
 ```
 
+```gherkin
+Rule: Вид без пола
+  Given у вида нет пола (KindSex.IsSexless)
+  Then его списки «Взрослые» и «Молодые» — корзины AdultFemale и YoungFemale: их пресеты лежат в тех же папках
+  And в окне списка этого вида эти две корзины названы «Взрослые» и «Молодые» — в заголовке и в метках
+```
+
 ### Спека 4: применение
 
 ```gherkin
@@ -103,6 +110,7 @@ Rule: Срез более широкого
   Given в окне вида применяется пресет All
   Then применяются только настройки этого вида
   And в окне списка пресет Kind или All даёт только срез нужной корзины / списка
+  And виду без пола срез даёт те же корзины, что и всякому виду: его два списка — AdultFemale и YoungFemale
 ```
 
 ```gherkin
@@ -188,9 +196,17 @@ Rule: Старая раскладка
   меняется в Settings-DTO, впитывает конвертер правила. Подтипы правил XmlSerializer получает из
   зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
-  `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Pregnancy, Training, TrainingGeneral,
-  Trait, TraitGeneral, TraitProtect, TraitCull), элемент списка правил — `Rule`, имя модели в
-  конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList).
+  `[XmlType]` на его V2-модели (Bond, Composite, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
+  TrainingGeneral, Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), элемент
+  списка правил — `Rule`, имя модели в конверте (`Type`) — `FileTypeName` модели (AllKinds, Kind,
+  PriorityList, SpecialList). Внутри правила `ConditionProtect` / `ConditionCull` условие — вложенный
+  элемент `Condition` с типом правила приоритетов (`xsi:type`), количество, возраст и пол — атрибуты
+  элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения, `Has`);
+  `HediffAny` — «любой из вида» (`Kind`: Injury или Implant; иное имя читается как Injury); `Composite` —
+  составное условие (`Mode`: All или Any; без элемента и с иным именем читается как All; `Conditions` —
+  вложенные элементы `Rule` с типами правил, группа внутри — тем же типом `Composite`). Типы
+  `TraitProtect` и `TraitCull` только читаются: применяются как правила по условию
+  «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
   `IV3PresetConverter<TModel>` с конвертерами моделей, интерфейсы и базовые классы конвертеров правил
   V3 со своим диспетчером, случай в `PresetConverterFactory`; правила регистрируются тем же
@@ -204,3 +220,11 @@ Rule: Старая раскладка
   читать `[Obsolete]` как `[XmlIgnore]` и терять корень (в .NET 8 — так: файл main не читался с
   «was not expected», окно сообщало, что в пресете нет списка).
 - Форматы, существовавшие только в ветке (не выпущенные), переделываются без миграции.
+
+## Проверка
+
+Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
+
+- `preset-check` — «Свой скоуп», «Срез более широкого», «Отсутствующие def'ы».
+
+Остальные правила проверками вне игры не закрыты.
