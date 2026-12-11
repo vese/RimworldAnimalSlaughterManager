@@ -8,8 +8,9 @@ namespace ASM;
 /// <summary>
 /// What an integration brings to the special-rules lists of the kind (protection and force-cull): the entries creating
 /// its rules in the lists' add menus, the column titles over its rows and the rows' content. The lists themselves —
-/// the frame, the reorder/copy/remove buttons, the presets — are the mod's. Registered unconditionally, so a missing
-/// mod still explains itself through the notice.
+/// the frame, the reorder/copy/remove buttons, the presets — and the rules by condition
+/// (ConditionSpecialRulesSource) are the mod's. Registered unconditionally, so a missing mod still explains itself
+/// through the notice.
 /// </summary>
 public interface ISpecialRulesSource
 {
