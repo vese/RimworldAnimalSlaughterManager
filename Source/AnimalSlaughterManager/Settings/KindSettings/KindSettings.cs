@@ -69,15 +69,30 @@ public class KindSettings : IExposable
         Reset();
 
         // The kind's buckets alone come from the preset — of a kind without sexes its two; no male or female list of
-        // it is filled. Without a kind, every bucket does.
-        preferenceSettings.FromPreset(preset.Preferences, kind);
-        prioritySettings.FromPreset(preset.Priorities, kind);
+        // it is filled. Without a kind, every bucket does. A file written before a kind without sexes had buckets of
+        // its own has for it what it kept in the females' lists and directions (KindPreset.ForKind).
+        var ofKind = kind == null ? preset : preset.ForKind(kind);
+
+        preferenceSettings.FromPreset(ofKind.Preferences, kind);
+        prioritySettings.FromPreset(ofKind.Priorities, kind);
         // A preset comes from a file: only the protection rules' own models can fill the list.
-        specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
-        specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        specialRules.protectRules.rules = [.. ofKind.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
+        specialRules.forceCullRules.rules = [.. ofKind.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
         specialRules.FitScopes(kind);
 
         SettingsChangeTracker.Raise();
+    }
+
+    /// <summary>
+    /// Brings the kind's lists and directions to its buckets once the save is read, and the scopes of its special rules
+    /// to its animals. It waits for no post-load pass of the settings' own — they come in no order — so the root
+    /// settings call it for every kind (SlaughterSettings.ExposeData).
+    /// </summary>
+    public void AfterLoad(ThingDef kind)
+    {
+        prioritySettings.FitBuckets(kind);
+        preferenceSettings.FitBuckets(kind);
+        FitScopes(kind);
     }
 
     /// <summary>Brings the condition rules of both lists to the scopes their conditions take for animals of the kind.</summary>

@@ -39,6 +39,16 @@ public static class RuleBuckets
     /// <summary>The bucket's age group; adult means reproductive.</summary>
     public static bool Adult(RuleBucket bucket) => bucket is RuleBucket.AdultMale or RuleBucket.AdultFemale or RuleBucket.AdultSexless;
 
+    /// <summary>
+    /// The two buckets of a kind without sexes, each with the females' of the same age: a save or a file written before
+    /// such a kind had buckets of its own kept its lists and directions in the females' ones.
+    /// </summary>
+    public static readonly (RuleBucket Own, RuleBucket Females)[] SexlessWithFemales =
+    [
+        (RuleBucket.AdultSexless, RuleBucket.AdultFemale),
+        (RuleBucket.YoungSexless, RuleBucket.YoungFemale)
+    ];
+
     /// <summary>One of the four buckets of a kind with sexes, by the keys the settings have always named them by.</summary>
     public static RuleBucket Of(bool male, bool adult) => (male, adult) switch
     {
@@ -49,8 +59,9 @@ public static class RuleBuckets
     };
 
     /// <summary>
-    /// The bucket an animal of the kind is in; null for an animal of a sex the kind's buckets don't have — one of a
-    /// sex for a kind without sexes, Gender.None for a kind with sexes.
+    /// The bucket an animal of the kind is in; null for an animal of a sex for a kind without sexes, which the kind's
+    /// buckets don't have. An animal without a sex of a kind with sexes is put among its females, as it was before the
+    /// kinds without sexes had buckets of their own.
     /// </summary>
     public static RuleBucket? Of(ThingDef kind, Pawn pawn)
     {

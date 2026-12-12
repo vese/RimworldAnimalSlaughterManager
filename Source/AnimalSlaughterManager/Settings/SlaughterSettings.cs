@@ -104,17 +104,16 @@ public class SlaughterSettings : ISettingsProvider
                 kindSettings.Remove(def);
             }
 
-            // A scope the kind's animals cannot be in (a sexed scope of a kind without sexes) goes now that the kinds are known.
-            // So does a priority list that is not one of the kind's buckets — the males' or females' of a kind without
-            // sexes, the sexless ones of a kind with sexes — with a line in the log for each.
+            // What the kinds are is known only here, so every kind's lists and directions are brought to its buckets
+            // and its special rules' scopes to its animals now (KindSettings.AfterLoad). The post-load passes of the
+            // settings themselves may still be ahead — they come in no order — so none of it waits for them. The map's
+            // directions too: a save written before the kinds without sexes had directions of their own kept them on
+            // the females'.
+            globalSettings.preferenceSettings.FitBuckets(null);
+
             foreach (var pair in kindSettings)
             {
-                foreach (var (bucket, count) in pair.Value.prioritySettings.DropForeignBuckets(pair.Key))
-                {
-                    Log.Message($"[ASM] {pair.Key.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {KindPrioritySettings.GetTitle(null, bucket)} list dropped after loading — the kind {(KindSex.IsSexless(pair.Key) ? "has no sexes" : "has sexes")}.");
-                }
-
-                pair.Value.FitScopes(pair.Key);
+                pair.Value.AfterLoad(pair.Key);
             }
         }
     }
