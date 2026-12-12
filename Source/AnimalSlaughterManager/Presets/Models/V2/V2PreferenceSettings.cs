@@ -14,4 +14,10 @@ public class V2PreferenceSettings
 
     [System.Xml.Serialization.XmlAttribute]
     public SlaughterPreference FemaleYoungPref;
+
+    [System.Xml.Serialization.XmlAttribute]
+    public SlaughterPreference SexlessPref;
+
+    [System.Xml.Serialization.XmlAttribute]
+    public SlaughterPreference SexlessYoungPref;
 }

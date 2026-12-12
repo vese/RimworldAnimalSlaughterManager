@@ -24,6 +24,13 @@ public class V2KindPreset
     [XmlArrayItem("Rule")]
     public List<V2RulePreset> PriorityRulesYoungFemale = [];
 
+    // Of a kind without sexes; written only when they have rules, so a kind with sexes writes none.
+    [XmlArrayItem("Rule")]
+    public List<V2RulePreset>? PriorityRulesAdultSexless;
+
+    [XmlArrayItem("Rule")]
+    public List<V2RulePreset>? PriorityRulesYoungSexless;
+
     [XmlArrayItem("Rule")]
     public List<V2SpecialRulePreset> ProtectRules = [];
 

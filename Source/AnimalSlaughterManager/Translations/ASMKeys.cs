@@ -16,6 +16,7 @@ public static class ASMKeys
     public const string AdultFemales = "ASM.AdultFemales";
     public const string AdultMales = "ASM.AdultMales";
     public const string Adults = "ASM.Adults";
+    public const string AdultSexless = "ASM.AdultSexless";
     public const string AgeAdult = "ASM.AgeAdult";
     public const string AgeBoth = "ASM.AgeBoth";
     public const string AgeScope = "ASM.AgeScope";
@@ -187,5 +188,6 @@ public static class ASMKeys
     public const string Young = "ASM.Young";
     public const string YoungFemales = "ASM.YoungFemales";
     public const string YoungMales = "ASM.YoungMales";
+    public const string YoungSexless = "ASM.YoungSexless";
     public const string YoungestFirst = "ASM.YoungestFirst";
 }
