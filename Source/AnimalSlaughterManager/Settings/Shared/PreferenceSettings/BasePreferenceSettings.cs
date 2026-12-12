@@ -30,7 +30,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
 
     // True from reading a save written before a kind without sexes had directions of its own until they are brought to
     // the kind (FitBuckets): such a save has no node of either of its two directions.
-    private bool loadedBeforeOwnBuckets;
+    private bool loadedBeforeSexlessBuckets;
 
     protected abstract string MalePrefKey { get; }
     protected abstract string FemalePrefKey { get; }
@@ -115,7 +115,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
         {
             // Neither node: a save of main. One of the two may be missing from a save of the build between main and this
             // one, which wrote a direction only when it was not the default — such a save is left alone.
-            loadedBeforeOwnBuckets = Scribe.loader.curXmlParent?[SexlessPrefKey] is null && Scribe.loader.curXmlParent?[SexlessYoungPrefKey] is null;
+            loadedBeforeSexlessBuckets = Scribe.loader.curXmlParent?[SexlessPrefKey] is null && Scribe.loader.curXmlParent?[SexlessYoungPrefKey] is null;
         }
     }
 
@@ -128,7 +128,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     /// </summary>
     public void FitBuckets(ThingDef? kind)
     {
-        if (!loadedBeforeOwnBuckets || (kind != null && !KindSexHelper.IsSexless(kind)))
+        if (!loadedBeforeSexlessBuckets || (kind != null && !KindSexHelper.IsSexless(kind)))
         {
             return;
         }
@@ -158,7 +158,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
                 : $"[ASM] {kind.LabelCap}: the age direction of the {groups} taken from the females' — the save was written before a kind without sexes had directions of its own.");
         }
 
-        loadedBeforeOwnBuckets = false;
+        loadedBeforeSexlessBuckets = false;
     }
 
     public PreferenceSettingsPreset ToPreset() => ToPreset(null);
