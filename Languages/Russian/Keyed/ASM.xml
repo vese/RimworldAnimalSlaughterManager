@@ -44,7 +44,6 @@
   <ASM.GenderAny>Любой</ASM.GenderAny>
   <ASM.GenderMale>Самцы</ASM.GenderMale>
   <ASM.GenderFemale>Самки</ASM.GenderFemale>
-  <ASM.GenderScopeSexlessTip>У животных этого вида нет пола: правило с областью «Самцы» или «Самки» не подойдёт ни одному из них.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Не забивать беременных</ASM.PregNever>
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>

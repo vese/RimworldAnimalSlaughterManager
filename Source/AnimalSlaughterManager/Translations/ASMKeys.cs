@@ -100,7 +100,6 @@ public static class ASMKeys
     public const string GenderFemale = "ASM.GenderFemale";
     public const string GenderMale = "ASM.GenderMale";
     public const string GenderScope = "ASM.GenderScope";
-    public const string GenderScopeSexlessTip = "ASM.GenderScopeSexlessTip";
     public const string GeneralTabHelp = "ASM.GeneralTabHelp";
     public const string Good = "ASM.Good";
     public const string HideColumn = "ASM.HideColumn";

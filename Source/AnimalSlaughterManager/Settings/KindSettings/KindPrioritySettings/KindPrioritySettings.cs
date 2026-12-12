@@ -117,6 +117,14 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
     public void ReplaceAll(RuleBucket bucket, List<BasePriorityRule> replacement) => ruleSets[bucket].ReplaceAll(replacement);
 
+    /// <summary>
+    /// Another list's rules, copied, in place of the bucket's own: a copy of each that can work for the kind's
+    /// animals (BasePriorityRule.WorksForKind) — the pregnancy rule copied out of another kind's list is left out
+    /// here, as it is left out of a preset. Without a kind every rule is pasted.
+    /// </summary>
+    public void Paste(RuleBucket bucket, List<BasePriorityRule> copied, ThingDef? kind = null) =>
+        ruleSets[bucket].ReplaceAll([.. copied.Select(c => c.Clone()).Where(r => r.WorksForKind(kind))]);
+
     public void Clear(RuleBucket bucket) => ruleSets[bucket].Clear();
 
     /// <summary>
@@ -177,13 +185,17 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     {
         foreach (var bucket in GetBuckets(kind))
         {
-            FromPreset(preset.GetBucket(bucket), bucket);
+            FromPreset(preset.GetBucket(bucket), bucket, kind);
         }
     }
 
-    /// <summary>One bucket's rules from a list preset: only the entries whose def resolved, as on save load.</summary>
-    public void FromPreset(List<BasePriorityRulePreset> rules, RuleBucket bucket) =>
-        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef)]);
+    /// <summary>
+    /// One bucket's rules from a list preset: only the entries whose def resolved — as on save load — and that can
+    /// work for the kind's animals (BasePriorityRule.WorksForKind): the pregnancy rule is left out for a kind whose
+    /// animals never get pregnant. Without a kind nothing is left out for that reason.
+    /// </summary>
+    public void FromPreset(List<BasePriorityRulePreset> rules, RuleBucket bucket, ThingDef? kind = null) =>
+        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef && r.WorksForKind(kind))]);
 
     /// <summary>The preset with no kind given: every bucket.</summary>
     public PrioritySettingsPreset ToPreset() => ToPreset(null);

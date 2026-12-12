@@ -73,9 +73,10 @@ public class KindSettings : IExposable
 
         preferenceSettings.FromPreset(preset.Preferences, kind);
         prioritySettings.FromPreset(preset.Priorities, kind);
-        // A preset comes from a file: only the protection rules' own models can fill the list.
-        specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
-        specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        // A preset comes from a file: only the protection rules' own models can fill the list. A rule that cannot
+        // work for the kind's animals — a pregnancy the kind cannot have — is left out, as in a list preset.
+        specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];
+        specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];
         specialRules.FitScopes(kind);
 
         SettingsChangeTracker.Raise();

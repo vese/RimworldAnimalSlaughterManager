@@ -160,7 +160,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDe
     {
         foreach (var source in sources)
         {
-            var height = source.DrawHeader(rules.List, x, y, width);
+            var height = source.DrawHeader(rules.List, animalDef, x, y, width);
 
             if (height > 0f)
             {
