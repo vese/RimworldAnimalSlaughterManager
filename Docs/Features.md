@@ -60,7 +60,7 @@ flowchart LR
         ALERTS["Alert<br/>(автообнаружение)"]:::vanilla
     end
 
-    PA -->|"подменяет список,<br/>если есть настройки мода"| ASM
+    PA -->|"подменяет список,<br/>если есть настройки мода<br/>или лимит вида без пола"| ASM
     PN -->|"сбрасывает кэш списка"| ASM
     PB -->|"кнопка «Менеджер забоя»;<br/>скрывает ванильную кнопку, когда та скрыта в настройках"| TAB
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
@@ -81,7 +81,7 @@ flowchart LR
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart TB
     GET["RimWorld:<br/>AutoSlaughterManager.AnimalsToSlaughter"]:::vanilla
-    GET -->|"Patch_AutoSlaughter: подменяет результат,<br/>если есть настройки мода (AnyCustomization)"| CACHE
+    GET -->|"Patch_AutoSlaughter: подменяет результат,<br/>если есть настройки мода или лимит вида без пола"| CACHE
     DIRTY["Patch_Notify: Notify_* менеджера<br/>SettingsChangeTracker"]:::entry -.->|"dirty"| CACHE
 
     subgraph SL["Slaughter/"]
