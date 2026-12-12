@@ -53,12 +53,17 @@ Traits System»; там же видно, где фичи мода потребл
   (`SpecialListConditionPreset`), файловая модель и конвертер (`IV2ConditionConverter`) — и может принести
   свой тип элемента
   (`ISpecialRule` / `IProtectRule`) с DTO и источником (`ISpecialRulesSource`; ему передаётся вид,
-  для которого рисуют строки и меню). DTO элемента —
+  для которого рисуют строки, заголовок и меню). `ISpecialRule.WorksForKind` — ответ правила, бывает ли
+  у животных вида то, что оно проверяет: ложь (как у беременности — `KindSexHelper.CanGetPregnant`)
+  отсеивает правило из пресетов, а источник пункта меню сам не предлагает его виду. DTO элемента —
   наследник `BaseSpecialRulePreset` / `BaseProtectRulePreset`, DTO условия — `SpecialListConditionPreset`.
 - **Правила приоритетов** — наследники `BasePriorityRule` с DTO (`BasePriorityRulePreset.ToSetting`);
   опции меню и валидация подключаются контрактами `IRuleOptionsSource` и `IRuleGroup`; уведомление
   строки о виде, к которому правило неприменимо, — виртуальным `BasePriorityRule.GetKindWarning`
-  (жёлтый значок в строке, не валидация). Спрашивается на каждой отрисовке строки: дорогой ответ
+  (жёлтый значок в строке, не валидация); ответ «у животных вида не бывает того, что правило
+  проверяет» — виртуальным `BasePriorityRule.WorksForKind` (ложь): пресеты и вставка буфера такое
+  правило отсеивают, а источник пункта меню сам не предлагает его (как `PregnancyRuleOptionsSource`).
+  Спрашивается на каждой отрисовке строки: дорогой ответ
   чужому моду держат в коротком кэше (у ATS — `TraitApplicabilityMarks`; правила и условия умений
   спрашивают игру напрямую — `TrainingApplicabilityHelper`). Def'ы, на которых
   интеграция строит свои правила-хедиффы, она заявляет через `IRuleDefsSource` (так же мод заявляет
