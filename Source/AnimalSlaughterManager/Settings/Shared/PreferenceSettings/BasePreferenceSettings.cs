@@ -68,7 +68,25 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     public bool Matches(BasePreferenceSettings other, ThingDef? kind) =>
         KindPrioritySettings.GetBuckets(kind).All(bucket => Get(bucket) == other.Get(bucket));
 
-    public SlaughterPreference Get(RuleBucket bucket) => Direction(bucket);
+    /// <summary>The direction of one bucket.</summary>
+    public SlaughterPreference Get(RuleBucket bucket)
+    {
+        switch (bucket)
+        {
+            case RuleBucket.AdultMale:
+                return malePref;
+            case RuleBucket.YoungMale:
+                return maleYoungPref;
+            case RuleBucket.AdultFemale:
+                return femalePref;
+            case RuleBucket.YoungFemale:
+                return femaleYoungPref;
+            case RuleBucket.AdultSexless:
+                return sexlessPref;
+            default:
+                return sexlessYoungPref;
+        }
+    }
 
     public void Set(RuleBucket bucket, SlaughterPreference p)
     {
@@ -77,7 +95,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
             return;
         }
 
-        Direction(bucket) = p;
+        SetDirection(bucket, p);
 
         SettingsChangeTracker.Raise();
     }
@@ -119,16 +137,16 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
 
         foreach (var (own, females) in RuleBuckets.SexlessWithFemales)
         {
-            if (Direction(females) != SlaughterPreference.OldestFirst)
+            if (Get(females) != SlaughterPreference.OldestFirst)
             {
                 moved.Add((RuleBuckets.IsAdult(own) ? ASMKeys.Adults : ASMKeys.Young).Translate());
             }
 
-            Direction(own) = Direction(females);
+            SetDirection(own, Get(females));
 
             if (kind != null)
             {
-                Direction(females) = SlaughterPreference.OldestFirst;
+                SetDirection(females, SlaughterPreference.OldestFirst);
             }
         }
 
@@ -165,27 +183,36 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     {
         foreach (var bucket in KindPrioritySettings.GetBuckets(kind))
         {
-            Direction(bucket) = preset.GetBucket(bucket);
+            SetDirection(bucket, preset.GetBucket(bucket));
         }
     }
 
-    // The direction of one bucket.
-    private ref SlaughterPreference Direction(RuleBucket bucket)
+    /// <summary>
+    /// Writes the direction of one bucket and announces nothing: Set announces the change itself, and a preset is
+    /// announced once for all its buckets by the one that applies it.
+    /// </summary>
+    private void SetDirection(RuleBucket bucket, SlaughterPreference p)
     {
         switch (bucket)
         {
             case RuleBucket.AdultMale:
-                return ref malePref;
+                malePref = p;
+                break;
             case RuleBucket.YoungMale:
-                return ref maleYoungPref;
+                maleYoungPref = p;
+                break;
             case RuleBucket.AdultFemale:
-                return ref femalePref;
+                femalePref = p;
+                break;
             case RuleBucket.YoungFemale:
-                return ref femaleYoungPref;
+                femaleYoungPref = p;
+                break;
             case RuleBucket.AdultSexless:
-                return ref sexlessPref;
+                sexlessPref = p;
+                break;
             default:
-                return ref sexlessYoungPref;
+                sexlessYoungPref = p;
+                break;
         }
     }
 }
