@@ -18,7 +18,7 @@ internal static class SlaughterTableRow
         }
 
         var def = config.animal;
-        bool sexless = KindSex.IsSexless(def);
+        bool sexless = KindSexHelper.IsSexless(def);
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only the per-kind rules are.
@@ -108,7 +108,7 @@ internal static class SlaughterTableRow
         CurCol(row, SlaughterColumns.XYFC, fy, config.maxFemalesYoung != -1 && fy > config.maxFemalesYoung, absent);
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
 
-        if (KindSex.CanGetPregnant(def))
+        if (KindSexHelper.CanGetPregnant(def))
         {
             var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
             PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);

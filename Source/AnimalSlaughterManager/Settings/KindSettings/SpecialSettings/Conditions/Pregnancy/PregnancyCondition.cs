@@ -35,7 +35,7 @@ public sealed class PregnancyCondition : SpecialListCondition
     // Both variants carry the notice: in a kind that cannot get pregnant «pregnant» matches nothing and «not
     // pregnant» everything.
     public override string? GetKindWarning(ThingDef animalDef) =>
-        KindSex.CanGetPregnant(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
+        KindSexHelper.CanGetPregnant(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
 
     protected override void ChangeVariantInternal() => has = !has;
 

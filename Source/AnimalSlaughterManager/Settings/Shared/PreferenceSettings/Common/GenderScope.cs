@@ -3,7 +3,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// Which sex a special rule applies to. An animal of a kind without sexes (KindSex.IsSexless) is Gender.None: only
+/// Which sex a special rule applies to. An animal of a kind without sexes (KindSexHelper.IsSexless) is Gender.None: only
 /// Any matches it, so for such a kind a rule's sex menu offers Any alone, and a sexed scope the rule came with is
 /// replaced by it (ConditionSpecialRule.GenderScopesFor, FitScope).
 /// </summary>

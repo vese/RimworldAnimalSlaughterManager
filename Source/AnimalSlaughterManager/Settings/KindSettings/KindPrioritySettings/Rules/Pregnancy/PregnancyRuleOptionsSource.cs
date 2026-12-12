@@ -18,7 +18,7 @@ public sealed class PregnancyRuleOptionsSource : IRuleOptionsSource
             var label = ASMKeys.CondPregnantHas.Translate();
             var add = () => addRule(new PregnancyPriorityRule { has = true });
 
-            if (KindSex.CanGetPregnant(animalDef))
+            if (KindSexHelper.CanGetPregnant(animalDef))
             {
                 options.Add(new FloatMenuOption(label, add));
             }

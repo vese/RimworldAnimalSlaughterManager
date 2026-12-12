@@ -110,7 +110,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     /// </summary>
     public void FitBuckets(ThingDef? kind)
     {
-        if (!loadedBeforeOwnBuckets || (kind != null && !KindSex.IsSexless(kind)))
+        if (!loadedBeforeOwnBuckets || (kind != null && !KindSexHelper.IsSexless(kind)))
         {
             return;
         }
@@ -121,7 +121,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
         {
             if (Direction(females) != SlaughterPreference.OldestFirst)
             {
-                moved.Add((RuleBuckets.Adult(own) ? ASMKeys.Adults : ASMKeys.Young).Translate());
+                moved.Add((RuleBuckets.IsAdult(own) ? ASMKeys.Adults : ASMKeys.Young).Translate());
             }
 
             Direction(own) = Direction(females);

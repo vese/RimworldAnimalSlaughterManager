@@ -33,7 +33,7 @@ public class TrainingPriorityRule : BasePriorityRule
 
     public override string? GetKindWarning(ThingDef animalDef)
     {
-        var report = TrainingApplicability.GetReport(trainable, animalDef);
+        var report = TrainingApplicabilityHelper.GetReport(trainable, animalDef);
 
         if (report.Accepted)
         {

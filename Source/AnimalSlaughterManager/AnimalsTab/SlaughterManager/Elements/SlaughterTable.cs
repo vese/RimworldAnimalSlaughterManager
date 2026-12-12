@@ -70,7 +70,7 @@ internal static class SlaughterTable
         bool countBonded = config.allowSlaughterBonded;
         // An animal of a kind without sexes counts with the females, as the engine's buckets take it; one of a sex the
         // kind's buckets don't have counts in no column and in the total only, as in the engine.
-        bool sexless = KindSex.IsSexless(def);
+        bool sexless = KindSexHelper.IsSexless(def);
 
         foreach (var pa in map.mapPawns.SpawnedColonyAnimals)
         {

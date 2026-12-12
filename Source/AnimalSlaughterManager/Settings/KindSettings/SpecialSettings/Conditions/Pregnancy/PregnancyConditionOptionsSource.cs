@@ -16,7 +16,7 @@ public sealed class PregnancyConditionOptionsSource : IConditionOptionsSource
         var label = ASMKeys.CondPregnantHas.Translate();
         var add = () => addCondition(new PregnancyCondition { has = true });
 
-        if (KindSex.CanGetPregnant(animalDef))
+        if (KindSexHelper.CanGetPregnant(animalDef))
         {
             options.Add(new FloatMenuOption(label, add));
         }
