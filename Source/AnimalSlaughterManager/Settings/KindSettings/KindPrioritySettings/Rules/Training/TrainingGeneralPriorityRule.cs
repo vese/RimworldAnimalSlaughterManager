@@ -45,6 +45,9 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
         _ => throw new NotImplementedException(),
     };
 
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref type, "type", TrainingGeneralType.PartialOrFull);
