@@ -48,6 +48,19 @@ public static class SlaughterListBuilder
         return n;
     }
 
+    /// <summary>Whether the mod's list stands in for the game's on a map: any setting of the mod's is set, or a
+    /// kind without sexes has a limit of its own. Such a limit is no setting of the mod's, but only the mod's list
+    /// can work it — the game's takes the kind's animals under the total limit alone, for they are of no sex the
+    /// game asks for.</summary>
+    public static bool ReplacesGameList(SlaughterSettings settings, AutoSlaughterManager mgr) =>
+        settings.AnyCustomization || mgr.configs.Any(HasSexlessLimits);
+
+    /// <summary>Whether a config of the game's is of a kind without sexes that has a limit of its own — the
+    /// adults' or the young one; the two are kept in the fields of the females' limits. The total limit and the
+    /// males' fields are the game's own to work, so they do not count.</summary>
+    public static bool HasSexlessLimits(AutoSlaughterConfig config) =>
+        config?.animal != null && KindSexHelper.IsSexless(config.animal) && (config.maxFemales != -1 || config.maxFemalesYoung != -1);
+
     public static List<Pawn> Build(
         List<Pawn> pawns,
         SlaughterSettings settings,
