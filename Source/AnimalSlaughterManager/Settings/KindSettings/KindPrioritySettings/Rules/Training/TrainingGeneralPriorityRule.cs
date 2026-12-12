@@ -46,7 +46,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
     };
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TrainingApplicability.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+        TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
 
     public override void ExposeData()
     {

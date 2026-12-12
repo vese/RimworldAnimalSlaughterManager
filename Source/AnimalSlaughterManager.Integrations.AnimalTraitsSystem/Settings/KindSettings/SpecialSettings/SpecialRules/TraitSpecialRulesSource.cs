@@ -16,7 +16,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 
     public TaggedString MissingModNotice => ASMKeys.ATSNotDetected.Translate();
 
-    public float DrawHeader(SpecialListKind list, float x, float y, float width) => 0f;
+    public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width) => 0f;
 
     public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add)
     {

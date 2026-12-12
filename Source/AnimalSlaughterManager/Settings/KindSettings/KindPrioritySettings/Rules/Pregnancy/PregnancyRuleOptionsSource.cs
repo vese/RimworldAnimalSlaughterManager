@@ -4,13 +4,16 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The pregnancy rule option of the add-rule menu; only the adult-female bucket can
-/// hold it.</summary>
+/// <summary>The pregnancy rule option of the add-rule menu: offered by the list of adult females alone, and
+/// only for a kind whose animals can get pregnant — a kind without sexes or one whose animals never get
+/// pregnant gets no entry at all, gray or plain.</summary>
 public sealed class PregnancyRuleOptionsSource : IRuleOptionsSource
 {
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        if (!male && adult)
+        // Only the adult females' list holds the rule, and only where there is a pregnancy to test for: a rule
+        // that cannot match an animal of the kind is not offered.
+        if (bucket == RuleBucket.AdultFemale && KindSexHelper.CanGetPregnant(animalDef))
         {
             options.Add(new FloatMenuOption(ASMKeys.CondPregnantHas.Translate(), () => addRule(new PregnancyPriorityRule { has = true })));
         }

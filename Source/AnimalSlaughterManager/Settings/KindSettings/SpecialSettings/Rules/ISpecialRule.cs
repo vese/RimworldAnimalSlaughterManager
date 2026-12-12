@@ -13,6 +13,14 @@ public interface ISpecialRule
 
     bool Matches(Pawn? pawn);
 
+    /// <summary>
+    /// False when no animal of the kind can ever be what the rule tests for, by the game's own rules — the
+    /// pregnancy for a kind whose animals never get pregnant. Such a rule is not offered for the kind and is left
+    /// out when a preset is applied to the kind; one already in a list, from a save, stays with its notice. True
+    /// without a kind.
+    /// </summary>
+    bool WorksForKind(ThingDef? animalDef);
+
     ISpecialRule Copy();
 
     BaseSpecialRulePreset ToPreset();

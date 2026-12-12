@@ -10,7 +10,7 @@ namespace ASM;
 /// game's data alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask
 /// for it on every redraw of a row; the answer is cheap and is not kept.
 /// </summary>
-internal static class TrainingApplicability
+internal static class TrainingApplicabilityHelper
 {
     /// <summary>The game's answer for the skill and the kind: accepted, refused without a reason (the skill is not for
     /// the kind at all) or refused with the reason the Training tab shows (too small, not smart enough). A refusal
