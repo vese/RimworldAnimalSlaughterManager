@@ -24,7 +24,7 @@ public class V1AllKindsPresetConverter : IV1PresetConverter<AllKindsPreset>
         {
             foreach (var kind in model.Kinds)
             {
-                V1KindSlices.ToOwnBuckets(kind);
+                V1KindSlicesHelper.ToOwnBuckets(kind);
             }
         }
 

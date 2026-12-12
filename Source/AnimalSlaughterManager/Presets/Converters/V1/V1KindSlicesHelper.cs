@@ -9,7 +9,7 @@ namespace ASM;
 /// where a file of the current version keeps them; the males' lists and directions, that never applied to the kind, go.
 /// A kind with sexes, or one the game no longer has, is left as read.
 /// </summary>
-internal static class V1KindSlices
+internal static class V1KindSlicesHelper
 {
     public static KindPreset ToOwnBuckets(KindPreset slice)
     {

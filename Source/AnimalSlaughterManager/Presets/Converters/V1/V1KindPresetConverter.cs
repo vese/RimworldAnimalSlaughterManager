@@ -20,6 +20,6 @@ public class V1KindPresetConverter : IV1PresetConverter<KindPreset>
 
         // Every version-1 file was written before a kind without sexes had buckets of its own: what it has for such a
         // kind stood in the females' lists and directions — they are the kind's own here.
-        return model is null ? null : V1KindSlices.ToOwnBuckets(model);
+        return model is null ? null : V1KindSlicesHelper.ToOwnBuckets(model);
     }
 }
