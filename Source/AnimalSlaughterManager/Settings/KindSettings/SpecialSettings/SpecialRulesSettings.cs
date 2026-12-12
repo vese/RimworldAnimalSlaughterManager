@@ -15,10 +15,10 @@ public class SpecialRulesSettings : IExposable
     public bool Customized => protectRules.HasRules || forceCullRules.HasRules;
 
     /// <summary>Brings the condition rules of both lists to the scopes their conditions take (SpecialRulesSet<T>.FitScopes).</summary>
-    public void FitScopes()
+    public void FitScopes(ThingDef? kind = null)
     {
-        protectRules.FitScopes();
-        forceCullRules.FitScopes();
+        protectRules.FitScopes(kind);
+        forceCullRules.FitScopes(kind);
     }
 
     public void Reset()

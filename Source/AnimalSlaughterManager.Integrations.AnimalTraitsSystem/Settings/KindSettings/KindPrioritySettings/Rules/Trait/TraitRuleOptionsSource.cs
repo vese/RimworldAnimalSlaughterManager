@@ -8,7 +8,7 @@ namespace ASM;
 /// picker and the general «any trait» rule.</summary>
 public sealed class TraitRuleOptionsSource : IRuleOptionsSource
 {
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         // Trait options only when ATS trait content is actually loaded.
         if (!AtsApi.HasAvailableTraits)

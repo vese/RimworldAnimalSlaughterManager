@@ -13,7 +13,7 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();
 
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddTraining.Translate(),
             () => OpenTrainingSubmenu(animalDef, addRule)));
@@ -29,7 +29,7 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
         // The label order is cached; the availability split depends on the kind and is made per opening.
         // An unavailable trainable is one the rule rows would mark: the kind can't be trained in it.
         var entries = trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())])
-            .Select(trainable => (trainable, available: TrainingApplicability.IsApplicableToKind(trainable, animalDef)))
+            .Select(trainable => (trainable, available: TrainingApplicabilityHelper.IsApplicableToKind(trainable, animalDef)))
             .OrderByDescending(entry => entry.available)
             .ToList();
 

@@ -35,6 +35,15 @@ public abstract class SpecialListCondition : IExposable
     /// matching.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
+
+    /// <summary>
+    /// False when no animal of the kind can ever be what the condition tests for, by the game's own rules — the
+    /// pregnancy for a kind whose animals never get pregnant. Such a condition is not offered for the kind and its
+    /// rule is left out when a preset is applied to the kind; a rule already in a list, from a save, stays with its
+    /// notice. A condition whose notice is about what can change — a trait the game may give an animal all the
+    /// same — answers true. True without a kind: there is no kind to answer for.
+    /// </summary>
+    public virtual bool WorksForKind(ThingDef? animalDef) => true;
     /// <summary>
     /// Why the condition leaves a rule a single age group or a single sex — the tooltip over the rule's disabled age
     /// and sex buttons; null when there is nothing to say.
