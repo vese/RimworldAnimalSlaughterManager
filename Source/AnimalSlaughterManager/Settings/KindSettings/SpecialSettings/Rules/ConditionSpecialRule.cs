@@ -62,7 +62,7 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// its condition leaves the rule Any alone — why the sexed scopes are off the list.
     /// </summary>
     public string? ScopeTipFor(ThingDef? kind) =>
-        KindSex.IsSexless(kind) && GenderScopesFor(kind).Count == 1 && GenderScopes.Contains(GenderScope.Any)
+        KindSexHelper.IsSexless(kind) && GenderScopesFor(kind).Count == 1 && GenderScopes.Contains(GenderScope.Any)
             ? ASMKeys.GenderScopeSexlessTip.Translate().Resolve()
             : ScopeTip;
 
@@ -82,7 +82,7 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// its own list: it cannot work for the kind at all, and its notice says so.
     /// </summary>
     public IReadOnlyList<GenderScope> GenderScopesFor(ThingDef? kind) =>
-        KindSex.IsSexless(kind) && GenderScopes.Contains(GenderScope.Any) ? [GenderScope.Any] : GenderScopes;
+        KindSexHelper.IsSexless(kind) && GenderScopes.Contains(GenderScope.Any) ? [GenderScope.Any] : GenderScopes;
 
     /// <summary>
     /// Replaces the age group and the sex the condition does not take — for animals of the kind, when the kind is

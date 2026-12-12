@@ -60,15 +60,15 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     /// sexes, a kind without sexes has its two — and with no kind given, all six.
     /// </summary>
     public static IReadOnlyList<RuleBucket> GetBuckets(ThingDef? kind) =>
-        kind == null ? everyKeys : KindSex.IsSexless(kind) ? sexlessKeys : keys;
+        kind == null ? everyKeys : KindSexHelper.IsSexless(kind) ? sexlessKeys : keys;
 
     /// <summary>
     /// The bucket's title as a kind's window shows it: by sex and age; to a kind without sexes its two buckets are
     /// titled by age alone.
     /// </summary>
     public static TaggedString GetTitle(ThingDef? kind, RuleBucket bucket) =>
-        KindSex.IsSexless(kind) && RuleBuckets.Sexless(bucket)
-            ? (RuleBuckets.Adult(bucket) ? ASMKeys.Adults.Translate() : ASMKeys.Young.Translate())
+        KindSexHelper.IsSexless(kind) && RuleBuckets.IsSexless(bucket)
+            ? (RuleBuckets.IsAdult(bucket) ? ASMKeys.Adults.Translate() : ASMKeys.Young.Translate())
             : ruleSetsNames[bucket].Translate();
 
     /// <summary>Number of rules with validation problems, across the kind's buckets — every bucket with no kind given.</summary>
@@ -134,7 +134,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             ruleSet.AfterLoad();
         }
 
-        if (loadedBeforeOwnBuckets && KindSex.IsSexless(kind))
+        if (loadedBeforeOwnBuckets && KindSexHelper.IsSexless(kind))
         {
             foreach (var (own, females) in RuleBuckets.SexlessWithFemales)
             {
@@ -156,7 +156,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             if (count > 0)
             {
                 ruleSets[bucket].Clear();
-                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSex.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
+                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSexHelper.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
             }
         }
     }
@@ -209,19 +209,19 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     // for the harnesses of the check set, which are written against them and compile against the assembly of every
     // level they run on — a level below has no RuleBucket to offer.
 
-    public List<BasePriorityRule> Get(bool male, bool adult) => Get(RuleBuckets.Of(male, adult));
+    public List<BasePriorityRule> Get(bool male, bool adult) => Get(RuleBuckets.GetBucket(male, adult));
 
-    public List<List<string>> Validate(bool male, bool adult) => Validate(RuleBuckets.Of(male, adult));
+    public List<List<string>> Validate(bool male, bool adult) => Validate(RuleBuckets.GetBucket(male, adult));
 
-    public void Add(bool male, bool adult, BasePriorityRule rule) => Add(RuleBuckets.Of(male, adult), rule);
+    public void Add(bool male, bool adult, BasePriorityRule rule) => Add(RuleBuckets.GetBucket(male, adult), rule);
 
-    public void OpenAddRuleMenu(bool male, bool adult, ThingDef animalDef) => OpenAddRuleMenu(RuleBuckets.Of(male, adult), animalDef);
+    public void OpenAddRuleMenu(bool male, bool adult, ThingDef animalDef) => OpenAddRuleMenu(RuleBuckets.GetBucket(male, adult), animalDef);
 
-    public void Clear(bool male, bool adult) => Clear(RuleBuckets.Of(male, adult));
+    public void Clear(bool male, bool adult) => Clear(RuleBuckets.GetBucket(male, adult));
 
-    public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket) => FromPreset(rules, RuleBuckets.Of(bucket.Male, bucket.Adult));
+    public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket) => FromPreset(rules, RuleBuckets.GetBucket(bucket.Male, bucket.Adult));
 
-    public List<BasePriorityRulePreset> ToPreset((bool Male, bool Adult) bucket) => ToPreset(RuleBuckets.Of(bucket.Male, bucket.Adult));
+    public List<BasePriorityRulePreset> ToPreset((bool Male, bool Adult) bucket) => ToPreset(RuleBuckets.GetBucket(bucket.Male, bucket.Adult));
 
     public void ExposeData()
     {
@@ -233,7 +233,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             // The v0 save format: the flat priority rule lists of main, read through Legacy.
             foreach (var (bucket, rules) in LegacyKindPriority.ReadRuleSets())
             {
-                ruleSets[RuleBuckets.Of(bucket.Male, bucket.Adult)].rules = rules;
+                ruleSets[RuleBuckets.GetBucket(bucket.Male, bucket.Adult)].rules = rules;
             }
 #pragma warning restore CS0612
         }

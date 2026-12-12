@@ -10,7 +10,7 @@ namespace ASM;
 /// life stage is not reproductive is sterile (Pawn.Sterile). The gestation period says nothing here: zero is a legal
 /// value that only hides the card line, and the game reports a negative one itself.
 /// </summary>
-internal static class KindSex
+internal static class KindSexHelper
 {
     /// <summary>
     /// Whether the kind's animals have no sex: the race's hasGenders is off, so the game generates them as Gender.None
