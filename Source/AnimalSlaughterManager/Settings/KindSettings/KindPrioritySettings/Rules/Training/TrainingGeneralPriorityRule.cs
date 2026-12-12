@@ -47,7 +47,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
     // A kind the game trains in no skill has nothing left to learn: "fully trained" matches every animal of it, so
     // that level has nothing to warn about.
     public override string? GetKindWarning(ThingDef animalDef) =>
-        type == TrainingGeneralType.Full || TrainingApplicability.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+        type == TrainingGeneralType.Full || TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
 
     public override void ExposeData()
     {
@@ -92,7 +92,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
     }
 
     // Whether the animal has learned every skill the game lets its kind be trained in — the rule that also tells a
-    // skill rule's row whether the skill is for the kind (TrainingApplicability). A skill the kind is not given is
+    // skill rule's row whether the skill is for the kind (TrainingApplicabilityHelper). A skill the kind is not given is
     // never learned, so counting it would keep "fully trained" from ever matching; a kind the game trains in no
     // skill has nothing left to learn, and every animal of it is fully trained. Nor is a skill counted that the game
     // never reports as learned: one that asks for more wits than the animal has, tag or no tag
@@ -114,7 +114,7 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
             bool canBeLearned = td.requiredTrainability == null || trainability == null
                 || trainability.intelligenceOrder >= td.requiredTrainability.intelligenceOrder;
 
-            if (canBeLearned && TrainingApplicability.IsApplicableToKind(td, kind) && !tracker.HasLearned(td))
+            if (canBeLearned && TrainingApplicabilityHelper.IsApplicableToKind(td, kind) && !tracker.HasLearned(td))
             {
                 return false;
             }
