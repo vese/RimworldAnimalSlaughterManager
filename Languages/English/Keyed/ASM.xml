@@ -70,7 +70,7 @@
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — trained</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
-  <ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartial>Trained partially, but not fully</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
