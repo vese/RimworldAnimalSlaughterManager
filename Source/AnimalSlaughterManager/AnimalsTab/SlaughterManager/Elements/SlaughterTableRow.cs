@@ -92,8 +92,8 @@ internal static class SlaughterTableRow
         if (sexless)
         {
             // A kind without sexes has no males: its adults and young are counted and limited in the female columns.
-            Dash(row, SlaughterColumns.XAMC, SlaughterColumns.XAMM + SlaughterColumns.WCol - SlaughterColumns.XAMC, ASMKeys.SexlessColumnsTip);
-            Dash(row, SlaughterColumns.XYMC, SlaughterColumns.XYMM + SlaughterColumns.WCol - SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip);
+            Dash(row, SlaughterColumns.XAMC, SlaughterColumns.XAMM + SlaughterColumns.WCol - SlaughterColumns.XAMC, ASMKeys.SexlessColumnsTip.Translate());
+            Dash(row, SlaughterColumns.XYMC, SlaughterColumns.XYMM + SlaughterColumns.WCol - SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip.Translate());
         }
         else
         {
@@ -117,7 +117,7 @@ internal static class SlaughterTableRow
         else
         {
             // Nothing to decide for a kind whose animals never get pregnant.
-            Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip);
+            Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip.Translate());
         }
 
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
@@ -174,6 +174,7 @@ internal static class SlaughterTableRow
     }
 
     // A column group the kind has no use for: a gray dash across its cells, with the reason under the mouse.
+    // The reason comes translated: a key handed on would be shown as its key.
     private static void Dash(Rect row, float x, float width, string tip)
     {
         var color = GUI.color;

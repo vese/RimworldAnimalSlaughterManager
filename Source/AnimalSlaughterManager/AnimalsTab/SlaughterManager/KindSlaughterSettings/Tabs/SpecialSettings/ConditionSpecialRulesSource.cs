@@ -15,8 +15,9 @@ namespace ASM;
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 {
     // The scope controls at the right end of a row, each a button wide with a gap after it: age and sex — and the
-    // keep count before them in the protection list.
+    // keep count before them in the protection list. A kind without sexes has the age button alone.
     private const float KeepWidth = UIConstants.ButtonMinWidth + UIConstants.GapX;
+    private const float AgeWidth = UIConstants.ButtonMinWidth + UIConstants.GapX;
     private const float ScopeWidth = (UIConstants.ButtonMinWidth + UIConstants.GapX) * 2;
 
     // The replace button at the right end of the condition, with the notice icon to its left when there is one.
@@ -28,8 +29,15 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     // Never asked for: a notice is shown for a source that is not available.
     public TaggedString MissingModNotice => default;
 
-    // The column titles over the rows' controls, laid out as the rows lay them out.
-    public float DrawHeader(SpecialListKind list, float x, float y, float width)
+    // Whether the kind's rows have the sex control at all: a kind without sexes has none — its animals have no sex
+    // for a rule to be about — so its lists have no sex column, in the titles or in the rows.
+    internal static bool HasSexControl(ThingDef? kind) => !KindSexHelper.IsSexless(kind);
+
+    // The width of the scope controls of a row: a kind without the sex control has the age button alone in theirs.
+    internal static float ScopeControlsWidth(bool protect, ThingDef? kind) => (protect ? KeepWidth : 0f) + (HasSexControl(kind) ? ScopeWidth : AgeWidth);
+
+    // The column titles over the rows' controls, laid out as the rows lay them out for the kind.
+    public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width)
     {
         var wrap = Text.WordWrap;
         var anchor = Text.Anchor;
@@ -42,7 +50,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         var labelHeight = Text.LineHeight;
         var left = x + UIConstants.IconSize;
-        var controlsWidth = ScopeControlsWidth(list == SpecialListKind.Protect);
+        var controlsWidth = ScopeControlsWidth(list == SpecialListKind.Protect, animalDef);
         var conditionWidth = x + width - ReorderableList.RowButtonsWidth - controlsWidth - left;
         Widgets.Label(new Rect(left, y, conditionWidth, labelHeight), ASMKeys.Condition.Translate());
         left += conditionWidth;
@@ -54,8 +62,12 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
 
         Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.AgeScope.Translate());
-        left += UIConstants.ButtonMinWidth + UIConstants.GapX;
-        Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.GenderScope.Translate());
+
+        if (HasSexControl(animalDef))
+        {
+            left += UIConstants.ButtonMinWidth + UIConstants.GapX;
+            Widgets.Label(new Rect(left, y, UIConstants.ButtonMinWidth, labelHeight), ASMKeys.GenderScope.Translate());
+        }
 
         Text.WordWrap = wrap;
         Text.Anchor = anchor;
@@ -80,23 +92,12 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         return true;
     }
 
-    private static float ScopeControlsWidth(bool protect) => (protect ? KeepWidth : 0f) + ScopeWidth;
-
-    // Every registered condition source's entries; each brings its condition through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
-    {
-        foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
-        {
-            source.AddConditionOptions(options, animalDef, addCondition);
-        }
-    }
-
     private void DrawRow(Rect content, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var anchor = Text.Anchor;
         var top = content.y + (content.height - UIConstants.ButtonHeight) / 2f;
         var left = content.x;
-        var controlsWidth = ScopeControlsWidth(rule is ConditionProtectRule);
+        var controlsWidth = ScopeControlsWidth(rule is ConditionProtectRule, animalDef);
 
         left += DrawCondition(new Rect(left, top, content.xMax - controlsWidth - left, UIConstants.ButtonHeight), rule, animalDef, replace);
 
@@ -109,9 +110,23 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopesFor(animalDef), val => val.Translate(), rule.SetGenderScope, rule.ScopeTipFor(animalDef));
+
+        // The sex button only where the kind has a sex to choose: a kind without sexes takes Any alone (FitScope).
+        if (HasSexControl(animalDef))
+        {
+            Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope, rule.ScopeTip);
+        }
 
         Text.Anchor = anchor;
+    }
+
+    // Every registered condition source's entries; each brings its condition through addCondition.
+    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
+    {
+        foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
+        {
+            source.AddConditionOptions(options, animalDef, addCondition);
+        }
     }
 
     // The condition as a label button — a click switches the condition's variant — the notice icon when the

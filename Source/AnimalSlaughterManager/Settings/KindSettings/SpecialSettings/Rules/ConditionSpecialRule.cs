@@ -51,20 +51,14 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
 
+    /// <summary>Whether the rule can work for the kind at all — the condition's own answer (SpecialListCondition.WorksForKind).</summary>
+    public bool WorksForKind(ThingDef? animalDef) => condition?.WorksForKind(animalDef) ?? true;
+
     /// <summary>
     /// The tooltip of the rule's age and sex buttons when the condition leaves them a single variant; null when the
     /// condition says nothing about it (SpecialListCondition.ScopeTip).
     /// </summary>
     public string? ScopeTip => condition?.ScopeTip;
-
-    /// <summary>
-    /// The tooltip of the rule's sex button for animals of the kind: ScopeTip, or — for a kind without sexes, when
-    /// its condition leaves the rule Any alone — why the sexed scopes are off the list.
-    /// </summary>
-    public string? ScopeTipFor(ThingDef? kind) =>
-        KindSexHelper.IsSexless(kind) && GenderScopesFor(kind).Count == 1 && GenderScopes.Contains(GenderScope.Any)
-            ? ASMKeys.GenderScopeSexlessTip.Translate().Resolve()
-            : ScopeTip;
 
     /// <summary>
     /// The age groups the rule can take — those its condition allows (SpecialListCondition.AgeScopes); the row's age
@@ -79,7 +73,8 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// <summary>
     /// The sexes the rule can take for animals of the kind: GenderScopes and, for a kind without sexes — its animals
     /// are Gender.None — Any alone when the condition takes it. A condition that takes no Any (the pregnancy) keeps
-    /// its own list: it cannot work for the kind at all, and its notice says so.
+    /// its own list: it cannot work for the kind at all, and its notice says so. The kind's rows have no sex button
+    /// (ConditionSpecialRulesSource.HasSexControl); the list is what FitScope fits a rule to.
     /// </summary>
     public IReadOnlyList<GenderScope> GenderScopesFor(ThingDef? kind) =>
         KindSexHelper.IsSexless(kind) && GenderScopes.Contains(GenderScope.Any) ? [GenderScope.Any] : GenderScopes;

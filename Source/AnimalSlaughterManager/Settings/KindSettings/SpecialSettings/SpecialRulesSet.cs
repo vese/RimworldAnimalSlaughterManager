@@ -82,8 +82,9 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     };
 
     /// <summary>
-    /// The list from a preset of this list kind: the preset's rules of this list's type whose def resolved; false
-    /// when the preset is of the other list.
+    /// The list from a preset of this list kind: the preset's rules of this list's type whose def resolved and that
+    /// can work for the kind's animals (ISpecialRule.WorksForKind) — a rule of a pregnancy the kind cannot have is
+    /// left out; false when the preset is of the other list.
     /// </summary>
     public bool FromPreset(SpecialListPreset dto, ThingDef? kind = null)
     {
@@ -92,7 +93,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             return false;
         }
 
-        rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef)];
+        rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];
         FitScopes(kind);
         SettingsChangeTracker.Raise();
         return true;

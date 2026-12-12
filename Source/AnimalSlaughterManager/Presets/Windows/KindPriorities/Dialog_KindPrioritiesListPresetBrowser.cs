@@ -52,7 +52,7 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
             return false;
         }
 
-        prioritySettings.FromPreset(dto.Rules, bucket);
+        prioritySettings.FromPreset(dto.Rules, bucket, kind);
         return true;
     }
 

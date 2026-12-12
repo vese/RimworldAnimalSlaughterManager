@@ -44,7 +44,6 @@
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
   <ASM.GenderFemale>Female</ASM.GenderFemale>
-  <ASM.GenderScopeSexlessTip>Animals of this kind have no sex: a rule scoped to "Male" or "Female" matches none of them.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Never slaughter pregnant</ASM.PregNever>
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>

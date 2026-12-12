@@ -22,6 +22,8 @@ public class TraitCullRule : ILegacySpecialRule, ISpecialRule, IExposable
 
     public bool Matches(Pawn? pawn) => Current().Matches(pawn);
 
+    public bool WorksForKind(ThingDef? animalDef) => Current().WorksForKind(animalDef);
+
     public ISpecialRule Copy() => Current();
 
     public BaseSpecialRulePreset ToPreset() => Current().ToPreset();
