@@ -13,7 +13,7 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();
 
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddTraining.Translate(),
             () => OpenTrainingSubmenu(animalDef, addRule)));
@@ -24,17 +24,17 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
     // Training submenu: available trainables for this kind first (white), unavailable below (gray).
     private static void OpenTrainingSubmenu(ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        var trainability = animalDef.race?.trainability;
-
         var options = new List<FloatMenuOption>();
 
-        bool IsAvailable(TrainableDef td) => trainability != null && td.requiredTrainability != null &&
-            td.requiredTrainability.intelligenceOrder <= trainability.intelligenceOrder;
-
         // The label order is cached; the availability split depends on the kind and is made per opening.
-        foreach (var def in trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())]).OrderByDescending(IsAvailable))
+        // An unavailable trainable is one the rule rows would mark: the kind can't be trained in it.
+        var entries = trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())])
+            .Select(trainable => (trainable, available: TrainingApplicabilityHelper.IsApplicableToKind(trainable, animalDef)))
+            .OrderByDescending(entry => entry.available)
+            .ToList();
+
+        foreach (var (def, avail) in entries)
         {
-            var avail = IsAvailable(def);
             var icon = string.IsNullOrEmpty(def.icon) ? null : def.Icon;
             var col = avail ? Color.white : Color.gray;
             var label = ASMKeys.CondTrainingLearnedSub.Translate(def.LabelCap);

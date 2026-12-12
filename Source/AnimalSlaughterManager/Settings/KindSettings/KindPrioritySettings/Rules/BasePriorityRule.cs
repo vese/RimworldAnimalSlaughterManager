@@ -41,6 +41,15 @@ public abstract class BasePriorityRule : IExposable
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
+    /// <summary>
+    /// False when no animal of the kind can ever be what the rule tests for, by the game's own rules — the
+    /// pregnancy for a kind whose animals never get pregnant. Such a rule is not offered for the kind's lists and is
+    /// left out when a preset is applied to the kind; one already in a list, from a save, stays with its notice. A
+    /// rule whose notice is about what can change — a trait the game may give an animal all the same — answers true.
+    /// True without a kind: there is no kind to answer for.
+    /// </summary>
+    public virtual bool WorksForKind(ThingDef? animalDef) => true;
+
     public void ChangeVariant()
     {
         ChangeVariantInternal();

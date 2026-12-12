@@ -12,6 +12,10 @@ public static class ReorderableList
     public const float RowGapY = 2f;
     public const float RowPaddingX = 4f;
 
+    /// <summary>The copy and remove buttons (CopyButton, RemoveButton) side by side at the right of a row: the rest
+    /// of the row ends this far from its right edge.</summary>
+    public const float RowButtonsWidth = UIConstants.IconSize + UIConstants.GapX + UIConstants.IconSize;
+
     private static readonly Color DividerColor = new(1f, 1f, 1f, 0.5f);
 
     /// <summary>The standard row height: a text line plus the list's padding — fits labels and icons. A list whose

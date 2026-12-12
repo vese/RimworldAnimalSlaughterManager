@@ -13,9 +13,10 @@ public static class ASMKeys
     public const string AddCondition = "ASM.AddCondition";
     public const string AddSpecialRule = "ASM.AddSpecialRule";
     public const string AddSelected = "ASM.AddSelected";
-    public const string AddTrait = "ASM.AddTrait";
     public const string AdultFemales = "ASM.AdultFemales";
     public const string AdultMales = "ASM.AdultMales";
+    public const string Adults = "ASM.Adults";
+    public const string AdultSexless = "ASM.AdultSexless";
     public const string AgeAdult = "ASM.AgeAdult";
     public const string AgeBoth = "ASM.AgeBoth";
     public const string AgeScope = "ASM.AgeScope";
@@ -27,12 +28,21 @@ public static class ASMKeys
     public const string ClearList = "ASM.ClearList";
     public const string No = "ASM.No";
     public const string CondAddDisease = "ASM.CondAddDisease";
+    public const string CondAddEffect = "ASM.CondAddEffect";
+    public const string CondAddImplant = "ASM.CondAddImplant";
+    public const string CondAddInjury = "ASM.CondAddInjury";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
     public const string CondBondHas = "ASM.CondBondHas";
     public const string CondBondMissing = "ASM.CondBondMissing";
     public const string CondDiseaseAnyHas = "ASM.CondDiseaseAnyHas";
     public const string CondDiseaseAnyMissing = "ASM.CondDiseaseAnyMissing";
+    public const string CondImplantAnyHas = "ASM.CondImplantAnyHas";
+    public const string CondImplantAnyMissing = "ASM.CondImplantAnyMissing";
+    public const string CondInjuryAnyHas = "ASM.CondInjuryAnyHas";
+    public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
+    public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
+    public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasSub = "ASM.CondHasSub";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
@@ -54,6 +64,7 @@ public static class ASMKeys
     public const string CondPositiveMissing = "ASM.CondPositiveMissing";
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
+    public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
     public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";
@@ -78,6 +89,7 @@ public static class ASMKeys
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
+    public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
     public const string DeletePreset = "ASM.DeletePreset";
@@ -95,6 +107,7 @@ public static class ASMKeys
     public const string IndicatorPriority = "ASM.IndicatorPriority";
     public const string IndicatorProtection = "ASM.IndicatorProtection";
     public const string Keep = "ASM.Keep";
+    public const string KeepCountTip = "ASM.KeepCountTip";
     public const string KeepTraits = "ASM.KeepTraits";
     public const string KeepTraitsHelp = "ASM.KeepTraitsHelp";
     public const string KindPresets = "ASM.KindPresets";
@@ -110,6 +123,7 @@ public static class ASMKeys
     public const string PregAlways = "ASM.PregAlways";
     public const string PregDefer = "ASM.PregDefer";
     public const string PregNever = "ASM.PregNever";
+    public const string PregnancyImpossibleTip = "ASM.PregnancyImpossibleTip";
     public const string PresetAllMark = "ASM.PresetAllMark";
     public const string PresetKindMark = "ASM.PresetKindMark";
     public const string PresetPriorityListMark = "ASM.PresetPriorityListMark";
@@ -132,6 +146,7 @@ public static class ASMKeys
     public const string ProtectedDesc = "ASM.ProtectedDesc";
     public const string Protection = "ASM.Protection";
     public const string RemoveTrait = "ASM.RemoveTrait";
+    public const string ReplaceCondition = "ASM.ReplaceCondition";
     public const string ResetKind = "ASM.ResetKind";
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";
@@ -142,6 +157,8 @@ public static class ASMKeys
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
     public const string SettingsDesc = "ASM.SettingsDesc";
+    public const string SexlessColumnsTip = "ASM.SexlessColumnsTip";
+    public const string SexlessKindTip = "ASM.SexlessKindTip";
     public const string ShowAllColumns = "ASM.ShowAllColumns";
     public const string SortBy = "ASM.SortBy";
     public const string TabExceptions = "ASM.TabExceptions";
@@ -163,9 +180,13 @@ public static class ASMKeys
     public const string TraitNotApplicable = "ASM.TraitNotApplicable";
     public const string TraitNotApplicableTip = "ASM.TraitNotApplicableTip";
     public const string TraitSetNotApplicableTip = "ASM.TraitSetNotApplicableTip";
+    public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
+    public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
+    public const string Young = "ASM.Young";
     public const string YoungFemales = "ASM.YoungFemales";
     public const string YoungMales = "ASM.YoungMales";
+    public const string YoungSexless = "ASM.YoungSexless";
     public const string YoungestFirst = "ASM.YoungestFirst";
 }
