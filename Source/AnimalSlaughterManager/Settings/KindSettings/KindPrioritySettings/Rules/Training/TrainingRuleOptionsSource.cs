@@ -13,7 +13,7 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();
 
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddTraining.Translate(),
             () => OpenTrainingSubmenu(animalDef, addRule)));

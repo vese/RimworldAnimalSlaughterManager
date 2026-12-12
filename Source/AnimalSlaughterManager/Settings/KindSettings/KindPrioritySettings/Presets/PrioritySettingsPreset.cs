@@ -23,8 +23,6 @@ public class PrioritySettingsPreset
         _ => PriorityRulesYoungSexless
     };
 
-    public List<BasePriorityRulePreset> GetBucket((bool Male, bool Adult) bucket) => GetBucket(RuleBuckets.Of(bucket.Male, bucket.Adult));
-
     public void SetBucket(RuleBucket bucket, List<BasePriorityRulePreset> presets)
     {
         switch (bucket)
@@ -49,6 +47,4 @@ public class PrioritySettingsPreset
                 break;
         }
     }
-
-    public void SetBucket((bool Male, bool Adult) bucket, List<BasePriorityRulePreset> presets) => SetBucket(RuleBuckets.Of(bucket.Male, bucket.Adult), presets);
 }

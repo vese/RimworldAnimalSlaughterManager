@@ -10,9 +10,10 @@ namespace ASM;
 /// pregnant.</summary>
 public sealed class PregnancyRuleOptionsSource : IRuleOptionsSource
 {
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        if (!male && adult)
+        // The bucket of adult females — and of a kind without sexes, its adults: the two where the rule can lie.
+        if (bucket is RuleBucket.AdultFemale or RuleBucket.AdultSexless)
         {
             var label = ASMKeys.CondPregnantHas.Translate();
             var add = () => addRule(new PregnancyPriorityRule { has = true });

@@ -10,5 +10,5 @@ namespace ASM;
 /// all registered sources — no single place knows the full rule list.</summary>
 public interface IRuleOptionsSource
 {
-    void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule);
+    void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule);
 }
