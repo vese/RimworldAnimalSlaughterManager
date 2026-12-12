@@ -5,7 +5,7 @@ namespace ASM;
 
 /// <summary>
 /// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig: the age preferences, the priority
-/// rules of four sex×age buckets and the special rules.
+/// rules of the kind's sex×age buckets (four, or two for a kind without sexes) and the special rules.
 /// </summary>
 public class KindSettings : IExposable
 {
@@ -54,12 +54,12 @@ public class KindSettings : IExposable
         specialRules.ExposeData();
     }
 
-    /// <summary>The kind's slice of a preset.</summary>
+    /// <summary>The kind's slice of a preset: the kind's buckets alone — a kind without sexes carries its two.</summary>
     public KindPreset ToPreset(ThingDef def) => new()
     {
         AnimalDefName = def.defName,
-        Preferences = preferenceSettings.ToPreset(),
-        Priorities = prioritySettings.ToPreset(),
+        Preferences = preferenceSettings.ToPreset(def),
+        Priorities = prioritySettings.ToPreset(def),
         ProtectRules = [.. specialRules.protectRules.rules.Select(r => r.ToPreset())],
         ForceCullRules = [.. specialRules.forceCullRules.rules.Select(r => r.ToPreset())]
     };
@@ -68,8 +68,10 @@ public class KindSettings : IExposable
     {
         Reset();
 
-        preferenceSettings.FromPreset(preset.Preferences);
-        prioritySettings.FromPreset(preset.Priorities);
+        // The kind's buckets alone come from the preset — of a kind without sexes its two; no male or female list of
+        // it is filled. Without a kind, every bucket does.
+        preferenceSettings.FromPreset(preset.Preferences, kind);
+        prioritySettings.FromPreset(preset.Priorities, kind);
         // A preset comes from a file: only the protection rules' own models can fill the list.
         specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
         specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];

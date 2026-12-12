@@ -1,60 +1,58 @@
 using System.Collections.Generic;
+using System.Linq;
 using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// Preset browser of the PriorityList scope (one age×sex bucket): the bucket presets of all four buckets plus Kind/All
-/// presets (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark. A kind without a
-/// sex names its two buckets by age alone (KindPrioritySettings.GetTitle); the folders stay the four.
+/// Preset browser of the PriorityList scope (one bucket): the bucket presets of all buckets plus Kind/All presets
+/// (their bucket slice is taken on apply); rows of other buckets and scopes carry a mark. A kind without sexes has
+/// two buckets of its own, in folders of their own too, and names them by age alone (KindPrioritySettings.GetTitle).
 /// </summary>
 public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 {
     private readonly KindPrioritySettings prioritySettings;
     private readonly ThingDef kind;
-    private readonly bool male;
-    private readonly bool adult;
-    private readonly string bucket;
+    private readonly RuleBucket bucket;
+    private readonly string folder;
 
     protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.PriorityList, PresetScope.Kind, PresetScope.All];
 
-    protected override bool HasData => prioritySettings.Get(male, adult).Count > 0;
+    protected override bool HasData => prioritySettings.Get(bucket).Count > 0;
 
-    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.PriorityList, bucket);
+    protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.PriorityList, folder);
 
-    // The bucket labels are marks here too: the column fits the longest of the four as this kind names them.
+    // The bucket labels are marks here too: the column fits the longest of the six as this kind names them.
     protected override float MarkColumnWidth => LongestMark(
-        ASMKeys.PresetAllMark.Translate(), ASMKeys.PresetKindMark.Translate(),
-        KindPrioritySettings.GetTitle(kind, (true, true)), KindPrioritySettings.GetTitle(kind, (true, false)),
-        KindPrioritySettings.GetTitle(kind, (false, true)), KindPrioritySettings.GetTitle(kind, (false, false)));
+        [ASMKeys.PresetAllMark.Translate(), ASMKeys.PresetKindMark.Translate(),
+            .. KindPrioritySettings.GetBuckets(null).Select(other => KindPrioritySettings.GetTitle(kind, other))]);
 
-    public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, bool male, bool adult, KindPrioritySettings prioritySettings)
+    public Dialog_KindPrioritiesListPresetBrowser(ThingDef kind, RuleBucket bucket, KindPrioritySettings prioritySettings)
     {
         this.kind = kind;
-        this.male = male;
-        this.adult = adult;
+        this.bucket = bucket;
         this.prioritySettings = prioritySettings;
-        bucket = PriorityPresetBuckets.GetBucket((male, adult));
-        targetLabel = KindPrioritySettings.GetTitle(kind, (male, adult));
+        folder = PriorityPresetBuckets.GetBucket(bucket);
+        targetLabel = KindPrioritySettings.GetTitle(kind, bucket);
         optionalTitle = ASMKeys.CondPresetTitle.Translate(targetLabel);
     }
 
     protected override void Save(string name) => PresetRepository.Save(
         name,
         PresetScope.PriorityList,
-        new PriorityListPreset { Rules = prioritySettings.ToPreset((male, adult)) },
-        bucket);
+        new PriorityListPreset { Rules = prioritySettings.ToPreset(bucket) },
+        folder);
 
     protected override bool Apply(PresetEntry entry)
     {
-        var dto = PresetRepository.ReadPriorityList(entry, kind, (male, adult));
+        var dto = PresetRepository.ReadPriorityList(entry, kind, bucket);
 
         if (dto == null)
         {
             return false;
         }
 
-        prioritySettings.FromPreset(dto.Rules, (male, adult));
+        prioritySettings.FromPreset(dto.Rules, bucket);
         return true;
     }
 
@@ -71,9 +69,9 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
             return ASMKeys.PresetKindMark.Translate();
         }
 
-        if (entry.scope == PresetScope.PriorityList && PriorityPresetBuckets.GetKey(entry.bucket) is { } b)
+        if (entry.scope == PresetScope.PriorityList && PriorityPresetBuckets.GetKey(entry.bucket) is { } other)
         {
-            return KindPrioritySettings.GetTitle(kind, b);
+            return KindPrioritySettings.GetTitle(kind, other);
         }
 
         return null;
@@ -85,7 +83,7 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
             : null;
 
     protected override bool CanOverwrite(PresetEntry entry) =>
-        entry.scope == PresetScope.PriorityList && entry.bucket == bucket && HasData;
+        entry.scope == PresetScope.PriorityList && entry.bucket == folder && HasData;
 
     protected override bool CanDelete(PresetEntry entry) => entry.DeletableFrom(PresetScope.PriorityList);
 

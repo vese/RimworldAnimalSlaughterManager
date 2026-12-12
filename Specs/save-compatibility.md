@@ -23,6 +23,8 @@ Rule: Узел компонента карты
 Rule: Возрастные предпочтения
   Then предпочтения вида читаются под ключами malePref / femalePref / maleYoungPref /
     femaleYoungPref, глобальные — под globalMalePref и т.д.
+  And вида без пола — под ключами sexlessPref / sexlessYoungPref, глобальные —
+    globalSexlessPref / globalSexlessYoungPref
 ```
 
 ```gherkin
@@ -41,6 +43,18 @@ Rule: Списки приоритетов main
 Rule: Списки приоритетов текущего формата
   Given списки записаны текущим форматом (dataVersion = 1)
   Then они читаются как есть, без обращения к Legacy
+  And узлы вида без пола priorityAdultSexless / priorityYoungSexless — прямые дети узла
+    компонента карты, как прежние списки
+```
+
+```gherkin
+Rule: Сейв невыпущенной сборки
+  Given сейв сохранён невыпущенной сборкой, где списки вида без пола лежали в женских узлах
+    (priorityAdultFemale / priorityYoungFemale)
+  When сейв загружается
+  Then эти списки для вида без пола отбрасываются
+  And в лог пишется по строке на каждый непустой список
+  But переноса нет: формат не выпускался
 ```
 
 ```gherkin

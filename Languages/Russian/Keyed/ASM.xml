@@ -9,6 +9,8 @@
   <ASM.AdultFemales>Взрослые самки</ASM.AdultFemales>
   <ASM.YoungMales>Молодые самцы</ASM.YoungMales>
   <ASM.YoungFemales>Молодые самки</ASM.YoungFemales>
+  <ASM.AdultSexless>Взрослые без пола</ASM.AdultSexless>
+  <ASM.YoungSexless>Молодые без пола</ASM.YoungSexless>
   <ASM.Adults>Взрослые</ASM.Adults>
   <ASM.Young>Молодые</ASM.Young>
   <ASM.OldestFirst>Сначала старших</ASM.OldestFirst>
@@ -25,7 +27,7 @@
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
-  <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; в настройках вида их группы называются «Взрослые» и «Молодые».</ASM.SexlessKindTip>
+  <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; списки условий и порядок возраста у вида свои — группы «Взрослые» и «Молодые». Лимиты действуют, только пока список забоя составляет мод: без настроек мода ванильный забой считает таких животных только в общем лимите.</ASM.SexlessKindTip>
   <ASM.SexlessColumnsTip>Самцов у этого вида нет: колонка не применяется. Взрослые и молодые считаются в колонках самок.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
@@ -35,7 +37,7 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех четырёх группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>

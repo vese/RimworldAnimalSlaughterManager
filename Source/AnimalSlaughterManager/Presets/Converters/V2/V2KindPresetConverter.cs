@@ -27,12 +27,16 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
             MalePref = model.Preferences.MalePref,
             FemalePref = model.Preferences.FemalePref,
             MaleYoungPref = model.Preferences.MaleYoungPref,
-            FemaleYoungPref = model.Preferences.FemaleYoungPref
+            FemaleYoungPref = model.Preferences.FemaleYoungPref,
+            SexlessPref = model.Preferences.SexlessPref,
+            SexlessYoungPref = model.Preferences.SexlessYoungPref
         },
         PriorityRulesAdultMale = ToFileRules(model.Priorities.PriorityRulesAdultMale),
         PriorityRulesYoungMale = ToFileRules(model.Priorities.PriorityRulesYoungMale),
         PriorityRulesAdultFemale = ToFileRules(model.Priorities.PriorityRulesAdultFemale),
         PriorityRulesYoungFemale = ToFileRules(model.Priorities.PriorityRulesYoungFemale),
+        PriorityRulesAdultSexless = ToFileRulesOrNull(model.Priorities.PriorityRulesAdultSexless),
+        PriorityRulesYoungSexless = ToFileRulesOrNull(model.Priorities.PriorityRulesYoungSexless),
         ProtectRules = ToFileSpecialRules(model.ProtectRules),
         ForceCullRules = ToFileSpecialRules(model.ForceCullRules)
     };
@@ -47,14 +51,18 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
                 MalePref = content.Preferences.MalePref,
                 FemalePref = content.Preferences.FemalePref,
                 MaleYoungPref = content.Preferences.MaleYoungPref,
-                FemaleYoungPref = content.Preferences.FemaleYoungPref
+                FemaleYoungPref = content.Preferences.FemaleYoungPref,
+                SexlessPref = content.Preferences.SexlessPref,
+                SexlessYoungPref = content.Preferences.SexlessYoungPref
             },
             Priorities = new PrioritySettingsPreset
             {
                 PriorityRulesAdultMale = ToDtoRules(content.PriorityRulesAdultMale),
                 PriorityRulesYoungMale = ToDtoRules(content.PriorityRulesYoungMale),
                 PriorityRulesAdultFemale = ToDtoRules(content.PriorityRulesAdultFemale),
-                PriorityRulesYoungFemale = ToDtoRules(content.PriorityRulesYoungFemale)
+                PriorityRulesYoungFemale = ToDtoRules(content.PriorityRulesYoungFemale),
+                PriorityRulesAdultSexless = ToDtoRules(content.PriorityRulesAdultSexless ?? []),
+                PriorityRulesYoungSexless = ToDtoRules(content.PriorityRulesYoungSexless ?? [])
             },
             ProtectRules = ToDtoSpecialRules(content.ProtectRules),
             ForceCullRules = ToDtoSpecialRules(content.ForceCullRules)
@@ -65,6 +73,9 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
 
     private static List<V2RulePreset> ToFileRules(List<BasePriorityRulePreset> rules) =>
         [.. rules.Select(V2RuleConversion.ToFile).OfType<V2RulePreset>()];
+
+    // A kind with sexes has no rules without sexes: its file carries no such element.
+    private static List<V2RulePreset>? ToFileRulesOrNull(List<BasePriorityRulePreset> rules) => rules.Count == 0 ? null : ToFileRules(rules);
 
     private static List<BasePriorityRulePreset> ToDtoRules(List<V2RulePreset> rules) =>
         [.. rules.Select(V2RuleConversion.ToModel).OfType<BasePriorityRulePreset>()];

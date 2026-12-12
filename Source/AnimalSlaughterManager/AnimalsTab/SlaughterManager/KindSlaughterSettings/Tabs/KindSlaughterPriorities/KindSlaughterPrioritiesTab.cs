@@ -11,7 +11,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     private const int ListsCountInRow = 2;
 
     // The kind's buckets — four, or two for a kind without a sex — and the rows their lists take.
-    private IReadOnlyList<(bool Male, bool Adult)> Buckets => KindPrioritySettings.GetBuckets(animalDef);
+    private IReadOnlyList<RuleBucket> Buckets => KindPrioritySettings.GetBuckets(animalDef);
     private float ListsRowsCount => Mathf.Ceil(Buckets.Count / (float)ListsCountInRow);
     private float ListsRowsGapYSum => (ListsRowsCount - 1) * 2 * UIConstants.GapY;
 
@@ -72,10 +72,10 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             {
                 var key = Buckets[i + column];
                 var title = KindPrioritySettings.GetTitle(animalDef, key);
-                var setting = settings.prioritySettings.Get(key.Male, key.Adult);
+                var setting = settings.prioritySettings.Get(key);
                 var listState = listsStates[i + column];
 
-                DrawRuleSection(left, top, listWidth, listHeight, title, setting, ref listState, key.Male, key.Adult);
+                DrawRuleSection(left, top, listWidth, listHeight, title, setting, ref listState, key);
 
                 left += listWidth + gapBetweenLists;
             }
@@ -88,31 +88,31 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     }
 
     private void DrawRuleSection(float x, float y, float listWidth, float listHeight, TaggedString title,
-        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
+        List<BasePriorityRule> list, ref ReorderableListState listState, RuleBucket bucket)
     {
         var left = x;
         var top = y;
 
-        top += DrawRuleSectionHeader(x, y, title, list, male, adult);
+        top += DrawRuleSectionHeader(x, y, title, list, bucket);
 
         top += UIConstants.GapY;
 
-        top += DrawButtons(left, top, list, male, adult);
+        top += DrawButtons(left, top, list, bucket);
 
         top += UIConstants.GapY;
 
         // The list takes what the header and the buttons left of the section's height: given all of it, its scroll
         // view runs over the section below.
-        DrawRuleList(left, top, listWidth, listHeight - (top - y), list, ref listState, male, adult);
+        DrawRuleList(left, top, listWidth, listHeight - (top - y), list, ref listState, bucket);
     }
 
-    private float DrawRuleSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, bool male, bool adult)
+    private float DrawRuleSectionHeader(float x, float y, TaggedString title, List<BasePriorityRule> rules, RuleBucket bucket)
     {
         var color = GUI.color;
         GUI.color = Color.white;
 
         (var titleWidth, var height) = DrawRuleSectionHeaderTitle(x, y, title);
-        DrawRuleSectionHeaderButtons(x + titleWidth, y, height, rules, male, adult);
+        DrawRuleSectionHeaderButtons(x + titleWidth, y, height, rules, bucket);
 
         GUI.color = color;
 
@@ -137,7 +137,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         return (rectWidth, rectHeight);
     }
 
-    private void DrawRuleSectionHeaderButtons(float x, float y, float height, List<BasePriorityRule> list, bool male, bool adult)
+    private void DrawRuleSectionHeaderButtons(float x, float y, float height, List<BasePriorityRule> list, RuleBucket bucket)
     {
         var font = Text.Font;
         var anchor = Text.Anchor;
@@ -160,7 +160,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
             if (Widgets.ButtonImage(pasteButtonRect, TexButton.Paste, tooltip: ASMKeys.PasteConditions.Translate()))
             {
-                settings.prioritySettings.ReplaceAll(male, adult, [.. clipboard!.Select(c => c.Clone())]);
+                settings.prioritySettings.ReplaceAll(bucket, [.. clipboard!.Select(c => c.Clone())]);
             }
         }
 
@@ -168,7 +168,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         Text.Anchor = anchor;
     }
 
-    private float DrawButtons(float x, float y, List<BasePriorityRule> list, bool male, bool adult)
+    private float DrawButtons(float x, float y, List<BasePriorityRule> list, RuleBucket bucket)
     {
         var color = GUI.color;
         var font = Text.Font;
@@ -187,7 +187,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonText(addBtn, addButtonText))
         {
-            settings.prioritySettings.OpenAddRuleMenu(male, adult, animalDef);
+            settings.prioritySettings.OpenAddRuleMenu(bucket, animalDef);
         }
 
         var presetButtonText = ASMKeys.CondPresets.Translate();
@@ -197,7 +197,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonText(presetBtn, presetButtonText))
         {
-            Find.WindowStack.Add(new Dialog_KindPrioritiesListPresetBrowser(animalDef, male, adult, settings.prioritySettings));
+            Find.WindowStack.Add(new Dialog_KindPrioritiesListPresetBrowser(animalDef, bucket, settings.prioritySettings));
         }
 
         var clearButtonText = ASMKeys.ClearList.Translate();
@@ -208,7 +208,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonText(clearBtn, clearButtonText))
         {
-            settings.prioritySettings.Clear(male, adult);
+            settings.prioritySettings.Clear(bucket);
         }
 
         GUI.enabled = true;
@@ -223,16 +223,16 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     // The problems are taken here, not higher up: by now a header button of the same section (paste, clear) may
     // have changed the list, and the cached problems follow the change at once.
     private void DrawRuleList(float x, float y, float listWidth, float listHeight,
-        List<BasePriorityRule> list, ref ReorderableListState listState, bool male, bool adult)
+        List<BasePriorityRule> list, ref ReorderableListState listState, RuleBucket bucket)
     {
-        var validation = settings.prioritySettings.Validate(male, adult);
+        var validation = settings.prioritySettings.Validate(bucket);
 
         ReorderableList.Draw(x, y, listWidth, listHeight, list.Count, listState,
-            (from, to) => settings.prioritySettings.Move(male, adult, from, to),
-            (row, i) => DrawRuleRow(row, list, i, validation, male, adult));
+            (from, to) => settings.prioritySettings.Move(bucket, from, to),
+            (row, i) => DrawRuleRow(row, list, i, validation, bucket));
     }
 
-    private void DrawRuleRow(Rect row, List<BasePriorityRule> list, int index, List<List<string>> validation, bool male, bool adult)
+    private void DrawRuleRow(Rect row, List<BasePriorityRule> list, int index, List<List<string>> validation, RuleBucket bucket)
     {
         // A button of an earlier row may have removed this one: the row is gone with the list it was drawn for.
         if (index >= list.Count)
@@ -297,7 +297,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonInvisible(labelButtonRect))
         {
-            settings.prioritySettings.ChangeVariant(male, adult, index);
+            settings.prioritySettings.ChangeVariant(bucket, index);
         }
 
         var wrap = Text.WordWrap;
@@ -320,7 +320,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (Widgets.ButtonImage(copyRect, TexButton.Copy))
         {
-            settings.prioritySettings.CopyAt(male, adult, index);
+            settings.prioritySettings.CopyAt(bucket, index);
         }
 
         if (warnTip != null)
@@ -338,7 +338,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (ReorderableList.RemoveButton(removeButtonRect, ASMKeys.RemoveTrait))
         {
-            settings.prioritySettings.RemoveAt(male, adult, index);
+            settings.prioritySettings.RemoveAt(bucket, index);
         }
     }
 

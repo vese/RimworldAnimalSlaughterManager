@@ -30,7 +30,8 @@ public class SlaughterSettings : ISettingsProvider
     // The global preferences count too: a kind without settings of its own follows them.
     public bool AnyCustomization => individualProtection.Any || globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
-    // True if this kind has its own preferences or priority rules, differing from the global defaults.
+    // True if this kind has its own preferences or priority rules, differing from the global defaults — the
+    // preferences by the kind's buckets alone, the two of a kind without sexes among them.
     public bool KindHasCustomPreferenceSettings(ThingDef def)
     {
         if (!kindSettings.TryGetValue(def, out var ks))
@@ -38,7 +39,7 @@ public class SlaughterSettings : ISettingsProvider
             return false;
         }
 
-        return !ks.preferenceSettings.Matches(globalSettings.preferenceSettings) || ks.prioritySettings.HasRules;
+        return !ks.preferenceSettings.Matches(globalSettings.preferenceSettings, def) || ks.prioritySettings.HasRules;
     }
 
     public KindSettings GetKindSettings(ThingDef def)
@@ -104,8 +105,15 @@ public class SlaughterSettings : ISettingsProvider
             }
 
             // A scope the kind's animals cannot be in (a sexed scope of a kind without sexes) goes now that the kinds are known.
+            // So does a priority list that is not one of the kind's buckets — the males' or females' of a kind without
+            // sexes, the sexless ones of a kind with sexes — with a line in the log for each.
             foreach (var pair in kindSettings)
             {
+                foreach (var (bucket, count) in pair.Value.prioritySettings.DropForeignBuckets(pair.Key))
+                {
+                    Log.Message($"[ASM] {pair.Key.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {KindPrioritySettings.GetTitle(null, bucket)} list dropped after loading — the kind {(KindSex.IsSexless(pair.Key) ? "has no sexes" : "has sexes")}.");
+                }
+
                 pair.Value.FitScopes(pair.Key);
             }
         }

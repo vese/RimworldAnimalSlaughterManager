@@ -36,7 +36,8 @@ public class Alert_PriorityRuleProblems : Alert
 
         foreach (var kv in comp.settings.kindSettings)
         {
-            var issues = kv.Value.prioritySettings.CountProblems();
+            // By the kind's buckets alone: of a kind without sexes, its two.
+            var issues = kv.Value.prioritySettings.CountProblems(kv.Key);
 
             if (issues > 0)
             {
@@ -71,7 +72,7 @@ public class Alert_PriorityRuleProblems : Alert
 
         foreach (var kv in comp.settings.kindSettings)
         {
-            if (kv.Value.prioritySettings.CountProblems() > 0)
+            if (kv.Value.prioritySettings.CountProblems(kv.Key) > 0)
             {
                 Find.WindowStack.Add(new Dialog_KindSlaughterSettings(comp.settings, kv.Key));
                 return;
