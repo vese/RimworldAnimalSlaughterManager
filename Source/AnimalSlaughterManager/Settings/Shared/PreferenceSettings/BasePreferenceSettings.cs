@@ -70,8 +70,6 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
 
     public SlaughterPreference Get(RuleBucket bucket) => Direction(bucket);
 
-    public SlaughterPreference Get(bool male, bool adult) => Get(RuleBuckets.Of(male, adult));
-
     public void Set(RuleBucket bucket, SlaughterPreference p)
     {
         if (Get(bucket) == p)
@@ -83,8 +81,6 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
 
         SettingsChangeTracker.Raise();
     }
-
-    public void Set(bool male, bool adult, SlaughterPreference p) => Set(RuleBuckets.Of(male, adult), p);
 
     public void ExposeData()
     {

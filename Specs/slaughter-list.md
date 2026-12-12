@@ -109,7 +109,7 @@ Rule: Вид без пола
     priorityYoungSexless, настройки sexlessPref / sexlessYoungPref (kind-settings.md)
   But самец или самка такого вида, если они всё же есть (вид может задать пол своему животному —
     PawnKindDef.fixedGender игра читает раньше hasGenders), попадают только под общий лимит
-  And бесполое животное вида с полем — тоже
+  And бесполое животное вида с полом — тоже
 ```
 
 ```gherkin
