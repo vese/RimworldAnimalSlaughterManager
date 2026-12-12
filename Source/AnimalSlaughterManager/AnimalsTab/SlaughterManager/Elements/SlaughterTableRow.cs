@@ -18,7 +18,7 @@ internal static class SlaughterTableRow
         }
 
         var def = config.animal;
-        bool sexless = KindSex.IsSexless(def);
+        bool sexless = KindSexHelper.IsSexless(def);
         bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only the per-kind rules are.
@@ -92,8 +92,8 @@ internal static class SlaughterTableRow
         if (sexless)
         {
             // A kind without sexes has no males: its adults and young are counted and limited in the female columns.
-            Dash(row, SlaughterColumns.XAMC, SlaughterColumns.XAMM + SlaughterColumns.WCol - SlaughterColumns.XAMC, ASMKeys.SexlessColumnsTip);
-            Dash(row, SlaughterColumns.XYMC, SlaughterColumns.XYMM + SlaughterColumns.WCol - SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip);
+            Dash(row, SlaughterColumns.XAMC, SlaughterColumns.XAMM + SlaughterColumns.WCol - SlaughterColumns.XAMC, ASMKeys.SexlessColumnsTip.Translate());
+            Dash(row, SlaughterColumns.XYMC, SlaughterColumns.XYMM + SlaughterColumns.WCol - SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip.Translate());
         }
         else
         {
@@ -108,7 +108,7 @@ internal static class SlaughterTableRow
         CurCol(row, SlaughterColumns.XYFC, fy, config.maxFemalesYoung != -1 && fy > config.maxFemalesYoung, absent);
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
 
-        if (KindSex.CanGetPregnant(def))
+        if (KindSexHelper.CanGetPregnant(def))
         {
             var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
             PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
@@ -117,7 +117,7 @@ internal static class SlaughterTableRow
         else
         {
             // Nothing to decide for a kind whose animals never get pregnant.
-            Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip);
+            Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip.Translate());
         }
 
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
@@ -174,6 +174,7 @@ internal static class SlaughterTableRow
     }
 
     // A column group the kind has no use for: a gray dash across its cells, with the reason under the mouse.
+    // The reason comes translated: a key handed on would be shown as its key.
     private static void Dash(Rect row, float x, float width, string tip)
     {
         var color = GUI.color;

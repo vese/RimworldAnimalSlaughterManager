@@ -5,11 +5,13 @@ using System.Linq;
 namespace ASM;
 
 /// <summary>
-/// The axis of one kind of hediffs: per-hediff «has it / has it not» flags plus the two aggregate axes — «has none
-/// of them» and «has any of them». The combinations of hediffs are not enumerated: a rule by one hediff depends only
-/// on it, so the coverage factorizes per axis. An animal may carry a hediff of the kind that no rule names, so «has
-/// any» is closed by one hediff's two claims alone, and «has none» above does not close «has it not» below. The
-/// concrete group tells a rule by one hediff of the kind from the rule by any of them.
+/// The axis of one kind of hediffs: per-hediff «has it / has it not» flags plus the states of an animal the
+/// rules by any of the kind count — the parts of the kind. A disease and an implant are one part each; an
+/// injury is two — a wound that still heals and a lasting one, a scar or a body part that is gone. The
+/// combinations of hediffs are not enumerated: whether an animal is left to a rule is read off the claims
+/// made so far. An animal may carry a hediff of the kind that no rule names, so one hediff's two claims
+/// alone take every animal, and «has none» above does not take «has it not» below. The concrete group tells
+/// a rule by one hediff of the kind from the rule by any of them.
 /// </summary>
 public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf : HediffSetRuleGroup<TSelf>, new()
 {
@@ -18,124 +20,98 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
     {
     }
 
+    /// <summary>How many states of an animal the rules by any hediff of the kind count — see the class.</summary>
+    protected abstract int PartCount { get; }
+
     /// <summary>The hediff and the polarity of a rule by one hediff of the kind; null when the rule is by none or names none.</summary>
     protected abstract (string Hediff, bool Has)? FlagOf(BasePriorityRule rule);
 
-    /// <summary>The polarity of the rule by any hediff of the kind; null when the rule is none.</summary>
-    protected abstract bool? AnyOf(BasePriorityRule rule);
+    /// <summary>The state the rule by any hediff of the kind counts, by its number, and whether the rule takes the animal in it; null when the rule is by none.</summary>
+    protected abstract (int Part, bool In)? AnyOf(BasePriorityRule rule);
 
     public override void ValidateClosure(Action<int, string> addProblem)
     {
-        var has = new Dictionary<string, int>();     // defName → index of the rule that closed «has it»
+        var has = new Dictionary<string, int>();     // defName → index of the rule that claimed «has it»
         var notHas = new Dictionary<string, int>(); // … «has it not»
-        int? noneClaimer = null;                     // «has none of the mentioned hediffs»
-        int? anyClaimer = null;                      // «has at least one of them»
+        var inPart = new int?[PartCount];            // … «is in the part»
+        var inNoPart = new int?[PartCount];          // … «is in no such part»
 
-        // With `active` set, only the claims of the rules in it count.
-        bool IsNoneCovered(ICollection<int>? active = null) =>
-            HasActiveClaim(noneClaimer, active) || notHas.Values.Any(i => HasActiveClaim(i, active));
+        IEnumerable<int> Parts() => Enumerable.Range(0, PartCount);
 
-        // Every animal either carries a hediff or does not: its two claims close «has any» as a pair does.
-        bool IsAnyCovered(ICollection<int>? active = null) => HasActiveClaim(anyClaimer, active)
-            || has.Keys.Any(d => HasActiveClaim(has[d], active) && notHas.TryGetValue(d, out var i) && HasActiveClaim(i, active));
-
-        bool IsSpaceCovered(ICollection<int>? active = null) => IsNoneCovered(active) && IsAnyCovered(active);
+        // The claims by any of a part, as rule indices: every claim of them has a rule behind it once it is made.
+        IEnumerable<int> PartClaims(int?[] claims) => claims.Where(claimer => claimer.HasValue).Select(claimer => claimer.GetValueOrDefault());
 
         IEnumerable<int> GetAllClaimers() =>
             has.Values
                 .Concat(notHas.Values)
-                .Concat(noneClaimer.HasValue ? new[] { noneClaimer.Value } : [])
-                .Concat(anyClaimer.HasValue ? new[] { anyClaimer.Value } : []);
+                .Concat(PartClaims(inPart))
+                .Concat(PartClaims(inNoPart));
+
+        // Whether an animal is left that no claim in `active` takes — and that meets what the rule under test asks of it:
+        // the hediff it names, carried or lacked, or the part it counts, entered or left out. An animal a claim by one
+        // hediff does not take carries the hediff or lacks it; an animal a claim by any of a part does not take is out
+        // of it, one a claim by none of it does not take is in it. The hediffs no rule names make every such animal
+        // real — a wound and a scar of another injury, or no injury at all — unless the claims contradict one another
+        // or leave a carried hediff no part to lie in.
+        bool IsAnimalLeft(ICollection<int>? active, (string Hediff, bool Has)? byHediff = null, (int Part, bool In)? byPart = null)
+        {
+            bool Active(int? claim) => HasActiveClaim(claim, active);
+
+            bool Carries(string hediff) => byHediff == (hediff, true) || (notHas.TryGetValue(hediff, out var notClaim) && Active(notClaim));
+            bool Lacks(string hediff) => byHediff == (hediff, false) || (has.TryGetValue(hediff, out var hasClaim) && Active(hasClaim));
+            bool Out(int part) => byPart == (part, false) || Active(inPart[part]);
+            bool In(int part) => byPart == (part, true) || Active(inNoPart[part]);
+
+            // One hediff carried and lacked alike; one part entered and left out alike.
+            if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => In(part) && Out(part)))
+            {
+                return false;
+            }
+
+            // A hediff to be carried lies in some part: one must be open to it.
+            bool CarriesAny() => byHediff is { Has: true } || notHas.Values.Any(claim => Active(claim));
+
+            return !CarriesAny() || Parts().Any(part => !Out(part));
+        }
 
         foreach (var (index, rule) in GetOrderedRules())
         {
+            (string Hediff, bool Has)? byHediff = null;
+            (int Part, bool In)? byPart = null;
+
             if (FlagOf(rule) is { } flag)
             {
-                var hediff = flag.Hediff;
-
-                if (flag.Has)
-                {
-                    if (has.TryGetValue(hediff, out var flagCloser))
-                    {
-                        MarkRedundant(addProblem, index, [flagCloser]);
-                        continue;
-                    }
-
-                    if (anyClaimer is int anyIndex)
-                    {
-                        MarkRedundant(addProblem, index, [anyIndex]);
-                        continue;
-                    }
-
-                    if (IsSpaceCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
-                        continue;
-                    }
-
-                    has[hediff] = index;
-                }
-                else
-                {
-                    if (notHas.TryGetValue(hediff, out var flagCloser))
-                    {
-                        MarkRedundant(addProblem, index, [flagCloser]);
-                        continue;
-                    }
-
-                    if (IsSpaceCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsSpaceCovered(active)));
-                        continue;
-                    }
-
-                    notHas[hediff] = index;
-                }
-
-                if (IsSpaceCovered())
-                {
-                    MarkExhausts(addProblem, index);
-                }
+                byHediff = (flag.Hediff, flag.Has);
             }
             else if (AnyOf(rule) is { } any)
             {
-                if (any)
-                {
-                    if (anyClaimer is int claimer)
-                    {
-                        MarkRedundant(addProblem, index, [claimer]);
-                        continue;
-                    }
+                byPart = (any.Part, any.In);
+            }
+            else
+            {
+                continue;
+            }
 
-                    if (IsAnyCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => IsAnyCovered(active)));
-                        continue;
-                    }
+            // Redundant: no animal is left for the rule — the claims above take everyone it would.
+            if (!IsAnimalLeft(null, byHediff, byPart))
+            {
+                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !IsAnimalLeft(active, byHediff, byPart)));
+                continue;
+            }
 
-                    anyClaimer = index;
-                }
-                else
-                {
-                    if (noneClaimer is int claimer)
-                    {
-                        MarkRedundant(addProblem, index, [claimer]);
-                        continue;
-                    }
+            if (byHediff is { } byOne)
+            {
+                (byOne.Has ? has : notHas)[byOne.Hediff] = index;
+            }
+            else if (byPart is { } byAny)
+            {
+                (byAny.In ? inPart : inNoPart)[byAny.Part] = index;
+            }
 
-                    if (IsNoneCovered())
-                    {
-                        MarkRedundant(addProblem, index, GetNeededClaimers(notHas.Values, active => IsNoneCovered(active)));
-                        continue;
-                    }
-
-                    noneClaimer = index;
-                }
-
-                if (IsSpaceCovered())
-                {
-                    MarkExhausts(addProblem, index);
-                }
+            // Exhausting: with the rule's claim no animal is left to the rules below.
+            if (!IsAnimalLeft(null))
+            {
+                MarkExhausts(addProblem, index);
             }
         }
     }

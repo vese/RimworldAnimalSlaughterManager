@@ -10,4 +10,6 @@ public class KindPreferenceSettings : BasePreferenceSettings
     protected override string FemalePrefKey => "femalePref";
     protected override string MaleYoungPrefKey => "maleYoungPref";
     protected override string FemaleYoungPrefKey => "femaleYoungPref";
+    protected override string SexlessPrefKey => "sexlessPref";
+    protected override string SexlessYoungPrefKey => "sexlessYoungPref";
 }

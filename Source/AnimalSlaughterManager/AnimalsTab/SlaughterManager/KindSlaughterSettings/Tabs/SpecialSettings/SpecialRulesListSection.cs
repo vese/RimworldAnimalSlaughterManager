@@ -97,7 +97,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDe
         {
             Find.WindowStack.Add(new Dialog_SpecialSettingsListPresetBrowser(animalDef, PresetsTitleKey, rules.List,
                 name => PresetRepository.Save(name, PresetScope.SpecialList, rules.ToPreset(), SpecialListPresetBuckets.GetBucket(rules.List)),
-                e => PresetRepository.ReadSpecialList(e, animalDef, rules.List) is { } dto && rules.FromPreset(dto),
+                e => PresetRepository.ReadSpecialList(e, animalDef, rules.List) is { } dto && rules.FromPreset(dto, animalDef),
                 () => rules.HasRules));
         }
 
@@ -160,7 +160,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDe
     {
         foreach (var source in sources)
         {
-            var height = source.DrawHeader(rules.List, x, y, width);
+            var height = source.DrawHeader(rules.List, animalDef, x, y, width);
 
             if (height > 0f)
             {

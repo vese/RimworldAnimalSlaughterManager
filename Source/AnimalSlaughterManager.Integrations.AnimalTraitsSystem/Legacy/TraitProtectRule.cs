@@ -24,6 +24,8 @@ public class TraitProtectRule : ILegacySpecialRule, IProtectRule, IExposable
 
     public bool Matches(Pawn? pawn) => Current().Matches(pawn);
 
+    public bool WorksForKind(ThingDef? animalDef) => Current().WorksForKind(animalDef);
+
     public ISpecialRule Copy() => Current();
 
     public BaseSpecialRulePreset ToPreset() => Current().ToPreset();
@@ -40,7 +42,7 @@ public class TraitProtectRule : ILegacySpecialRule, IProtectRule, IExposable
 
     private ConditionProtectRule Current() => new()
     {
-        condition = new TraitPriorityRule { has = true, trait = trait },
+        condition = new TraitCondition { has = true, trait = trait },
         keepCount = keepCount,
         ageScope = ageScope,
         genderScope = genderScope

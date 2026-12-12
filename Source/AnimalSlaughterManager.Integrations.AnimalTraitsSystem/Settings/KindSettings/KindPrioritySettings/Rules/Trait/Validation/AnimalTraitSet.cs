@@ -28,7 +28,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
     }
 
     // The classes a general rule looks at: «any» on a filter takes in both values of it.
-    private static int ClassesOf(TraitType type, TraitInheritability inheritability)
+    private static int GetClasses(TraitType type, TraitInheritability inheritability)
     {
         int polarity = type == TraitType.Both ? AnyClass : type == TraitType.Negative ? 0b1010 : 0b0101;
         int inheritance = inheritability == TraitInheritability.Both ? AnyClass : inheritability == TraitInheritability.NonInheritable ? 0b1100 : 0b0011;
@@ -118,7 +118,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             {
                 case TraitGeneralPriorityRule general:
                     {
-                        var axis = (classes: ClassesOf(general.type, general.inheritability), general.has);
+                        var axis = (classes: GetClasses(general.type, general.inheritability), general.has);
 
                         if (axes.TryGetValue(axis, out var axisCloser))
                         {

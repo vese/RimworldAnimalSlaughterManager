@@ -16,6 +16,7 @@ public static class ASMKeys
     public const string AdultFemales = "ASM.AdultFemales";
     public const string AdultMales = "ASM.AdultMales";
     public const string Adults = "ASM.Adults";
+    public const string AdultSexless = "ASM.AdultSexless";
     public const string AgeAdult = "ASM.AgeAdult";
     public const string AgeBoth = "ASM.AgeBoth";
     public const string AgeScope = "ASM.AgeScope";
@@ -40,6 +41,8 @@ public static class ASMKeys
     public const string CondImplantAnyMissing = "ASM.CondImplantAnyMissing";
     public const string CondInjuryAnyHas = "ASM.CondInjuryAnyHas";
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
+    public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
+    public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasSub = "ASM.CondHasSub";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
@@ -61,6 +64,7 @@ public static class ASMKeys
     public const string CondPositiveMissing = "ASM.CondPositiveMissing";
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
+    public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
     public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";
@@ -86,18 +90,6 @@ public static class ASMKeys
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
     public const string Condition = "ASM.Condition";
-    public const string CompositeAdd = "ASM.CompositeAdd";
-    public const string CompositeAddGroup = "ASM.CompositeAddGroup";
-    public const string CompositeAllShort = "ASM.CompositeAllShort";
-    public const string CompositeAnd = "ASM.CompositeAnd";
-    public const string CompositeAnyShort = "ASM.CompositeAnyShort";
-    public const string CompositeEditTip = "ASM.CompositeEditTip";
-    public const string CompositeEmpty = "ASM.CompositeEmpty";
-    public const string CompositeLastTip = "ASM.CompositeLastTip";
-    public const string CompositeModeTip = "ASM.CompositeModeTip";
-    public const string CompositeOr = "ASM.CompositeOr";
-    public const string CompositeRemoveTip = "ASM.CompositeRemoveTip";
-    public const string CompositeTitle = "ASM.CompositeTitle";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
     public const string DeletePreset = "ASM.DeletePreset";
@@ -108,7 +100,6 @@ public static class ASMKeys
     public const string GenderFemale = "ASM.GenderFemale";
     public const string GenderMale = "ASM.GenderMale";
     public const string GenderScope = "ASM.GenderScope";
-    public const string GenderScopeSexlessTip = "ASM.GenderScopeSexlessTip";
     public const string GeneralTabHelp = "ASM.GeneralTabHelp";
     public const string Good = "ASM.Good";
     public const string HideColumn = "ASM.HideColumn";
@@ -196,5 +187,6 @@ public static class ASMKeys
     public const string Young = "ASM.Young";
     public const string YoungFemales = "ASM.YoungFemales";
     public const string YoungMales = "ASM.YoungMales";
+    public const string YoungSexless = "ASM.YoungSexless";
     public const string YoungestFirst = "ASM.YoungestFirst";
 }

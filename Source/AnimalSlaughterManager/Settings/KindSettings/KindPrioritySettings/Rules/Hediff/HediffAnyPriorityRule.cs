@@ -5,20 +5,22 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// A rule by any hediff of a kind — an injury, an implant: the animal carries at least one, or none. Diseases have
-/// their own rule of this shape.
+/// A rule by any hediff of a kind — a wound that still heals, a lasting injury (a scar or a body part that is
+/// gone), an implant: the animal carries at least one, or none. Diseases have their own rule of this shape.
 /// </summary>
 public class HediffAnyPriorityRule : BasePriorityRule
 {
     public bool has = true;
-    public HediffKind kind = HediffKind.Injury;
+    public HediffAnyKind kind = HediffAnyKind.Injury;
 
     public override string Label => (has, kind) switch
     {
-        (true, HediffKind.Injury) => ASMKeys.CondInjuryAnyHas.Translate(),
-        (false, HediffKind.Injury) => ASMKeys.CondInjuryAnyMissing.Translate(),
-        (true, HediffKind.Implant) => ASMKeys.CondImplantAnyHas.Translate(),
-        (false, HediffKind.Implant) => ASMKeys.CondImplantAnyMissing.Translate(),
+        (true, HediffAnyKind.Injury) => ASMKeys.CondInjuryAnyHas.Translate(),
+        (false, HediffAnyKind.Injury) => ASMKeys.CondInjuryAnyMissing.Translate(),
+        (true, HediffAnyKind.LastingInjury) => ASMKeys.CondInjuryLastingHas.Translate(),
+        (false, HediffAnyKind.LastingInjury) => ASMKeys.CondInjuryLastingMissing.Translate(),
+        (true, HediffAnyKind.Implant) => ASMKeys.CondImplantAnyHas.Translate(),
+        (false, HediffAnyKind.Implant) => ASMKeys.CondImplantAnyMissing.Translate(),
         _ => throw new NotImplementedException(),
     };
 
@@ -35,9 +37,9 @@ public class HediffAnyPriorityRule : BasePriorityRule
         has = preset.Has;
         Enum.TryParse(preset.Kind, out kind);
 
-        if (kind is not (HediffKind.Injury or HediffKind.Implant))
+        if (kind is not (HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.Implant))
         {
-            kind = HediffKind.Injury;
+            kind = HediffAnyKind.Injury;
         }
     }
 
@@ -52,7 +54,7 @@ public class HediffAnyPriorityRule : BasePriorityRule
 
         foreach (var hediff in carried)
         {
-            if (hediff.def.GetKind() == kind)
+            if (Counts(hediff))
             {
                 return has;
             }
@@ -61,16 +63,28 @@ public class HediffAnyPriorityRule : BasePriorityRule
         return !has;
     }
 
+    // Whether the hediff is one the rule counts: an implant, or an injury in the rule's state.
+    private bool Counts(Hediff hediff) => kind switch
+    {
+        HediffAnyKind.Injury => hediff.def.GetKind() == HediffKind.Injury && !IsLasting(hediff),
+        HediffAnyKind.LastingInjury => hediff.def.GetKind() == HediffKind.Injury && IsLasting(hediff),
+        _ => hediff.def.GetKind() == HediffKind.Implant,
+    };
+
+    // A lasting injury stays for good: a scar — an injury that became permanent — or a body part that is gone.
+    private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart || hediff.IsPermanent();
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
-        Scribe_Values.Look(ref kind, "kind", HediffKind.Injury);
+        Scribe_Values.Look(ref kind, "kind", HediffAnyKind.Injury);
     }
 
+    // Injuries and implants are axes of their own; an effect is closed by nothing.
     public override IEnumerable<Type> RuleGroupTypes => kind switch
     {
-        HediffKind.Injury => [typeof(InjuryRuleGroup)],
-        HediffKind.Implant => [typeof(ImplantRuleGroup)],
+        HediffAnyKind.Injury or HediffAnyKind.LastingInjury => [typeof(InjuryRuleGroup)],
+        HediffAnyKind.Implant => [typeof(ImplantRuleGroup)],
         _ => Type.EmptyTypes,
     };
 

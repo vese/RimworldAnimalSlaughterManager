@@ -132,22 +132,7 @@ public class TraitGeneralPriorityRule : BasePriorityRule
     };
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TraitApplicabilityMarks.NamesApplicableTrait(this, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
-
-    // Whether ATS gives the kind at least one trait of the rule's polarity and inheritability.
-    internal bool HasApplicableTrait(ThingDef animalDef)
-    {
-        foreach (var def in AtsApi.KnownTraitDefs)
-        {
-            if (inheritability.Matches(def) && (type == TraitType.Both || def.isBad == (type == TraitType.Negative))
-                && AtsApi.IsTraitApplicableToKind(def, animalDef))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
 
     public override void ExposeData()
     {
