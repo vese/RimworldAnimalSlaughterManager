@@ -106,6 +106,10 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     /// </summary>
     public void FitScopes(ThingDef? kind = null)
     {
+        // A save that lacks the list's node leaves the list null, and the list's own post-load pass may be still ahead
+        // of the one that calls this (KindSettings.AfterLoad): so the list is made a list here too.
+        rules ??= [];
+
         foreach (var rule in rules.OfType<ConditionSpecialRule>())
         {
             var was = (rule.ageScope, rule.genderScope);

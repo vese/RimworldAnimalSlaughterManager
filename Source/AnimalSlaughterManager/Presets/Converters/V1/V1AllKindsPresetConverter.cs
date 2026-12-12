@@ -15,7 +15,18 @@ public class V1AllKindsPresetConverter : IV1PresetConverter<AllKindsPreset>
     public AllKindsPreset? ToModel(PresetFile file, ThingDef? targetDef = null)
     {
 #pragma warning disable CS0612, CS0618
-        return LegacyPresets.TryReadAll(file.Content, file.Source);
+        var model = LegacyPresets.TryReadAll(file.Content, file.Source);
 #pragma warning restore CS0612, CS0618
+
+        // Every version-1 file was written before a kind without sexes had buckets of its own (KindPreset.ForKind).
+        if (model != null)
+        {
+            foreach (var kind in model.Kinds)
+            {
+                kind.WrittenBeforeSexlessBuckets = true;
+            }
+        }
+
+        return model;
     }
 }

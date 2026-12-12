@@ -50,6 +50,11 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
     private static readonly List<RuleBucket> everyKeys = [.. keys, .. sexlessKeys];
 
+    // True after reading a save written before a kind without sexes had lists of its own: no dataVersion, or no node of
+    // either of the kind's two lists. Asked when the lists are brought to the kind (FitBuckets) — a second pass finds
+    // the females' lists empty and moves nothing.
+    private bool loadedBeforeOwnBuckets;
+
     /// <summary>
     /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four of a kind with
     /// sexes, a kind without sexes has its two — and with no kind given, all six.
@@ -135,13 +140,34 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     public void Clear(bool male, bool adult) => Clear(RuleBuckets.Of(male, adult));
 
     /// <summary>
-    /// Empties the buckets that are not the kind's — the males' and females' of a kind without sexes, the sexless ones
-    /// of a kind with sexes: no window shows them and no preset fills them. Returns each list that had rules, with
-    /// its count, for the log.
+    /// Brings the six lists to the kind's buckets once the save is read. The post-load passes come in no order the
+    /// settings can rely on, and a save that lacks a list's node leaves the list null (Scribe_Collections), so every
+    /// list is made a list here first. A save written before a kind without sexes had lists of its own kept the kind's
+    /// lists in the females' nodes — they were the kind's working lists, and become its own. What is left in a bucket
+    /// that is not the kind's — the males' lists of a kind without sexes, the sexless ones of a kind with sexes — is
+    /// dropped. Each list that moved or had to go is named in the log.
     /// </summary>
-    public List<(RuleBucket Bucket, int Count)> DropForeignBuckets(ThingDef kind)
+    public void FitBuckets(ThingDef kind)
     {
-        var dropped = new List<(RuleBucket Bucket, int Count)>();
+        foreach (var ruleSet in ruleSets.Values)
+        {
+            ruleSet.PostLoadInit();
+        }
+
+        if (loadedBeforeOwnBuckets && KindSex.IsSexless(kind))
+        {
+            foreach (var (own, females) in RuleBuckets.SexlessWithFemales)
+            {
+                var count = ruleSets[females].rules.Count;
+
+                if (count > 0)
+                {
+                    ruleSets[own].rules = ruleSets[females].rules;
+                    ruleSets[females].rules = [];
+                    Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
+                }
+            }
+        }
 
         foreach (var bucket in everyKeys.Except(GetBuckets(kind)))
         {
@@ -149,12 +175,10 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
             if (count > 0)
             {
-                dropped.Add((bucket, count));
                 ruleSets[bucket].Clear();
+                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSex.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
             }
         }
-
-        return dropped;
     }
 
     public void Reset()
@@ -228,6 +252,11 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             // A kind without sexes keeps its lists in their own nodes; a kind with sexes leaves them empty.
             Scribe_Collections.Look(ref ruleSets[RuleBucket.AdultSexless].rules, "priorityAdultSexless", LookMode.Deep);
             Scribe_Collections.Look(ref ruleSets[RuleBucket.YoungSexless].rules, "priorityYoungSexless", LookMode.Deep);
+        }
+
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            loadedBeforeOwnBuckets = dataVersion == 0 || ruleSets[RuleBucket.AdultSexless].rules is null || ruleSets[RuleBucket.YoungSexless].rules is null;
         }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)

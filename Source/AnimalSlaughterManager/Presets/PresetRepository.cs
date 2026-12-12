@@ -156,7 +156,9 @@ public static class PresetRepository
 
         if (file.Scope is PresetScope.All or PresetScope.Kind)
         {
-            var kindSettings = ReadKindSettings(file, targetDef);
+            // As the kind takes the slice: a file written before a kind without sexes had buckets of its own keeps the
+            // kind's list in the females' bucket of the same age (KindPreset.ForKind).
+            var kindSettings = ReadKindSettings(file, targetDef)?.ForKind(targetDef);
 
             if (kindSettings is null)
             {
