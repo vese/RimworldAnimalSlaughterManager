@@ -106,7 +106,7 @@ flowchart TB
     SS --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
-    KSX["System/KindSex —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
+    KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
@@ -135,7 +135,7 @@ flowchart TB
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
-        KSS["System/KindSex<br/>пол и беременность вида —<br/>по правилам игры"]
+        KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
     end
 
     SS --> GS & IP & PS & KS
@@ -152,7 +152,7 @@ flowchart TB
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffAnyKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
-        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicability (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
@@ -316,7 +316,7 @@ flowchart TB
         PD1["Dialog_SettingsPresetBrowser<br/>(All)"]
         PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
         PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
-        KSX["System/KindSex<br/>пол и беременность вида"]
+        KSX["System/KindSexHelper<br/>пол и беременность вида"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG
