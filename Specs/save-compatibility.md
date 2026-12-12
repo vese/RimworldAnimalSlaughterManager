@@ -70,7 +70,7 @@ Rule: Сейв main — списки вида без пола
 Rule: Сейв main — направления возраста
   Given сейв без узлов вида без пола (сейв main)
   When сейв загружается
-  Then двум направлениям без пола вида (sexlessPref / sexlessYoungPref) берутся значения
+  Then два направления без пола вида (sexlessPref / sexlessYoungPref) берут значения
     женских (femalePref / femaleYoungPref), а женские вида возвращаются к значению
     по умолчанию — это не корзины вида
   And общие направления без пола (globalSexlessPref / globalSexlessYoungPref) берутся
