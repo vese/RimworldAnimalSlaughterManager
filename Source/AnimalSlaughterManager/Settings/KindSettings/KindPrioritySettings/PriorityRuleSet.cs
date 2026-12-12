@@ -98,7 +98,12 @@ public class PriorityRuleSet
         SettingsChangeTracker.Raise();
     }
 
-    public void PostLoadInit()
+    /// <summary>
+    /// What a list needs once its data is read, whatever pass brings it: a list whose node the save lacked is null and
+    /// becomes empty, dead entries go. Called from the settings' post-load pass and from FitBuckets — either may come
+    /// first.
+    /// </summary>
+    public void AfterLoad()
     {
         if (rules is null)
         {

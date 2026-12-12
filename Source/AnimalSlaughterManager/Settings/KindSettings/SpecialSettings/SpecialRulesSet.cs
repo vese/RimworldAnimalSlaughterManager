@@ -85,7 +85,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     /// The list from a preset of this list kind: the preset's rules of this list's type whose def resolved; false
     /// when the preset is of the other list.
     /// </summary>
-    public bool FromPreset(SpecialListPreset dto)
+    public bool FromPreset(SpecialListPreset dto, ThingDef? kind = null)
     {
         if (dto.List != List)
         {
@@ -93,20 +93,31 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
 
         rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef)];
-        FitScopes();
+        FitScopes(kind);
         SettingsChangeTracker.Raise();
         return true;
     }
 
     /// <summary>
-    /// Brings every condition rule's age group and sex among those its condition takes (ConditionSpecialRule.FitScope):
-    /// the list took its rules from a file or a save, made for other conditions or by an earlier build.
+    /// Brings every condition rule's age group and sex among those its condition takes — for animals of the kind,
+    /// when the kind is known (ConditionSpecialRule.FitScope): the list took its rules from a file or a save, made
+    /// for other conditions, for another kind or by an earlier build. A rule whose scope changed is named in the
+    /// log: from here on it may take animals it did not, and nothing in the window says so.
     /// </summary>
-    public void FitScopes()
+    public void FitScopes(ThingDef? kind = null)
     {
+        // A save that lacks the list's node leaves the list null, and the list's own post-load pass may be still ahead
+        // of the one that calls this (KindSettings.AfterLoad): so the list is made a list here too.
+        rules ??= [];
+
         foreach (var rule in rules.OfType<ConditionSpecialRule>())
         {
-            rule.FitScope();
+            var was = (rule.ageScope, rule.genderScope);
+
+            if (rule.FitScope(kind))
+            {
+                Log.Message($"[ASM] {kind?.LabelCap ?? "The kind"}, {List} rule \"{rule.Label}\": age group {was.Item1} -> {rule.ageScope}, sex {was.Item2} -> {rule.genderScope} — the ones its condition takes for the kind's animals.");
+            }
         }
     }
 

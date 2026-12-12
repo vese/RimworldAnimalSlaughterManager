@@ -109,7 +109,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
 
         left += Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.ageScope, rule.AgeScopes, val => val.Translate(), rule.SetAgeScope, rule.ScopeTip) + UIConstants.GapX;
-        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopes, val => val.Translate(), rule.SetGenderScope, rule.ScopeTip);
+        Dropdown.DrawEnum(left, top, UIConstants.ButtonMinWidth, rule.genderScope, rule.GenderScopesFor(animalDef), val => val.Translate(), rule.SetGenderScope, rule.ScopeTipFor(animalDef));
 
         Text.Anchor = anchor;
     }
@@ -135,7 +135,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         {
             condition.ChangeVariant();
             // A variant may take another age group or sex than the one before it: the rule follows its condition.
-            rule.FitScope();
+            rule.FitScope(animalDef);
         }
 
         var color = GUI.color;
@@ -192,7 +192,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         AddConditionOptions(options, animalDef, condition =>
         {
             chosen.Add(condition);
-            replace(rule.WithConditions(chosen));
+            replace(rule.WithConditions(chosen, animalDef));
         });
 
         if (options.Count > 0)

@@ -17,7 +17,7 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     /// <summary>
     /// A new rule of the list for the condition — protection or force-cull — with the widest age group and sex the
-    /// condition takes (FitScope).
+    /// condition takes (FitScope). The kind is not needed: a new rule starts with Any, the widest scope of all.
     /// </summary>
     public static ConditionSpecialRule For(SpecialListKind list, SpecialListCondition condition)
     {
@@ -47,6 +47,7 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// <summary>
     /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
     /// game; null when there is nothing to notice — the condition's own notice (SpecialListCondition.GetKindWarning).
+    /// A scope the kind's animals cannot be in is no notice: the rule takes one they can (FitScope).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
 
@@ -55,6 +56,15 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// condition says nothing about it (SpecialListCondition.ScopeTip).
     /// </summary>
     public string? ScopeTip => condition?.ScopeTip;
+
+    /// <summary>
+    /// The tooltip of the rule's sex button for animals of the kind: ScopeTip, or — for a kind without sexes, when
+    /// its condition leaves the rule Any alone — why the sexed scopes are off the list.
+    /// </summary>
+    public string? ScopeTipFor(ThingDef? kind) =>
+        KindSex.IsSexless(kind) && GenderScopesFor(kind).Count == 1 && GenderScopes.Contains(GenderScope.Any)
+            ? ASMKeys.GenderScopeSexlessTip.Translate().Resolve()
+            : ScopeTip;
 
     /// <summary>
     /// The age groups the rule can take — those its condition allows (SpecialListCondition.AgeScopes); the row's age
@@ -67,11 +77,19 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     public IReadOnlyList<GenderScope> GenderScopes => condition?.GenderScopes is { Count: > 0 } sexes ? sexes : ConditionConstants.AnyGenderScope;
 
     /// <summary>
-    /// Replaces the age group and the sex the condition does not take with the widest it does — the first of its
-    /// lists. A new rule gets its scope so, as does a rule that got one from elsewhere: a replaced condition, a save,
-    /// a preset. Returns whether anything changed.
+    /// The sexes the rule can take for animals of the kind: GenderScopes and, for a kind without sexes — its animals
+    /// are Gender.None — Any alone when the condition takes it. A condition that takes no Any (the pregnancy) keeps
+    /// its own list: it cannot work for the kind at all, and its notice says so.
     /// </summary>
-    public bool FitScope()
+    public IReadOnlyList<GenderScope> GenderScopesFor(ThingDef? kind) =>
+        KindSex.IsSexless(kind) && GenderScopes.Contains(GenderScope.Any) ? [GenderScope.Any] : GenderScopes;
+
+    /// <summary>
+    /// Replaces the age group and the sex the condition does not take — for animals of the kind, when the kind is
+    /// known — with the widest it does: the first of its lists. A new rule gets its scope so, as does a rule that
+    /// got one from elsewhere: a replaced condition, a save, a preset. Returns whether anything changed.
+    /// </summary>
+    public bool FitScope(ThingDef? kind = null)
     {
         var changed = false;
         if (!AgeScopes.Contains(ageScope))
@@ -79,9 +97,10 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
             ageScope = AgeScopes[0];
             changed = true;
         }
-        if (!GenderScopes.Contains(genderScope))
+        var sexes = GenderScopesFor(kind);
+        if (!sexes.Contains(genderScope))
         {
-            genderScope = GenderScopes[0];
+            genderScope = sexes[0];
             changed = true;
         }
         return changed;
@@ -89,16 +108,16 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     /// <summary>
     /// The rules that take this one's place with the given conditions: a copy of this rule for each condition, with
-    /// the age group and the sex this rule has where the condition takes them (FitScope). This rule itself stays as
-    /// it is.
+    /// the age group and the sex this rule has where the condition takes them for animals of the kind (FitScope).
+    /// This rule itself stays as it is.
     /// </summary>
-    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<SpecialListCondition> conditions)
+    public IEnumerable<ConditionSpecialRule> WithConditions(IReadOnlyList<SpecialListCondition> conditions, ThingDef? kind = null)
     {
         foreach (var condition in conditions)
         {
             var copy = (ConditionSpecialRule)Copy();
             copy.condition = condition;
-            copy.FitScope();
+            copy.FitScope(kind);
             yield return copy;
         }
     }

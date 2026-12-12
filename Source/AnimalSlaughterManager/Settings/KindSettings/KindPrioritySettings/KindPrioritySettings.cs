@@ -11,77 +11,155 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     // New instances start at the current version; loading an old save overwrites it with the saved one.
     private int dataVersion = currentDataVersion;
 
-    // Per-bucket ordered priority rule lists (top = keep, bottom = cull).
-    public Dictionary<(bool Male, bool Adult), PriorityRuleSet> ruleSets = new()
+    // Per-bucket ordered priority rule lists (top = keep, bottom = cull): the four of a kind with sexes and the two of
+    // a kind without. A kind uses its own alone (GetBuckets); its other lists stay empty.
+    public Dictionary<RuleBucket, PriorityRuleSet> ruleSets = new()
     {
-        { (true, true), new PriorityRuleSet() },
-        { (true, false), new PriorityRuleSet() },
-        { (false, true), new PriorityRuleSet() },
-        { (false, false), new PriorityRuleSet() }
+        [RuleBucket.AdultMale] = new(),
+        [RuleBucket.YoungMale] = new(),
+        [RuleBucket.AdultFemale] = new(),
+        [RuleBucket.YoungFemale] = new(),
+        [RuleBucket.AdultSexless] = new(),
+        [RuleBucket.YoungSexless] = new()
     };
 
-    public static readonly Dictionary<(bool Male, bool Adult), string> ruleSetsNames = new()
+    public static readonly Dictionary<RuleBucket, string> ruleSetsNames = new()
     {
-        { (true, true), ASMKeys.AdultMales },
-        { (true, false), ASMKeys.YoungMales },
-        { (false, true), ASMKeys.AdultFemales },
-        { (false, false), ASMKeys.YoungFemales }
+        [RuleBucket.AdultMale] = ASMKeys.AdultMales,
+        [RuleBucket.YoungMale] = ASMKeys.YoungMales,
+        [RuleBucket.AdultFemale] = ASMKeys.AdultFemales,
+        [RuleBucket.YoungFemale] = ASMKeys.YoungFemales,
+        [RuleBucket.AdultSexless] = ASMKeys.AdultSexless,
+        [RuleBucket.YoungSexless] = ASMKeys.YoungSexless
     };
 
-    public static readonly List<(bool Male, bool Adult)> keys =
+    // The buckets of a kind with sexes, in the settings' order; then those of a kind without — its own, not the females'.
+    public static readonly List<RuleBucket> keys =
     [
-        (true, true),
-        (true, false),
-        (false, true),
-        (false, false)
+        RuleBucket.AdultMale,
+        RuleBucket.YoungMale,
+        RuleBucket.AdultFemale,
+        RuleBucket.YoungFemale
     ];
 
-    /// <summary>Number of rules with validation problems, across all buckets.</summary>
-    public int CountProblems() => ruleSets.Values.Sum(set => set.ProblemCount);
+    public static readonly List<RuleBucket> sexlessKeys =
+    [
+        RuleBucket.AdultSexless,
+        RuleBucket.YoungSexless
+    ];
 
-    public string? GetProblemsCountsMessage()
+    private static readonly List<RuleBucket> everyKeys = [.. keys, .. sexlessKeys];
+
+    // True after reading a save written before a kind without sexes had lists of its own: no dataVersion, or no node of
+    // either of the kind's two lists. Asked when the lists are brought to the kind (FitBuckets) — a second pass finds
+    // the females' lists empty and moves nothing.
+    private bool loadedBeforeOwnBuckets;
+
+    /// <summary>
+    /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four of a kind with
+    /// sexes, a kind without sexes has its two — and with no kind given, all six.
+    /// </summary>
+    public static IReadOnlyList<RuleBucket> GetBuckets(ThingDef? kind) =>
+        kind == null ? everyKeys : KindSex.IsSexless(kind) ? sexlessKeys : keys;
+
+    /// <summary>
+    /// The bucket's title as a kind's window shows it: by sex and age; to a kind without sexes its two buckets are
+    /// titled by age alone.
+    /// </summary>
+    public static TaggedString GetTitle(ThingDef? kind, RuleBucket bucket) =>
+        KindSex.IsSexless(kind) && RuleBuckets.Sexless(bucket)
+            ? (RuleBuckets.Adult(bucket) ? ASMKeys.Adults.Translate() : ASMKeys.Young.Translate())
+            : ruleSetsNames[bucket].Translate();
+
+    /// <summary>Number of rules with validation problems, across the kind's buckets — every bucket with no kind given.</summary>
+    public int CountProblems(ThingDef? kind = null) => GetBuckets(kind).Sum(bucket => ruleSets[bucket].ProblemCount);
+
+    /// <summary>The problem counts bucket by bucket, as the kind's window names the buckets; null without problems.</summary>
+    public string? GetProblemsCountsMessage(ThingDef? animalDef = null)
     {
-        var messages = ruleSets.Keys
-            .Select(key => (Key: key, ProblemsCount: ruleSets[key].ProblemCount))
+        var messages = GetBuckets(animalDef)
+            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].ProblemCount))
             .Where(x => x.ProblemsCount > 0)
-            .Select(x => $"{ruleSetsNames[x.Key].Translate()} ({x.ProblemsCount})")
+            .Select(x => $"{GetTitle(animalDef, x.Bucket)} ({x.ProblemsCount})")
             .ToList();
         return messages.Count > 0 ? string.Join(", ", messages) : null;
     }
 
-    public List<BasePriorityRule> Get(bool male, bool adult) => ruleSets[(male, adult)].rules;
+    public List<BasePriorityRule> Get(RuleBucket bucket) => ruleSets[bucket].rules;
 
     public bool HasRules => ruleSets.Values.Any(x => x.HasRules);
 
-    public List<List<string>> Validate(bool male, bool adult) => ruleSets[(male, adult)].Validate();
+    public List<List<string>> Validate(RuleBucket bucket) => ruleSets[bucket].Validate();
 
-    public void Add(bool male, bool adult, BasePriorityRule rule) => ruleSets[(male, adult)].Add(rule);
+    public void Add(RuleBucket bucket, BasePriorityRule rule) => ruleSets[bucket].Add(rule);
 
     /// <summary>Opens the add-rule menu of one bucket: the options come from every registered
     /// IRuleOptionsSource, each applying its rule through Add.</summary>
-    public void OpenAddRuleMenu(bool male, bool adult, ThingDef animalDef)
+    public void OpenAddRuleMenu(RuleBucket bucket, ThingDef animalDef)
     {
         var options = new List<FloatMenuOption>();
 
         foreach (var source in ServiceRegistry.GetServices<IRuleOptionsSource>())
         {
-            source.AddRuleOptions(options, male, adult, animalDef, rule => Add(male, adult, rule));
+            source.AddRuleOptions(options, bucket, animalDef, rule => Add(bucket, rule));
         }
 
         Find.WindowStack.Add(new FloatMenu(options));
     }
 
-    public void RemoveAt(bool male, bool adult, int index) => ruleSets[(male, adult)].RemoveAt(index);
+    public void RemoveAt(RuleBucket bucket, int index) => ruleSets[bucket].RemoveAt(index);
 
-    public void CopyAt(bool male, bool adult, int index) => ruleSets[(male, adult)].CopyAt(index);
+    public void CopyAt(RuleBucket bucket, int index) => ruleSets[bucket].CopyAt(index);
 
-    public void ChangeVariant(bool male, bool adult, int index) => ruleSets[(male, adult)].ChangeVariant(index);
+    public void ChangeVariant(RuleBucket bucket, int index) => ruleSets[bucket].ChangeVariant(index);
 
-    public void Move(bool male, bool adult, int from, int to) => ruleSets[(male, adult)].Move(from, to);
+    public void Move(RuleBucket bucket, int from, int to) => ruleSets[bucket].Move(from, to);
 
-    public void ReplaceAll(bool male, bool adult, List<BasePriorityRule> replacement) => ruleSets[(male, adult)].ReplaceAll(replacement);
+    public void ReplaceAll(RuleBucket bucket, List<BasePriorityRule> replacement) => ruleSets[bucket].ReplaceAll(replacement);
 
-    public void Clear(bool male, bool adult) => ruleSets[(male, adult)].Clear();
+    public void Clear(RuleBucket bucket) => ruleSets[bucket].Clear();
+
+    /// <summary>
+    /// Brings the six lists to the kind's buckets once the save is read. The post-load passes come in no order the
+    /// settings can rely on, and a save that lacks a list's node leaves the list null (Scribe_Collections), so every
+    /// list is made a list here first. A save written before a kind without sexes had lists of its own kept the kind's
+    /// lists in the females' nodes — they were the kind's working lists, and become its own. What is left in a bucket
+    /// that is not the kind's — the males' lists of a kind without sexes, the sexless ones of a kind with sexes — is
+    /// dropped. Each list that moved or had to go is named in the log.
+    /// </summary>
+    public void FitBuckets(ThingDef kind)
+    {
+        foreach (var ruleSet in ruleSets.Values)
+        {
+            ruleSet.AfterLoad();
+        }
+
+        if (loadedBeforeOwnBuckets && KindSex.IsSexless(kind))
+        {
+            foreach (var (own, females) in RuleBuckets.SexlessWithFemales)
+            {
+                var count = ruleSets[females].rules.Count;
+
+                if (count > 0)
+                {
+                    ruleSets[own].rules = ruleSets[females].rules;
+                    ruleSets[females].rules = [];
+                    Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
+                }
+            }
+        }
+
+        foreach (var bucket in everyKeys.Except(GetBuckets(kind)))
+        {
+            var count = ruleSets[bucket].rules.Count;
+
+            if (count > 0)
+            {
+                ruleSets[bucket].Clear();
+                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSex.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
+            }
+        }
+    }
 
     public void Reset()
     {
@@ -91,33 +169,59 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         }
     }
 
-    public void FromPreset(PrioritySettingsPreset preset)
+    /// <summary>A preset with no kind given fills every bucket.</summary>
+    public void FromPreset(PrioritySettingsPreset preset) => FromPreset(preset, null);
+
+    /// <summary>The kind's buckets from the preset, each with the preset's list of it; the kind's other buckets are left alone.</summary>
+    public void FromPreset(PrioritySettingsPreset preset, ThingDef? kind)
     {
-        foreach (var key in keys)
+        foreach (var bucket in GetBuckets(kind))
         {
-            FromPreset(preset.GetBucket(key), key);
+            FromPreset(preset.GetBucket(bucket), bucket);
         }
     }
 
     /// <summary>One bucket's rules from a list preset: only the entries whose def resolved, as on save load.</summary>
-    public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket) =>
+    public void FromPreset(List<BasePriorityRulePreset> rules, RuleBucket bucket) =>
         ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef)]);
 
-    public PrioritySettingsPreset ToPreset()
+    /// <summary>The preset with no kind given: every bucket.</summary>
+    public PrioritySettingsPreset ToPreset() => ToPreset(null);
+
+    /// <summary>The kind's buckets in the preset; its other buckets stay empty there.</summary>
+    public PrioritySettingsPreset ToPreset(ThingDef? kind)
     {
         var preset = new PrioritySettingsPreset();
 
-        foreach (var key in keys)
+        foreach (var bucket in GetBuckets(kind))
         {
-            preset.SetBucket(key, ToPreset(key));
+            preset.SetBucket(bucket, ToPreset(bucket));
         }
 
         return preset;
     }
 
     /// <summary>One bucket's rules as a list preset.</summary>
-    public List<BasePriorityRulePreset> ToPreset((bool Male, bool Adult) bucket) =>
-        [.. Get(bucket.Male, bucket.Adult).Select(r => r.ToPreset())];
+    public List<BasePriorityRulePreset> ToPreset(RuleBucket bucket) =>
+        [.. Get(bucket).Select(r => r.ToPreset())];
+
+    // The same by the two flags a bucket was named by before RuleBucket. Nothing in the mod calls them: they are kept
+    // for the harnesses of the check set, which are written against them and compile against the assembly of every
+    // level they run on — a level below has no RuleBucket to offer.
+
+    public List<BasePriorityRule> Get(bool male, bool adult) => Get(RuleBuckets.Of(male, adult));
+
+    public List<List<string>> Validate(bool male, bool adult) => Validate(RuleBuckets.Of(male, adult));
+
+    public void Add(bool male, bool adult, BasePriorityRule rule) => Add(RuleBuckets.Of(male, adult), rule);
+
+    public void OpenAddRuleMenu(bool male, bool adult, ThingDef animalDef) => OpenAddRuleMenu(RuleBuckets.Of(male, adult), animalDef);
+
+    public void Clear(bool male, bool adult) => Clear(RuleBuckets.Of(male, adult));
+
+    public void FromPreset(List<BasePriorityRulePreset> rules, (bool Male, bool Adult) bucket) => FromPreset(rules, RuleBuckets.Of(bucket.Male, bucket.Adult));
+
+    public List<BasePriorityRulePreset> ToPreset((bool Male, bool Adult) bucket) => ToPreset(RuleBuckets.Of(bucket.Male, bucket.Adult));
 
     public void ExposeData()
     {
@@ -127,25 +231,33 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         {
 #pragma warning disable CS0612
             // The v0 save format: the flat priority rule lists of main, read through Legacy.
-            foreach (var (key, rules) in LegacyKindPriority.ReadRuleSets())
+            foreach (var (bucket, rules) in LegacyKindPriority.ReadRuleSets())
             {
-                ruleSets[key].rules = rules;
+                ruleSets[RuleBuckets.Of(bucket.Male, bucket.Adult)].rules = rules;
             }
 #pragma warning restore CS0612
         }
         else if (dataVersion == 1)
         {
-            Scribe_Collections.Look(ref ruleSets[(true, true)].rules, "priorityAdultMale", LookMode.Deep);
-            Scribe_Collections.Look(ref ruleSets[(true, false)].rules, "priorityYoungMale", LookMode.Deep);
-            Scribe_Collections.Look(ref ruleSets[(false, true)].rules, "priorityAdultFemale", LookMode.Deep);
-            Scribe_Collections.Look(ref ruleSets[(false, false)].rules, "priorityYoungFemale", LookMode.Deep);
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.AdultMale].rules, "priorityAdultMale", LookMode.Deep);
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.YoungMale].rules, "priorityYoungMale", LookMode.Deep);
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.AdultFemale].rules, "priorityAdultFemale", LookMode.Deep);
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.YoungFemale].rules, "priorityYoungFemale", LookMode.Deep);
+            // A kind without sexes keeps its lists in their own nodes; a kind with sexes leaves them empty.
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.AdultSexless].rules, "priorityAdultSexless", LookMode.Deep);
+            Scribe_Collections.Look(ref ruleSets[RuleBucket.YoungSexless].rules, "priorityYoungSexless", LookMode.Deep);
+        }
+
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            loadedBeforeOwnBuckets = dataVersion == 0 || ruleSets[RuleBucket.AdultSexless].rules is null || ruleSets[RuleBucket.YoungSexless].rules is null;
         }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             foreach (var ruleSet in ruleSets.Values)
             {
-                ruleSet.PostLoadInit();
+                ruleSet.AfterLoad();
             }
 
             dataVersion = currentDataVersion;

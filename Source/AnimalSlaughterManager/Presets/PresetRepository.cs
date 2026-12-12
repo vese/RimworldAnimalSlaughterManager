@@ -145,7 +145,7 @@ public static class PresetRepository
     /// <summary>A priority rule list of a PriorityList preset, or the matching bucket's slice
     /// of a Kind/All preset (cross-scope import); the version-1 formats migrate into the
     /// model. Null when nothing readable.</summary>
-    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, (bool Male, bool Adult) bucket)
+    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket)
     {
         var file = GetFile(entry);
 
@@ -156,20 +156,16 @@ public static class PresetRepository
 
         if (file.Scope is PresetScope.All or PresetScope.Kind)
         {
-            var kindSettings = ReadKindSettings(file, targetDef);
+            // As the kind takes the slice: a file written before a kind without sexes had buckets of its own keeps the
+            // kind's list in the females' bucket of the same age (KindPreset.ForKind).
+            var kindSettings = ReadKindSettings(file, targetDef)?.ForKind(targetDef);
 
             if (kindSettings is null)
             {
                 return null;
             }
 
-            var rules = bucket switch
-            {
-                (true, true) => kindSettings.Priorities.PriorityRulesAdultMale,
-                (true, false) => kindSettings.Priorities.PriorityRulesYoungMale,
-                (false, true) => kindSettings.Priorities.PriorityRulesAdultFemale,
-                (false, false) => kindSettings.Priorities.PriorityRulesYoungFemale
-            };
+            var rules = kindSettings.Priorities.GetBucket(bucket);
 
             return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;
         }

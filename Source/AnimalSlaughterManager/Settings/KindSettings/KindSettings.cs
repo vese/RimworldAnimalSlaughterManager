@@ -5,7 +5,7 @@ namespace ASM;
 
 /// <summary>
 /// Per-animal-kind slaughter settings, layered on top of vanilla AutoSlaughterConfig: the age preferences, the priority
-/// rules of four sex×age buckets and the special rules.
+/// rules of the kind's sex×age buckets (four, or two for a kind without sexes) and the special rules.
 /// </summary>
 public class KindSettings : IExposable
 {
@@ -54,27 +54,47 @@ public class KindSettings : IExposable
         specialRules.ExposeData();
     }
 
-    /// <summary>The kind's slice of a preset.</summary>
+    /// <summary>The kind's slice of a preset: the kind's buckets alone — a kind without sexes carries its two.</summary>
     public KindPreset ToPreset(ThingDef def) => new()
     {
         AnimalDefName = def.defName,
-        Preferences = preferenceSettings.ToPreset(),
-        Priorities = prioritySettings.ToPreset(),
+        Preferences = preferenceSettings.ToPreset(def),
+        Priorities = prioritySettings.ToPreset(def),
         ProtectRules = [.. specialRules.protectRules.rules.Select(r => r.ToPreset())],
         ForceCullRules = [.. specialRules.forceCullRules.rules.Select(r => r.ToPreset())]
     };
 
-    public void FromPreset(KindPreset preset)
+    public void FromPreset(KindPreset preset, ThingDef? kind = null)
     {
         Reset();
 
-        preferenceSettings.FromPreset(preset.Preferences);
-        prioritySettings.FromPreset(preset.Priorities);
+        // The kind's buckets alone come from the preset — of a kind without sexes its two; no male or female list of
+        // it is filled. Without a kind, every bucket does. A file written before a kind without sexes had buckets of
+        // its own has for it what it kept in the females' lists and directions (KindPreset.ForKind).
+        var ofKind = kind == null ? preset : preset.ForKind(kind);
+
+        preferenceSettings.FromPreset(ofKind.Preferences, kind);
+        prioritySettings.FromPreset(ofKind.Priorities, kind);
         // A preset comes from a file: only the protection rules' own models can fill the list.
-        specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
-        specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
-        specialRules.FitScopes();
+        specialRules.protectRules.rules = [.. ofKind.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef)];
+        specialRules.forceCullRules.rules = [.. ofKind.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef)];
+        specialRules.FitScopes(kind);
 
         SettingsChangeTracker.Raise();
     }
+
+    /// <summary>
+    /// Brings the kind's lists and directions to its buckets once the save is read, and the scopes of its special rules
+    /// to its animals. It waits for no post-load pass of the settings' own — they come in no order — so the root
+    /// settings call it for every kind (SlaughterSettings.ExposeData).
+    /// </summary>
+    public void AfterLoad(ThingDef kind)
+    {
+        prioritySettings.FitBuckets(kind);
+        preferenceSettings.FitBuckets(kind);
+        FitScopes(kind);
+    }
+
+    /// <summary>Brings the condition rules of both lists to the scopes their conditions take for animals of the kind.</summary>
+    public void FitScopes(ThingDef? kind) => specialRules.FitScopes(kind);
 }

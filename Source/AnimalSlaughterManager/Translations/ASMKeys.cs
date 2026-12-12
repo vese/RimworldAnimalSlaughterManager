@@ -15,6 +15,8 @@ public static class ASMKeys
     public const string AddSelected = "ASM.AddSelected";
     public const string AdultFemales = "ASM.AdultFemales";
     public const string AdultMales = "ASM.AdultMales";
+    public const string Adults = "ASM.Adults";
+    public const string AdultSexless = "ASM.AdultSexless";
     public const string AgeAdult = "ASM.AgeAdult";
     public const string AgeBoth = "ASM.AgeBoth";
     public const string AgeScope = "ASM.AgeScope";
@@ -98,6 +100,7 @@ public static class ASMKeys
     public const string GenderFemale = "ASM.GenderFemale";
     public const string GenderMale = "ASM.GenderMale";
     public const string GenderScope = "ASM.GenderScope";
+    public const string GenderScopeSexlessTip = "ASM.GenderScopeSexlessTip";
     public const string GeneralTabHelp = "ASM.GeneralTabHelp";
     public const string Good = "ASM.Good";
     public const string HideColumn = "ASM.HideColumn";
@@ -121,6 +124,7 @@ public static class ASMKeys
     public const string PregAlways = "ASM.PregAlways";
     public const string PregDefer = "ASM.PregDefer";
     public const string PregNever = "ASM.PregNever";
+    public const string PregnancyImpossibleTip = "ASM.PregnancyImpossibleTip";
     public const string PresetAllMark = "ASM.PresetAllMark";
     public const string PresetKindMark = "ASM.PresetKindMark";
     public const string PresetPriorityListMark = "ASM.PresetPriorityListMark";
@@ -154,6 +158,8 @@ public static class ASMKeys
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
     public const string SettingsDesc = "ASM.SettingsDesc";
+    public const string SexlessColumnsTip = "ASM.SexlessColumnsTip";
+    public const string SexlessKindTip = "ASM.SexlessKindTip";
     public const string ShowAllColumns = "ASM.ShowAllColumns";
     public const string SortBy = "ASM.SortBy";
     public const string TabExceptions = "ASM.TabExceptions";
@@ -179,7 +185,9 @@ public static class ASMKeys
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
+    public const string Young = "ASM.Young";
     public const string YoungFemales = "ASM.YoungFemales";
     public const string YoungMales = "ASM.YoungMales";
+    public const string YoungSexless = "ASM.YoungSexless";
     public const string YoungestFirst = "ASM.YoungestFirst";
 }

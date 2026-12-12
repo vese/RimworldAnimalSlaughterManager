@@ -9,6 +9,10 @@
   <ASM.AdultFemales>Adult females</ASM.AdultFemales>
   <ASM.YoungMales>Young males</ASM.YoungMales>
   <ASM.YoungFemales>Young females</ASM.YoungFemales>
+  <ASM.AdultSexless>Adults without sex</ASM.AdultSexless>
+  <ASM.YoungSexless>Young without sex</ASM.YoungSexless>
+  <ASM.Adults>Adults</ASM.Adults>
+  <ASM.Young>Young</ASM.Young>
   <ASM.OldestFirst>Oldest first</ASM.OldestFirst>
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
@@ -23,6 +27,8 @@
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
+  <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; the kind's own rule lists and age order live in its "Adults" and "Young" groups. The limits apply only while the mod builds the slaughter list: without mod settings, vanilla auto-slaughter counts these animals only toward the total limit.</ASM.SexlessKindTip>
+  <ASM.SexlessColumnsTip>The kind has no males: the column does not apply. Adults and young are counted in the female columns.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
@@ -31,16 +37,18 @@
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Loaded preset: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all four animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all of its animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Sex</ASM.GenderScope>
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
   <ASM.GenderFemale>Female</ASM.GenderFemale>
+  <ASM.GenderScopeSexlessTip>Animals of this kind have no sex: a rule scoped to "Male" or "Female" matches none of them.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Never slaughter pregnant</ASM.PregNever>
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
+  <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
