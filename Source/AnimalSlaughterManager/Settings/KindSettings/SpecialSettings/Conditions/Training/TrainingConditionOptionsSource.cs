@@ -28,7 +28,7 @@ public sealed class TrainingConditionOptionsSource : IConditionOptionsSource
         // The label order is cached; the availability split depends on the kind and is made per opening.
         // An unavailable trainable is one the condition rows would mark: the kind can't be trained in it.
         var entries = trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())])
-            .Select(trainable => (trainable, available: TrainingApplicability.IsApplicableToKind(trainable, animalDef)))
+            .Select(trainable => (trainable, available: TrainingApplicabilityHelper.IsApplicableToKind(trainable, animalDef)))
             .OrderByDescending(entry => entry.available)
             .ToList();
 

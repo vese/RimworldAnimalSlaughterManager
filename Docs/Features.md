@@ -88,7 +88,7 @@ flowchart TB
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
         S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст», затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигналы IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигналы IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
@@ -106,6 +106,7 @@ flowchart TB
     SS --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
+    KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
@@ -127,13 +128,14 @@ flowchart TB
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
-        KPR["KindPrioritySettings<br/>4 корзины × PriorityRuleSet"]
+        KPR["KindPrioritySettings<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
+        KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
     end
 
     SS --> GS & IP & PS & KS
@@ -150,7 +152,7 @@ flowchart TB
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffAnyKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
-        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicability (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
@@ -181,6 +183,10 @@ flowchart TB
     A2 -.->|"при загрузке — правила по условию"| SR
     A3 -.->|"условия в меню «добавить»"| SRCN
     A4 -.->|"уведомление без ATS"| SR
+    KPR -->|"какие корзины показывает виду"| KSS
+    SH -->|"строки возраста: виду без пола две"| KSS
+    SRC -->|"область пола — только «Любой»<br/>у вида без пола (GenderScopesFor)"| KSS
+    RP -->|"пометка условия и серый пункт"| KSS
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
@@ -310,9 +316,13 @@ flowchart TB
         PD1["Dialog_SettingsPresetBrowser<br/>(All)"]
         PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
         PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
+        KSX["System/KindSexHelper<br/>пол и беременность вида"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG
+    TBL -->|"прочерки: самцы у вида без пола,<br/>беременные у вида без беременности"| KSX
+    T1 -->|"две группы и два списка<br/>виду без пола"| KSX
+    CSR -->|"область пола — только «Любой»<br/>у вида без пола"| KSX
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
     TBL --> PS

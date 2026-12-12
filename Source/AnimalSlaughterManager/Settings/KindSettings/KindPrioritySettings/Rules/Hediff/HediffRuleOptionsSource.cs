@@ -12,7 +12,7 @@ namespace ASM;
 /// </summary>
 public sealed class HediffRuleOptionsSource : IRuleOptionsSource
 {
-    public void AddRuleOptions(List<FloatMenuOption> options, bool male, bool adult, ThingDef animalDef, Action<BasePriorityRule> addRule)
+    public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(), () => OpenSubmenu(HediffKind.Disease, disease => addRule(new DiseasePriorityRule { has = true, disease = disease }))));
         AddOption(options, ASMKeys.CondDiseaseAnyHas.Translate(), () => addRule(new DiseaseAnyPriorityRule { has = true }));

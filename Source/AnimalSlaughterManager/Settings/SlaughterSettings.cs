@@ -30,7 +30,8 @@ public class SlaughterSettings : ISettingsProvider
     // The global preferences count too: a kind without settings of its own follows them.
     public bool AnyCustomization => individualProtection.Any || globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
-    // True if this kind has its own preferences or priority rules, differing from the global defaults.
+    // True if this kind has its own preferences or priority rules, differing from the global defaults — the
+    // preferences by the kind's buckets alone, the two of a kind without sexes among them.
     public bool KindHasCustomPreferenceSettings(ThingDef def)
     {
         if (!kindSettings.TryGetValue(def, out var ks))
@@ -38,7 +39,7 @@ public class SlaughterSettings : ISettingsProvider
             return false;
         }
 
-        return !ks.preferenceSettings.Matches(globalSettings.preferenceSettings) || ks.prioritySettings.HasRules;
+        return !ks.preferenceSettings.Matches(globalSettings.preferenceSettings, def) || ks.prioritySettings.HasRules;
     }
 
     public KindSettings GetKindSettings(ThingDef def)
@@ -79,7 +80,7 @@ public class SlaughterSettings : ISettingsProvider
                 continue;
             }
 
-            GetKindSettings(def).FromPreset(kind);
+            GetKindSettings(def).FromPreset(kind, def);
         }
 
         SettingsChangeTracker.Raise();
@@ -101,6 +102,18 @@ public class SlaughterSettings : ISettingsProvider
             foreach (var def in kindSettings.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList())
             {
                 kindSettings.Remove(def);
+            }
+
+            // What the kinds are is known only here, so every kind's lists and directions are brought to its buckets
+            // and its special rules' scopes to its animals now (KindSettings.AfterLoad). The post-load passes of the
+            // settings themselves may still be ahead — they come in no order — so none of it waits for them. The map's
+            // directions too: a save written before the kinds without sexes had directions of their own kept them on
+            // the females'.
+            globalSettings.preferenceSettings.FitBuckets(null);
+
+            foreach (var pair in kindSettings)
+            {
+                pair.Value.AfterLoad(pair.Key);
             }
         }
     }
