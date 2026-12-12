@@ -53,7 +53,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     // True after reading a save written before a kind without sexes had lists of its own: no dataVersion, or no node of
     // either of the kind's two lists. Asked when the lists are brought to the kind (FitBuckets) — a second pass finds
     // the females' lists empty and moves nothing.
-    private bool loadedBeforeOwnBuckets;
+    private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
     /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four of a kind with
@@ -142,7 +142,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             ruleSet.AfterLoad();
         }
 
-        if (loadedBeforeOwnBuckets && KindSexHelper.IsSexless(kind))
+        if (loadedBeforeSexlessBuckets && KindSexHelper.IsSexless(kind))
         {
             foreach (var (own, females) in RuleBuckets.SexlessWithFemales)
             {
@@ -262,7 +262,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
         if (Scribe.mode == LoadSaveMode.LoadingVars)
         {
-            loadedBeforeOwnBuckets = dataVersion == 0 || ruleSets[RuleBucket.AdultSexless].rules is null || ruleSets[RuleBucket.YoungSexless].rules is null;
+            loadedBeforeSexlessBuckets = dataVersion == 0 || ruleSets[RuleBucket.AdultSexless].rules is null || ruleSets[RuleBucket.YoungSexless].rules is null;
         }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
