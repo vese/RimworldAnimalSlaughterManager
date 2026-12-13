@@ -418,7 +418,7 @@ flowchart TB
             TT["Dialog_TraitPicker"]
 
             subgraph ATT["TraitTable/"]
-                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
+                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableColumnLayout<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
             end
         end
 
