@@ -22,8 +22,9 @@ public interface ISpecialRulesSource
     TaggedString MissingModNotice { get; }
 
     /// <summary>The column titles above the rows of the list, laid out over the rows' width — x and width as the rows
-    /// get them, without the scrollbar's strip; returns the height consumed, 0 when the list is not this source's.</summary>
-    float DrawHeader(SpecialListKind list, float x, float y, float width);
+    /// get them, without the scrollbar's strip — for the kind whose settings are open, as the rows are laid out for
+    /// it; returns the height consumed, 0 when the list is not this source's.</summary>
+    float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width);
 
     /// <summary>The add-menu entries of the list: each creates its rules through add. animalDef is the kind whose
     /// settings are open.</summary>

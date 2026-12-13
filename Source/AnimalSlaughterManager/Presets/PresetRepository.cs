@@ -145,7 +145,7 @@ public static class PresetRepository
     /// <summary>A priority rule list of a PriorityList preset, or the matching bucket's slice
     /// of a Kind/All preset (cross-scope import); the version-1 formats migrate into the
     /// model. Null when nothing readable.</summary>
-    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, (bool Male, bool Adult) bucket)
+    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket)
     {
         var file = GetFile(entry);
 
@@ -163,13 +163,7 @@ public static class PresetRepository
                 return null;
             }
 
-            var rules = bucket switch
-            {
-                (true, true) => kindSettings.Priorities.PriorityRulesAdultMale,
-                (true, false) => kindSettings.Priorities.PriorityRulesYoungMale,
-                (false, true) => kindSettings.Priorities.PriorityRulesAdultFemale,
-                (false, false) => kindSettings.Priorities.PriorityRulesYoungFemale
-            };
+            var rules = kindSettings.Priorities.GetBucket(bucket);
 
             return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;
         }

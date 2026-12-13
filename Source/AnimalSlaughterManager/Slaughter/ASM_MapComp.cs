@@ -5,7 +5,8 @@ namespace ASM;
 
 /// <summary>
 /// The mod's per-map component: the root settings (SlaughterSettings) and the cached slaughter list that replaces the
-/// vanilla one when any customization is active.
+/// vanilla one whenever any of the mod's settings is active or a kind without sexes has a limit of its own
+/// (<see cref="SlaughterListBuilder.ReplacesGameList"/>).
 /// </summary>
 public class ASM_MapComp : MapComponent
 {

@@ -40,7 +40,7 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
     };
 
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TrainingApplicability.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+        TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
 
     protected override void ChangeVariantInternal() => type = type switch
     {

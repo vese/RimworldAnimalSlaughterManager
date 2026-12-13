@@ -51,7 +51,7 @@ public class Dialog_KindSlaughterSettings : Window
     {
         base.PreClose();
 
-        var problems = settings.prioritySettings.GetProblemsCountsMessage();
+        var problems = settings.prioritySettings.GetProblemsCountsMessage(animalDef);
 
         if (problems != null)
         {
