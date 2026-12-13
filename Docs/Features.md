@@ -439,6 +439,7 @@ flowchart TB
     TCDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR & ATGC -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
+    ATC -->|"цвет подписи условия черты"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]

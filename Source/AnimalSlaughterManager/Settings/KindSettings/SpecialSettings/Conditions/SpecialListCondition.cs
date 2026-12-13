@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -17,6 +18,13 @@ public abstract class SpecialListCondition : IExposable
     public virtual bool HasNullDef => false;
 
     public abstract string Label { get; }
+
+    /// <summary>
+    /// The color the rule's row draws the label in. White — the row's own color — unless the condition's kind knows
+    /// its own: a condition of one Animal Traits System trait gives the trait's color, as the trait's name has it in
+    /// the trait picker. The mod draws the label with it and knows nothing of what stands behind the color.
+    /// </summary>
+    public virtual Color LabelColor => Color.white;
 
     /// <summary>
     /// The age groups a special rule can take with this condition: the rule's age menu offers these alone, and a rule
