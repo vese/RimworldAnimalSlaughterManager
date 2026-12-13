@@ -71,6 +71,7 @@ public static class ASMKeys
     public const string ValidationDuplicate = "ASM.ValidationDuplicate";
     public const string ValidationRedundant = "ASM.ValidationRedundant";
     public const string ValidationExhausts = "ASM.ValidationExhausts";
+    public const string ValidationRuleRef = "ASM.ValidationRuleRef";
     public const string CondProblemTip = "ASM.CondProblemTip";
     public const string CondToggleTip = "ASM.CondToggleTip";
     public const string CondTraitHas = "ASM.CondTraitHas";
