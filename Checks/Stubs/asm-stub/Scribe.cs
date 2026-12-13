@@ -308,5 +308,146 @@ namespace Verse
                 list = null;
             }
         }
+
+        // A dictionary as entries of a key and a value, each by its own look mode: a def by its name, back from the
+        // def database; a value by its text; a deep object by a node of its own. An entry whose def key the database
+        // no longer holds (a mod switched off) is skipped, as the game keeps no settings of such a kind.
+        public static void Look<K, V>(ref Dictionary<K, V>? dict, string label, LookMode keyLookMode = LookMode.Undefined, LookMode valueLookMode = LookMode.Undefined) where K : notnull
+        {
+            if (Scribe.EnterNode(label))
+            {
+                try
+                {
+                    if (Scribe.mode == LoadSaveMode.Saving)
+                    {
+                        if (dict == null)
+                        {
+                            Scribe.saver.WriteAttribute("IsNull", "True");
+                        }
+                        else
+                        {
+                            foreach (var entry in dict)
+                            {
+                                K key = entry.Key;
+                                V value = entry.Value;
+                                Scribe.saver.EnterNode("li");
+                                WriteEntryPart(keyLookMode, "key", ref key);
+                                WriteEntryPart(valueLookMode, "value", ref value);
+                                Scribe.saver.ExitNode();
+                            }
+                        }
+                    }
+                    else if (Scribe.mode == LoadSaveMode.LoadingVars)
+                    {
+                        var loaded = new Dictionary<K, V>();
+
+                        foreach (System.Xml.XmlNode child in Scribe.loader.curXmlParent!.ChildNodes)
+                        {
+                            var valueNode = child["value"];
+
+                            if (child["key"] == null || valueNode == null)
+                            {
+                                continue;
+                            }
+
+                            var key = ReadEntryPart<K>(keyLookMode, child["key"]!.InnerText);
+
+                            if (key == null)
+                            {
+                                continue;
+                            }
+
+                            loaded[key] = ReadEntryPart<V>(valueLookMode, valueNode.InnerText, valueNode)!;
+                        }
+
+                        dict = loaded;
+                    }
+                }
+                finally
+                {
+                    Scribe.ExitNode();
+                }
+            }
+            else if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                dict = null;
+            }
+        }
+
+        private static void WriteEntryPart<T>(LookMode lookMode, string label, ref T value)
+        {
+            if (lookMode == LookMode.Def)
+            {
+                Scribe.saver.WriteElement(label, ((Def)(object)value!).defName);
+            }
+            else if (lookMode == LookMode.Value)
+            {
+                Scribe.saver.WriteElement(label, value!.ToString()!);
+            }
+            else
+            {
+                Scribe_Deep.Look(ref value, label, []);
+            }
+        }
+
+        private static T? ReadEntryPart<T>(LookMode lookMode, string text, System.Xml.XmlNode? node = null)
+        {
+            if (lookMode == LookMode.Def)
+            {
+                return (T?)(object?)GenDefDatabase.GetDef(typeof(T), text, false);
+            }
+
+            if (lookMode == LookMode.Value)
+            {
+                return (T)ParseHelper.FromString(text, typeof(T));
+            }
+
+            return node == null ? default : ScribeExtractor.SaveableFromXml<T>(node, []);
+        }
+
+        // A set as entries "li" by their own look mode, as the list above: the game's Look for a HashSet.
+        public static void Look<T>(ref HashSet<T>? set, string label, LookMode lookMode = LookMode.Value)
+        {
+            if (Scribe.EnterNode(label))
+            {
+                try
+                {
+                    if (Scribe.mode == LoadSaveMode.Saving)
+                    {
+                        if (set == null)
+                        {
+                            Scribe.saver.WriteAttribute("IsNull", "True");
+                        }
+                        else
+                        {
+                            foreach (var item in set)
+                            {
+                                var stored = item;
+                                Scribe_Values.Look(ref stored, "li", forceSave: true);
+                            }
+                        }
+                    }
+                    else if (Scribe.mode == LoadSaveMode.LoadingVars)
+                    {
+                        var loaded = new HashSet<T>();
+
+                        foreach (System.Xml.XmlNode child in Scribe.loader.curXmlParent!.ChildNodes)
+                        {
+                            loaded.Add((T)ParseHelper.FromString(child.InnerText, typeof(T)));
+                        }
+
+                        set = loaded;
+                    }
+                }
+                finally
+                {
+                    Scribe.ExitNode();
+                }
+            }
+            else if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                set = null;
+            }
+        }
     }
 }

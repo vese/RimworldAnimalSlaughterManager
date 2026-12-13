@@ -14,7 +14,7 @@ namespace Verse
         public int intelligenceOrder;
     }
 
-    // What the game reads of a kind to decide what it can be trained in, and — for the slaughter engine (KindSex) —
+    // What the game reads of a kind to decide what it can be trained in, and — for the slaughter engine (KindSexHelper) —
     // whether its animals have a sex and a stage they can breed at. Vanilla leaves race null for a def that is not a
     // pawn's; the training rule would fail on such a def, as it does in the game.
     public class RaceProperties
@@ -63,6 +63,8 @@ namespace Verse
         {
             get
             {
+                // A plain refusal names no reason: the game's rule returns false, and the game builds WasRejected
+                // with an empty string — Reason is "", not null (AcceptanceReport.cs in the decompiled game).
                 AcceptanceReport result = new AcceptanceReport("");
                 result.acceptedInt = false;
                 return result;

@@ -1,6 +1,7 @@
 // The answers of ASM.TraitApplicabilityMarks on the real integration assembly outside the game: the rule lists ask
 // whether a trait applies to the kind on every redraw of a row, so an answer is kept for a second and asked of ATS
-// again after it. The game's and ATS's assemblies are stand-ins; the trait defs count the asks of ATS's side of the
+// again after it; the answer is kept by the trait set — the polarity and the inheritability — not by the rule that
+// asks. The game's and ATS's assemblies are stand-ins; the trait defs count the asks of ATS's side of the
 // question (the core reads the trait's extension on every ask that gets past the exclusions).
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Text;
@@ -65,46 +66,51 @@ Console.WriteLine("the rule's variant changes on the same rule: asked at once");
 var cycling = new TraitGeneralPriorityRule { type = TraitType.Positive };
 asked = herdLeader.Asks;
 badAsked = nasty.Asks;
-Check("a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(cycling, cow), false);
+Check("a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(cycling.type, cycling.inheritability, cow), false);
 Count("asked", herdLeader.Asks - asked, 1);
 cycling.type = TraitType.Negative;
-Check("a bad trait × cow, the variant just changed", TraitApplicabilityMarks.NamesApplicableTrait(cycling, cow), true);
+Check("a bad trait × cow, the variant just changed", TraitApplicabilityMarks.NamesApplicableTrait(cycling.type, cycling.inheritability, cow), true);
 Count("asked at once", nasty.Asks - badAsked, 1);
 Count("…of the other trait only", herdLeader.Asks - asked, 1);
 cycling.type = TraitType.Positive;
-Check("back to a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(cycling, cow), false);
+Check("back to a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(cycling.type, cycling.inheritability, cow), false);
 Count("the answer of the first variant is still kept", herdLeader.Asks - asked, 1);
 
 Console.WriteLine("the rule's answer: asked once, kept while the second lasts");
+WaitOut(); // The first section's answers are kept by their trait sets, not by the rules that asked: wait them out.
 var positive = new TraitGeneralPriorityRule { type = TraitType.Positive };
 var negative = new TraitGeneralPriorityRule { type = TraitType.Negative };
 asked = herdLeader.Asks;
 badAsked = nasty.Asks;
-Check("a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(positive, cow), false);
+Check("a good trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, cow), false);
 Count("after the first ask", herdLeader.Asks - asked, 1);
+var sameVariant = new TraitGeneralPriorityRule { type = TraitType.Positive };
+var beforeShared = herdLeader.Asks;
+Check("another rule of the same variant × cow", TraitApplicabilityMarks.NamesApplicableTrait(sameVariant.type, sameVariant.inheritability, cow), false);
+Count("…shares the answer: ATS is not asked", herdLeader.Asks - beforeShared, 0);
 
 for (var i = 0; i < 100; i++)
 {
-    TraitApplicabilityMarks.NamesApplicableTrait(positive, cow);
+    TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, cow);
 }
 
 Count("after a hundred redraws", herdLeader.Asks - asked, 1);
-Check("a bad trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(negative, cow), true);
+Check("a bad trait × cow", TraitApplicabilityMarks.NamesApplicableTrait(negative.type, negative.inheritability, cow), true);
 Count("its own ask", nasty.Asks - badAsked, 1);
 asked = herdLeader.Asks;
-Check("a good trait × muffalo", TraitApplicabilityMarks.NamesApplicableTrait(positive, muffalo), true);
+Check("a good trait × muffalo", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, muffalo), true);
 Count("the kind has its own answer", herdLeader.Asks - asked, 1);
 asked = herdLeader.Asks;
 
 leaderKinds.occurOnlyInAnimals.Add("Cow");
-Check("the trait now lists the cow, asked at once", TraitApplicabilityMarks.NamesApplicableTrait(positive, cow), false);
+Check("the trait now lists the cow, asked at once", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, cow), false);
 Count("…without asking ATS", herdLeader.Asks - asked, 0);
 Check("the rule's notice is still there", positive.GetKindWarning(cow) != null, true);
 WaitOut();
-Check("the trait now lists the cow, after the second", TraitApplicabilityMarks.NamesApplicableTrait(positive, cow), true);
+Check("the trait now lists the cow, after the second", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, cow), true);
 Count("…asked once more", herdLeader.Asks - asked, 1);
 Check("the rule's notice is gone", positive.GetKindWarning(cow) != null, false);
-Check("asked again right after", TraitApplicabilityMarks.NamesApplicableTrait(positive, cow), true);
+Check("asked again right after", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, cow), true);
 Count("…kept", herdLeader.Asks - asked, 1);
 
 Console.WriteLine("the trait's answer");
@@ -132,7 +138,7 @@ Console.WriteLine("no trait or no kind");
 asked = herdLeader.Asks;
 Check("no trait", TraitApplicabilityMarks.AppliesToKind(null, cow), true);
 Check("no kind", TraitApplicabilityMarks.AppliesToKind(herdLeader, null), true);
-Check("a rule without a kind", TraitApplicabilityMarks.NamesApplicableTrait(positive, null), true);
+Check("a rule without a kind", TraitApplicabilityMarks.NamesApplicableTrait(positive.type, positive.inheritability, null), true);
 Count("nothing asked of ATS", herdLeader.Asks - asked, 0);
 
 Console.WriteLine("the question fails inside ATS: asked and reported once");

@@ -8,7 +8,15 @@
     <!-- The mod's assembly under test and the stand-in for the game's assembly. -->
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+    <!-- The game's decompiled source: its own slaughter list is read of it (the stand-in has none). Its path on the
+         machine is RIMWORLD_DECOMPILED of .env: the scripts of Checks pass it to dotnet as an environment variable (env.sh). -->
+    <VanillaDir Condition="'$(VanillaDir)' == ''">$(RIMWORLD_DECOMPILED)</VanillaDir>
   </PropertyGroup>
+  <!-- What the run passed, for the checks that read the mod's language files and the game's source. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="AsmDir" Value="$(AsmDir)" />
+    <AssemblyMetadata Include="VanillaDir" Value="$(VanillaDir)" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
       <HintPath>$(AsmDir)\AnimalSlaughterManager.dll</HintPath>
@@ -19,6 +27,10 @@
     <!-- The 1.7 assemblies take Unity's types from the game's own UnityStubs.dll; run-net10.sh passes it. -->
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
       <HintPath>$(UnityStubReal)</HintPath>
+    </Reference>
+    <!-- An option the harness builds itself (BucketTeller) reaches Rect: on 1.6 Unity's type comes from the stand-in. -->
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+      <HintPath>..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

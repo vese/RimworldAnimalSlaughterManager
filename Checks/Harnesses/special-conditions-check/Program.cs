@@ -6,6 +6,7 @@
 // the Scribe members the rules reach (asm-stub/ScribeTree.cs); the integration's is a stand-in too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 #pragma warning disable CS0612, CS0618
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml;
 using ASM;
@@ -56,6 +57,12 @@ RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter())
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
+// The conditions' converters: the core registers its own from a constructor that asks no mod — it runs here as it
+// does in the game; the integration's two are added by hand like its rules' ones above.
+RuntimeHelpers.RunClassConstructor(typeof(SpecialSettingsRegistration).TypeHandle);
+RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
+RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
 
 SpecialRulesSettings Load(string xml)
 {
@@ -70,15 +77,22 @@ SpecialRulesSettings Load(string xml)
 
 string Save(SpecialRulesSettings settings) => ScribeTree.Save(settings.ExposeData).OuterXml;
 
-string ShowCondition(BasePriorityRule? condition) => condition switch
+string ShowCondition(SpecialListCondition? condition) => condition switch
 {
     null => "null",
-    TraitPriorityRule trait => $"trait:{(trait.has ? "has" : "no")}:{trait.trait?.defName}",
-    TraitGeneralPriorityRule set => $"traitset:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
-    DiseasePriorityRule disease => $"disease:{(disease.has ? "has" : "no")}:{disease.disease?.defName}",
-    BondPriorityRule bond => $"bond:{(bond.has ? "has" : "no")}",
+    TraitCondition trait => $"trait:{(trait.has ? "has" : "no")}:{trait.trait?.defName}",
+    TraitGeneralCondition set => $"traitset:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
+    DiseaseCondition disease => $"disease:{(disease.has ? "has" : "no")}:{disease.disease?.defName}",
+    BondCondition bond => $"bond:{(bond.has ? "has" : "no")}",
+    PregnancyCondition pregnancy => $"pregnancy:{(pregnancy.has ? "has" : "no")}",
+    DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
+    TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
+    TrainingGeneralCondition level => $"trainingLevel:{level.type}",
     _ => condition.GetType().Name,
 };
+
+TraitCondition HasTrait(HediffDef trait) => new() { has = true, trait = trait };
+
 
 string ShowRule(ISpecialRule rule) => rule switch
 {
@@ -93,9 +107,9 @@ TraitPriorityRule Has(HediffDef trait) => new() { has = true, trait = trait };
 
 Console.WriteLine("a save of the current format");
 var saved = new SpecialRulesSettings();
-saved.protectRules.Add([new ConditionProtectRule { condition = new DiseasePriorityRule { has = false, disease = flu }, keepCount = 3, ageScope = AgeScope.Adult, genderScope = GenderScope.Female }]);
-saved.forceCullRules.Add([new ConditionCullRule { condition = Has(nuzzle), ageScope = AgeScope.Young }]);
-var current = "<keepTraits><li Class=\"ASM.ConditionProtectRule\"><condition Class=\"ASM.DiseasePriorityRule\"><has>False</has><disease>Flu</disease></condition><ageScope>Adult</ageScope><genderScope>Female</genderScope><keepCount>3</keepCount></li></keepTraits><forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitPriorityRule\"><trait>Nuzzle</trait></condition><ageScope>Young</ageScope></li></forceCullTraits>";
+saved.protectRules.Add([new ConditionProtectRule { condition = new DiseaseCondition { has = false, disease = flu }, keepCount = 3, ageScope = AgeScope.Adult, genderScope = GenderScope.Female }]);
+saved.forceCullRules.Add([new ConditionCullRule { condition = HasTrait(nuzzle), ageScope = AgeScope.Young }]);
+var current = "<keepTraits><li Class=\"ASM.ConditionProtectRule\"><condition Class=\"ASM.DiseaseCondition\"><has>False</has><disease>Flu</disease></condition><ageScope>Adult</ageScope><genderScope>Female</genderScope><keepCount>3</keepCount></li></keepTraits><forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitCondition\"><trait>Nuzzle</trait></condition><ageScope>Young</ageScope></li></forceCullTraits>";
 Check("the saved tree names the rule's class and its condition's", Save(saved), "<save>" + current + "</save>");
 Check("it loads as it was saved", ShowSettings(Load(current)), "protect[disease:no:Flu keep=3 Adult/Female] || cull[trait:has:Nuzzle Young/Any]");
 CheckNoErrors("without an error in the log");
@@ -105,7 +119,7 @@ var ofMain = Load("<keepTraits><li><trait>Nuzzle</trait><keepCount>2</keepCount>
 Check("each trait rule is the condition rule with that trait", ShowSettings(ofMain), "protect[trait:has:Nuzzle keep=2 Adult/Female] || cull[trait:has:Nuzzle Both/Any]");
 CheckNoErrors("without an error in the log");
 Check("saved again, it is the current format", Save(ofMain),
-    "<save><keepTraits><li Class=\"ASM.ConditionProtectRule\"><condition Class=\"ASM.TraitPriorityRule\"><trait>Nuzzle</trait></condition><ageScope>Adult</ageScope><genderScope>Female</genderScope><keepCount>2</keepCount></li></keepTraits><forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitPriorityRule\"><trait>Nuzzle</trait></condition></li></forceCullTraits></save>");
+    "<save><keepTraits><li Class=\"ASM.ConditionProtectRule\"><condition Class=\"ASM.TraitCondition\"><trait>Nuzzle</trait></condition><ageScope>Adult</ageScope><genderScope>Female</genderScope><keepCount>2</keepCount></li></keepTraits><forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitCondition\"><trait>Nuzzle</trait></condition></li></forceCullTraits></save>");
 
 Console.WriteLine("a save of the branch: the trait rules by their class names");
 var ofBranch = Load("<keepTraits><li Class=\"ASM.TraitProtectRule\"><trait>Nuzzle</trait><keepCount>2</keepCount></li></keepTraits><forceCullTraits><li Class=\"ASM.TraitCullRule\"><trait>Nuzzle</trait></li><li Class=\"ASM.TraitRule\"><trait>Flu</trait></li></forceCullTraits>");
@@ -122,7 +136,7 @@ Check("an element of a class nothing has is dropped", ShowSettings(Load("<forceC
 Log.Errors.Clear();
 Check("a rule without its condition is dropped", ShowSettings(Load("<forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition IsNull=\"True\" /><ageScope>Adult</ageScope></li></forceCullTraits>")), " || ");
 CheckNoErrors("without an error in the log");
-Check("a rule whose condition's def is gone is dropped", ShowSettings(Load("<forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitPriorityRule\"><trait>Gone</trait></condition></li></forceCullTraits>")), " || ");
+Check("a rule whose condition's def is gone is dropped", ShowSettings(Load("<forceCullTraits><li Class=\"ASM.ConditionCullRule\"><condition Class=\"ASM.TraitCondition\"><trait>Gone</trait></condition></li></forceCullTraits>")), " || ");
 Log.Errors.Clear();
 
 Console.WriteLine("lists a save may miss");
@@ -137,14 +151,14 @@ var converter = new V2SpecialListPresetConverter();
 var file = converter.ToFile(ofMain.protectRules.ToPreset(), PresetScope.SpecialList);
 Console.WriteLine("  " + Tidy(file.Content));
 Check("the file form nests the condition under its own type name", Tidy(file.Content),
-    "<SpecialList><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"2\" AgeScope=\"Adult\" GenderScope=\"Female\"><Condition xsi:type=\"Trait\"><Has>true</Has><Trait>Nuzzle</Trait></Condition></Rule></Rules></SpecialList>");
+    "<SpecialList><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"2\" AgeScope=\"Adult\" GenderScope=\"Female\"><Condition xsi:type=\"TraitCondition\"><Has>true</Has><Trait>Nuzzle</Trait></Condition></Rule></Rules></SpecialList>");
 
 var set = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
 Check("the list preset of the file applies", set.FromPreset(converter.ToModel(file)!), true);
 Check("as the rules that were saved", string.Join(", ", set.rules.Select(ShowRule)), "protect[trait:has:Nuzzle keep=2 Adult/Female]");
 
 var kinds = new SpecialRulesSettings();
-kinds.forceCullRules.Add([new ConditionCullRule { condition = new TraitGeneralPriorityRule { has = false, type = TraitType.Negative, inheritability = TraitInheritability.Inheritable }, genderScope = GenderScope.Male }]);
+kinds.forceCullRules.Add([new ConditionCullRule { condition = new TraitGeneralCondition { has = false, type = TraitType.Negative, inheritability = TraitInheritability.Inheritable }, genderScope = GenderScope.Male }]);
 var cullFile = converter.ToFile(kinds.forceCullRules.ToPreset(), PresetScope.SpecialList);
 Console.WriteLine("  " + Tidy(cullFile.Content));
 var cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
@@ -179,7 +193,7 @@ var sickMale = PawnOf(Gender.Male, true, flu);
 var kindPawns = new List<Pawn> { male, female, bareFemale, youngFemale };
 string Where(IEnumerable<Pawn> kept) => string.Join(", ", kept.Select(p => kindPawns.IndexOf(p)));
 
-var protect = new ConditionProtectRule { condition = Has(nuzzle), keepCount = 1, genderScope = GenderScope.Female };
+var protect = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 1, genderScope = GenderScope.Female };
 Check("keeps the first N of its sex, in the order given", Where(protect.SelectProtected(kindPawns)), "1");
 protect.keepCount = 3;
 Check("fewer fit than N: all that fit", Where(protect.SelectProtected(kindPawns)), "1, 3");
@@ -189,34 +203,30 @@ protect.keepCount = 1;
 protect.ageScope = AgeScope.Young;
 Check("narrowed to the young", Where(protect.SelectProtected(kindPawns)), "3");
 
-var cull = new ConditionCullRule { condition = Has(nuzzle) };
+var cull = new ConditionCullRule { condition = HasTrait(nuzzle) };
 Check("an animal with the trait matches", cull.Matches(male), true);
 Check("one without it does not", cull.Matches(bareFemale), false);
 Check("no pawn is no match", cull.Matches(null), false);
 cull.condition!.ChangeVariant();
 Check("the condition's variant turned: now the ones without the trait match", $"{cull.Matches(male)}/{cull.Matches(bareFemale)}/{cull.Matches(sickMale)}", "False/True/True");
-cull.condition = new DiseasePriorityRule { disease = flu };
+cull.condition = new DiseaseCondition { disease = flu };
 Check("a disease condition", $"{cull.Matches(sickMale)}/{cull.Matches(male)}", "True/False");
 cull.ageScope = AgeScope.Adult;
 cull.genderScope = GenderScope.Female;
 Check("the rule's scope narrows its condition", $"{cull.Matches(sickMale)}/{cull.Matches(female)}", "False/False");
 var broken = new ConditionCullRule();
 Check("a rule without a condition is a missing def and matches nothing", $"{broken.HasNullDef}/{broken.Matches(male)}", "True/False");
-Check("a condition without its def is too", new ConditionCullRule { condition = new TraitPriorityRule() }.HasNullDef, true);
-Check("the label is the condition's", new ConditionCullRule { condition = Has(nuzzle) }.Label, "ASM.CondHas[Nuzzle]");
+Check("a condition without its def is too", new ConditionCullRule { condition = new TraitCondition() }.HasNullDef, true);
+Check("the label is the condition's", new ConditionCullRule { condition = HasTrait(nuzzle) }.Label, "ASM.CondHas[Nuzzle]");
 Check("and a missing one's is the placeholder", broken.Label, "?");
 
 Console.WriteLine("a replaced condition");
-var replacements = new ConditionReplacements();
-var rule = new ConditionProtectRule { condition = Has(nuzzle), keepCount = 4, ageScope = AgeScope.Adult };
-Check("nothing chosen: nothing to take", replacements.Take(rule) is null, true);
-replacements.Queue(rule, new DiseasePriorityRule { disease = flu });
-replacements.Queue(rule, new DiseasePriorityRule { has = false, disease = flu });
-replacements.Queue(rule, Has(nuzzle));
-var taken = replacements.Take(rule)!;
-Check("the first takes the rule, each next one a copy with its scope", string.Join(", ", taken.Select(ShowRule)),
+var rule = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 4, ageScope = AgeScope.Adult };
+var taken = rule.WithConditions([new DiseaseCondition { disease = flu }, new DiseaseCondition { has = false, disease = flu }, HasTrait(nuzzle)]).ToList();
+
+Check("a copy for each condition, each with the rule's scope", string.Join(", ", taken.Select(ShowRule)),
     "protect[disease:has:Flu keep=4 Adult/Any], protect[disease:no:Flu keep=4 Adult/Any], protect[trait:has:Nuzzle keep=4 Adult/Any]");
-Check("taken once", replacements.Take(rule) is null, true);
+Check("the rule itself is left as it was", ShowRule(rule), "protect[trait:has:Nuzzle keep=4 Adult/Any]");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;

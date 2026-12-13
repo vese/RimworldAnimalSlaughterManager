@@ -1,0 +1,69 @@
+// Breaks one line of "a special rule's scope follows its condition" and of "a condition is a rule of the special
+// lists' own" on purpose: a harness that stays green on a broken build is no check. The caller backs the files up and
+// restores them.
+//   node mutate-scope.js <worktree> <M1..M22>
+const fs = require('fs');
+const path = require('path');
+
+const [root, id] = process.argv.slice(2);
+const special = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/';
+const conditions = special + 'Conditions/';
+const pregnancy = conditions + 'Pregnancy/PregnancyCondition.cs';
+const conditionClass = conditions + 'SpecialListCondition.cs';
+const conditionRule = special + 'Rules/ConditionSpecialRule.cs';
+const set = special + 'SpecialRulesSet.cs';
+const kind = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.cs';
+const registration = special + 'SpecialSettingsRegistration.cs';
+const traitSet = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitGeneralCondition.cs';
+
+// Each mutation: the file and the one line to break (a literal that must be found once).
+const mutations = {
+    M1: [pregnancy, ['    public override IReadOnlyList<AgeScope> AgeScopes => adultScopes;', '    public override IReadOnlyList<AgeScope> AgeScopes => ConditionConstants.AnyAgeScope;']],
+    M2: [pregnancy, ['    public override IReadOnlyList<GenderScope> GenderScopes => femaleScopes;', '    public override IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;']],
+    M3: [conditionRule, ['        rule.FitScope();\n', '']],
+    M4: [conditionRule, ['            copy.FitScope(kind);\n', '']],
+    M5: [conditionRule, ['            yield return copy;\n', '            yield return copy;\n            yield break;\n']],
+    M6: [set, ['        FitScopes(kind);\n', '']],
+    M7: [set, ['            FitScopes();\n', '']],
+    M8: [set, ['foreach (var rule in rules.OfType<ConditionSpecialRule>())', 'foreach (var rule in Enumerable.Empty<ConditionSpecialRule>())']],
+    M9: [kind, ['        specialRules.FitScopes(kind);\n', '']],
+    // A condition is a rule of the special lists' own: a rule without a readable condition, or whose condition lost
+    // its def, is dropped; the rule without a condition still has the widest scope; a condition takes every scope
+    // unless it narrows it, and a condition that takes none is as one that takes every.
+    M10: [conditionRule, ['    public bool HasNullDef => condition is null || condition.HasNullDef;', '    public bool HasNullDef => false;']],
+    M11: [conditionRule, ['    public bool HasNullDef => condition is null || condition.HasNullDef;', '    public bool HasNullDef => condition is null;']],
+    M12: [conditionClass, ['    public virtual IReadOnlyList<AgeScope> AgeScopes => ConditionConstants.AnyAgeScope;', '    public virtual IReadOnlyList<AgeScope> AgeScopes => [AgeScope.Adult];']],
+    M13: [conditionRule, ['condition?.AgeScopes is { Count: > 0 } ages ? ages : ConditionConstants.AnyAgeScope;', 'condition?.AgeScopes is { } ages ? ages : ConditionConstants.AnyAgeScope;']],
+    M14: [conditions + 'Bond/BondCondition.cs', ['    protected override void ChangeVariantInternal() => has = !has;', '    protected override void ChangeVariantInternal() => has = true;']],
+    M15: [conditions + 'Disease/DiseaseCondition.cs', ['?? false) == has;', '?? false) != has;']],
+    // A condition tests, names and switches by its own code: its add entries are registered, a rule narrows it to an
+    // age group and a sex, the training level and the trait set each keep their own logic — a copy that went its own
+    // way from the rule of the priority lists of its kind is seen here.
+    M16: [conditions + 'Training/TrainingGeneralCondition.cs', ['        TrainingGeneralType.Partial => HasAnyTraining(pawn) && !AllTrained(pawn),', '        TrainingGeneralType.Partial => HasAnyTraining(pawn),']],
+    M17: [traitSet, ['            TraitType.Positive => TraitType.Negative,', '            TraitType.Positive => TraitType.Both,']],
+    M18: [traitSet, ['        TraitType.Positive => HasTrait(pawn, false) == has,', '        TraitType.Positive => HasTrait(pawn, true) == has,']],
+    M19: [registration, ['        ServiceRegistry.Add<IConditionOptionsSource>(new BondConditionOptionsSource());\n', '']],
+    M20: [pregnancy, ['    public override string? ScopeTip => ASMKeys.CondPregnantScopeTip.Translate();', '    public override string? ScopeTip => null;']],
+    M21: [conditionRule, ['condition?.GenderScopes is { Count: > 0 } sexes ? sexes : ConditionConstants.AnyGenderScope;', 'condition?.GenderScopes is { } sexes ? sexes : ConditionConstants.AnyGenderScope;']],
+    M22: [conditionRule, ['        && ageScope.Matches(pawn)\n', '']],
+};
+
+if (!root || !mutations[id]) {
+  console.error('usage: node mutate-scope.js <worktree> <M1..M22>');
+    process.exit(2);
+}
+
+const [file, [wanted, to]] = mutations[id];
+const full = path.join(root, file);
+const text = fs.readFileSync(full, 'utf8');
+const eol = text.includes('\r\n') ? '\r\n' : '\n';
+const from = wanted.replace(/\n/g, eol);
+const count = text.split(from).length - 1;
+
+if (count !== 1) {
+  console.error(`${id}: the line to break is found ${count} times in ${file}, expected once`);
+    process.exit(1);
+}
+
+fs.writeFileSync(full, text.replace(from, () => to.replace(/\n/g, eol)));
+console.log(`${id}: ${file.split('/').pop()}: ${wanted.trim()} -> ${to.trim() || '(removed)'}`);

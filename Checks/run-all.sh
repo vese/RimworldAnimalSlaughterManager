@@ -20,11 +20,11 @@ bash "$checks/build-stubs.sh" "$v" || exit 2
 unity="$(cygpath -m "$REPO_ROOT")"
 [ "$v" = 1.7 ] && unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")"
 
-DEFAULT="composite-conditions-check training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check"
-# Harnesses of features a tree may not hold: trait-pairs-check names the general validators of trait rules. It is
-# run by name; a tree that holds the feature moves it into DEFAULT. So are the two that are no regression:
-# closure-test prints the closure problems of synthetic rule lists and asserts nothing, rank-log-check takes the mod
-# assemblies folder on its command line — one build serves both sides of a before and an after.
+DEFAULT="training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check trait-pairs-check"
+# Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing;
+# rank-log-check takes the mod assemblies folder on its command line — one build serves both sides of a before and
+# an after; composite-conditions-check names the composite conditions, which this tree does not hold. A harness of a
+# feature a tree does not hold is BUILD FAILED there: it is added to DEFAULT by the tree that brings the feature.
 
 # Static checks of the tree go first: a broken key or line ending is cheaper to read than a red harness.
 node "$checks/Tools/static.js" "$REPO_ROOT"

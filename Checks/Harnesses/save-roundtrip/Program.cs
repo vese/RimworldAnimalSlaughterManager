@@ -1,6 +1,6 @@
-// The save round trip of every rule, run on the real mod and integration assemblies outside the game: a rule is
-// filled against its defaults, writes the save tree through its own ExposeData — the game's Scribe as the stand-in
-// has it, a deep object by its class — and a fresh rule reads that tree back; every field must return.
+// The save round trip of every rule and every condition, run on the real mod and integration assemblies outside the
+// game: one is filled against its defaults, writes the save tree through its own ExposeData — the game's Scribe as the
+// stand-in has it, a deep object by its class — and a fresh one reads that tree back; every field must return.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
 using ASM;
@@ -24,7 +24,7 @@ Type[] Loadable(Assembly assembly)
 
 var assemblies = new[] { typeof(BasePriorityRule).Assembly, typeof(TraitPriorityRule).Assembly };
 var ruleTypes = assemblies.SelectMany(Loadable)
-    .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(BasePriorityRule)) || (typeof(ISpecialRule).IsAssignableFrom(t) && typeof(IExposable).IsAssignableFrom(t))))
+    .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(BasePriorityRule)) || t.IsSubclassOf(typeof(SpecialListCondition)) || (typeof(ISpecialRule).IsAssignableFrom(t) && typeof(IExposable).IsAssignableFrom(t))))
     .OrderBy(t => t.FullName)
     .ToArray();
 
@@ -57,36 +57,53 @@ object AgainstDefault(FieldInfo field, object? current)
         return GenDefDatabase.RegisterDef(def);
     }
 
-    // The condition of a condition rule: a hediff rule of its own def. The conditions of a composite: a list of one.
-    if (type == typeof(BasePriorityRule))
+    // The condition of a rule by condition: a hediff condition of its own def.
+    if (type == typeof(SpecialListCondition))
     {
-        return new HediffPriorityRule { has = false, hediff = GenDefDatabase.Register(new HediffDef { defName = "Def_" + field.Name }) };
+        return new HediffCondition { has = false, hediff = GenDefDatabase.Register(new HediffDef { defName = "Def_" + field.Name }) };
     }
 
-    if (type == typeof(List<BasePriorityRule>))
+    // The conditions of a composite: one by a hediff and an empty group beside it. The composite exists from its own
+    // level of the chain only, so it is made by name and the list holds the hediff condition alone below that level.
+    if (type == typeof(List<SpecialListCondition>))
     {
-        return new List<BasePriorityRule>
+        var conditions = new List<SpecialListCondition>
         {
-            new HediffAnyPriorityRule { has = false, kind = HediffKind.Implant },
-            new CompositePriorityRule { mode = CompositeMode.Any, conditions = [new HediffPriorityRule { has = false, hediff = GenDefDatabase.Register(new HediffDef { defName = "Def_" + field.Name }) }] }
+            new HediffCondition { has = false, hediff = GenDefDatabase.Register(new HediffDef { defName = "Def_" + field.Name }) }
         };
+        var compositeType = typeof(SpecialListCondition).Assembly.GetType("ASM.CompositeCondition");
+
+        if (compositeType != null)
+        {
+            var composite = (SpecialListCondition)System.Activator.CreateInstance(compositeType)!;
+            var mode = compositeType.GetField("mode")!;
+            mode.SetValue(composite, Enum.Parse(mode.FieldType, "Any"));
+            conditions.Add(composite);
+        }
+
+        return conditions;
     }
 
     throw new NotSupportedException($"{field.DeclaringType?.Name}.{field.Name}: {type.Name}");
 }
 
-// Rules by their fields: two rules are the same when of one type and every field is the same, a condition and a
-// list of conditions included.
+// Rules by their fields: two rules are the same when of one type and every field is the same — a condition of the
+// special lists and a list of conditions included.
 bool Same(object? before, object? after)
 {
+    if (before is SpecialListCondition condition)
+    {
+        return after is SpecialListCondition other && condition.GetType() == other.GetType() && FieldsOf(condition.GetType()).All(f => Same(f.GetValue(condition), f.GetValue(other)));
+    }
+
     if (before is BasePriorityRule rule)
     {
         return after is BasePriorityRule other && rule.GetType() == other.GetType() && FieldsOf(rule.GetType()).All(f => Same(f.GetValue(rule), f.GetValue(other)));
     }
 
-    if (before is List<BasePriorityRule> list)
+    if (before is List<SpecialListCondition> list)
     {
-        return after is List<BasePriorityRule> otherList && list.Count == otherList.Count && list.Zip(otherList, Same).All(same => same);
+        return after is List<SpecialListCondition> otherList && list.Count == otherList.Count && list.Zip(otherList, Same).All(same => same);
     }
 
     return Equals(before, after);
@@ -94,12 +111,17 @@ bool Same(object? before, object? after)
 
 string Show(object? value)
 {
+    if (value is SpecialListCondition condition)
+    {
+        return condition.GetType().Name + "{" + string.Join(", ", FieldsOf(condition.GetType()).Select(f => f.Name + "=" + Show(f.GetValue(condition)))) + "}";
+    }
+
     if (value is BasePriorityRule rule)
     {
         return rule.GetType().Name + "{" + string.Join(", ", FieldsOf(rule.GetType()).Select(f => f.Name + "=" + Show(f.GetValue(rule)))) + "}";
     }
 
-    if (value is List<BasePriorityRule> list)
+    if (value is List<SpecialListCondition> list)
     {
         return "[" + string.Join(", ", list.Select(Show)) + "]";
     }
@@ -107,7 +129,7 @@ string Show(object? value)
     return value is Def def ? def.defName : value?.ToString() ?? "null";
 }
 
-Console.WriteLine($"{ruleTypes.Length} rule types");
+Console.WriteLine($"{ruleTypes.Length} rule and condition types");
 
 foreach (var type in ruleTypes)
 {
