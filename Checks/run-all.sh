@@ -5,8 +5,8 @@
 # failures, up to 14 of them. A harness that does not build against these assemblies (it names types of a branch this tree
 # does not hold) is reported as BUILD FAILED and is not run on a stale binary.
 # The worktree is the repository holding this script; WORKTREE=<folder> names another one. The 1.7 stand-ins need
-# RIMWORLD_GAME_DIR in .env. Exit code is 0 only when the static checks and every harness passed; the last line is
-# the tally.
+# RIMWORLD_GAME_DIR in .env, sexless-animals-check reads the game's decompiled source (RIMWORLD_DECOMPILED in .env).
+# Exit code is 0 only when the static checks and every harness passed; the last line is the tally.
 set -u
 v="${1:?usage: run-all.sh <1.6|1.7> [<harness>...]}"
 shift
@@ -26,15 +26,19 @@ DEFAULT="training-applicability-check hediff-groups-check special-conditions-che
 # an after; composite-conditions-check names the composite conditions, which this tree does not hold. A harness of a
 # feature a tree does not hold is BUILD FAILED there: it is added to DEFAULT by the tree that brings the feature.
 
-# Static checks of the tree go first: a broken key or line ending is cheaper to read than a red harness.
+# Static checks of the tree go first: a broken key, a stale line of a spec's section «Проверка» or a line ending is
+# cheaper to read than a red harness.
 node "$checks/Tools/static.js" "$REPO_ROOT"
 static=$?
+node "$checks/Tools/spec-checks.js" "$REPO_ROOT"
+specs=$?
 
 [ $# -eq 0 ] && set -- $DEFAULT
 
-units=$(( $# + 1 ))
+units=$(( $# + 2 ))
 failed=0
-[ $static -ne 0 ] && failed=1
+[ $static -ne 0 ] && failed=$((failed + 1))
+[ $specs -ne 0 ] && failed=$((failed + 1))
 for harness in "$@"; do
   if [ "$v" = 1.7 ]; then
     out=$(bash "$checks/run-net10.sh" "$harness" "$asm" "$(cygpath -m "$unity")/UnityStubs.dll" 2>&1); code=$?
@@ -62,5 +66,5 @@ for harness in "$@"; do
 done
 
 total=$#
-echo "run-all $v: $((units - failed))/$units passed (static + $total harness(es))"
+echo "run-all $v: $((units - failed))/$units passed (static 2 + $total harness(es))"
 [ $failed -eq 0 ]
