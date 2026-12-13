@@ -9,7 +9,8 @@ namespace ASM;
 
 /// <summary>
 /// Builds the slaughter list that replaces the vanilla <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result
-/// when any customization is active.
+/// whenever any of the mod's settings is active or a kind without sexes has a limit of its own
+/// (<see cref="ReplacesGameList"/>).
 ///
 /// Order: (1) the protection rules' stock is picked up front — protected animals are never slaughtered and count toward
 /// the limits; (2) each vanilla config with limits is culled by its limits, the candidates ordered by the bucket's
