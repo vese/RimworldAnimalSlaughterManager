@@ -30,11 +30,13 @@ if (ids.length === 0) {
 }
 
 const stale = [];
+// The tables touch .cs and .xml files only: what a build left under Source (bin, obj) is not copied
+const noBuildOutput = (src) => !/[\\/](?:bin|obj)(?:[\\/]|$)/.test(path.relative(root, src));
 
 for (const id of ids) {
     for (const folder of ['Source', 'Languages']) {
         fs.rmSync(path.join(scratch, folder), { recursive: true, force: true });
-        fs.cpSync(path.join(root, folder), path.join(scratch, folder), { recursive: true });
+        fs.cpSync(path.join(root, folder), path.join(scratch, folder), { recursive: true, filter: noBuildOutput });
     }
 
     const applied = run([id]);
