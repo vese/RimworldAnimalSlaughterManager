@@ -86,6 +86,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
 - Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
+- На статическое событие (`SettingsChangeTracker.Changed`) не подписывать экземпляры карты: игра не деинициализирует карты при смене игры, подписанный компонент держит свою карту (утечка, #166). Подписка одна — статический обработчик `ASM_MapComp` по `Current.Game.Maps` (`Docs/Architecture.md`, «Движок забоя»).
 - Списки def'ов — только через `DefListCache` (`System/`); чужой def (вставить колонку в таблицу) меняют XML-патчем из `Patches/`, не из статического конструктора — почему, в `Docs/RimworldApi.md`, «Сейвы и def'ы».
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
 - Перечисление — в `Common/` своей области (`KindPrioritySettings/Common/`, `SpecialSettings/Common/`, `Shared/PreferenceSettings/Common/`, `PregnantSlaughter/Common/`, `Presets/Common/`), в своём файле, одним типом; класс-помощник остаётся при своём модуле, в файле своего имени (`Rules/Hediff/HediffKindExtensions.cs`, `Conditions/Hediff/HediffConditionKinds.cs`); вложенное в класс перечисление остаётся в классе.
