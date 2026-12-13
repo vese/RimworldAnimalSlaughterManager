@@ -9,6 +9,8 @@
   <ASM.AdultFemales>Взрослые самки</ASM.AdultFemales>
   <ASM.YoungMales>Молодые самцы</ASM.YoungMales>
   <ASM.YoungFemales>Молодые самки</ASM.YoungFemales>
+  <ASM.AdultSexless>Взрослые без пола</ASM.AdultSexless>
+  <ASM.YoungSexless>Молодые без пола</ASM.YoungSexless>
   <ASM.Adults>Взрослые</ASM.Adults>
   <ASM.Young>Молодые</ASM.Young>
   <ASM.OldestFirst>Сначала старших</ASM.OldestFirst>
@@ -25,7 +27,7 @@
   <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
-  <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; в настройках вида их группы называются «Взрослые» и «Молодые».</ASM.SexlessKindTip>
+  <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; списки условий и порядок возраста у вида свои — группы «Взрослые» и «Молодые». Лимиты вида действуют всегда: как только задан один из них, список забоя составляет мод.</ASM.SexlessKindTip>
   <ASM.SexlessColumnsTip>Самцов у этого вида нет: колонка не применяется. Взрослые и молодые считаются в колонках самок.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
@@ -35,14 +37,13 @@
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех четырёх группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>
   <ASM.GenderAny>Любой</ASM.GenderAny>
   <ASM.GenderMale>Самцы</ASM.GenderMale>
   <ASM.GenderFemale>Самки</ASM.GenderFemale>
-  <ASM.GenderScopeSexlessTip>У животных этого вида нет пола: правило с областью «Самцы» или «Самки» не подойдёт ни одному из них.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Не забивать беременных</ASM.PregNever>
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>
@@ -51,12 +52,15 @@
   <ASM.ProtectHeaderTip>Индивидуальная защита животного от авто-забоя</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Не беременная</ASM.CondPregnantMissing>
+  <ASM.CondPregnantScopeTip>Беременность бывает только у взрослых самок</ASM.CondPregnantScopeTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Здоровое</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Ранено</ASM.CondInjuryAnyHas>
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
@@ -66,7 +70,7 @@
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — обучено</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
-  <ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartial>Обучено частично, но не полностью</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
@@ -97,18 +101,6 @@
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.Condition>Условие</ASM.Condition>
-  <ASM.CompositeAdd>Несколько условий...</ASM.CompositeAdd>
-  <ASM.CompositeAddGroup>Группа...</ASM.CompositeAddGroup>
-  <ASM.CompositeAllShort>Все условия ({0})</ASM.CompositeAllShort>
-  <ASM.CompositeAnd>и</ASM.CompositeAnd>
-  <ASM.CompositeAnyShort>Любое условие ({0})</ASM.CompositeAnyShort>
-  <ASM.CompositeEditTip>Составное условие: {0}\n\nНажмите, чтобы изменить.</ASM.CompositeEditTip>
-  <ASM.CompositeEmpty>Добавьте условия — правило появится в списке.</ASM.CompositeEmpty>
-  <ASM.CompositeLastTip>Последнее условие убрать нельзя: удалите само правило кнопкой удаления в его строке.</ASM.CompositeLastTip>
-  <ASM.CompositeModeTip>Нажмите, чтобы переключить: должны выполняться все условия группы или хотя бы одно.</ASM.CompositeModeTip>
-  <ASM.CompositeOr>или</ASM.CompositeOr>
-  <ASM.CompositeRemoveTip>Убрать</ASM.CompositeRemoveTip>
-  <ASM.CompositeTitle>Составное условие</ASM.CompositeTitle>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>

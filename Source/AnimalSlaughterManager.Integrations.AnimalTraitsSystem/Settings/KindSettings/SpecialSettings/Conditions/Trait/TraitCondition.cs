@@ -1,0 +1,44 @@
+using RimWorld;
+using System;
+using Verse;
+
+namespace ASM;
+
+/// <summary>The condition of one Animal Traits System trait: whether the animal has it.</summary>
+public sealed class TraitCondition : SpecialListCondition
+{
+    public bool has = true;
+    public HediffDef? trait;
+
+    public TraitCondition()
+    {
+    }
+
+    public TraitCondition(TraitConditionPreset preset)
+    {
+        has = preset.Has;
+        trait = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Trait, false);
+    }
+
+    public override bool HasNullDef => trait == null;
+
+    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(NameOf(trait));
+
+    public override bool Matches(Pawn? pawn) => trait != null && pawn.HasTrait(trait) == has;
+
+    public override string? GetKindWarning(ThingDef animalDef) => TraitDisplay.GetNotApplicableTip(trait, animalDef);
+
+    protected override void ChangeVariantInternal() => has = !has;
+
+    public override SpecialListCondition Clone() => new TraitCondition { has = has, trait = trait };
+
+    public override SpecialListConditionPreset ToPreset() => new TraitConditionPreset { Has = has, Trait = trait?.defName };
+
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref has, "has", true);
+        Scribe_Defs.Look(ref trait, "trait");
+    }
+
+    private static string NameOf(Def? def) => def == null ? ConditionConstants.MissingLabel : def.LabelCap.ToString();
+}

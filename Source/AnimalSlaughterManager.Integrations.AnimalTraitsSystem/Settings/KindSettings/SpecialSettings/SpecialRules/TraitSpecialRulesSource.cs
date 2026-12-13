@@ -6,9 +6,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The ATS presence in the special-rules lists. The trait conditions are the priority lists' trait rules: the mod's
-/// source (ConditionSpecialRulesSource) adds and draws them as it does every condition; what is left here is the
-/// notice for when ATS gives no traits.
+/// The ATS presence in the special-rules lists beyond its conditions (TraitCondition, TraitGeneralCondition — the
+/// mod's source, ConditionSpecialRulesSource, adds and draws their rules as it does every condition): the notice for
+/// when ATS gives no traits.
 /// </summary>
 public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 {
@@ -16,7 +16,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 
     public TaggedString MissingModNotice => ASMKeys.ATSNotDetected.Translate();
 
-    public float DrawHeader(SpecialListKind list, float x, float y, float width) => 0f;
+    public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width) => 0f;
 
     public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add)
     {

@@ -3,24 +3,26 @@ using System.Linq;
 
 namespace ASM;
 
-/// <summary>The age×sex buckets of the PriorityList scope and their folder names (the version-1 layout keeps
-/// them). A kind without a sex keeps its two lists in the not-male folders, AdultFemale and YoungFemale.</summary>
+/// <summary>The buckets of the PriorityList scope and their folder names (the version-1 layout keeps the four of a
+/// kind with sexes); a kind without sexes has two folders of its own.</summary>
 public static class PriorityPresetBuckets
 {
-    private static readonly Dictionary<(bool Male, bool Adult), string> bucketsMap = new()
+    private static readonly Dictionary<RuleBucket, string> bucketsMap = new()
     {
-        [(true, true)] = "AdultMale",
-        [(true, false)] = "YoungMale",
-        [(false, true)] = "AdultFemale",
-        [(false, false)] = "YoungFemale",
+        [RuleBucket.AdultMale] = "AdultMale",
+        [RuleBucket.YoungMale] = "YoungMale",
+        [RuleBucket.AdultFemale] = "AdultFemale",
+        [RuleBucket.YoungFemale] = "YoungFemale",
+        [RuleBucket.AdultSexless] = "AdultSexless",
+        [RuleBucket.YoungSexless] = "YoungSexless"
     };
 
-    private static readonly Dictionary<string, (bool Male, bool Adult)> keysMap = bucketsMap.ToDictionary(kv => kv.Value, kv => kv.Key);
+    private static readonly Dictionary<string, RuleBucket> keysMap = bucketsMap.ToDictionary(kv => kv.Value, kv => kv.Key);
 
-    /// <summary>The age×sex bucket's folder name.</summary>
-    public static string GetBucket((bool Male, bool Adult) bucket) => bucketsMap[bucket];
+    /// <summary>The bucket's folder name.</summary>
+    public static string GetBucket(RuleBucket bucket) => bucketsMap[bucket];
 
-    /// <summary>The age×sex keys of a folder name; null when the folder is not one of the buckets.</summary>
-    public static (bool Male, bool Adult)? GetKey(string? folder) =>
-        folder != null && keysMap.TryGetValue(folder, out var keys) ? keys : null;
+    /// <summary>The bucket of a folder name; null when the folder is not one of the buckets.</summary>
+    public static RuleBucket? GetKey(string? folder) =>
+        folder != null && keysMap.TryGetValue(folder, out var bucket) ? bucket : null;
 }

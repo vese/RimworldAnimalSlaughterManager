@@ -9,6 +9,8 @@
   <ASM.AdultFemales>Adult females</ASM.AdultFemales>
   <ASM.YoungMales>Young males</ASM.YoungMales>
   <ASM.YoungFemales>Young females</ASM.YoungFemales>
+  <ASM.AdultSexless>Adults without sex</ASM.AdultSexless>
+  <ASM.YoungSexless>Young without sex</ASM.YoungSexless>
   <ASM.Adults>Adults</ASM.Adults>
   <ASM.Young>Young</ASM.Young>
   <ASM.OldestFirst>Oldest first</ASM.OldestFirst>
@@ -25,7 +27,7 @@
   <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
-  <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; in the kind's settings their groups are called "Adults" and "Young".</ASM.SexlessKindTip>
+  <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; the kind's own rule lists and age order live in its "Adults" and "Young" groups. The kind's limits always apply: once one of them is set, the mod builds the slaughter list.</ASM.SexlessKindTip>
   <ASM.SexlessColumnsTip>The kind has no males: the column does not apply. Adults and young are counted in the female columns.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
   <ASM.SavePreset>Save</ASM.SavePreset>
@@ -35,14 +37,13 @@
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
   <ASM.PresetLoaded>Loaded preset: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
-  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all four animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all of its animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Sex</ASM.GenderScope>
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
   <ASM.GenderFemale>Female</ASM.GenderFemale>
-  <ASM.GenderScopeSexlessTip>Animals of this kind have no sex: a rule scoped to "Male" or "Female" matches none of them.</ASM.GenderScopeSexlessTip>
   <ASM.PregNever>Never slaughter pregnant</ASM.PregNever>
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
@@ -51,12 +52,15 @@
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Not pregnant</ASM.CondPregnantMissing>
+  <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
   <ASM.CondInjuryAnyMissing>Not injured</ASM.CondInjuryAnyMissing>
+  <ASM.CondInjuryLastingHas>Maimed</ASM.CondInjuryLastingHas>
+  <ASM.CondInjuryLastingMissing>Not maimed</ASM.CondInjuryLastingMissing>
   <ASM.CondImplantAnyHas>With implant</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
@@ -66,7 +70,7 @@
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — trained</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
-  <ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartial>Trained partially, but not fully</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
@@ -97,18 +101,6 @@
   <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.Condition>Condition</ASM.Condition>
-  <ASM.CompositeAdd>Several conditions...</ASM.CompositeAdd>
-  <ASM.CompositeAddGroup>Group...</ASM.CompositeAddGroup>
-  <ASM.CompositeAllShort>All conditions ({0})</ASM.CompositeAllShort>
-  <ASM.CompositeAnd>and</ASM.CompositeAnd>
-  <ASM.CompositeAnyShort>Any condition ({0})</ASM.CompositeAnyShort>
-  <ASM.CompositeEditTip>Composite condition: {0}\n\nClick to edit.</ASM.CompositeEditTip>
-  <ASM.CompositeEmpty>Add conditions — the rule joins the list.</ASM.CompositeEmpty>
-  <ASM.CompositeLastTip>The last condition cannot be removed: delete the rule itself with its row's button.</ASM.CompositeLastTip>
-  <ASM.CompositeModeTip>Click to switch: every condition of the group must hold, or any one of them.</ASM.CompositeModeTip>
-  <ASM.CompositeOr>or</ASM.CompositeOr>
-  <ASM.CompositeRemoveTip>Remove</ASM.CompositeRemoveTip>
-  <ASM.CompositeTitle>Composite condition</ASM.CompositeTitle>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>

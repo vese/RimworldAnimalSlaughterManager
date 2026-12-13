@@ -8,10 +8,10 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The age-direction rows of the four sex × age buckets; for a kind without a sex (animalDef) its two — adults
-/// and young.
+/// The age-direction rows of the buckets of the kind (animalDef) — four, or two for a kind without sexes; without a
+/// kind, of all six.
 /// </summary>
-public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<bool, bool, SlaughterPreference> setPreference, string helpTextKey, ThingDef? animalDef = null)
+public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<RuleBucket, SlaughterPreference> setPreference, string helpTextKey, ThingDef? animalDef = null)
 {
     private const string selectedButtonTextPrefix = "[✓] ";
     private const string notSelectedButtonTextPrefix = "[   ] ";
@@ -52,9 +52,9 @@ public class PreferenceSettingsEditor(BasePreferenceSettings settings, Action<bo
 
             var key = buckets[i];
             var label = labels[i];
-            var value = settings.Get(key.Male, key.Adult);
+            var value = settings.Get(key);
 
-            void setValue(SlaughterPreference value) => setPreference(key.Male, key.Adult, value);
+            void setValue(SlaughterPreference value) => setPreference(key, value);
 
             top += DrawPreferenceRow(x, top, labelWidth, label, buttonsWidth, buttons, value, setValue);
         }
