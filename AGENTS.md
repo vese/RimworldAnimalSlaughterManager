@@ -85,6 +85,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 ## Типичные правки / грабли
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
+- Группа валидации: состояние (блок, флаг) помнит каждую заявку подходящего правила, а не только первую — из заявок `RuleGroup.GetNeededClaimers` выбирает те, что назовёт сообщение об избыточности; одна первая заявка — сообщение называет лишние правила (ASM-0068, `TrainingRuleGroup`).
 - Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
 - Списки def'ов — только через `DefListCache` (`System/`); чужой def (вставить колонку в таблицу) меняют XML-патчем из `Patches/`, не из статического конструктора — почему, в `Docs/RimworldApi.md`, «Сейвы и def'ы».
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
