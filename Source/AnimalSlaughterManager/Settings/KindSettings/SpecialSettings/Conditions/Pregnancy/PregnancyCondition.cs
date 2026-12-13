@@ -32,6 +32,13 @@ public sealed class PregnancyCondition : SpecialListCondition
 
     public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;
 
+    // Both variants carry the notice: in a kind that cannot get pregnant «pregnant» matches nothing and «not
+    // pregnant» everything.
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
+
+    public override bool WorksForKind(ThingDef? animalDef) => KindSexHelper.CanGetPregnant(animalDef);
+
     protected override void ChangeVariantInternal() => has = !has;
 
     public override SpecialListCondition Clone() => new PregnancyCondition { has = has };

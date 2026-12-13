@@ -27,6 +27,13 @@ public class PregnancyPriorityRule : BasePriorityRule
 
     public override bool Matches(Pawn? p) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(p) == has;
 
+    // Both variants carry the notice: in a kind that cannot get pregnant «pregnant» matches nothing and «not
+    // pregnant» everything.
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
+
+    public override bool WorksForKind(ThingDef? animalDef) => KindSexHelper.CanGetPregnant(animalDef);
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
