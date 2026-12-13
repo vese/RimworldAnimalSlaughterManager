@@ -14,7 +14,8 @@
 // game's own list — why a limit of a kind without sexes needs the mod's.
 // Last, the whole assembly read as a file: no key of ASMKeys leaves a method untranslated but by the carriers named.
 // Not here: the drawing of the table's rows and of the kind's window, the General tab's confirmation.
-// The game's assembly is a stand-in (asm-stub); its own slaughter list is read of the decompiled source (VanillaDir).
+// The game's assembly is a stand-in (asm-stub); its own slaughter list is read of the decompiled source (VanillaDir) —
+// a run without the source fails.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:VanillaDir=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
@@ -1182,8 +1183,9 @@ Check("the two new titles", $"{Tip("Russian", "ASM.AdultSexless")} {Tip("Russian
 Check("the confirmation of a global change asks by the groups of the kind", Tip("Russian", "ASM.ConfirmGlobalChange").Contains("во всех своих группах"), true);
 
 Console.WriteLine("the game's own list: an animal of no sex is taken under the total limit alone");
-// The stand-in has no such code: read of the decompiled source.
+// The stand-in has no such code: read of the decompiled source. A run without the source does not pass: the first check fails.
 var vanillaFile = Path.Combine(Meta("VanillaDir"), "Verse", "AutoSlaughterManager.cs");
+Check("the game's source of the list is found (RIMWORLD_DECOMPILED of .env)", File.Exists(vanillaFile), true);
 
 if (File.Exists(vanillaFile))
 {
@@ -1192,10 +1194,6 @@ if (File.Exists(vanillaFile))
     loop = Regex.Replace(loop[..loop.IndexOf("tmpAnimals.SortByDescending", StringComparison.Ordinal)], @"\s+", " ");
     Check("an animal of no sex goes to the total list alone: the females' limits do not reach it",
         loop.Contains("else if (spawnedColonyAnimal.gender == Gender.Female)") && loop.Contains("else { tmpAnimals.Add(spawnedColonyAnimal); }"), true);
-}
-else
-{
-    Console.WriteLine($"  skipped: no {vanillaFile}");
 }
 
 CheckNoErrors("nothing in the game's error log");

@@ -3,14 +3,15 @@
 // pre-checks (the game is not running, no stale copies of the configs) → build (0 warnings, 0 errors) → the mod into
 // Mods\AnimalSlaughterManager → ModsConfig.xml and Prefs.xml for the test → the game, started by the script's own GABS
 // client over MCP (stdio) → the scenarios of Checks\lua and the --raw calls → the game's errors in Player.log → always,
-// in finally (an exception, Ctrl-C): the game stopped, the configs and the mod's settings restored, the backups, the
-// test saves acheck_* removed, sha256 checked.
+// in finally (an exception, Ctrl-C): the game stopped — only the one this run started —, the configs and the mod's
+// settings restored — only when no game runs at all —, the backups, the test saves acheck_* removed, sha256 checked.
 //   node Checks/run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...]
 //       [--ats] [--extra-mods <id,id>] [--settings <mod settings file>] [--no-build] [--no-copy]
 //       [--raw <bridge tool> --arguments '<json>']...
 //   node Checks/run-game-check.mjs --manual      everything but MCP: prints the calls for an agent; --finish ends it
 //   node Checks/run-game-check.mjs --finish [--result "<scenario>: N checks, M failures"]...
-//       stops the game of an unfinished run (--manual or killed), reads Player.log, restores the configs
+//       stops the game of an unfinished run (--manual or killed) — the one started for it, never someone else's —,
+//       reads Player.log, restores the configs
 //   Paths: --root, --data, --gabs → the environment (RIMWORLD_GAME_DIR, RIMWORLD_DATA_DIR, GABS_EXE) → .env of the tree.
 //   --tree defaults to the repository holding this script, --version to 1.7 (the assemblies counted as the tested ones).
 //   --ats adds Animal Traits System to the test mods and gives every scenario the parameter ats=true (false without the flag).
@@ -21,7 +22,8 @@
 //   A folder of the mod in the game that held another build is kept whole under the run folder before the copy replaces it.
 // On the screen: one line per step, the last line `PASS n/m` or `FAIL n/m: <steps>`; exit code 0 or 1.
 // The full log: %TEMP%\zcode-checks\asm-run\<time stamp>\run.log. Tokens reach neither the log nor the screen.
-// The game is one per machine: nobody else may use it or its configs while a run is open.
+// The game is one per machine: nobody else may use it or its configs while a run is open. A game someone else started
+// is never stopped; while it runs the configs stay in test state, with their backups, and --finish completes the run.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -95,7 +97,9 @@ function makeContext(opts, paths, mode, runDir) {
     fs.mkdirSync(runDir, { recursive: true });
     const ctx = { opts, paths, mode, runDir, gameId: opts.gameId, tag: opts.runTag, steps: [], notes: { fails: [], errors: [] },
         logFd: fs.openSync(path.join(runDir, 'run.log'), mode === 'finish' ? 'a' : 'w'), touched: false, leaveOpen: false, finished: false,
-        interrupted: false, gabs: null, gameRunning: false, attentions: 0, createdAt: Date.now(), startedAfterMs: 0, callTimeout: opts.callTimeout };
+        interrupted: false, gabs: null, gameOff: false, attentions: 0, createdAt: Date.now(), startRequestedAt: 0, gamePids: [], callTimeout: opts.callTimeout };
+    // startRequestedAt: when the run asked for the game (0 — it never did); gamePids: the game's processes it saw then. gameOff:
+    // seen that no game runs — the only condition to touch the configs again. All three are in state.json for --finish.
     CUR = ctx;
     log(ctx, `=== asm run-game-check ${mode} ${path.basename(runDir)}; node ${process.version}; args ${safeJson(process.argv.slice(2))}`);
     return ctx;
@@ -155,7 +159,10 @@ function parseArgs(argv) {
     if (!['1.6', '1.7'].includes(a.version)) throw new Error(`--version must be 1.6 or 1.7, got ${a.version}\n${USAGE}`);
     if (!(a.callTimeout > 0)) throw new Error(`--call-timeout must be a positive number of seconds\n${USAGE}`);
     if (!a.scenarios.length) a.scenarios = DEFAULT_SCENARIOS.map((name) => ({ name, params: {} }));
-    for (const sc of a.scenarios) sc.params.ats = a.ats; // every scenario sees --ats as its parameter ats (true or false)
+    for (const sc of a.scenarios) { // every scenario sees --ats as its parameter ats (true or false); with --extra-mods their ids as extraMods
+        sc.params.ats = a.ats;
+        if (a.extraMods.length) sc.params.extraMods = a.extraMods;
+    }
     return a;
 }
 // .env of the repository: KEY=VALUE without quotes; a line starting with «;» is a comment.
@@ -319,14 +326,16 @@ async function prechecks(ctx) {
     const absent = must.filter(([, f]) => [].concat(f).every((one) => !fs.existsSync(one))).map(([n, f]) => `${n}: ${[].concat(f).join(' | ')}`);
     if (absent.length) throw new Error(`not found: ${absent.join('; ')}`);
     const procs = await listGameProcesses(); // when they cannot be listed the run stops too: nothing has been touched
-    if (procs.length) throw Object.assign(new Error(`game is running (${procs.map((p) => `${p.name} pid ${p.pid}`).join(', ')}) — it belongs to someone else, nothing is touched`),
-        { detail: `game is running (pid ${procs.map((p) => p.pid).join(', ')}), nothing is touched` });
+    if (procs.length) throw gameRunningError(procs);
     const copies = fs.readdirSync(P.configDir).filter((f) => /\.[\w-]+-backup$/.test(f)); // the copies of any runner of this game
     const stale = copies.filter((f) => f.endsWith(`.${ctx.tag}-backup`));
     if (stale.length) throw new Error(`stale config backup ${stale.join(', ')}: if the configs are in test state, run --finish; if they are the originals, delete the backup by hand`);
     if (copies.length) throw new Error(`the configs are in the test state of another run (${copies.join(', ')}): nothing is touched, wait until that run ends`);
     return 'game not running, no copies of the configs, paths present';
 }
+// A running game is someone else's: its configs are never touched. The same words before the build and right before the configs.
+const gameRunningError = (procs) => Object.assign(new Error(`game is running (${procs.map((p) => `${p.name} pid ${p.pid}`).join(', ')}) — it belongs to someone else, nothing is touched`),
+    { detail: `game is running (pid ${procs.map((p) => p.pid).join(', ')}), nothing is touched` });
 async function build(ctx) {
     const t0 = Date.now();
     const r = await run('dotnet', ['build', ctx.paths.sln, '-c', 'Release'], { cwd: ctx.paths.tree });
@@ -429,6 +438,9 @@ function bridgePrefs(xml) { // for the bridge on an engine that draws no frames:
 const prefLine = (xml) => (xml.match(/<runInBackground>[^<]*<\/runInBackground>/) || [''])[0].replace(/<\/?runInBackground>/g, '');
 async function configsToTest(ctx) {
     const P = ctx.paths;
+    // The build and the copy took minutes: the game may have been started since the pre-checks
+    const procs = await listGameProcesses();
+    if (procs.length) throw gameRunningError(procs);
     ctx.before = snapshot(P);
     ctx.touched = true; // from here the configs are touched: the state is written before the first change
     saveState(ctx);
@@ -482,13 +494,19 @@ async function gameStart(ctx) {
     // after a killed game GABS first answers «stale-runtime-cleaned» — that is «stopped» too
     const stopped = state === 'stopped' || String(d0.statusDescription ?? '').startsWith('stopped') || d0.evidence?.verdict === 'stopped';
     if (!okOf(status) || !stopped) throw Object.assign(new Error(`game is busy: status ${state}`), { detail: `status ${state} — nothing is touched` });
-    ctx.startedAfterMs = Date.now() - 5000; // the game's processes created later are the ones this run started
+    // From this moment the game's processes are this run's — and no others. Written before the start is asked: when it fails
+    // or the run is interrupted, the cleanup knows whether it may stop a game at all.
+    ctx.startRequestedAt = Date.now() - 5000;
     ctx.mark = markLog(ctx.paths.playerLog);
     saveState(ctx);
     const t0 = Date.now();
     const res = await g.call(g.tools.games_start, { gameId: ctx.gameId, timeout: 240 }, 270000);
     if (!okOf(res)) throw new Error(`games_start: ${brief(res)}`);
     const d = res.structuredContent ?? {};
+    try { // the processes seen now are known by their pids: a game someone starts later is not taken for this one
+        ctx.gamePids = (await listGameProcesses()).filter((p) => p.createdMs >= ctx.startRequestedAt).map((p) => p.pid);
+    } catch { /* none seen: the creation time stays the mark */ }
+    saveState(ctx);
     return `${d.code ?? d.status ?? 'started'}${d.gabpConnected ? '' : ' (bridge pending, games_connect waits)'}, ${Math.round((Date.now() - t0) / 1000)} s`;
 }
 async function gameConnect(ctx) {
@@ -576,33 +594,49 @@ function manualCalls(ctx) {
     for (const r of ctx.opts.raw) call(r.tool.includes('/') ? `${ctx.gameId}_${r.tool.replace('/', '_')}` : `${r.tool}  (full mirrored name)`, r.args);
     say('  on «attention»: games_get_attention → games_ack_attention {"attentionId": "<id>"} → repeat the call once');
     call('games_stop', { gameId: ctx.gameId });
-    say(`then: node "${path.join(HERE, 'run-game-check.mjs')}" --finish --result "smoke: N checks, M failures"   (the configs stay in test state until then)`);
+    say(`then: node "${path.join(HERE, 'run-game-check.mjs')}" --finish --result "smoke: N checks, M failures"   (the configs stay in test state until then; --finish stops the game started from now on)`);
 }
 
 // --- the cleanup: always in finally
 async function waitGone(list, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (!(await list()).length) return true; await sleep(1000); } return !(await list()).length; }
+// The game this run may stop: the processes it saw when its own games_start answered (gamePids); when it saw none — the
+// game processes created from the moment it asked for the game (startRequestedAt). Without either the run started no
+// game: whatever runs belongs to someone else.
+const ownOf = (ctx, all) => ctx.gamePids.length ? all.filter((p) => ctx.gamePids.includes(p.pid))
+    : ctx.startRequestedAt ? all.filter((p) => p.createdMs >= ctx.startRequestedAt) : [];
+const gameList = (ps) => ps.map((p) => `${p.name} pid ${p.pid}`).join(', ');
+const STAY_IN_TEST = 'the configs stay in test state with their backups; --finish completes the run';
 async function stopGame(ctx) {
-    const mine = async () => (await listGameProcesses()).filter((p) => p.createdMs >= ctx.startedAfterMs);
-    const theirs = (await listGameProcesses()).filter((p) => p.createdMs < ctx.startedAfterMs).map((p) => `${p.name} pid ${p.pid}`);
-    let procs = await mine();
-    if (!procs.length) return theirs.length ? `not running (someone else's ${theirs.join(', ')} untouched)` : 'not running';
-    const pids = procs.map((p) => p.pid).join(',');
-    let how = 'taskkill';
-    try {
-        ctx.gabs ??= await startGabs(ctx);
-        const res = await ctx.gabs.call(ctx.gabs.tools.games_stop, { gameId: ctx.gameId }, 120000, { inCleanup: true });
-        how = okOf(res) ? 'games_stop' : `games_stop refused (${brief(res, 100)}) → taskkill`;
-    } catch (e) { how = `games_stop failed (${errMsg(e)}) → taskkill`; }
-    const t0 = Date.now();
-    if (await waitGone(mine, ctx.gameHung ? 5000 : 30000)) return `${how}: pid ${pids} exited in ${Math.round((Date.now() - t0) / 1000)} s`;
-    if (!ctx.gameHung) { // a hung game needs no polite closing
-        for (const p of await mine()) await run('taskkill', ['/PID', String(p.pid)], { abortable: false }).catch(() => {});
-        if (await waitGone(mine, 10000)) return `taskkill (close window): pid ${pids} exited`;
+    const mine = async () => ownOf(ctx, await listGameProcesses());
+    const procs = await mine();
+    let how = 'not running';
+    if (procs.length) {
+        const pids = procs.map((p) => p.pid).join(',');
+        how = 'taskkill';
+        try {
+            ctx.gabs ??= await startGabs(ctx);
+            const res = await ctx.gabs.call(ctx.gabs.tools.games_stop, { gameId: ctx.gameId }, 120000, { inCleanup: true });
+            how = okOf(res) ? 'games_stop' : `games_stop refused (${brief(res, 100)}) → taskkill`;
+        } catch (e) { how = `games_stop failed (${errMsg(e)}) → taskkill`; }
+        const t0 = Date.now();
+        if (await waitGone(mine, ctx.gameHung ? 5000 : 30000)) how = `${how}: pid ${pids} exited in ${Math.round((Date.now() - t0) / 1000)} s`;
+        else {
+            if (!ctx.gameHung) { // a hung game needs no polite closing
+                for (const p of await mine()) await run('taskkill', ['/PID', String(p.pid)], { abortable: false }).catch(() => {});
+                if (await waitGone(mine, 10000)) how = `taskkill (close window): pid ${pids} exited`;
+            }
+            if ((await mine()).length) {
+                for (const p of await mine()) await run('taskkill', ['/PID', String(p.pid), '/T', '/F'], { abortable: false }).catch(() => {});
+                how = (await waitGone(mine, 15000)) ? `taskkill /F: pid ${pids} terminated` : `the game would not stop: pid ${(await mine()).map((p) => p.pid).join(',')}`;
+            }
+        }
     }
-    for (const p of await mine()) await run('taskkill', ['/PID', String(p.pid), '/T', '/F'], { abortable: false }).catch(() => {});
-    if (await waitGone(mine, 15000)) return `taskkill /F: pid ${pids} terminated`;
-    ctx.gameRunning = true;
-    throw new Error(`game still running: pid ${(await mine()).map((p) => p.pid).join(',')} (the configs are left untouched)`);
+    // The configs are restored only when no game runs at all, someone else's too: a running game holds them and writes them
+    // on exit. Until that is seen the game is not known to be off, and the run stays unfinished.
+    const all = await listGameProcesses(), left = ownOf(ctx, all), others = all.filter((p) => !left.some((m) => m.pid === p.pid));
+    if (!all.length) { ctx.gameOff = true; return how; }
+    if (left.length) return `${how} — ${STAY_IN_TEST}`;
+    return `${how}; someone else's game is running (${gameList(others)}), untouched — ${STAY_IN_TEST}`;
 }
 async function restoreConfigs(ctx) { // only with the game off
     const P = ctx.paths;
@@ -630,8 +664,12 @@ async function cleanup(ctx) {
     if (!ctx.touched || ctx.leaveOpen) return;
     const before = ctx.steps.length;
     try {
-        await step(ctx, 'stop game', () => stopGame(ctx), { inCleanup: true });
-        if (!ctx.gameRunning) await step(ctx, 'restore configs', () => restoreConfigs(ctx), { inCleanup: true }); // the configs are edited only with the game off
+        try { await step(ctx, 'stop game', () => stopGame(ctx), { inCleanup: true }); }
+        catch (e) { if (!(e instanceof StepError)) { record(ctx, 'cleanup', false, errMsg(e)); log(ctx, stack(e)); } }
+        // The configs are edited only with the game off — and read back only when that was seen (gameOff). When the processes
+        // could not be listed or a game still runs, the configs stay as they are: the run is unfinished, --finish completes it.
+        if (ctx.gameOff) await step(ctx, 'restore configs', () => restoreConfigs(ctx), { inCleanup: true });
+        else record(ctx, 'restore configs', false, `not done: the game is not known to be off — ${STAY_IN_TEST}`);
     } catch (e) { if (!(e instanceof StepError)) { record(ctx, 'cleanup', false, errMsg(e)); log(ctx, stack(e)); } }
     finally {
         ctx.finished = ctx.steps.slice(before).every((s) => s.ok);
@@ -660,7 +698,8 @@ async function fullRun(opts, P) {
         if (!opts.noBuild) await step(ctx, 'build', () => build(ctx));
         if (!opts.noCopy) await step(ctx, 'copy mod', () => copyMod(ctx));
         await step(ctx, 'configs', () => configsToTest(ctx));
-        if (opts.manual) ctx.leaveOpen = true; // the game is started by an agent; --finish returns the configs
+        // the game is started by an agent: from this moment the game processes created are the run's; --finish returns the configs
+        if (opts.manual) { ctx.leaveOpen = true; ctx.startRequestedAt = Date.now(); }
         else {
             await step(ctx, 'game start', () => gameStart(ctx));
             await step(ctx, 'connect', () => gameConnect(ctx));
@@ -683,7 +722,8 @@ async function finishRun(opts, P) {
     if (!open) throw new Error(`no unfinished run under ${RUNS_ROOT}: nothing to finish`);
     const state = JSON.parse(fs.readFileSync(path.join(RUNS_ROOT, open, 'state.json'), 'utf8'));
     const ctx = makeContext(opts, P, 'finish', path.join(RUNS_ROOT, open));
-    ctx.before = state.before; ctx.touched = state.touched; ctx.startedAfterMs = state.createdAt - 5000; ctx.mark = state.playerLogMark ?? markLog(P.playerLog);
+    // the game of the run is known by what the run wrote: it asked for the game (startRequestedAt) and saw its processes (gamePids)
+    ctx.before = state.before; ctx.touched = state.touched; ctx.startRequestedAt = state.startRequestedAt ?? 0; ctx.gamePids = state.gamePids ?? []; ctx.mark = state.playerLogMark ?? markLog(P.playerLog);
     try {
         for (const r of opts.results) {
             const m = r.match(/^\s*(.+?)\s*:\s*(\d+) checks, (\d+) failures\s*$/);
