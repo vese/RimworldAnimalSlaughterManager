@@ -51,6 +51,18 @@ public class Dialog_KindSlaughterSettings : Window
     {
         base.PreClose();
 
+        // The asking about a change of a global age direction (the "General" tab) was opened from this window: it
+        // goes with the window, nothing applied — whichever way the window closes while the question is still up.
+        // The stack is walked by its indexer, as the game's own removals do, from the top: the asking leaves it
+        // under the loop. Without the closing sound: the window's own is the one heard.
+        for (var i = Find.WindowStack.Count - 1; i >= 0; i--)
+        {
+            if (Find.WindowStack[i] is Dialog_ConfirmGlobalChange asking)
+            {
+                asking.Close(doCloseSound: false);
+            }
+        }
+
         var problems = settings.prioritySettings.GetProblemsCountsMessage(animalDef);
 
         if (problems != null)

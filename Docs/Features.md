@@ -300,6 +300,7 @@ flowchart TB
     SET -.->|"hideVanillaSlaughterButton"| BTN
     T3 -.->|"confirmGlobalChange"| SET
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
+    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP

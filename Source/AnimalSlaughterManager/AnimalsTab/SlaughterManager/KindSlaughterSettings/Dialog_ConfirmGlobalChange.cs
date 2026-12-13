@@ -7,7 +7,10 @@ namespace ASM;
 /// <summary>
 /// The asking before a change of a global age direction (the "General" tab, GlobalSettingsChangeHelper): the vanilla
 /// message box — the text, «Confirm» and «GoBack» — over one more row, the "don't show again" box. Confirmed with the
-/// box ticked, it turns the asking off (ASMSettings.confirmGlobalChange); the mod's settings window turns it back on.
+/// box ticked, it turns the asking off (ASMSettings.confirmGlobalChange) and writes the mod's settings at once: the
+/// game writes them only where they are asked for, and this window is not the mod's settings window. The mod's
+/// settings window turns the asking back on. The window that opened the asking closes it with itself
+/// (Dialog_KindSlaughterSettings.PreClose).
 /// </summary>
 public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
 {
@@ -38,8 +41,8 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     }
 
     /// <summary>
-    /// The «Confirm» button and Enter: the change is made, and with the box ticked the asking is turned off. The
-    /// window closes after it, as after either button of a message box.
+    /// The «Confirm» button and Enter: the change is made, and with the box ticked the asking is turned off and the
+    /// mod's settings written. The window closes after it, as after either button of a message box.
     /// </summary>
     public void Confirm() => answer.Confirm();
 
@@ -72,6 +75,10 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
             if (dontShowAgain)
             {
                 ASMMod.Settings.confirmGlobalChange = false;
+
+                // At once: the game writes a mod's settings only where they are asked for — the mod's settings
+                // window on closing, and the options window — and neither is open here.
+                ASMMod.Settings.Write();
             }
         }
     }
