@@ -128,7 +128,7 @@ flowchart TB
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
-        KPR["KindPrioritySettings<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
+        KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
@@ -150,7 +150,7 @@ flowchart TB
         BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
-        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffAnyKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
