@@ -12,8 +12,8 @@ Textures/                      — иконки (щит, шестерёнка, �
 Source/AnimalSlaughterManager/                  — мод (один проект); верхний уровень — фичи:
   Slaughter/        движок забоя: ASM_MapComp, SlaughterListBuilder, CullBucket, Interfaces/, Patches/
   Settings/          SlaughterSettings (корневые настройки), SettingsChangeTracker, ISettingsProvider и фичи:
-                     KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Common/ (RuleBucket), RuleBuckets, Rules/,
-                     Validation/, Presets/; SpecialSettings/ — SpecialRulesSet, SpecialRulesSettings,
+                     KindSettings/ (KindPreferenceSettings/, KindPrioritySettings/ — Common/ (RuleBucket, HediffKind, HediffAnyKind, TrainingGeneralType), RuleBuckets, Rules/,
+                     Validation/, Presets/; SpecialSettings/ — Common/ (SpecialListKind, HediffConditionKind, HediffAnyConditionKind), SpecialRulesSet, SpecialRulesSettings,
                      SpecialSettingsRegistration, Conditions/ (SpecialListCondition, IConditionOptionsSource,
                      IConditionDefsSource, <вид>/ — условие особых списков, класс на вид), Rules/ (ISpecialRule, IProtectRule,
                      ConditionSpecialRule, ConditionCull/, ConditionProtect/ — правило, Presets/ — его DTO и
@@ -223,7 +223,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   `Hediff_MissingPart`), имплант (`countsAsAddedPartOrImplant`), эффект (всё остальное). У болезней свои
   классы в `Rules/Disease/`, у остальных видов — общие в `Rules/Hediff/`: `HediffPriorityRule` по одному
   хедиффу (правило по одной травме не различает заживающую и постоянную) и «любой из вида»
-  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Rules/Hediff/HediffAnyKind.cs` (Injury,
+  `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Common/HediffAnyKind.cs` (Injury,
   LastingInjury, Implant). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
   травму, которая ещё заживает, «Травмировано» — хоть одну постоянную травму (шрам — травма, ставшая
   постоянной, — или отсутствующую часть тела); в меню «Травмировано» стоит после «Ранено». Подменю
@@ -240,7 +240,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
   списков по тем же хедиффам — свои классы в `SpecialSettings/Conditions/Hediff/` (`HediffCondition`,
   `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано»; вид хедиффа —
   `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
-  вида» — перечисление `HediffAnyConditionKind` (`HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
+  вида» — перечисление `HediffAnyConditionKind` (`SpecialSettings/Common/HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
   они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
   `Specs/validation-rules.md`, `Specs/special-rules.md`.
@@ -276,6 +276,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 - Non-draggable окно + `GUI.DragWindow(specificRects)` в `LateWindowOnGUI` — чтобы списки/таблицы не конфликтовали с перетаскиванием.
 - `Messages.Message(text, MessageTypeDefOf.NegativeHealthEvent, false)` — красное сообщение. Alert (постоянное) — класс extends `Alert`, автообнаруживается.
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
+- Перечисление — в `Common/` своей области (`KindPrioritySettings/Common/`, `SpecialSettings/Common/`, `Shared/PreferenceSettings/Common/`, `PregnantSlaughter/Common/`, `Presets/Common/`), в своём файле, одним типом; класс-помощник остаётся при своём модуле, в файле своего имени (`Rules/Hediff/HediffKindExtensions.cs`, `Conditions/Hediff/HediffConditionKinds.cs`); вложенное в класс перечисление остаётся в классе.
 - Текстуры мода лежат под путями `UI/Icons/ASM_<имя>_932daf` (`ASM_ModIcon_932daf`, `ASM_Settings_932daf`, `ASM_Shield_932daf`, `ASM_Warning_932daf`; исходник SVG рядом, PNG — его снимок): `ContentFinder` ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и возвращает первую найденную — путь, совпавший с чужим модом, отдаст обоим модам одну картинку. Новую текстуру называть по этой схеме.
 
 ## Тестирование
