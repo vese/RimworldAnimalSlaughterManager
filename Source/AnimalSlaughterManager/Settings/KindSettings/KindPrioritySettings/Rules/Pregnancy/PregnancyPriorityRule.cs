@@ -30,7 +30,9 @@ public class PregnancyPriorityRule : BasePriorityRule
     // Both variants carry the notice: in a kind that cannot get pregnant «pregnant» matches nothing and «not
     // pregnant» everything.
     public override string? GetKindWarning(ThingDef animalDef) =>
-        KindSex.CanGetPregnant(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
+        WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve();
+
+    public override bool WorksForKind(ThingDef? animalDef) => KindSexHelper.CanGetPregnant(animalDef);
 
     public override void ExposeData()
     {

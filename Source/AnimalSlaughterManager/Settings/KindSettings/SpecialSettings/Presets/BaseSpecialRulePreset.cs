@@ -1,8 +1,7 @@
 namespace ASM;
 
 /// <summary>
-/// The Settings-side preset model of one special rule; each integration's subclass knows its rule. Mirrors
-/// BasePriorityRulePreset.
+/// The Settings-side preset model of one special rule; each integration's subclass knows its rule.
 /// </summary>
 public abstract class BaseSpecialRulePreset
 {

@@ -9,7 +9,8 @@ namespace ASM;
 
 /// <summary>
 /// Builds the slaughter list that replaces the vanilla <see cref="AutoSlaughterManager.AnimalsToSlaughter"/> result
-/// when any customization is active.
+/// whenever any of the mod's settings is active or a kind without sexes has a limit of its own
+/// (<see cref="ReplacesGameList"/>).
 ///
 /// Order: (1) the protection rules' stock is picked up front — protected animals are never slaughtered and count toward
 /// the limits; (2) each vanilla config with limits is culled by its limits, the candidates ordered by the bucket's
@@ -47,6 +48,19 @@ public static class SlaughterListBuilder
 
         return n;
     }
+
+    /// <summary>Whether the mod's list stands in for the game's on a map: any setting of the mod's is set, or a
+    /// kind without sexes has a limit of its own. Such a limit is no setting of the mod's, but only the mod's list
+    /// can work it — the game's takes the kind's animals under the total limit alone, for they are of no sex the
+    /// game asks for.</summary>
+    public static bool ReplacesGameList(SlaughterSettings settings, AutoSlaughterManager mgr) =>
+        settings.AnyCustomization || mgr.configs.Any(HasSexlessLimits);
+
+    /// <summary>Whether a config of the game's is of a kind without sexes that has a limit of its own — the
+    /// adults' or the young one; the two are kept in the fields of the females' limits. The total limit and the
+    /// males' fields are the game's own to work, so they do not count.</summary>
+    public static bool HasSexlessLimits(AutoSlaughterConfig config) =>
+        config?.animal != null && KindSexHelper.IsSexless(config.animal) && (config.maxFemales != -1 || config.maxFemalesYoung != -1);
 
     public static List<Pawn> Build(
         List<Pawn> pawns,
@@ -134,7 +148,10 @@ public static class SlaughterListBuilder
     // opposite of the cull order (OldestFirst culls the oldest, so the youngest are kept).
     private static long GetKeepPriority(Pawn pawn, SlaughterSettings settings, KindSettings? kindSettings)
     {
-        var preference = GetPreference(settings, kindSettings, pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive);
+        // The pawn's own bucket; an animal of a sex the kind's buckets don't have goes by its sex, as every animal did
+        // before the kinds without sexes got buckets of their own.
+        var bucket = RuleBuckets.GetBucket(pawn.def, pawn) ?? RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive);
+        var preference = GetPreference(settings, kindSettings, bucket);
         var keepYoungest = preference == SlaughterPreference.OldestFirst;
         var age = pawn.ageTracker.AgeBiologicalTicks;
 
@@ -143,8 +160,8 @@ public static class SlaughterListBuilder
 
     // The bucket's age preference: the kind's own or, for a kind untouched in the mod's
     // settings, the global default.
-    private static SlaughterPreference GetPreference(SlaughterSettings settings, KindSettings? kindSettings, bool male, bool adult) =>
-        ((BasePreferenceSettings?)kindSettings?.preferenceSettings ?? settings.globalSettings.preferenceSettings).Get(male, adult);
+    private static SlaughterPreference GetPreference(SlaughterSettings settings, KindSettings? kindSettings, RuleBucket bucket) =>
+        ((BasePreferenceSettings?)kindSettings?.preferenceSettings ?? settings.globalSettings.preferenceSettings).Get(bucket);
 
     // Whether any vanilla limit is set for the kind: with all five unset the limit stage
     // cannot cull anything, whatever the pregnant and bonded flags say.
@@ -172,9 +189,10 @@ public static class SlaughterListBuilder
         var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         // A kind without sexes has its animals in the two not-male buckets, of Gender.None: they take the females'
-        // limits, rule lists and age preferences (CullBucket). The kind's male buckets stay empty, as a sexed kind's
-        // do without such animals: an animal the kind has a sex for after all is in no bucket (GetBucket).
-        var sexless = KindSex.IsSexless(config.animal);
+        // limits and are buckets of the kind's own, with its rule lists and age preferences (CullBucket.Rules). The
+        // kind's male buckets stay empty, as a sexed kind's do without such animals: an animal the kind has a sex for
+        // after all is in no bucket (GetBucket).
+        var sexless = KindSexHelper.IsSexless(config.animal);
         var males = new CullBucket(Gender.Male, true, config.maxMales);
         var malesYoung = new CullBucket(Gender.Male, false, config.maxMalesYoung);
         var females = new CullBucket(sexless ? Gender.None : Gender.Female, true, config.maxFemales);
@@ -224,7 +242,7 @@ public static class SlaughterListBuilder
             var bucket = GetBucket(pawn, buckets, sexless);
 
             // The rules of the animal's own bucket rank it; an animal without a bucket has none.
-            var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Male, bucket.Adult);
+            var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Rules);
 
             signals[pawn] = GetSignals(pawn, sources);
             ranks[pawn] = GetRuleMatch(pawn, rules);
@@ -257,7 +275,7 @@ public static class SlaughterListBuilder
         // shows the others' too.
         foreach (var bucket in buckets)
         {
-            SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Male, bucket.Adult));
+            SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Rules));
         }
 
         if (pregnantSlaughterMode == PregnantSlaughterMode.Always)

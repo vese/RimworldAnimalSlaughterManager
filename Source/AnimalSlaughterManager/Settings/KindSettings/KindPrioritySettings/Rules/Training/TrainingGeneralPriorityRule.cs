@@ -45,9 +45,10 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
     };
 
     // A kind the game trains in no skill has nothing left to learn: "fully trained" matches every animal of it, so
-    // that level has nothing to warn about.
+    // that level has nothing to warn about. The notice is about the kind; of one animal «fully trained» asks the game
+    // itself (AllTrained).
     public override string? GetKindWarning(ThingDef animalDef) =>
-        type == TrainingGeneralType.Full || TrainingApplicability.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+        type == TrainingGeneralType.Full || TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
 
     public override void ExposeData()
     {
@@ -91,30 +92,23 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
         return false;
     }
 
-    // Whether the animal has learned every skill the game lets its kind be trained in — the rule that also tells a
-    // skill rule's row whether the skill is for the kind (TrainingApplicability). A skill the kind is not given is
-    // never learned, so counting it would keep "fully trained" from ever matching; a kind the game trains in no
-    // skill has nothing left to learn, and every animal of it is fully trained. Nor is a skill counted that the game
-    // never reports as learned: one that asks for more wits than the animal has, tag or no tag
-    // (Pawn_TrainingTracker.HasLearned).
+    // Whether the animal has learned every skill the game lets it be trained in — asked of the game about the animal
+    // itself (TrainingApplicabilityHelper.IsApplicableToPawn): by its own trainability and size. A skill the game does
+    // not offer the animal is never learned, so counting it would keep "fully trained" from ever matching; an animal
+    // the game trains in no skill has nothing left to learn, and is fully trained. Nor is a skill counted that the game
+    // never reports as learned, whatever wrote it to the animal (Pawn_TrainingTracker.HasLearned).
     private static bool AllTrained(Pawn? p)
     {
         var tracker = p?.training;
-        var kind = p?.def;
 
-        if (tracker == null || kind == null)
+        if (tracker == null || p?.def == null)
         {
             return false;
         }
 
-        var trainability = kind.race?.trainability;
-
         foreach (var td in TrainableUtility.TrainableDefsInListOrder)
         {
-            bool canBeLearned = td.requiredTrainability == null || trainability == null
-                || trainability.intelligenceOrder >= td.requiredTrainability.intelligenceOrder;
-
-            if (canBeLearned && TrainingApplicability.IsApplicableToKind(td, kind) && !tracker.HasLearned(td))
+            if (TrainingApplicabilityHelper.IsApplicableToPawn(td, p) && !tracker.HasLearned(td))
             {
                 return false;
             }

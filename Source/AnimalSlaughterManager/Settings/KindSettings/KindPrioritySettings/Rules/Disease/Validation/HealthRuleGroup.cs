@@ -8,8 +8,10 @@ namespace ASM;
 /// </summary>
 public sealed class HealthRuleGroup : HediffSetRuleGroup<HealthRuleGroup>
 {
+    protected override int PartCount => 1;
+
     protected override (string Hediff, bool Has)? FlagOf(BasePriorityRule rule) =>
         rule is DiseasePriorityRule { disease: not null } specific ? (specific.disease.defName, specific.has) : null;
 
-    protected override bool? AnyOf(BasePriorityRule rule) => rule is DiseaseAnyPriorityRule any ? any.has : null;
+    protected override (int Part, bool In)? AnyOf(BasePriorityRule rule) => rule is DiseaseAnyPriorityRule any ? (Part: 0, In: any.has) : null;
 }
