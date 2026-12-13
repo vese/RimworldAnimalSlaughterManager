@@ -38,7 +38,7 @@ flowchart LR
 
 ## Точки входа и патчи
 
-Все Harmony-патчи лежат в проекте мода; применяет их один статический конструктор — `System/HarmonyInit`.
+Все Harmony-патчи лежат в проекте мода; применяет их один статический конструктор — `ASM_HarmonyInit` (`System/HarmonyInit.cs`).
 Патчей у интеграции ATS нет — только саморегистрация в `ServiceRegistry`.
 
 ```mermaid
