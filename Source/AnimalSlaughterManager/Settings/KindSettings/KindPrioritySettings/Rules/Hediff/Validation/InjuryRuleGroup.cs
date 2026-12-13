@@ -24,8 +24,10 @@ public sealed class InjuryRuleGroup : HediffSetRuleGroup<InjuryRuleGroup>
     protected override (int Part, bool In)? AnyOf(BasePriorityRule rule) =>
         rule is HediffAnyPriorityRule any ? (Part: any.kind == HediffAnyKind.LastingInjury ? Lasting : Healing, In: any.has) : null;
 
-    // What the defs say about a hediff's class does not change within a game: read once per hediff.
-    private static readonly Dictionary<string, bool> missingPart = [];
+    // What the defs say about a hediff's class does not change within a game: read once per hediff in a pass. The
+    // group lives one pass, so the table is its own — a static one would be shared by every pass and, in the
+    // harness, by every check.
+    private readonly Dictionary<string, bool> missingPart = [];
 
     // Any injury can be lasting for good — a scar — or heal; a body part that is gone is lasting alone, the same
     // the rules by any injury count by (HediffAnyPriorityRule.IsLasting).
