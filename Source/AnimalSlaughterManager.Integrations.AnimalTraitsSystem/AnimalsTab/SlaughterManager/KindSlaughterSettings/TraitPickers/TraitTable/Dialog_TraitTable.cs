@@ -37,7 +37,7 @@ public abstract class Dialog_TraitTable : Window
     private readonly List<TraitTableRow> rows;
     private readonly List<TraitTableColumn> columns;
     private readonly HashSet<string> hidden = [];
-    private int sortIndex;          // into columns; 0 is Name
+    private TraitTableColumn sortColumn; // the column itself, not its place in the list: a dragged column keeps the sort
     private bool sortAscending = true;
     private int columnGroup = -1;
     private Vector2 scroll;
@@ -69,6 +69,7 @@ public abstract class Dialog_TraitTable : Window
             .. rows.SelectMany(row => row.Stats.Keys).Distinct().OrderBy(stat => stat.label).Select(stat => TraitTableColumn.ForStat(stat)),
             .. rows.SelectMany(row => row.Caps.Keys).Distinct().OrderBy(cap => cap.label).Select(cap => TraitTableColumn.ForCap(cap)),
         ];
+        sortColumn = columns[0]; // Name
     }
 
     /// <summary>Width of the leading column the subclass draws in front of the Name column.</summary>
@@ -160,12 +161,7 @@ public abstract class Dialog_TraitTable : Window
 
     private List<TraitTableRow> SortedRows()
     {
-        if (sortIndex < 0 || sortIndex >= columns.Count)
-        {
-            return [.. rows];
-        }
-
-        var col = columns[sortIndex];
+        var col = sortColumn;
         IOrderedEnumerable<TraitTableRow> ordered = col.Kind switch
         {
             TraitTableColumnKind.Type => rows.OrderBy(row => row.IsBad ? 1 : 0),
@@ -268,51 +264,45 @@ public abstract class Dialog_TraitTable : Window
 
     // Top row: clickable column names (click = sort), truncated. Returns the cells, for the hovered one to be
     // redrawn full at the end.
-    private List<(Rect Cell, TraitTableColumn Column, int Index)> DrawHeaderTitles(Rect rect, List<TraitTableColumn> visibleColumns)
+    private List<(Rect Cell, TraitTableColumn Column)> DrawHeaderTitles(Rect rect, List<TraitTableColumn> visibleColumns)
     {
-        var titles = new List<(Rect Cell, TraitTableColumn Column, int Index)>(visibleColumns.Count);
+        var titles = new List<(Rect Cell, TraitTableColumn Column)>(visibleColumns.Count);
         float x = rect.x + LeadingColumnWidth;
 
         foreach (var col in visibleColumns)
         {
-            int index = columns.IndexOf(col);
             Rect cell = new(x, rect.y, col.Width, HeaderTopH);
             Widgets.DrawHighlightIfMouseover(cell);
 
             if (Widgets.ButtonInvisible(cell))
             {
-                SetSort(index);
+                SetSort(col);
             }
 
             bool wrap = Text.WordWrap;
             Text.WordWrap = false;
             Text.Anchor = TextAnchor.MiddleCenter;
-            GUI.color = index == sortIndex ? Color.cyan : Color.white;
+            GUI.color = col == sortColumn ? Color.cyan : Color.white;
             Widgets.Label(cell, col.Header.Truncate(col.Width - 4f));
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
             Text.WordWrap = wrap;
-            titles.Add((cell, col, index));
+            titles.Add((cell, col));
             x += col.Width;
         }
 
         return titles;
     }
 
-    private void SetSort(int index)
+    private void SetSort(TraitTableColumn col)
     {
-        if (index < 0)
-        {
-            return;
-        }
-
-        if (index == sortIndex)
+        if (col == sortColumn)
         {
             sortAscending = !sortAscending;
         }
         else
         {
-            sortIndex = index;
+            sortColumn = col;
             sortAscending = true;
         }
     }
@@ -324,16 +314,15 @@ public abstract class Dialog_TraitTable : Window
 
         foreach (var col in visibleColumns)
         {
-            int index = columns.IndexOf(col);
             bool isName = col.Kind == TraitTableColumnKind.Name;
-            bool isSort = index == sortIndex;
+            bool isSort = col == sortColumn;
             Rect sub = new(x, rect.y + HeaderTopH, col.Width, HeaderSubH);
             Rect sortButton = new(sub.x, sub.y, UIConstants.IconSize, HeaderSubH);
             TooltipHandler.TipRegion(sortButton, ASMKeys.SortBy.Translate());
 
             if (Widgets.ButtonInvisible(sortButton))
             {
-                SetSort(index);
+                SetSort(col);
             }
 
             Text.Anchor = TextAnchor.MiddleCenter;
@@ -402,9 +391,9 @@ public abstract class Dialog_TraitTable : Window
     // Hovered header: if the name is truncated, redraw the full text overflowing to the
     // right on top of a backdrop only as wide as the text (not the whole remaining header,
     // which would shade every column to the right).
-    private void DrawHoveredTitle(List<(Rect Cell, TraitTableColumn Column, int Index)> titles)
+    private void DrawHoveredTitle(List<(Rect Cell, TraitTableColumn Column)> titles)
     {
-        foreach (var (cell, col, index) in titles)
+        foreach (var (cell, col) in titles)
         {
             if (!Mouse.IsOver(cell))
             {
@@ -418,7 +407,7 @@ public abstract class Dialog_TraitTable : Window
                 Rect over = new(cell.x, cell.y, textWidth, cell.height);
                 GUI.color = DarkPanelBg;
                 GUI.DrawTexture(over, BaseContent.WhiteTex);
-                GUI.color = index == sortIndex ? Color.cyan : Color.white;
+                GUI.color = col == sortColumn ? Color.cyan : Color.white;
                 bool wrap = Text.WordWrap;
                 Text.WordWrap = false;
                 Text.Anchor = TextAnchor.MiddleCenter;
