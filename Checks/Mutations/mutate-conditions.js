@@ -9,17 +9,18 @@ const core = 'Source/AnimalSlaughterManager/';
 const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const set = core + 'Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const rule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
-const replacements = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionReplacements.cs';
 const legacy = ats + 'Legacy/TraitProtectRule.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once, or a regular expression).
+// M4 and M6 break WithConditions, the rules that take a replaced condition's place: they broke ConditionReplacements.cs
+// until that file went with its refactor (5edbb8a).
 const mutations = {
     M1: [set, ['            rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];', '            _ = rules.Select(LegacySavedSpecialRules.ToCurrent).ToList();']],
     M2: [rule, ['Scribe_Deep.Look(ref condition, "condition");', 'Scribe_Deep.Look(ref condition, "cond");']],
-    M3: [legacy, ['condition = new TraitPriorityRule { has = true, trait = trait },', 'condition = new TraitPriorityRule { has = false, trait = trait },']],
-    M4: [replacements, ['for (int i = 1; i < conditions.Count; i++)', 'for (int i = 0; i < conditions.Count; i++)']],
+    M3: [legacy, ['condition = new TraitCondition { has = true, trait = trait },', 'condition = new TraitCondition { has = false, trait = trait },']],
+    M4: [rule, ['var copy = (ConditionSpecialRule)Copy();', 'var copy = this;']],
     M5: [rule, [/^        && genderScope\.Matches\(pawn\)\r?\n/m, '']],
-    M6: [replacements, ['rule.condition = conditions[0];', 'rule.condition = conditions[^1];']],
+    M6: [rule, [/^            copy\.condition = condition;\r?\n/m, '']],
 };
 
 if (!root || !mutations[id]) {
