@@ -70,7 +70,7 @@
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
   <ASM.CondTrainingLearnedSub>{0} — обучено</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
-  <ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>
+  <ASM.CondTrainingPartial>Обучено частично, но не полностью</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
