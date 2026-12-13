@@ -135,6 +135,9 @@ namespace Verse
             }
             catch (Exception ex)
             {
+                // As the game does in its finally: the node is left even when the object did not read, so that what
+                // comes after it in the parent reads on.
+                Scribe.loader.ExitNode();
                 Log.Error("Exception loading object from XML: " + ex.Message + " XML: " + subNode.OuterXml);
 
                 return default(T)!;

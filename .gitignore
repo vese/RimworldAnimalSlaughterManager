@@ -1,5 +1,6 @@
 **/bin/
 **/obj/
+**/obj-net10/
 **/Assemblies/*.pdb
 **/Assemblies/*.xml
 .vs/

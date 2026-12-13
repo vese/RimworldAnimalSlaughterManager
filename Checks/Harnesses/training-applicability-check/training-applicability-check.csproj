@@ -35,4 +35,8 @@
       <HintPath>$(UnityStubReal)</HintPath>
     </Reference>
   </ItemGroup>
+  <ItemGroup>
+    <!-- The assemblies under test, for the checks that read the tree's files: its root is two levels above them. -->
+    <AssemblyMetadata Include="AsmDir" Value="$(AsmDir)" />
+  </ItemGroup>
 </Project>

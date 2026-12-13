@@ -11,6 +11,8 @@ namespace Verse
     {
         // Every error and warning logged since the table last cleared them: a table expects none where the game would show none.
         public static readonly List<string> Errors = new();
+        // Every message logged since the table last cleared them.
+        public static readonly List<string> Messages = new();
 
         public static void Error(string text)
         {
@@ -28,7 +30,11 @@ namespace Verse
             Console.WriteLine("[Log.Warning] " + text);
         }
 
-        public static void Message(string text) => Console.WriteLine("[Log.Message] " + text);
+        public static void Message(string text)
+        {
+            Messages.Add(text);
+            Console.WriteLine("[Log.Message] " + text);
+        }
     }
 
     public interface IExposable
@@ -133,19 +139,52 @@ namespace Verse
         public Type? hediffClass;
     }
 
-    // Vanilla's classes of hediffs, as far as the kind of a hediff is read from them: a hediff with parts, and the
-    // injury, the missing part and the implant besides it.
+    // Vanilla's classes of hediffs, as far as the mod reads them: a hediff, one with comps — the injury, the missing
+    // part, the implant and the pregnancy among them — and the component that makes an injury permanent.
     public class Hediff
     {
         public HediffDef def = null!;
     }
 
+    public class HediffComp
+    {
+        public Hediff parent = null!;
+    }
+
+    // Vanilla's flag of a scar: an injury that healed and stayed; a harness sets it.
+    public class HediffComp_GetsPermanent : HediffComp
+    {
+        public bool IsPermanent;
+    }
+
     public class HediffWithComps : Hediff
     {
+        private readonly List<HediffComp> comps = new();
+
+        public T? TryGetComp<T>() where T : HediffComp => comps.OfType<T>().FirstOrDefault();
+
+        // Not in vanilla: a harness gives a hediff a component the game would give it by the def.
+        public T AddComp<T>() where T : HediffComp, new()
+        {
+            var comp = new T { parent = this };
+            comps.Add(comp);
+            return comp;
+        }
     }
 
     public class Hediff_Injury : HediffWithComps
     {
+    }
+
+    public class Hediff_Pregnant : HediffWithComps
+    {
+    }
+
+    public static class HediffUtility
+    {
+        // Vanilla's: an injury with the component that became permanent; nothing else is.
+        public static bool IsPermanent(this Hediff hediff) =>
+            hediff is HediffWithComps withComps && withComps.TryGetComp<HediffComp_GetsPermanent>()?.IsPermanent == true;
     }
 
     public class Hediff_MissingPart : HediffWithComps

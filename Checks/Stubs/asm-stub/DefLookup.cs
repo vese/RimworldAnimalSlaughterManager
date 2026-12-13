@@ -27,6 +27,15 @@ namespace Verse
             return def;
         }
 
+        // A def the game no longer holds — the mod that gave it is off: the next lookup by its name finds nothing.
+        public static void Forget(string defName)
+        {
+            foreach (var ofType in registered.Values)
+            {
+                ofType.Remove(defName);
+            }
+        }
+
         // Vanilla's lookup by the def's own type: null when nothing is registered under the name.
         public static Def? GetDef(Type defType, string? defName, bool errorOnFail = true)
         {
