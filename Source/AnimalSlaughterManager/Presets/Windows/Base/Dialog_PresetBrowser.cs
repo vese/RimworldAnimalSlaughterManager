@@ -66,6 +66,18 @@ public abstract class Dialog_PresetBrowser : Window
         resizeable = true;
     }
 
+    /// <summary>One preset window at a time: the game closes the open windows of the type being added, and a window
+    /// of another type closes here the one that is open. The list is walked on a copy — Close removes from the live one.</summary>
+    public override void PreOpen()
+    {
+        base.PreOpen();
+
+        foreach (var window in Find.WindowStack.Windows.OfType<Dialog_PresetBrowser>().ToList())
+        {
+            window.Close(doCloseSound: false);
+        }
+    }
+
     /// <summary>Saves the target under the name. The base clears the name field and reports.</summary>
     protected abstract void Save(string name);
 
