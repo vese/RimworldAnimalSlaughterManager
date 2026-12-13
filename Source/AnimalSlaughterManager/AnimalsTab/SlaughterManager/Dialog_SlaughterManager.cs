@@ -7,7 +7,7 @@ namespace ASM;
 /// The slaughter manager window: a table mirroring the vanilla slaughter-management window (SlaughterTable with its
 /// header and rows) and a presets row at the bottom.
 /// </summary>
-public class Dialog_SlaughterManager : Window
+public class Dialog_SlaughterManager : MapWindow
 {
     // The window's chrome: the frame padding around the table, the presets row pinned to the
     // bottom and the gap above it.
@@ -17,7 +17,6 @@ public class Dialog_SlaughterManager : Window
     private const float PresetsRowBottomGap = 2f;
 
     private readonly ASM_MapComp comp;
-    private readonly Map map;
     private Vector2 scroll;
     private int paintCol = -1;   // active paint column (-1 = none)
     private bool paintValue;
@@ -27,7 +26,6 @@ public class Dialog_SlaughterManager : Window
     public Dialog_SlaughterManager(ASM_MapComp comp)
     {
         this.comp = comp;
-        map = Find.CurrentMap;
         doCloseX = true;
         draggable = true;
         resizeable = true;
@@ -41,7 +39,7 @@ public class Dialog_SlaughterManager : Window
         var tableBottom = inRect.yMax - UIConstants.ButtonHeight - PresetsRowBottomGap;
         SlaughterTable.Draw(
             new Rect(inRect.x, inRect.y + TableTopGap, inRect.width, tableBottom - inRect.y - TableTopGap),
-            comp, map, ref scroll, ref paintCol, ref paintValue);
+            comp, Map, ref scroll, ref paintCol, ref paintValue);
 
         if (Widgets.ButtonText(new Rect(inRect.x, tableBottom + PresetsRowBottomGap, inRect.width, UIConstants.ButtonHeight), ASMKeys.ManagePresets.Translate()))
         {
