@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Verse;
 
 namespace ASM;
 
@@ -11,11 +13,36 @@ namespace ASM;
 public sealed class InjuryRuleGroup : HediffSetRuleGroup<InjuryRuleGroup>
 {
     // An injury is in one of two states: a wound that still heals, or a lasting one.
+    private const int Healing = 0;
+    private const int Lasting = 1;
+
     protected override int PartCount => 2;
 
     protected override (string Hediff, bool Has)? FlagOf(BasePriorityRule rule) =>
         rule is HediffPriorityRule { hediff: not null } specific ? (specific.hediff.defName, specific.has) : null;
 
     protected override (int Part, bool In)? AnyOf(BasePriorityRule rule) =>
-        rule is HediffAnyPriorityRule any ? (Part: any.kind == HediffAnyKind.LastingInjury ? 1 : 0, In: any.has) : null;
+        rule is HediffAnyPriorityRule any ? (Part: any.kind == HediffAnyKind.LastingInjury ? Lasting : Healing, In: any.has) : null;
+
+    // What the defs say about a hediff's class does not change within a game: read once per hediff.
+    private static readonly Dictionary<string, bool> missingPart = [];
+
+    // Any injury can be lasting for good — a scar — or heal; a body part that is gone is lasting alone, the same
+    // the rules by any injury count by (HediffAnyPriorityRule.IsLasting).
+    protected override bool CanLieIn(string hediff, int part)
+    {
+        if (part == Lasting)
+        {
+            return true;
+        }
+
+        if (!missingPart.TryGetValue(hediff, out var isMissing))
+        {
+            var hediffClass = DefDatabase<HediffDef>.GetNamedSilentFail(hediff)?.hediffClass;
+            isMissing = hediffClass != null && typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass);
+            missingPart[hediff] = isMissing;
+        }
+
+        return !isMissing;
+    }
 }
