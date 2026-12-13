@@ -349,13 +349,16 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        settings.preferenceSettings.Reset(comp.GlobalSettings.preferenceSettings);
-        settings.prioritySettings.Reset();
+        ResetConfirmationHelper.Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate(animalDef.LabelCap), () =>
+        {
+            settings.preferenceSettings.Reset(comp.GlobalSettings.preferenceSettings);
+            settings.prioritySettings.Reset();
+        });
     }
 
     private static void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        settings.Reset(comp.GlobalSettings);
+        ResetConfirmationHelper.Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings) || settings.specialRules.Customized, ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
     }
 
 }

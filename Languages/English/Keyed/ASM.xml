@@ -177,6 +177,9 @@
   <ASM.TipKindToList>Kind preset. Only the '{0}' list is applied.</ASM.TipKindToList>
   <ASM.ConfirmDeleteList>Delete list preset '{0}'?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Delete kind preset '{0}'?</ASM.ConfirmDeleteKind>
+  <ASM.ConfirmResetPriorities>Reset the priorities of '{0}'? The age-based slaughter order of every group returns to the common one, and the lists of conditions are emptied.</ASM.ConfirmResetPriorities>
+  <ASM.ConfirmResetSpecialRules>Reset the special rules of '{0}'? The 'Protection' and 'Force slaughter' lists are emptied.</ASM.ConfirmResetSpecialRules>
+  <ASM.ConfirmResetKind>Reset the settings of '{0}'? The age-based slaughter order returns to the common one, and the lists of conditions and the special rules are emptied.</ASM.ConfirmResetKind>
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>

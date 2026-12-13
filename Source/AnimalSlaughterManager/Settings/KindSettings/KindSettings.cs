@@ -31,6 +31,14 @@ public class KindSettings : IExposable
     /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
     public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || specialRules.Customized;
 
+    /// <summary>
+    /// Whether the reset of the priorities has something to undo: a direction of the kind's buckets that is not the
+    /// global one — what makes the kind no follower of the globals — or a rule in a list. The reset buttons ask
+    /// only when it is true.
+    /// </summary>
+    public bool IsPrioritiesCustomized(ThingDef kind, GlobalSettings globals) =>
+        !preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules;
+
     public void Reset()
     {
         preferenceSettings.Reset();
