@@ -1,10 +1,11 @@
 -- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map runs with it.
---   node Checks/run-game-check.mjs [--ats] [--param ticks=60]        the default run; with --ats the scenario gets ats=true
+--   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>] [--param ticks=60]        the default run; with --ats the scenario gets ats=true
 -- What it checks:
 --   1. the debug game is playable and paused, the storyteller is off;
 --   2. the mod is enabled and loaded in this session, without a configuration warning or an unsatisfied dependency; the test
 --      mod list holds nothing but Harmony, the official mods, the bridge, the mod and - with --ats only - Animal Traits
---      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod);
+--      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod)
+--      and - with --extra-mods - those mods, each of them active;
 --   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its two
 --      switches, enableLogging and hideVanillaSlaughterButton;
 --   4. an animal spawns near a colonist, the map advances by params.ticks ticks (60 by default), the animal is alive and has a job.
@@ -17,6 +18,7 @@ local checks = 0
 local failures = 0
 local ticks = params.ticks or 60
 local wantAts = params.ats == true
+local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
 -- 1. the map
 local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
@@ -65,6 +67,13 @@ for i, m in ipairs(mods.result.mods) do
         known = true
         ats = m
     end
+    if extraMods ~= nil then
+        for j, extra in ipairs(extraMods) do
+            if extra == id or extra == shown then
+                known = true
+            end
+        end
+    end
     if known == false then
         stranger = id
     end
@@ -96,7 +105,28 @@ if stranger == "none" then
     rb.print("ok test mods: " .. mods.result.modCount .. " active, all of the test list")
 else
     failures = failures + 1
-    rb.print("FAIL test mods: a mod outside the test list is active: " .. stranger)
+        rb.print("FAIL test mods: a mod outside the test list is active: " .. stranger)
+end
+if extraMods ~= nil then
+    local missing = "none"
+    for j, extra in ipairs(extraMods) do
+        local found = false
+        for i, m in ipairs(mods.result.mods) do
+            if extra == (m.packageId or "") or extra == (m.packageIdPlayerFacing or "") then
+                found = true
+            end
+        end
+        if found == false then
+            missing = extra
+        end
+    end
+    checks = checks + 1
+    if missing == "none" then
+        rb.print("ok test mods: the mods of --extra-mods are active")
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: a mod of --extra-mods is not among the active mods: " .. missing)
+    end
 end
 checks = checks + 1
 if bridge ~= nil then
