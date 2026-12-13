@@ -157,6 +157,7 @@
   <ASM.No>Нет</ASM.No>
   <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
   <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
+  <ASM.ResetColumns>Сброс настроек колонок</ASM.ResetColumns>
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
