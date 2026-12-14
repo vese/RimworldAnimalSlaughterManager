@@ -56,7 +56,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
-    /// The map these settings belong to, when they are a map's: handed down by the kind's settings (KindSettings.Map);
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings
+    /// (KindSettings.HandDownMap);
     /// a list moved or dropped after a save is read is named in the log with it (LogHelper).
     /// </summary>
     public Map? map;

@@ -13,16 +13,13 @@ public class SpecialRulesSettings : IExposable
     public SpecialRulesSet<ISpecialRule> forceCullRules = new(SpecialListKind.ForceCull);
 
     /// <summary>
-    /// The map these settings belong to, when they are a map's: handed down by the kind's settings (KindSettings.Map)
-    /// to the lists, which name the map in a line of the log.
+    /// Hands the map these settings belong to, when they are a map's, down to both lists, which name it in a line of
+    /// the log. The kind's settings give it (KindSettings.HandDownMap).
     /// </summary>
-    public Map? Map
+    public void HandDownMap(Map? map)
     {
-        set
-        {
-            protectRules.map = value;
-            forceCullRules.map = value;
-        }
+        protectRules.map = map;
+        forceCullRules.map = map;
     }
 
     public bool Customized => protectRules.HasRules || forceCullRules.HasRules;
