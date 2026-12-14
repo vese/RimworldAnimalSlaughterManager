@@ -34,7 +34,7 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     }
 
     /// <summary>The "don't show again" box of the asking: unticked when the window opens.</summary>
-    public bool dontShowAgain
+    public bool DontShowAgain
     {
         get => answer.dontShowAgain;
         set => answer.dontShowAgain = value;
