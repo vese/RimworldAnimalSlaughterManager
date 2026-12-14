@@ -56,6 +56,12 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings (KindSettings.Map);
+    /// a list moved or dropped after a save is read is named in the log with it (LogHelper).
+    /// </summary>
+    public Map? map;
+
+    /// <summary>
     /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four of a kind with
     /// sexes, a kind without sexes has its two — and with no kind given, all six.
     /// </summary>
@@ -133,7 +139,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     /// list is made a list here first. A save written before a kind without sexes had lists of its own kept the kind's
     /// lists in the females' nodes — they were the kind's working lists, and become its own. What is left in a bucket
     /// that is not the kind's — the males' lists of a kind without sexes, the sexless ones of a kind with sexes — is
-    /// dropped. Each list that moved or had to go is named in the log.
+    /// dropped. Each list that moved or had to go is named in the log, the map these settings belong to first
+    /// (LogHelper).
     /// </summary>
     public void FitBuckets(ThingDef kind)
     {
@@ -152,7 +159,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
                 {
                     ruleSets[own].rules = ruleSets[females].rules;
                     ruleSets[females].rules = [];
-                    Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
+                    LogHelper.Message(map, $"{kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
                 }
             }
         }
@@ -164,7 +171,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             if (count > 0)
             {
                 ruleSets[bucket].Clear();
-                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSexHelper.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
+                LogHelper.Message(map, $"{kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSexHelper.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
             }
         }
     }

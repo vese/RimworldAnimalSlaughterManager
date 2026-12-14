@@ -13,6 +13,12 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 {
     public List<T> rules = [];
 
+    /// <summary>
+    /// The map this list belongs to, when it is a map's: handed down by the kind's settings (KindSettings.Map through
+    /// SpecialRulesSettings.Map); a rule whose scope changed is named in the log with it (LogHelper).
+    /// </summary>
+    public Map? map;
+
     public SpecialRulesSet(SpecialListKind list)
     {
         List = list;
@@ -103,7 +109,8 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     /// Brings every condition rule's age group and sex among those its condition takes — for animals of the kind,
     /// when the kind is known (ConditionSpecialRule.FitScope): the list took its rules from a file or a save, made
     /// for other conditions, for another kind or by an earlier build. A rule whose scope changed is named in the
-    /// log: from here on it may take animals it did not, and nothing in the window says so.
+    /// log, the map this list belongs to first (LogHelper): from here on it may take animals it did not, and nothing
+    /// in the window says so.
     /// </summary>
     public void FitScopes(ThingDef? kind = null)
     {
@@ -117,7 +124,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 
             if (rule.FitScope(kind))
             {
-                Log.Message($"[ASM] {kind?.LabelCap ?? "The kind"}, {List} rule \"{rule.Label}\": age group {was.Item1} -> {rule.ageScope}, sex {was.Item2} -> {rule.genderScope} — the ones its condition takes for the kind's animals.");
+                LogHelper.Message(map, $"{kind?.LabelCap ?? "The kind"}, {List} rule \"{rule.Label}\": age group {was.Item1} -> {rule.ageScope}, sex {was.Item2} -> {rule.genderScope} — the ones its condition takes for the kind's animals.");
             }
         }
     }

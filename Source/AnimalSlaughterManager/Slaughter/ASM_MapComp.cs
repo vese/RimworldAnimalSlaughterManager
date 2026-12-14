@@ -26,10 +26,15 @@ public class ASM_MapComp : MapComponent
         SettingsChangeTracker.Changed -= MarkDirty;
     }
 
-    /// <summary>After the map is loaded: adopt the vanilla pregnant flags as the mod's own modes.</summary>
+    /// <summary>
+    /// After the map is loaded: the settings learn their map — every line they write to the log names it — and adopt
+    /// the vanilla pregnant flags as the mod's own modes.
+    /// </summary>
     public override void FinalizeInit()
     {
         base.FinalizeInit();
+        settings.map = map;
+        settings.HandDownMap();
         settings.pregnantSlaughter.ImportVanilla(map.autoSlaughterManager?.configs ?? []);
     }
 
@@ -38,13 +43,14 @@ public class ASM_MapComp : MapComponent
     public override void ExposeData()
     {
         base.ExposeData();
+        settings.map = map;
         settings.ExposeData();
     }
 
     /// <summary>Rebuild the cached slaughter list (see <see cref="SlaughterListBuilder"/>).</summary>
     public void Recompute(AutoSlaughterManager mgr)
     {
-        var log = new SlaughterSelectionLog(ASMMod.Settings.enableLogging);
+        var log = new SlaughterSelectionLog(ASMMod.Settings.enableLogging, map);
         markedForSlaughterPawns = SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
     }
 }
