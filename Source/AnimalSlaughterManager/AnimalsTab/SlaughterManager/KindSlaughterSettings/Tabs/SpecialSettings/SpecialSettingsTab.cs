@@ -43,7 +43,7 @@ public class SpecialSettingsTab(KindSettings settings, ThingDef animalDef) : Bas
 
     private static void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        ResetConfirmationHelper.Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings) || settings.specialRules.Customized, ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
+        ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
     }
 
     protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider comp, ThingDef _animalDef)
