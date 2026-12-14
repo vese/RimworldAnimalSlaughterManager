@@ -12,6 +12,19 @@ public class SpecialRulesSettings : IExposable
     public SpecialRulesSet<IProtectRule> protectRules = new(SpecialListKind.Protect);
     public SpecialRulesSet<ISpecialRule> forceCullRules = new(SpecialListKind.ForceCull);
 
+    /// <summary>
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings (KindSettings.Map)
+    /// to the lists, which name the map in a line of the log.
+    /// </summary>
+    public Map? Map
+    {
+        set
+        {
+            protectRules.map = value;
+            forceCullRules.map = value;
+        }
+    }
+
     public bool Customized => protectRules.HasRules || forceCullRules.HasRules;
 
     /// <summary>Brings the condition rules of both lists to the scopes their conditions take (SpecialRulesSet<T>.FitScopes).</summary>

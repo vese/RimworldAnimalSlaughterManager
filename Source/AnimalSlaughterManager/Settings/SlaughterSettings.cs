@@ -22,6 +22,14 @@ public class SlaughterSettings : ISettingsProvider
     /// <summary>The global settings (the General tab).</summary>
     public GlobalSettings globalSettings = new();
 
+    /// <summary>
+    /// The map whose settings these are, when they are a map's: every line the settings write to the log about what
+    /// they read or took from a preset names it (LogHelper). ASM_MapComp gives it — before it reads the settings and
+    /// once the map is loaded — and it is handed down to every setting that writes such a line (HandDownMap). Not
+    /// saved; null for settings that belong to no map, a harness's.
+    /// </summary>
+    public Map? map;
+
     public GlobalSettings GlobalSettings => globalSettings;
 
     /// <summary>Every configured kind with its settings.</summary>
@@ -46,11 +54,31 @@ public class SlaughterSettings : ISettingsProvider
     {
         if (!kindSettings.TryGetValue(def, out var s))
         {
-            s = new KindSettings(globalSettings);
+            s = new KindSettings(globalSettings) { Map = map };
             kindSettings[def] = s;
         }
 
         return s;
+    }
+
+    /// <summary>
+    /// Gives the map to every setting that names it in the log: the map's directions and every kind's lists,
+    /// directions and special rules. Called once the settings are read — the kinds' settings are Scribe's to make,
+    /// and the post-load passes that write the lines may come in any order — and whenever a kind's are made
+    /// (GetKindSettings).
+    /// </summary>
+    public void HandDownMap()
+    {
+        globalSettings.preferenceSettings.map = map;
+
+        // A save that lacks the dictionary's node leaves it null until the post-load pass makes it a list.
+        if (kindSettings != null)
+        {
+            foreach (var kind in kindSettings.Values)
+            {
+                kind.Map = map;
+            }
+        }
     }
 
     /// <summary>The full preset: every customized kind's slice.</summary>
@@ -96,6 +124,7 @@ public class SlaughterSettings : ISettingsProvider
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             kindSettings ??= [];
+            HandDownMap();
 
             // Scribe leaves a null value when a KindSettings fails to load (its ExposeData threw
             // or its Class type did not resolve); the kind then gets fresh settings on demand.
@@ -116,5 +145,7 @@ public class SlaughterSettings : ISettingsProvider
                 pair.Value.AfterLoad(pair.Key);
             }
         }
+
+        HandDownMap();
     }
 }
