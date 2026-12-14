@@ -7,7 +7,7 @@ namespace ASM;
 /// The version-2 file model of the composite condition: the name of its mode and its conditions as the conditions
 /// they are.
 /// </summary>
-[XmlType("Composite")]
+[XmlType("CompositeCondition")]
 public class V2CompositeConditionPreset : V2ConditionPreset
 {
     public string? Mode;
