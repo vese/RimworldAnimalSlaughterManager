@@ -52,7 +52,9 @@ public class SlaughterSettings : ISettingsProvider
 
     public KindSettings GetKindSettings(ThingDef def)
     {
-        if (!kindSettings.TryGetValue(def, out var s))
+        // A kind whose settings did not read is in the dictionary as null until the post-load pass drops it: asked for
+        // before that, it gets its fresh settings at once.
+        if (!kindSettings.TryGetValue(def, out var s) || s == null)
         {
             s = new KindSettings(globalSettings) { Map = map };
             kindSettings[def] = s;
@@ -65,7 +67,9 @@ public class SlaughterSettings : ISettingsProvider
     /// Gives the map to every setting that names it in the log: the map's directions and every kind's lists,
     /// directions and special rules. Called once the settings are read — the kinds' settings are Scribe's to make,
     /// and the post-load passes that write the lines may come in any order — and whenever a kind's are made
-    /// (GetKindSettings).
+    /// (GetKindSettings). A kind whose settings did not read Scribe leaves as null in the dictionary, from the reading
+    /// pass until the post-load pass drops it (ExposeData): there is nothing to give the map to, and no fault — the
+    /// kind gets fresh settings, with the map, on demand.
     /// </summary>
     public void HandDownMap()
     {
@@ -76,7 +80,7 @@ public class SlaughterSettings : ISettingsProvider
         {
             foreach (var kind in kindSettings.Values)
             {
-                kind.Map = map;
+                kind?.Map = map;
             }
         }
     }
