@@ -33,9 +33,9 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
-    /// The map these settings belong to, when they are a map's: handed down by the kind's settings (KindSettings.Map)
-    /// or given by the root settings for the map's own; a direction that changed place after a save is read is named
-    /// in the log with it (LogHelper).
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings
+    /// (KindSettings.HandDownMap) or given by the root settings for the map's own; a direction that changed place after
+    /// a save is read is named in the log with it (LogHelper).
     /// </summary>
     public Map? map;
 

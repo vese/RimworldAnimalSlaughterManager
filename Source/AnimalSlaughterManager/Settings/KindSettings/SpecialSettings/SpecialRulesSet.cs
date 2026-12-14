@@ -14,8 +14,8 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
     public List<T> rules = [];
 
     /// <summary>
-    /// The map this list belongs to, when it is a map's: handed down by the kind's settings (KindSettings.Map through
-    /// SpecialRulesSettings.Map); a rule whose scope changed is named in the log with it (LogHelper).
+    /// The map this list belongs to, when it is a map's: handed down by the kind's settings (KindSettings.HandDownMap
+    /// through SpecialRulesSettings.HandDownMap); a rule whose scope changed is named in the log with it (LogHelper).
     /// </summary>
     public Map? map;
 
