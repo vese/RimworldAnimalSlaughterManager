@@ -4,7 +4,7 @@
 
 This mod expands the built-in animal auto-slaughter. On top of the limits by age and sex it adds a rule-based slaughter order, protection for the best animals and force slaughter of the unsuitable ones — all in one table.
 
-[b]RimWorld 1.6[/b] · no DLC or other mods required · interface in Russian and English.
+[b]RimWorld 1.6 and 1.7[/b] · no DLC or other mods required · interface in Russian and English.
 Animal traits — together with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3652630316]Animal Traits System[/url], if you want them.
 
 [img]{{IMG_01}}[/img]
