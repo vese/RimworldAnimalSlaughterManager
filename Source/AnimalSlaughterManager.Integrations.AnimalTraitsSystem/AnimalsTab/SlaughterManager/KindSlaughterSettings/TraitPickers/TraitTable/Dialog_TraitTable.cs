@@ -13,7 +13,7 @@ namespace ASM;
 /// reorderable/hideable columns (drag the header handle, ✕ to hide).
 /// Subclasses own the selection: their leading column and what "Add selected" does.
 /// </summary>
-public abstract class Dialog_TraitTable : Window
+public abstract class Dialog_TraitTable : MapWindow
 {
     private const float HeaderTopH = UIConstants.IconSize;
     private const float HeaderSubH = 24f;

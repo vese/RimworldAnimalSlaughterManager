@@ -11,8 +11,8 @@ public static class TraitDisplay
     private static readonly Color BadColor = new(1f, 0.7f, 0.7f);
     private static readonly Color GoodColor = new(0.7f, 1f, 0.7f);
 
-    /// <summary>Green for beneficial traits, red for detrimental ones (vanilla HediffDef.isBad).</summary>
-    public static Color GetColor(HediffDef def) => def == null ? Color.white : (def.isBad ? BadColor : GoodColor);
+    /// <summary>Green for beneficial traits, red for detrimental ones (vanilla HediffDef.isBad); white for no trait.</summary>
+    public static Color GetColor(HediffDef? def) => def == null ? Color.white : (def.isBad ? BadColor : GoodColor);
 
     /// <summary>The notice for a trait ATS does not give to animals of the kind.</summary>
     public static string NotApplicableTip => ASMKeys.TraitNotApplicableTip.Translate().Resolve();
