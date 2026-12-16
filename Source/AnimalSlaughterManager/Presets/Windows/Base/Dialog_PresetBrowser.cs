@@ -16,7 +16,7 @@ namespace ASM;
 /// set of columns, so they stay aligned when a button or mark is absent. Entries sort
 /// newest-first and filter by name and by the scope toggles.
 /// </summary>
-public abstract class Dialog_PresetBrowser : Window
+public abstract class Dialog_PresetBrowser : MapWindow
 {
     // Row heights follow the font, like the settings windows' controls.
     internal static readonly float RowHeight = UIConstants.ButtonHeight + 2f * UIConstants.TextPaddingY;
