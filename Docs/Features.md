@@ -215,6 +215,7 @@ flowchart TB
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
+    BASE ---|"наследует"| MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
 
     subgraph PR["Presets/"]
         REPO["PresetRepository<br/>ListPresets · Save · Delete · Read*"]
@@ -301,6 +302,8 @@ flowchart TB
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3
+    MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
+    MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
     ACP -->|"клик: первый проблемный вид"| KD
@@ -450,7 +453,10 @@ flowchart TB
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
+        C8["MapWindow<br/>Ui/ — окно настроек карты"]
     end
+
+    TBL -->|"наследует"| C8
 
     TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2
