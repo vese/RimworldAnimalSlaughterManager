@@ -29,11 +29,16 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
     {
         var has = new Dictionary<string, int>();        // defName → index of the rule that closed «learned»
         var notHas = new Dictionary<string, int>();    // … «not learned»
-        var statuses = new Dictionary<Status, int>();  // status → index of the rule that closed its block
+        // status → the rules that take its block: the one that closed it and every later one that matches it — the
+        // redundancy message picks the needed ones out of all of them.
+        var statuses = new Dictionary<Status, List<int>>();
 
         // With `active` set, only the claims of the rules in it count.
+        bool IsStatusCovered(Status status, ICollection<int>? active) =>
+            statuses.TryGetValue(status, out var takers) && takers.Any(i => HasActiveClaim(i, active));
+
         bool IsNoneCovered(ICollection<int>? active = null) =>
-            (statuses.TryGetValue(Status.None, out var none) && HasActiveClaim(none, active))
+            IsStatusCovered(Status.None, active)
             || notHas.Values.Any(i => HasActiveClaim(i, active)); // an animal not trained at all has learned no skill
 
         // «Learned» and «not learned» of one skill match every animal between them.
@@ -43,10 +48,10 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
         bool IsCovered(Status status, ICollection<int>? active = null) => status switch
         {
             Status.None => IsNoneCovered(active),
-            _ => (statuses.TryGetValue(status, out var claimer) && HasActiveClaim(claimer, active)) || IsPairCovered(active),
+            _ => IsStatusCovered(status, active) || IsPairCovered(active),
         };
 
-        IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(statuses.Values);
+        IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(statuses.Values.SelectMany(takers => takers));
 
         // All the blocks the rule matches are closed: it is redundant. Otherwise it closes its own — and is the one
         // to close the last when no block is left.
@@ -92,7 +97,13 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
                         {
                             foreach (var status in blocks)
                             {
-                                statuses.TryAdd(status, index);
+                                if (!statuses.TryGetValue(status, out var takers))
+                                {
+                                    takers = [];
+                                    statuses[status] = takers;
+                                }
+
+                                takers.Add(index);
                             }
                         });
                         break;
