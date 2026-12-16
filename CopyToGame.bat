@@ -11,6 +11,10 @@ chcp 65001 >nul 2>&1
 
 set "ENV_FILE=%~dp0.env"
 
+:: Унаследованная из консоли DEST не должна решать, какую папку удалять: папку называет только .env
+:: (прежние запуски оставляли переменные .env в консоли, и .env без DEST не останавливал скрипт).
+set "DEST="
+
 :: Чтение всех переменных из .env
 for /f "usebackq delims=" %%i in (`type "%ENV_FILE%" 2^>nul`) do set "%%i"
 
@@ -21,18 +25,27 @@ goto :fail
 
 :: DLL не пересобираются и git не трогается: в игру уходят те DLL, что лежат в 1.6\Assemblies.
 
-:: Защита от удаления: rd /s /q ниже стирает DEST целиком, поэтому перед ним две проверки.
+:: Защита от удаления: rd /s /q ниже стирает DEST целиком, поэтому перед ним три проверки.
 :: 1. В DEST лежит .git, .env или CopyToGame.bat — это папка репозитория (с .env и незакоммиченными правками).
-:: 2. DEST существует, не пуст и в нём нет About\About.xml — это не папка мода (корень Mods, папка игры):
+:: 2. DEST существует, не пуст и в нём нет About\About.xml — это не папка мода (корень Mods):
 ::    папка мода всегда несёт About\About.xml; несуществующая и пустая папка не мешают.
-:: Обе останавливают скрипт с ошибкой, ничего не удаляя и не копируя (BuildAndCopyToGame.bat зовёт этот скрипт).
+:: 3. В About\About.xml другой packageId — это папка чужого мода или папка игры (у её Data\Core тоже есть
+::    About\About.xml): папка этого мода узнаётся по packageId в About\About.xml — vesilya.animalslaughtermanager.
+::    Файл подан в findstr через type: findstr — не юникодная программа и на системе с латинской кодовой страницей
+::    не открывает файл по пути с кириллицей, а type — команда cmd, пути читает как есть.
+:: Все три останавливают скрипт с ошибкой, ничего не удаляя и не копируя (BuildAndCopyToGame.bat зовёт этот скрипт).
 set "MSG="
 if exist "%DEST%\.git" set "MSG=DEST points at a repository (.git inside), nothing is deleted"
 if not defined MSG if exist "%DEST%\.env" set "MSG=DEST points at a repository (.env inside), nothing is deleted"
 if not defined MSG if exist "%DEST%\CopyToGame.bat" set "MSG=DEST points at a repository (CopyToGame.bat inside), nothing is deleted"
 if defined MSG goto :fail
 if not exist "%DEST%" goto :dest_checked
-if exist "%DEST%\About\About.xml" goto :dest_checked
+if not exist "%DEST%\About\About.xml" goto :dest_no_about
+type "%DEST%\About\About.xml" 2>nul | findstr /i /l /c:"vesilya.animalslaughtermanager" >nul 2>&1
+if not errorlevel 1 goto :dest_checked
+set "MSG=DEST is not this mod's folder (About\About.xml inside has another packageId), nothing is deleted: DEST must be the folder of Animal Slaughter Manager itself, not another mod's or the game folder"
+goto :fail
+:dest_no_about
 set "EMPTY=1"
 for /f "delims=" %%i in ('dir /b /a "%DEST%" 2^>nul') do set "EMPTY="
 if defined EMPTY goto :dest_checked
@@ -65,8 +78,6 @@ start steam://rungameid/294100
 :: Выход: кодовая страница консоли — назад; дальше обработчик ошибки :fail, в него не проваливаемся.
 chcp %CP% >nul 2>&1
 exit /b 0
-
-:: pause
 
 :fail
 echo ERROR: %MSG%
