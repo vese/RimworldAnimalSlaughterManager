@@ -278,7 +278,7 @@ flowchart TB
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
         TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
-        T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab<br/>RuleRowTipsHelper — подсказки строки правила:<br/>одно сообщение о проблемах валидации"]
+        T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
