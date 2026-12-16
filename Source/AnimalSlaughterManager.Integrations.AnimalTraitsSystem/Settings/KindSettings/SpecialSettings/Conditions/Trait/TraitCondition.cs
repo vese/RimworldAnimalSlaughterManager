@@ -1,5 +1,6 @@
 using RimWorld;
 using System;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -23,6 +24,10 @@ public sealed class TraitCondition : SpecialListCondition
     public override bool HasNullDef => trait == null;
 
     public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(NameOf(trait));
+
+    // The whole label — «has» or «missing» and the trait's name — takes the trait's color, green or red by benefit,
+    // as the trait's name has it in the picker.
+    public override Color LabelColor => TraitDisplay.GetColor(trait);
 
     public override bool Matches(Pawn? pawn) => trait != null && pawn.HasTrait(trait) == has;
 
