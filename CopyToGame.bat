@@ -1,6 +1,14 @@
 @echo off
 setlocal
 
+:: Консоль — в UTF-8 до чтения .env: файл в UTF-8 без BOM (см. .env.example), а кодовая страница консоли — не UTF-8
+:: (на русской Windows — 866), и путь с кириллицей в DEST читался бы чужими знаками — папка мода не находилась.
+:: Прежняя страница возвращается на выходе: на ошибке (:fail) и в конце скрипта.
+set "CP="
+for /f "tokens=2 delims=:." %%i in ('chcp') do set "CP=%%i"
+set "CP=%CP: =%"
+chcp 65001 >nul 2>&1
+
 set "ENV_FILE=%~dp0.env"
 
 :: Чтение всех переменных из .env
@@ -54,7 +62,8 @@ xcopy "%SOURCE%" "%DEST%\Textures\" /e /i /h /k /y /r
 
 start steam://rungameid/294100
 
-:: Выход: дальше — обработчик ошибки :fail, в него не проваливаемся.
+:: Выход: кодовая страница консоли — назад; дальше обработчик ошибки :fail, в него не проваливаемся.
+chcp %CP% >nul 2>&1
 exit /b 0
 
 :: pause
@@ -63,4 +72,5 @@ exit /b 0
 echo ERROR: %MSG%
 if defined DEST echo DEST="%DEST%"
 pause
+chcp %CP% >nul 2>&1
 exit /b 1
