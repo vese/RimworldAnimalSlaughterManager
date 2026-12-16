@@ -64,10 +64,10 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
-`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Patches`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods.
+`CopyToGame.bat` — на машине с игрой: копирует `About`, `1.6/Assemblies` (как лежат в рабочей папке — ничего не собирает и git не трогает), `Defs`, `Patches`, `Languages`, `Textures` в папку мода `DEST` из `.env` и запускает игру. `BuildAndCopyToGame.bat` — то же после `dotnet build AnimalSlaughterManager.sln -c Release` (для проверки ещё не закоммиченных изменений). Перед копированием удаляет `DEST` целиком — это должна быть папка самого мода, а не корень Mods; если в `DEST` лежит `.git`, `.env` или `CopyToGame.bat` (репозиторий) или существующая непустая папка не несёт `About/About.xml` (не папка мода), скрипт останавливается с ошибкой, ничего не удаляя.
 
 Пути, зависящие от машины (папка мода в игре, декомпиляции RimWorld и ATS, папка мода ATS), в
-репозитории не лежат — они в `.env` в корне (`KEY=VALUE`; файл в `.gitignore`, образец с описанием
+репозитории не лежат — они в `.env` в корне (`KEY=VALUE`; файл в UTF-8 без BOM, в `.gitignore`, образец с описанием
 переменных — `.env.example`). Файл построчно читает `CopyToGame.bat` (а `BuildAndCopyToGame.bat` — через него), поэтому комментарии в нём —
 строки с `;` в начале (строку с `#` скрипт примет за переменную). Нужен такой путь — прочитать
 `.env`; файла нет — создать из `.env.example` и спросить значения. В документах и коде — только
