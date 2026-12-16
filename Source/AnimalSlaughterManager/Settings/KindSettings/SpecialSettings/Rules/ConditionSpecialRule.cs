@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -36,6 +37,10 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
 
     /// <summary>The condition's label.</summary>
     public string Label => condition?.Label ?? ConditionConstants.MissingLabel;
+
+    /// <summary>The color the row draws the label in — the condition's own (SpecialListCondition.LabelColor); white
+    /// without a condition.</summary>
+    public Color LabelColor => condition?.LabelColor ?? Color.white;
 
     public bool Matches(Pawn? pawn) =>
         pawn != null

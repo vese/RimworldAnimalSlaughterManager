@@ -85,12 +85,14 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 ## Типичные правки / грабли
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
+- Группа валидации: состояние (блок, флаг) помнит каждую заявку подходящего правила, а не только первую — из заявок `RuleGroup.GetNeededClaimers` выбирает те, что назовёт сообщение об избыточности; одна первая заявка — сообщение называет лишние правила (ASM-0068, `TrainingRuleGroup`).
 - Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
 - На статическое событие (`SettingsChangeTracker.Changed`) не подписывать экземпляры карты: игра не деинициализирует карты при смене игры, подписанный компонент держит свою карту (утечка, #166). Подписка одна — статический обработчик `ASM_MapComp` по `Current.Game.Maps` (`Docs/Architecture.md`, «Движок забоя»).
 - Списки def'ов — только через `DefListCache` (`System/`); чужой def (вставить колонку в таблицу) меняют XML-патчем из `Patches/`, не из статического конструктора — почему, в `Docs/RimworldApi.md`, «Сейвы и def'ы».
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
 - Перечисление — в `Common/` своей области (`KindPrioritySettings/Common/`, `SpecialSettings/Common/`, `Shared/PreferenceSettings/Common/`, `PregnantSlaughter/Common/`, `Presets/Common/`), в своём файле, одним типом; класс-помощник остаётся при своём модуле, в файле своего имени (`Rules/Hediff/HediffKindExtensions.cs`, `Conditions/Hediff/HediffConditionKinds.cs`); вложенное в класс перечисление остаётся в классе.
 - Текстуры мода лежат под путями `UI/Icons/ASM_<имя>_932daf` (`ASM_ModIcon_932daf`, `ASM_Settings_932daf`, `ASM_Shield_932daf`, `ASM_Warning_932daf`; исходник SVG рядом, PNG — его снимок): `ContentFinder` ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и возвращает первую найденную — путь, совпавший с чужим модом, отдаст обоим модам одну картинку. Новую текстуру называть по этой схеме.
+- Окно, показывающее настройки карты (менеджер забоя, настройки вида, окна пресетов, таблица выбора черт интеграции), — наследник `MapWindow` (`Ui/`): оно закрывается само при смене карты. Окно не на нём ловит `mapwindow-check`.
 
 ## Тестирование
 
