@@ -146,6 +146,7 @@ public static class ASMKeys
     public const string Protection = "ASM.Protection";
     public const string RemoveTrait = "ASM.RemoveTrait";
     public const string ReplaceCondition = "ASM.ReplaceCondition";
+    public const string ResetColumns = "ASM.ResetColumns";
     public const string ResetKind = "ASM.ResetKind";
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";
