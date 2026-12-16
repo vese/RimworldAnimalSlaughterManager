@@ -16,7 +16,7 @@ namespace ASM;
 /// set of columns, so they stay aligned when a button or mark is absent. Entries sort
 /// newest-first and filter by name and by the scope toggles.
 /// </summary>
-public abstract class Dialog_PresetBrowser : Window
+public abstract class Dialog_PresetBrowser : MapWindow
 {
     // Row heights follow the font, like the settings windows' controls.
     internal static readonly float RowHeight = UIConstants.ButtonHeight + 2f * UIConstants.TextPaddingY;
@@ -64,6 +64,18 @@ public abstract class Dialog_PresetBrowser : Window
         doCloseX = true;
         draggable = true;
         resizeable = true;
+    }
+
+    /// <summary>One preset window at a time: the game closes the open windows of the type being added, and a window
+    /// of another type closes here the one that is open. The list is walked on a copy — Close removes from the live one.</summary>
+    public override void PreOpen()
+    {
+        base.PreOpen();
+
+        foreach (var window in Find.WindowStack.Windows.OfType<Dialog_PresetBrowser>().ToList())
+        {
+            window.Close(doCloseSound: false);
+        }
     }
 
     /// <summary>Saves the target under the name. The base clears the name field and reports.</summary>

@@ -11,7 +11,7 @@ namespace ASM;
 /// and the tabs (priorities, special rules, general). Not draggable as a whole — it drags from the header/tab band
 /// only, so row reordering in the lists never moves the window.
 /// </summary>
-public class Dialog_KindSlaughterSettings : Window
+public class Dialog_KindSlaughterSettings : MapWindow
 {
     private const float WindowWidth = 1000f;
 
@@ -61,6 +61,13 @@ public class Dialog_KindSlaughterSettings : Window
             {
                 asking.Close(doCloseSound: false);
             }
+        }
+
+        // The report is for the player who closes the window; when the window closes because its map was left
+        // (MapWindow), there is nothing to report on the map the player came to.
+        if (IsClosedByMapChange)
+        {
+            return;
         }
 
         var problems = settings.prioritySettings.GetProblemsCountsMessage(animalDef);
