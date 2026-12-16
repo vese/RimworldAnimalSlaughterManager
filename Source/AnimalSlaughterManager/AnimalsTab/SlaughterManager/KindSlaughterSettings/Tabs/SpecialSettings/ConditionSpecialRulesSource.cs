@@ -10,7 +10,8 @@ namespace ASM;
 /// <summary>
 /// The mod's own contribution to the special-rules lists: the rules that test a condition (ConditionSpecialRule).
 /// Their add entries come from every registered condition source (IConditionOptionsSource), and their rows are one
-/// drawing for every condition: the condition's label, the button replacing it and the rule's scope.
+/// drawing for every condition: the condition's label — in the color the condition gives it (LabelColor), the button
+/// replacing it and the rule's scope.
 /// </summary>
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 {
@@ -155,10 +156,13 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         var color = GUI.color;
         var wrap = Text.WordWrap;
-        GUI.color = Color.white;
+        // The label alone takes the condition's color — a trait's is green or red; the notice icon and the replace
+        // button after it are drawn as in every row.
+        GUI.color = rule.LabelColor;
         Text.WordWrap = false;
         Text.Anchor = TextAnchor.MiddleLeft;
         Widgets.Label(new Rect(button.x + ReorderableList.RowPaddingX, button.y, button.width - ReorderableList.RowPaddingX, button.height), rule.Label);
+        GUI.color = Color.white;
         Text.WordWrap = wrap;
         Text.Anchor = TextAnchor.UpperLeft;
 
