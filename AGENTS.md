@@ -106,6 +106,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.7/Assembl
 - Код, пришедший из `release/1.6`, под 1.7 может дать предупреждения `CS86xx`: у API 1.7 и у .NET 10 есть nullable-разметка, у ссылок 1.6 её нет. Место проверяется и правится в коде (`!`, `T?`), а не заглушкой; такая правка IL не меняет, поэтому её можно вносить и в ветке 1.6.
 - Перечисление — в `Common/` своей области (`KindPrioritySettings/Common/`, `SpecialSettings/Common/`, `Shared/PreferenceSettings/Common/`, `PregnantSlaughter/Common/`, `Presets/Common/`), в своём файле, одним типом; класс-помощник остаётся при своём модуле, в файле своего имени (`Rules/Hediff/HediffKindExtensions.cs`, `Conditions/Hediff/HediffConditionKinds.cs`); вложенное в класс перечисление остаётся в классе.
 - Текстуры мода лежат под путями `UI/Icons/ASM_<имя>_932daf` (`ASM_ModIcon_932daf`, `ASM_Settings_932daf`, `ASM_Shield_932daf`, `ASM_Warning_932daf`; исходник SVG рядом, PNG — его снимок): `ContentFinder` ищет текстуру по пути во всех загруженных модах, с конца списка к началу, и возвращает первую найденную — путь, совпавший с чужим модом, отдаст обоим модам одну картинку. Новую текстуру называть по этой схеме.
+- Окно, показывающее настройки карты (менеджер забоя, настройки вида, окна пресетов, таблица выбора черт интеграции), — наследник `MapWindow` (`Ui/`): оно закрывается само при смене карты. Окно не на нём ловит `mapwindow-check`.
 
 ## Тестирование
 
