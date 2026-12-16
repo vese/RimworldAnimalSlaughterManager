@@ -240,35 +240,12 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             return;
         }
 
-        var rowValidation = index < validation.Count ? validation[index] : null;
-
-        if (rowValidation is not null && rowValidation.Count > 0)
-        {
-            var prevColor = GUI.color;
-            GUI.color = UIConstants.ValidationProblemTint;
-            GUI.DrawTexture(row, BaseContent.WhiteTex);
-            GUI.color = prevColor;
-            TooltipHandler.TipRegion(row, string.Join("\n", rowValidation));
-        }
-
-        var left = row.x;
-        var top = row.y;
-
-        left += ReorderableList.DrawGrip(left, top, row.height);
-        left += UIConstants.GapX;
-
         var rule = list[index];
+        var rowValidation = index < validation.Count ? validation[index] : null;
+        var problems = GetRowTip(rowValidation);
 
-        // One icon for the validation problems and the kind's notice: the problems first, when there are any.
-        string? warnTip = rowValidation is not null && rowValidation.Count > 0
-            ? ASMKeys.CondProblemTip.Translate(rule.Label).Resolve()
-            : null;
-        var kindWarning = rule.GetKindWarning(animalDef);
-
-        if (kindWarning != null)
-        {
-            warnTip = warnTip == null ? kindWarning : warnTip + "\n\n" + kindWarning;
-        }
+        // One icon for the validation problems and the kind's notice: its tip is the problems, then the notice.
+        var warnTip = GetIconTip(rowValidation, rule.GetKindWarning(animalDef));
 
         // Right-side icon group: copy and remove, with the warning to their left when there is one — the place the
         // special rules give a notice; the label — the variant toggle — takes what is left of the row.
@@ -277,12 +254,28 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             row.y + (row.height - UIConstants.IconSize) / 2f,
             UIConstants.IconSize,
             UIConstants.IconSize);
-        var groupLeft = copyRect.x;
+        // A row with problems always has the warning (GetIconTip): the row's tip is cut by its square without a check.
+        var warnRect = new Rect(copyRect.x - UIConstants.IconSize, copyRect.y, UIConstants.IconSize, UIConstants.IconSize);
+        var groupLeft = warnTip != null ? warnRect.x : copyRect.x;
 
-        if (warnTip != null)
+        if (problems != null)
         {
-            groupLeft -= UIConstants.IconSize;
+            var prevColor = GUI.color;
+            GUI.color = UIConstants.ValidationProblemTint;
+            GUI.DrawTexture(row, BaseContent.WhiteTex);
+            GUI.color = prevColor;
+
+            // One message about the problems wherever the mouse is: under the icon the tip is the icon's own.
+            var (beforeIcon, afterIcon) = GetRowTipAreas(row, warnRect);
+            TooltipHandler.TipRegion(beforeIcon, problems);
+            TooltipHandler.TipRegion(afterIcon, problems);
         }
+
+        var left = row.x;
+        var top = row.y;
+
+        left += ReorderableList.DrawGrip(left, top, row.height);
+        left += UIConstants.GapX;
 
         var labelWidth = groupLeft - UIConstants.GapX - left;
 
@@ -325,8 +318,6 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         if (warnTip != null)
         {
-            var warnRect = new Rect(copyRect.x - UIConstants.IconSize, copyRect.y, UIConstants.IconSize, UIConstants.IconSize);
-
             GUI.DrawTexture(warnRect, UIIcons.Warning);
 
             TooltipHandler.TipRegion(warnRect, warnTip);
@@ -357,5 +348,36 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     {
         settings.Reset(comp.GlobalSettings);
     }
+
+    /// <summary>The row's tip: the problems, one per line; null without them — the row has no tip then.</summary>
+    private static string? GetRowTip(IReadOnlyList<string>? problems) =>
+        problems is { Count: > 0 } ? string.Join("\n", problems) : null;
+
+    /// <summary>
+    /// The warning icon's tip: the problems, a blank line, then the rule's notice about the kind — what there is
+    /// of them; null when there is neither, as the row has no icon then. A row with problems always has the icon:
+    /// the tip is not null whatever the notice.
+    /// </summary>
+    private static string? GetIconTip(IReadOnlyList<string>? problems, string? kindNotice)
+    {
+        var tip = GetRowTip(problems);
+
+        if (kindNotice == null)
+        {
+            return tip;
+        }
+
+        return tip == null ? kindNotice : tip + "\n\n" + kindNotice;
+    }
+
+    /// <summary>
+    /// The parts of the row that carry the row's tip: the row without the icon's square — under the icon the tip
+    /// is the icon's own, so the problems are not shown twice. The square is the row's warning icon, which a row
+    /// with problems always has (GetIconTip).
+    /// </summary>
+    private static (Rect BeforeIcon, Rect AfterIcon) GetRowTipAreas(Rect row, Rect icon) =>
+        (
+            new Rect(row.x, row.y, icon.x - row.x, row.height),
+            new Rect(icon.xMax, row.y, row.xMax - icon.xMax, row.height));
 
 }
