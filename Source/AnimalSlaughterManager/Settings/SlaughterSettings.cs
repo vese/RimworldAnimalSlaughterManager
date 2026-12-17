@@ -22,6 +22,14 @@ public class SlaughterSettings : ISettingsProvider
     /// <summary>The global settings (the General tab).</summary>
     public GlobalSettings globalSettings = new();
 
+    /// <summary>
+    /// The map whose settings these are, when they are a map's: every line the settings write to the log about what
+    /// they read or took from a preset names it (LogHelper). ASM_MapComp gives it — before it reads the settings and
+    /// once the map is loaded — and it is handed down to every setting that writes such a line (HandDownMap). Not
+    /// saved; null for settings that belong to no map, a harness's.
+    /// </summary>
+    public Map? map;
+
     public GlobalSettings GlobalSettings => globalSettings;
 
     /// <summary>Every configured kind with its settings.</summary>
@@ -44,13 +52,39 @@ public class SlaughterSettings : ISettingsProvider
 
     public KindSettings GetKindSettings(ThingDef def)
     {
-        if (!kindSettings.TryGetValue(def, out var s))
+        // A kind whose settings did not read is in the dictionary as null until the post-load pass drops it: asked for
+        // before that, it gets its fresh settings at once, the map included (HandDownMap).
+        if (!kindSettings.TryGetValue(def, out var s) || s == null)
         {
             s = new KindSettings(globalSettings);
+            s.HandDownMap(map);
             kindSettings[def] = s;
         }
 
         return s;
+    }
+
+    /// <summary>
+    /// Gives the map to every setting that names it in the log: the map's directions and every kind's lists,
+    /// directions and special rules (KindSettings.HandDownMap). Called once the settings are read — the kinds' settings
+    /// are Scribe's to make, and the post-load passes that write the lines may come in any order; a kind's settings
+    /// made later are given the map as they are made (GetKindSettings, KindSettings.HandDownMap). A kind whose settings
+    /// did not read Scribe leaves as null in the dictionary, from the reading pass until the post-load pass drops it
+    /// (ExposeData): there is nothing to give the map to, and no fault — the kind gets fresh settings, with the map, on
+    /// demand.
+    /// </summary>
+    public void HandDownMap()
+    {
+        globalSettings.preferenceSettings.map = map;
+
+        // A save that lacks the dictionary's node leaves it null until the post-load pass makes it a list.
+        if (kindSettings != null)
+        {
+            foreach (var kind in kindSettings.Values)
+            {
+                kind?.HandDownMap(map);
+            }
+        }
     }
 
     /// <summary>The full preset: every customized kind's slice.</summary>
@@ -96,6 +130,7 @@ public class SlaughterSettings : ISettingsProvider
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             kindSettings ??= [];
+            HandDownMap();
 
             // Scribe leaves a null value when a KindSettings fails to load (its ExposeData threw
             // or its Class type did not resolve); the kind then gets fresh settings on demand.
@@ -116,5 +151,7 @@ public class SlaughterSettings : ISettingsProvider
                 pair.Value.AfterLoad(pair.Key);
             }
         }
+
+        HandDownMap();
     }
 }
