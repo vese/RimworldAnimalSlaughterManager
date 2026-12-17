@@ -133,7 +133,7 @@ flowchart TB
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
-        TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
+        TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
     end
@@ -165,10 +165,12 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
+        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    V1 & V3 --> V4
     RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
@@ -215,6 +217,7 @@ flowchart TB
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
+    BASE ---|"наследует"| MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
 
     subgraph PR["Presets/"]
         REPO["PresetRepository<br/>ListPresets · Save · Delete · Read*"]
@@ -302,6 +305,8 @@ flowchart TB
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3
+    MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
+    MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
     ACP -->|"клик: первый проблемный вид"| KD
@@ -421,7 +426,7 @@ flowchart TB
             TT["Dialog_TraitPicker"]
 
             subgraph ATT["TraitTable/"]
-                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
+                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableColumnLayout<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
             end
         end
 
@@ -442,6 +447,7 @@ flowchart TB
     TCDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR & ATGC -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
+    ATC -->|"цвет подписи условия черты"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
@@ -453,7 +459,10 @@ flowchart TB
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
+        C8["MapWindow<br/>Ui/ — окно настроек карты"]
     end
+
+    TBL -->|"наследует"| C8
 
     TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2

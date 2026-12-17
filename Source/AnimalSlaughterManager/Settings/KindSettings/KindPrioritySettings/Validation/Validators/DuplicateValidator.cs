@@ -6,7 +6,7 @@ namespace ASM;
 
 /// <summary>
 /// Duplicates: identical rules of the same type (BasePriorityRule.IsDuplicate), reported pairwise with the partner
-/// index.
+/// named by its caption and number.
 /// </summary>
 public sealed class DuplicateValidator : IRuleSetValidator
 {
@@ -23,8 +23,8 @@ public sealed class DuplicateValidator : IRuleSetValidator
 
                     if (first.IsDuplicate(second))
                     {
-                        addProblem(firstIndex, ASMKeys.ValidationDuplicate.Translate(secondIndex + 1));
-                        addProblem(secondIndex, ASMKeys.ValidationDuplicate.Translate(firstIndex + 1));
+                        addProblem(firstIndex, ASMKeys.ValidationDuplicate.Translate(RuleNamingHelper.GetNameWithNumber(second, secondIndex)));
+                        addProblem(secondIndex, ASMKeys.ValidationDuplicate.Translate(RuleNamingHelper.GetNameWithNumber(first, firstIndex)));
                     }
                 }
             }

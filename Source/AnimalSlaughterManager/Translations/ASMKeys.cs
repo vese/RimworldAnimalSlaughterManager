@@ -71,7 +71,7 @@ public static class ASMKeys
     public const string ValidationDuplicate = "ASM.ValidationDuplicate";
     public const string ValidationRedundant = "ASM.ValidationRedundant";
     public const string ValidationExhausts = "ASM.ValidationExhausts";
-    public const string CondProblemTip = "ASM.CondProblemTip";
+    public const string ValidationRuleRef = "ASM.ValidationRuleRef";
     public const string CondToggleTip = "ASM.CondToggleTip";
     public const string CondTraitHas = "ASM.CondTraitHas";
     public const string CondTraitMissing = "ASM.CondTraitMissing";
@@ -150,6 +150,7 @@ public static class ASMKeys
     public const string Protection = "ASM.Protection";
     public const string RemoveTrait = "ASM.RemoveTrait";
     public const string ReplaceCondition = "ASM.ReplaceCondition";
+    public const string ResetColumns = "ASM.ResetColumns";
     public const string ResetKind = "ASM.ResetKind";
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";
