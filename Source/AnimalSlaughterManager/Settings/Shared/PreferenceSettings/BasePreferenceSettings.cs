@@ -32,6 +32,13 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     // the kind (FitBuckets): such a save has no node of either of its two directions.
     private bool loadedBeforeSexlessBuckets;
 
+    /// <summary>
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings
+    /// (KindSettings.HandDownMap) or given by the root settings for the map's own; a direction that changed place after
+    /// a save is read is named in the log with it (LogHelper).
+    /// </summary>
+    public Map? map;
+
     protected abstract string MalePrefKey { get; }
     protected abstract string FemalePrefKey { get; }
     protected abstract string MaleYoungPrefKey { get; }
@@ -124,7 +131,7 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
     /// had directions of its own kept the kind on the females' directions: for such a kind they become its own, and the
     /// females' return to the default — a bucket that is not the kind's keeps it. The map's directions — no kind given
     /// — are copied, the females' staying what they are for the kinds with sexes that follow them. A direction that
-    /// changed place is named in the log.
+    /// changed place is named in the log, the map these settings belong to first (LogHelper).
     /// </summary>
     public void FitBuckets(ThingDef? kind)
     {
@@ -153,9 +160,9 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
         if (moved.Count > 0)
         {
             var groups = string.Join(" and ", moved);
-            Log.Message(kind == null
-                ? $"[ASM] The map's age direction of the {groups} without a sex taken from the females' — the save was written before the kinds without sexes had directions of their own."
-                : $"[ASM] {kind.LabelCap}: the age direction of the {groups} taken from the females' — the save was written before a kind without sexes had directions of its own.");
+            LogHelper.Message(map, kind == null
+                ? $"The map's age direction of the {groups} without a sex taken from the females' — the save was written before the kinds without sexes had directions of their own."
+                : $"{kind.LabelCap}: the age direction of the {groups} taken from the females' — the save was written before a kind without sexes had directions of its own.");
         }
 
         loadedBeforeSexlessBuckets = false;
