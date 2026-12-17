@@ -131,7 +131,7 @@ flowchart TB
         KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
-        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource · ConditionMenuLabelHelper<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -153,7 +153,7 @@ flowchart TB
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
-        OPT["IRuleOptionsSource · IRuleDefsSource · RuleMenuLabelHelper<br/>опции меню «Добавить условие» —<br/>общие правила названы вариантами;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
+        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
