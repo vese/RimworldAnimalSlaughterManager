@@ -156,6 +156,7 @@
   <ASM.No>No</ASM.No>
   <ASM.SortBy>Sort by this column</ASM.SortBy>
   <ASM.HideColumn>Hide column</ASM.HideColumn>
+  <ASM.ResetColumns>Reset column settings</ASM.ResetColumns>
   <ASM.ResetPriorities>Reset priorities</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Reset special rules</ASM.ResetSpecialRules>
   <ASM.ResetKind>Reset kind settings</ASM.ResetKind>
