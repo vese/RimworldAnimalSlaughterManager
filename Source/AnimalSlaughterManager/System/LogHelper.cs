@@ -11,8 +11,8 @@ namespace ASM;
 public static class LogHelper
 {
     /// <summary>The line: the mod's tag, the map's name when there is one, then the text.</summary>
-    public static string Line(Map? map, string text) => "[ASM] " + (map != null ? map + ": " : "") + text;
+    public static string GetLine(Map? map, string text) => "[ASM] " + (map != null ? map + ": " : "") + text;
 
     /// <summary>Writes the line to the game's log (Log.Message).</summary>
-    public static void Message(Map? map, string text) => Log.Message(Line(map, text));
+    public static void Message(Map? map, string text) => Log.Message(GetLine(map, text));
 }
