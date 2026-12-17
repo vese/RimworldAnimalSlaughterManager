@@ -4,11 +4,12 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The bond condition option of the special lists' add-condition menu.</summary>
+/// <summary>The bond condition option of the special lists' add-condition menu: named by both variants of the
+/// condition (ConditionMenuLabelHelper), it adds the «bonded» one.</summary>
 public sealed class BondConditionOptionsSource : IConditionOptionsSource
 {
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        options.Add(new FloatMenuOption(ASMKeys.CondBondHas.Translate(), () => addCondition(new BondCondition { has = true })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondBondHas.Translate(), ASMKeys.CondBondMissing.Translate()), () => addCondition(new BondCondition { has = true })));
     }
 }

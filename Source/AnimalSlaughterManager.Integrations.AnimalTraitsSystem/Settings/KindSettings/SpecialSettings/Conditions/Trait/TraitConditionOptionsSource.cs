@@ -6,7 +6,8 @@ namespace ASM;
 
 /// <summary>
 /// Adds the trait condition options to the special lists' add-condition menu: concrete traits via the trait picker
-/// and the general «any trait» condition.
+/// and the general «any trait» condition — its option is named by both of the condition's «has» and «has not»
+/// variants (ConditionMenuLabelHelper); the trait type and the inheritability it cycles in the row are not named.
 /// </summary>
 public sealed class TraitConditionOptionsSource : IConditionOptionsSource
 {
@@ -26,7 +27,7 @@ public sealed class TraitConditionOptionsSource : IConditionOptionsSource
                     addCondition(new TraitCondition { has = true, trait = def });
                 }
             }))));
-        options.Add(new FloatMenuOption(ASMKeys.CondTraitHas.Translate(),
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
             () => addCondition(new TraitGeneralCondition { has = true, type = TraitType.Both })));
     }
 }

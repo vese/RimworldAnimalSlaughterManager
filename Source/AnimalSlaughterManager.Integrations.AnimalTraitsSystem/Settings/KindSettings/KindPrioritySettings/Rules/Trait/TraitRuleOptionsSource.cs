@@ -5,7 +5,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>Adds the trait rule options to the add-rule menu: concrete traits via the trait
-/// picker and the general «any trait» rule.</summary>
+/// picker and the general «any trait» rule — its option is named by both of the rule's «has» and
+/// «has not» variants (RuleMenuLabelHelper); the trait type and the inheritability it cycles in the row
+/// are not named.</summary>
 public sealed class TraitRuleOptionsSource : IRuleOptionsSource
 {
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
@@ -25,7 +27,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
                 }
             }))));
 
-        options.Add(new FloatMenuOption(ASMKeys.CondTraitHas.Translate(),
+        options.Add(new FloatMenuOption(RuleMenuLabelHelper.Variants(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
             () => addRule(new TraitGeneralPriorityRule { has = true, type = TraitType.Both })));
     }
 }

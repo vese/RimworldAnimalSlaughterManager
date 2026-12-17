@@ -6,7 +6,8 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Disease condition options of the special lists' add-condition menu: a specific disease (submenu) and any disease at all.</summary>
+/// <summary>Disease condition options of the special lists' add-condition menu: a specific disease (submenu) and any
+/// disease at all — the latter named by both variants of its condition (ConditionMenuLabelHelper).</summary>
 public sealed class DiseaseConditionOptionsSource : IConditionOptionsSource
 {
     private static readonly DefListCache<HediffDef> sickDefs = new();
@@ -15,7 +16,7 @@ public sealed class DiseaseConditionOptionsSource : IConditionOptionsSource
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
             () => OpenDiseaseSubmenu(addCondition)));
-        options.Add(new FloatMenuOption(ASMKeys.CondDiseaseAnyHas.Translate(), () => addCondition(new DiseaseAnyCondition { has = true })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondDiseaseAnyHas.Translate(), ASMKeys.CondDiseaseAnyMissing.Translate()), () => addCondition(new DiseaseAnyCondition { has = true })));
     }
 
     // The submenu of the diseases that make sick; the chosen one is the condition of a new rule.

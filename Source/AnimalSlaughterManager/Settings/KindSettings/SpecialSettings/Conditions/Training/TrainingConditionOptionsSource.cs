@@ -7,7 +7,7 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>Training condition options of the special lists' add-condition menu: a specific trainable (submenu, availability depends on the kind) and the general training level.</summary>
+/// <summary>Training condition options of the special lists' add-condition menu: a specific trainable (submenu, availability depends on the kind) and the general training level — its option is named by the levels of the condition, all four are named in the row.</summary>
 public sealed class TrainingConditionOptionsSource : IConditionOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();

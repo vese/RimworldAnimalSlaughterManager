@@ -72,7 +72,7 @@
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Trained partially, but not fully</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
-  <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
+  <ASM.CondTrainingLevel>Training level: untrained / partial / full</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
