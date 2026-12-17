@@ -17,7 +17,7 @@ public static class GlobalSettingsChangeHelper
     /// The kinds that follow the globals — the ones a change of the globals reaches. Read before the global moves:
     /// a follower is a kind whose directions all equal the globals now.
     /// </summary>
-    public static List<ThingDef> GetFollowers(Dictionary<ThingDef, KindSettings> kindSettings, GlobalSettings settings) =>
+    public static List<ThingDef> GetFollowers(GlobalSettings settings, Dictionary<ThingDef, KindSettings> kindSettings) =>
         [.. kindSettings.Where(pair => pair.Value.preferenceSettings.Matches(settings.preferenceSettings, pair.Key)).Select(pair => pair.Key)];
 
     /// <summary>Sets the direction of the bucket: to the global and to every follower that has the bucket.</summary>
@@ -47,7 +47,7 @@ public static class GlobalSettingsChangeHelper
         }
 
         // Before the global moves: the kinds that follow it are the ones equal to it now.
-        var followers = GetFollowers(kindSettings, settings);
+        var followers = GetFollowers(settings, kindSettings);
         void apply() => Apply(settings, kindSettings, bucket, value, followers);
 
         if (ASMMod.Settings.confirmGlobalChange)
