@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ASM;
 
@@ -12,6 +14,9 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
         int? closedPregnant = null;
         int? closedNotPregnant = null;
 
+        // The rules that have closed a state by now — the sets a message tells of.
+        IEnumerable<int> GetClaimers() => new[] { closedPregnant, closedNotPregnant }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
+
         foreach (var (index, rule) in GetOrderedRules())
         {
             var has = ((PregnancyPriorityRule)rule).has;
@@ -19,7 +24,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
 
             if (alreadyClosed is int closer)
             {
-                MarkRedundant(addProblem, index, [closer]);
+                MarkRedundant(addProblem, index, [closer], GetClaimers());
                 continue;
             }
 
@@ -34,7 +39,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
 
             if (closedPregnant.HasValue && closedNotPregnant.HasValue)
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, GetClaimers());
             }
         }
     }

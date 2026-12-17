@@ -72,6 +72,10 @@ public static class ASMKeys
     public const string ValidationRedundant = "ASM.ValidationRedundant";
     public const string ValidationExhausts = "ASM.ValidationExhausts";
     public const string ValidationRuleRef = "ASM.ValidationRuleRef";
+    public const string ValidationSetRef = "ASM.ValidationSetRef";
+    public const string ValidationSetsClosedAbove = "ASM.ValidationSetsClosedAbove";
+    public const string ValidationSetsCloses = "ASM.ValidationSetsCloses";
+    public const string ValidationSetsClosesNone = "ASM.ValidationSetsClosesNone";
     public const string CondToggleTip = "ASM.CondToggleTip";
     public const string CondTraitHas = "ASM.CondTraitHas";
     public const string CondTraitMissing = "ASM.CondTraitMissing";
