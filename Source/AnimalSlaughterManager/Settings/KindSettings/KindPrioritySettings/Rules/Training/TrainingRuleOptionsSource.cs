@@ -8,7 +8,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>Training rule options of the add-rule menu: a specific trainable (submenu,
-/// availability depends on the kind) and the general training-level rule.</summary>
+/// availability depends on the kind) and the general training-level rule — its option is named by the
+/// levels of the rule, all four are named in the row.</summary>
 public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();
