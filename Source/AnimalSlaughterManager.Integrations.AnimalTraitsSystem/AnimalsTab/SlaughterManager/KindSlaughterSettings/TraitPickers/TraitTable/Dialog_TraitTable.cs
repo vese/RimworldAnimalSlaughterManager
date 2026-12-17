@@ -24,6 +24,7 @@ public abstract class Dialog_TraitTable : MapWindow
     private const float BottomBarHeight = 40f;    // the Add-selected bar under the table
     private const float AddButtonWidth = 220f;
     private const float ShowAllButtonWidth = 180f;
+    private const float ResetColumnsButtonWidth = 180f;
     private const float SmallIconSize = 16f;      // TexButton.CloseXSmall
     private const float HideButtonWidth = SmallIconSize + UIConstants.ButtonPaddingY;
 
@@ -35,10 +36,7 @@ public abstract class Dialog_TraitTable : MapWindow
     private static readonly Color DarkPanelBg = new(0.16f, 0.16f, 0.16f, 0.97f);
 
     private readonly List<TraitTableRow> rows;
-    private readonly List<TraitTableColumn> columns;
-    private readonly HashSet<string> hidden = [];
-    private TraitTableColumn sortColumn; // the column itself, not its place in the list: a dragged column keeps the sort
-    private bool sortAscending = true;
+    private readonly TraitTableColumnLayout layout; // the order of the columns, the hidden ones and the sort
     private int columnGroup = -1;
     private Vector2 scroll;
     private string search = "";
@@ -60,7 +58,7 @@ public abstract class Dialog_TraitTable : MapWindow
         absorbInputAroundWindow = true;
 
         rows = [.. AtsApi.KnownTraitDefs.Select(def => new TraitTableRow(def, animal))];
-        columns =
+        layout = new TraitTableColumnLayout(
         [
             TraitTableColumn.Name(),
             TraitTableColumn.Type(),
@@ -68,8 +66,7 @@ public abstract class Dialog_TraitTable : MapWindow
             TraitTableColumn.Applicability(),
             .. rows.SelectMany(row => row.Stats.Keys).Distinct().OrderBy(stat => stat.label).Select(stat => TraitTableColumn.ForStat(stat)),
             .. rows.SelectMany(row => row.Caps.Keys).Distinct().OrderBy(cap => cap.label).Select(cap => TraitTableColumn.ForCap(cap)),
-        ];
-        sortColumn = columns[0]; // Name
+        ]);
     }
 
     /// <summary>Width of the leading column the subclass draws in front of the Name column.</summary>
@@ -125,7 +122,7 @@ public abstract class Dialog_TraitTable : MapWindow
     {
         Text.Font = GameFont.Small;
 
-        var visibleColumns = VisibleColumns;
+        var visibleColumns = layout.VisibleColumns;
         var visibleRows = GetVisibleRows(search.Trim());
         float tableTop = DrawSearch(inRect);
         DrawTable(new Rect(inRect.x, tableTop, inRect.width, inRect.yMax - BottomBarHeight - tableTop), visibleColumns, visibleRows);
@@ -147,8 +144,6 @@ public abstract class Dialog_TraitTable : MapWindow
         GUI.DragWindow(new Rect(inRect.x, inRect.yMax - BottomBarHeight, inRect.width, BottomBarHeight)); // bottom bar (below table)
     }
 
-    private List<TraitTableColumn> VisibleColumns => [.. columns.Where(col => !hidden.Contains(col.Key))];
-
     // The rows in the sort order, kept to the names containing the filter; all of them when it is empty.
     private List<TraitTableRow> GetVisibleRows(string filter)
     {
@@ -161,7 +156,7 @@ public abstract class Dialog_TraitTable : MapWindow
 
     private List<TraitTableRow> SortedRows()
     {
-        var col = sortColumn;
+        var col = layout.SortColumn;
         IOrderedEnumerable<TraitTableRow> ordered = col.Kind switch
         {
             TraitTableColumnKind.Type => rows.OrderBy(row => row.IsBad ? 1 : 0),
@@ -172,7 +167,7 @@ public abstract class Dialog_TraitTable : MapWindow
             _ => rows.OrderBy(row => row.Def.LabelCap.ToString()),
         };
 
-        return sortAscending ? [.. ordered] : [.. ordered.Reverse()];
+        return layout.SortAscending ? [.. ordered] : [.. ordered.Reverse()];
     }
 
     // The search row: magnifier, the field over the left half, clear ✕. Returns where the table starts.
@@ -237,29 +232,13 @@ public abstract class Dialog_TraitTable : MapWindow
 
         if (Event.current.type == EventType.Repaint)
         {
-            columnGroup = ReorderableWidget.NewGroup((from, to) => ReorderColumns(reorderable, from, to), ReorderableDirection.Horizontal, rect);
+            columnGroup = ReorderableWidget.NewGroup((from, to) => layout.Reorder(reorderable, from, to), ReorderableDirection.Horizontal, rect);
         }
 
         var titles = DrawHeaderTitles(rect, visibleColumns);
         DrawHeaderControls(rect, visibleColumns);
         DrawHeaderGrid(rect, visibleColumns);
         DrawHoveredTitle(titles);
-    }
-
-    // from/to index the reorderable (non-Name) columns.
-    private void ReorderColumns(List<TraitTableColumn> reorderable, int from, int to)
-    {
-        if (from < 0 || from >= reorderable.Count || to < 0 || to > reorderable.Count || from == to)
-        {
-            return;
-        }
-
-        int index = columns.IndexOf(reorderable[from]);
-        var column = columns[index];
-        columns.RemoveAt(index);
-        // The target index is looked up AFTER the removal, so it already reflects the shift.
-        int target = to == reorderable.Count ? columns.Count : columns.IndexOf(reorderable[to]);
-        columns.Insert(target, column);
     }
 
     // Top row: clickable column names (click = sort), truncated. Returns the cells, for the hovered one to be
@@ -276,13 +255,13 @@ public abstract class Dialog_TraitTable : MapWindow
 
             if (Widgets.ButtonInvisible(cell))
             {
-                SetSort(col);
+                layout.SetSort(col);
             }
 
             bool wrap = Text.WordWrap;
             Text.WordWrap = false;
             Text.Anchor = TextAnchor.MiddleCenter;
-            GUI.color = col == sortColumn ? Color.cyan : Color.white;
+            GUI.color = col == layout.SortColumn ? Color.cyan : Color.white;
             Widgets.Label(cell, col.Header.Truncate(col.Width - 4f));
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
@@ -294,19 +273,6 @@ public abstract class Dialog_TraitTable : MapWindow
         return titles;
     }
 
-    private void SetSort(TraitTableColumn col)
-    {
-        if (col == sortColumn)
-        {
-            sortAscending = !sortAscending;
-        }
-        else
-        {
-            sortColumn = col;
-            sortAscending = true;
-        }
-    }
-
     // Sub row: Name = sort button only; others = sort button + drag handle + hide button.
     private void DrawHeaderControls(Rect rect, List<TraitTableColumn> visibleColumns)
     {
@@ -315,19 +281,19 @@ public abstract class Dialog_TraitTable : MapWindow
         foreach (var col in visibleColumns)
         {
             bool isName = col.Kind == TraitTableColumnKind.Name;
-            bool isSort = col == sortColumn;
+            bool isSort = col == layout.SortColumn;
             Rect sub = new(x, rect.y + HeaderTopH, col.Width, HeaderSubH);
             Rect sortButton = new(sub.x, sub.y, UIConstants.IconSize, HeaderSubH);
             TooltipHandler.TipRegion(sortButton, ASMKeys.SortBy.Translate());
 
             if (Widgets.ButtonInvisible(sortButton))
             {
-                SetSort(col);
+                layout.SetSort(col);
             }
 
             Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = isSort ? Color.cyan : SortColumnTint;
-            Widgets.Label(sortButton, isSort ? (sortAscending ? "▲" : "▼") : "↕");
+            Widgets.Label(sortButton, isSort ? (layout.SortAscending ? "▲" : "▼") : "↕");
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
 
@@ -344,7 +310,7 @@ public abstract class Dialog_TraitTable : MapWindow
 
             if (Widgets.ButtonImage(hideButton, TexButton.CloseXSmall))
             {
-                ToggleHidden(col);
+                layout.ToggleHidden(col);
             }
 
             GUI.color = Color.white;
@@ -359,14 +325,6 @@ public abstract class Dialog_TraitTable : MapWindow
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
             x += col.Width;
-        }
-    }
-
-    private void ToggleHidden(TraitTableColumn col)
-    {
-        if (!hidden.Remove(col.Key))
-        {
-            hidden.Add(col.Key);
         }
     }
 
@@ -407,7 +365,7 @@ public abstract class Dialog_TraitTable : MapWindow
                 Rect over = new(cell.x, cell.y, textWidth, cell.height);
                 GUI.color = DarkPanelBg;
                 GUI.DrawTexture(over, Texture2D.whiteTexture);
-                GUI.color = col == sortColumn ? Color.cyan : Color.white;
+                GUI.color = col == layout.SortColumn ? Color.cyan : Color.white;
                 bool wrap = Text.WordWrap;
                 Text.WordWrap = false;
                 Text.Anchor = TextAnchor.MiddleCenter;
@@ -476,6 +434,7 @@ public abstract class Dialog_TraitTable : MapWindow
         Text.Anchor = TextAnchor.UpperLeft;
     }
 
+    // The Add-selected button, then the two over the columns: the hidden ones back, and everything as the window opened.
     private void DrawBottomBar(Rect inRect)
     {
         float y = inRect.yMax - BottomBarHeight + UIConstants.GapY;
@@ -487,9 +446,18 @@ public abstract class Dialog_TraitTable : MapWindow
             Close();
         }
 
-        if (Widgets.ButtonText(new Rect(addButton.xMax + UIConstants.GapY, y, ShowAllButtonWidth, UIConstants.ButtonHeight), ASMKeys.ShowAllColumns.Translate()))
+        Rect showAllButton = new(addButton.xMax + UIConstants.GapY, y, ShowAllButtonWidth, UIConstants.ButtonHeight);
+
+        if (Widgets.ButtonText(showAllButton, ASMKeys.ShowAllColumns.Translate()))
         {
-            hidden.Clear();
+            layout.ShowAll();
+        }
+
+        Rect resetButton = new(showAllButton.xMax + UIConstants.GapY, y, ResetColumnsButtonWidth, UIConstants.ButtonHeight);
+
+        if (Widgets.ButtonText(resetButton, ASMKeys.ResetColumns.Translate()))
+        {
+            layout.Reset();
         }
     }
 }

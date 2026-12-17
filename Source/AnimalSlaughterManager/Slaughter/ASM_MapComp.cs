@@ -10,6 +10,19 @@ namespace ASM;
 /// </summary>
 public class ASM_MapComp : MapComponent
 {
+    /// <summary>
+    /// One subscription to the settings tracker for all the maps there are, made when the first component comes to be.
+    /// A component must not subscribe itself: the game gives a map no notice when its game is left for another save,
+    /// a new game or the main menu — <see cref="Current.Game"/> is only replaced, and <c>MapRemoved</c> comes to a map
+    /// that the game removes alone — so a subscribed component, and with it its map (the animals, the things, the
+    /// grids), stays reachable from the static event for as long as the game runs. The one handler asks the current
+    /// game for its maps and keeps none of them.
+    /// </summary>
+    static ASM_MapComp()
+    {
+        SettingsChangeTracker.Changed += MarkMapsDirty;
+    }
+
     /// <summary>The mod's root settings — everything the features own.</summary>
     public SlaughterSettings settings = new();
     public bool dirty = true;
@@ -17,13 +30,6 @@ public class ASM_MapComp : MapComponent
 
     public ASM_MapComp(Map map) : base(map)
     {
-        SettingsChangeTracker.Changed += MarkDirty;
-    }
-
-    public override void MapRemoved()
-    {
-        base.MapRemoved();
-        SettingsChangeTracker.Changed -= MarkDirty;
     }
 
     /// <summary>
@@ -36,6 +42,19 @@ public class ASM_MapComp : MapComponent
         settings.map = map;
         settings.HandDownMap();
         settings.pregnantSlaughter.ImportVanilla(map.autoSlaughterManager?.configs ?? []);
+    }
+
+    /// <summary>
+    /// Any change of the mod's settings makes the list of every map of the current game stale; the map gets a new one
+    /// at the next request (<see cref="Patch_AutoSlaughter_List"/>). A removed map is not among the game's maps
+    /// anymore, and the maps of a game that was left are not asked at all.
+    /// </summary>
+    private static void MarkMapsDirty()
+    {
+        foreach (var map in Current.Game?.Maps ?? [])
+        {
+            map.GetComponent<ASM_MapComp>()?.MarkDirty();
+        }
     }
 
     public void MarkDirty() => dirty = true;
