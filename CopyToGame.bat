@@ -31,8 +31,10 @@ goto :fail
 ::    папка мода всегда несёт About\About.xml; несуществующая и пустая папка не мешают.
 :: 3. В About\About.xml другой packageId — это папка чужого мода или папка игры (у её Data\Core тоже есть
 ::    About\About.xml): папка этого мода узнаётся по packageId в About\About.xml — vesilya.animalslaughtermanager.
-::    Файл подан в findstr через type: findstr — не юникодная программа и на системе с латинской кодовой страницей
-::    не открывает файл по пути с кириллицей, а type — команда cmd, пути читает как есть.
+::    Файл разбирается как XML средствами PowerShell (есть в каждой Windows): наш packageId встречается и в чужих
+::    файлах — в зависимостях аддона (modDependencies, loadAfter), — поэтому строка файла не годится, сверяется
+::    сам элемент packageId. PowerShell недоступна или файл не разобрался — отказ. Путь уходит в PowerShell
+::    через переменную среды, а не через командную строку: кавычки и спецсимволы в пути не ломают команду.
 :: Все три останавливают скрипт с ошибкой, ничего не удаляя и не копируя (BuildAndCopyToGame.bat зовёт этот скрипт).
 set "MSG="
 if exist "%DEST%\.git" set "MSG=DEST points at a repository (.git inside), nothing is deleted"
@@ -41,9 +43,10 @@ if not defined MSG if exist "%DEST%\CopyToGame.bat" set "MSG=DEST points at a re
 if defined MSG goto :fail
 if not exist "%DEST%" goto :dest_checked
 if not exist "%DEST%\About\About.xml" goto :dest_no_about
-type "%DEST%\About\About.xml" 2>nul | findstr /i /l /c:"vesilya.animalslaughtermanager" >nul 2>&1
-if not errorlevel 1 goto :dest_checked
-set "MSG=DEST is not this mod's folder (About\About.xml inside has another packageId), nothing is deleted: DEST must be the folder of Animal Slaughter Manager itself, not another mod's or the game folder"
+set "OWN_ID=vesilya.animalslaughtermanager"
+powershell -NoProfile -NonInteractive -Command "try{$x=[xml][IO.File]::ReadAllText((Join-Path $env:DEST 'About\About.xml'));$n=$x.SelectSingleNode('/ModMetaData/packageId');if($n -and $n.InnerText.Trim() -ieq $env:OWN_ID){exit 0}}catch{};exit 1" >nul 2>&1
+if "%errorlevel%"=="0" goto :dest_checked
+set "MSG=DEST is not this mod's folder (About\About.xml inside names another packageId or cannot be read as XML), nothing is deleted: DEST must be the folder of Animal Slaughter Manager itself, not another mod's or the game folder"
 goto :fail
 :dest_no_about
 set "EMPTY=1"
