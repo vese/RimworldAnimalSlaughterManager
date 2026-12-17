@@ -165,10 +165,12 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
+        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    V1 & V3 --> V4
     RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
