@@ -287,6 +287,7 @@ flowchart TB
         CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
+        RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -314,6 +315,8 @@ flowchart TB
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
     ACP -->|"клик: первый проблемный вид"| KD
+    T1 & T2 -->|"кнопки сброса шапки"| RCH
+    RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
         CFG["ванильные AutoSlaughterConfig<br/>лимиты · allowSlaughterBonded<br/>→ Notify_ConfigChanged"]:::vanilla
