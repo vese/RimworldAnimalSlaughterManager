@@ -100,7 +100,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.7/Assembl
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
 - Группа валидации: состояние (блок, флаг) помнит каждую заявку подходящего правила, а не только первую — из заявок `RuleGroup.GetNeededClaimers` выбирает те, что назовёт сообщение об избыточности; одна первая заявка — сообщение называет лишние правила (ASM-0068, `TrainingRuleGroup`).
-- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
+- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`. Флажок «Беременные» ванильного окна забоя менеджера не уведомляет (`Docs/RimworldApi.md`, `Dialog_AutoSlaughter`) — за ним следит `Patch_AutoSlaughter_Window` и сообщает сам; новое место, где игра пишет `allowSlaughterPregnant`, требует того же.
 - На статическое событие (`SettingsChangeTracker.Changed`) не подписывать экземпляры карты: игра не деинициализирует карты при смене игры, подписанный компонент держит свою карту (утечка, #166). Подписка одна — статический обработчик `ASM_MapComp` по `Current.Game.Maps` (`Docs/Architecture.md`, «Движок забоя»).
 - Списки def'ов — только через `DefListCache` (`System/`); чужой def (вставить колонку в таблицу) меняют XML-патчем из `Patches/`, не из статического конструктора — почему, в `Docs/RimworldApi.md`, «Сейвы и def'ы».
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
