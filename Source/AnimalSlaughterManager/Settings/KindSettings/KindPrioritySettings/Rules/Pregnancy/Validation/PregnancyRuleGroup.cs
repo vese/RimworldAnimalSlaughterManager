@@ -15,7 +15,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
         int? closedNotPregnant = null;
 
         // The rules that have closed a state by now — the sets a message tells of.
-        IEnumerable<int> GetClaimers() => new[] { closedPregnant, closedNotPregnant }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
+        IEnumerable<int> GetClosers() => new[] { closedPregnant, closedNotPregnant }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
 
         foreach (var (index, rule) in GetOrderedRules())
         {
@@ -24,7 +24,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
 
             if (alreadyClosed is int closer)
             {
-                MarkRedundant(addProblem, index, [closer], GetClaimers());
+                MarkRedundant(addProblem, index, [closer], GetClosers());
                 continue;
             }
 
@@ -39,7 +39,7 @@ public sealed class PregnancyRuleGroup : RuleGroup<PregnancyRuleGroup>
 
             if (closedPregnant.HasValue && closedNotPregnant.HasValue)
             {
-                MarkExhausts(addProblem, index, GetClaimers());
+                MarkExhausts(addProblem, index, GetClosers());
             }
         }
     }
