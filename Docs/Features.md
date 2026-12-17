@@ -283,7 +283,8 @@ flowchart TB
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
-        T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
+        T3["Tabs/GeneralSettings<br/>GeneralSettingsTab · GlobalSettingsChangeHelper"]
+        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
         RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
@@ -301,6 +302,10 @@ flowchart TB
     TBL -->|"«Настроить»"| KD
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     SET -.->|"hideVanillaSlaughterButton"| BTN
+    T3 -.->|"confirmGlobalChange"| SET
+    T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
+    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
+    CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
