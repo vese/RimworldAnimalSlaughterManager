@@ -38,12 +38,12 @@ public class SpecialSettingsTab(KindSettings settings, ThingDef animalDef) : Bas
 
     private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        settings.specialRules.Reset();
+        ResetConfirmationHelper.Ask(settings.specialRules.Customized, ASMKeys.ConfirmResetSpecialRules.Translate(animalDef.LabelCap), settings.specialRules.Reset);
     }
 
     private static void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        settings.Reset(comp.GlobalSettings);
+        ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
     }
 
     protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider comp, ThingDef _animalDef)
