@@ -107,7 +107,6 @@
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
   <ASM.ValidationExhausts>Это правило закрывает последнюю комбинацию — все правила ниже никогда не сработают</ASM.ValidationExhausts>
-  <ASM.CondProblemTip>Конфликт или дубликат: {0}</ASM.CondProblemTip>
   <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условия вверху, забиваются последними, внизу — первыми. Оставшиеся сортируются по возрасту из настроек выше.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
@@ -157,6 +156,7 @@
   <ASM.No>Нет</ASM.No>
   <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
   <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
+  <ASM.ResetColumns>Сброс настроек колонок</ASM.ResetColumns>
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
