@@ -1,0 +1,2 @@
+# Windows batch files keep CRLF whatever core.autocrlf is: cmd.exe stumbles over LF at labels and lines with Cyrillic.
+*.bat text eol=crlf
