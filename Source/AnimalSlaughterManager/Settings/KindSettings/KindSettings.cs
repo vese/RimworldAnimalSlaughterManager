@@ -18,6 +18,18 @@ public class KindSettings : IExposable
     /// </summary>
     public SpecialRulesSettings specialRules = new();
 
+    /// <summary>
+    /// Hands the map these settings belong to, when they are a map's, down to every part that names it in a line of the
+    /// log: the kind's lists, its directions and its special rules (SpecialRulesSettings.HandDownMap). The root gives it
+    /// (SlaughterSettings.HandDownMap, GetKindSettings).
+    /// </summary>
+    public void HandDownMap(Map? map)
+    {
+        prioritySettings.map = map;
+        preferenceSettings.map = map;
+        specialRules.HandDownMap(map);
+    }
+
     public KindSettings()
     {
         preferenceSettings = new();
