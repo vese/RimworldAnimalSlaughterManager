@@ -50,6 +50,14 @@ public abstract class BasePriorityRule : IExposable
     /// </summary>
     public virtual bool WorksForKind(ThingDef? animalDef) => true;
 
+    /// <summary>
+    /// Whether the rule belongs in the bucket's list — the pregnancy rule in the adult females' alone. A rule
+    /// that does not belong is neither offered in the bucket's add menu nor brought in by a preset applied to
+    /// the bucket: the menu and the preset ask the rule the same question. Of the bucket alone, so it is
+    /// answered without a kind too; of the kind the rule is asked apart (<see cref="WorksForKind"/>).
+    /// </summary>
+    public virtual bool IsSuitableFor(RuleBucket bucket) => true;
+
     public void ChangeVariant()
     {
         ChangeVariantInternal();
