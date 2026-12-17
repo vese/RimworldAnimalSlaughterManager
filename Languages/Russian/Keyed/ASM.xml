@@ -119,6 +119,13 @@
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Любая болезнь</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Любая заживающая травма</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Любая постоянная травма</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Любой имплант</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Любая черта</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение спрашивает подтверждение.</ASM.GeneralTabHelp>
