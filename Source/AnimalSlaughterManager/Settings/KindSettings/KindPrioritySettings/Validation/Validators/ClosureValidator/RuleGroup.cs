@@ -12,6 +12,7 @@ namespace ASM;
 public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSelf>, new()
 {
     private readonly Dictionary<Type, List<(int index, BasePriorityRule rule)>> rules = new();
+    private readonly Dictionary<int, BasePriorityRule> rulesByIndex = new();
 
     public IReadOnlyDictionary<Type, List<(int index, BasePriorityRule rule)>> Rules => rules;
 
@@ -24,6 +25,7 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
         }
 
         list.Add((index, rule));
+        rulesByIndex[index] = rule;
         AcceptData(rule);
     }
 
@@ -36,12 +38,12 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
     protected IEnumerable<(int index, BasePriorityRule rule)> GetOrderedRules() =>
         rules.Values.SelectMany(list => list).OrderBy(entry => entry.index);
 
-    /// <summary>Marks the rule redundant, listing the 1-based numbers of the rules that
-    /// together close its states.</summary>
-    protected static void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers)
+    /// <summary>Marks the rule redundant, naming the rules that together close its states — each by the caption of
+    /// its row and its number; every claim is a rule of this group.</summary>
+    protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers)
     {
-        var numbers = closers.Distinct().OrderBy(n => n).Select(n => n + 1);
-        addProblem(index, ASMKeys.ValidationRedundant.Translate(string.Join(", ", numbers)));
+        var names = closers.Distinct().OrderBy(n => n).Select(n => RuleNamingHelper.GetNameWithNumber(rulesByIndex[n], n));
+        addProblem(index, ASMKeys.ValidationRedundant.Translate(string.Join(", ", names)));
     }
 
     protected static void MarkExhausts(Action<int, string> addProblem, int index)
