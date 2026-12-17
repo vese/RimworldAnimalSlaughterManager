@@ -92,7 +92,7 @@ flowchart TB
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
-        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»"]
+        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»<br/>первой называет карту — LogHelper"]
     end
 
     subgraph IN["Входы Build"]
@@ -122,7 +122,7 @@ flowchart TB
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart TB
     subgraph ST["Settings/"]
-        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider"]
+        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
@@ -165,10 +165,12 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
+        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    V1 & V3 --> V4
     RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]

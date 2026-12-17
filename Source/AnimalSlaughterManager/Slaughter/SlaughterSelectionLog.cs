@@ -11,11 +11,16 @@ public sealed class SlaughterSelectionLog
 {
     private readonly StringBuilder lines = new();
     private readonly bool enabled;
+    private readonly Map? map;
 
-    /// <summary>Collects the breakdown only when verbose logging is on.</summary>
-    public SlaughterSelectionLog(bool enabled)
+    /// <summary>
+    /// Collects the breakdown only when verbose logging is on. <paramref name="map"/> is the map the list is built
+    /// for: its name opens the line (LogHelper).
+    /// </summary>
+    public SlaughterSelectionLog(bool enabled, Map? map = null)
     {
         this.enabled = enabled;
+        this.map = map;
     }
 
     /// <summary>Whether the breakdown is collected: with it off the build skips the work only the log needs.</summary>
@@ -30,12 +35,12 @@ public sealed class SlaughterSelectionLog
         }
     }
 
-    /// <summary>Writes the collected breakdown to the log under the summary line.</summary>
+    /// <summary>Writes the collected breakdown to the log under the summary line, the map named first.</summary>
     public void Write(string summary)
     {
         if (enabled)
         {
-            Log.Message("[ASM] Slaughter list: " + summary + "\n" + lines.ToString().TrimEnd());
+            LogHelper.Message(map, "Slaughter list: " + summary + "\n" + lines.ToString().TrimEnd());
         }
     }
 }
