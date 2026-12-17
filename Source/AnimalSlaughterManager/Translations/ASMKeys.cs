@@ -86,6 +86,9 @@ public static class ASMKeys
     public const string ConfigureKind = "ASM.ConfigureKind";
     public const string ConfirmDelete = "ASM.ConfirmDelete";
     public const string ConfirmDeleteKind = "ASM.ConfirmDeleteKind";
+    public const string ConfirmResetKind = "ASM.ConfirmResetKind";
+    public const string ConfirmResetPriorities = "ASM.ConfirmResetPriorities";
+    public const string ConfirmResetSpecialRules = "ASM.ConfirmResetSpecialRules";
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
