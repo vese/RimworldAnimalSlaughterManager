@@ -92,7 +92,7 @@ flowchart TB
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
-        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»"]
+        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»<br/>первой называет карту — LogHelper"]
     end
 
     subgraph IN["Входы Build"]
@@ -122,7 +122,7 @@ flowchart TB
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart TB
     subgraph ST["Settings/"]
-        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider"]
+        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
@@ -147,7 +147,7 @@ flowchart TB
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · IsSuitableFor · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
@@ -165,10 +165,12 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
+        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    V1 & V3 --> V4
     RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
@@ -186,7 +188,7 @@ flowchart TB
     KPR -->|"какие корзины показывает виду"| KSS
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
-    RP -->|"пометка условия; пункта меню нет,<br/>если виду не бывает (WorksForKind)"| KSS
+    RP -->|"пометка условия; пункта меню нет и пресет отсеивает,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
