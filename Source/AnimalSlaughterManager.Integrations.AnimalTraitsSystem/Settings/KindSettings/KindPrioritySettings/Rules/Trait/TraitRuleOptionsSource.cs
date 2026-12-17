@@ -27,7 +27,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
                 }
             }))));
 
-        options.Add(new FloatMenuOption(RuleMenuLabelHelper.Variants(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
+        options.Add(new FloatMenuOption(RuleMenuLabelHelper.GetLabel(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
             () => addRule(new TraitGeneralPriorityRule { has = true, type = TraitType.Both })));
     }
 }

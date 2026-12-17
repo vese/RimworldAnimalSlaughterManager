@@ -10,6 +10,6 @@ public sealed class BondConditionOptionsSource : IConditionOptionsSource
 {
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondBondHas.Translate(), ASMKeys.CondBondMissing.Translate()), () => addCondition(new BondCondition { has = true })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondBondHas.Translate(), ASMKeys.CondBondMissing.Translate()), () => addCondition(new BondCondition { has = true })));
     }
 }

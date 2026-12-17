@@ -17,12 +17,12 @@ public sealed class HediffRuleOptionsSource : IRuleOptionsSource
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(), () => OpenSubmenu(HediffKind.Disease, disease => addRule(new DiseasePriorityRule { has = true, disease = disease }))));
-        AddOption(options, RuleMenuLabelHelper.Variants(ASMKeys.CondDiseaseAnyHas.Translate(), ASMKeys.CondDiseaseAnyMissing.Translate()), () => addRule(new DiseaseAnyPriorityRule { has = true }));
+        AddOption(options, RuleMenuLabelHelper.GetLabel(ASMKeys.CondDiseaseAnyHas.Translate(), ASMKeys.CondDiseaseAnyMissing.Translate()), () => addRule(new DiseaseAnyPriorityRule { has = true }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddInjury.Translate(), () => OpenSubmenu(HediffKind.Injury, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
-        AddOption(options, RuleMenuLabelHelper.Variants(ASMKeys.CondInjuryAnyHas.Translate(), ASMKeys.CondInjuryAnyMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Injury }));
-        AddOption(options, RuleMenuLabelHelper.Variants(ASMKeys.CondInjuryLastingHas.Translate(), ASMKeys.CondInjuryLastingMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.LastingInjury }));
+        AddOption(options, RuleMenuLabelHelper.GetLabel(ASMKeys.CondInjuryAnyHas.Translate(), ASMKeys.CondInjuryAnyMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Injury }));
+        AddOption(options, RuleMenuLabelHelper.GetLabel(ASMKeys.CondInjuryLastingHas.Translate(), ASMKeys.CondInjuryLastingMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.LastingInjury }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddImplant.Translate(), () => OpenSubmenu(HediffKind.Implant, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
-        AddOption(options, RuleMenuLabelHelper.Variants(ASMKeys.CondImplantAnyHas.Translate(), ASMKeys.CondImplantAnyMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Implant }));
+        AddOption(options, RuleMenuLabelHelper.GetLabel(ASMKeys.CondImplantAnyHas.Translate(), ASMKeys.CondImplantAnyMissing.Translate()), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Implant }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddEffect.Translate(), () => OpenSubmenu(HediffKind.Effect, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
     }
 

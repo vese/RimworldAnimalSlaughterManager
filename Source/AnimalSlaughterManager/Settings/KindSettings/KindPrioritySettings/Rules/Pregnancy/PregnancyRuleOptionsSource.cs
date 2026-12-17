@@ -16,7 +16,7 @@ public sealed class PregnancyRuleOptionsSource : IRuleOptionsSource
         // that cannot match an animal of the kind is not offered.
         if (bucket == RuleBucket.AdultFemale && KindSexHelper.CanGetPregnant(animalDef))
         {
-            options.Add(new FloatMenuOption(RuleMenuLabelHelper.Variants(ASMKeys.CondPregnantHas.Translate(), ASMKeys.CondPregnantMissing.Translate()), () => addRule(new PregnancyPriorityRule { has = true })));
+            options.Add(new FloatMenuOption(RuleMenuLabelHelper.GetLabel(ASMKeys.CondPregnantHas.Translate(), ASMKeys.CondPregnantMissing.Translate()), () => addRule(new PregnancyPriorityRule { has = true })));
         }
     }
 }

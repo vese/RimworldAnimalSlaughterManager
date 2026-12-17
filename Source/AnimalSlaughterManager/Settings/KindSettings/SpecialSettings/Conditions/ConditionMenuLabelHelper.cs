@@ -12,6 +12,6 @@ namespace ASM;
 /// </summary>
 public static class ConditionMenuLabelHelper
 {
-    public static TaggedString Variants(TaggedString has, TaggedString missing) =>
+    public static TaggedString GetLabel(TaggedString has, TaggedString missing) =>
         new TaggedString($"{has} / {missing}");
 }

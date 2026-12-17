@@ -10,6 +10,6 @@ public sealed class BondRuleOptionsSource : IRuleOptionsSource
 {
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        options.Add(new FloatMenuOption(RuleMenuLabelHelper.Variants(ASMKeys.CondBondHas.Translate(), ASMKeys.CondBondMissing.Translate()), () => addRule(new BondPriorityRule { has = true })));
+        options.Add(new FloatMenuOption(RuleMenuLabelHelper.GetLabel(ASMKeys.CondBondHas.Translate(), ASMKeys.CondBondMissing.Translate()), () => addRule(new BondPriorityRule { has = true })));
     }
 }
