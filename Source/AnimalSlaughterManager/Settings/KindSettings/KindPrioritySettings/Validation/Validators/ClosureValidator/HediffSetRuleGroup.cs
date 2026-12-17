@@ -47,6 +47,7 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
         // The claims by any of a part, as rule indices: every claim of them has a rule behind it once it is made.
         IEnumerable<int> PartClaims(int?[] claims) => claims.Where(claimer => claimer.HasValue).Select(claimer => claimer.GetValueOrDefault());
 
+        // Every claim here is a rule that has closed a state — a claimed state is never claimed again —, so the claimers are the closers.
         IEnumerable<int> GetAllClaimers() =>
             has.Values
                 .Concat(notHas.Values)

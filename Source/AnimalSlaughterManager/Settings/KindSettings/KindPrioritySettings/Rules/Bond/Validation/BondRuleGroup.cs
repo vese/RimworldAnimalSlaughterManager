@@ -15,7 +15,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
         int? closedNotBonded = null;
 
         // The rules that have closed a state by now — the sets a message tells of.
-        IEnumerable<int> GetClaimers() => new[] { closedBonded, closedNotBonded }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
+        IEnumerable<int> GetClosers() => new[] { closedBonded, closedNotBonded }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
 
         foreach (var (index, rule) in GetOrderedRules())
         {
@@ -24,7 +24,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
 
             if (alreadyClosed is int closer)
             {
-                MarkRedundant(addProblem, index, [closer], GetClaimers());
+                MarkRedundant(addProblem, index, [closer], GetClosers());
                 continue;
             }
 
@@ -39,7 +39,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
 
             if (closedBonded.HasValue && closedNotBonded.HasValue)
             {
-                MarkExhausts(addProblem, index, GetClaimers());
+                MarkExhausts(addProblem, index, GetClosers());
             }
         }
     }
