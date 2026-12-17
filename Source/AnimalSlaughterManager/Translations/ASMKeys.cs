@@ -96,6 +96,7 @@ public static class ASMKeys
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
+    public const string ConfirmGlobalChangeDontShowAgain = "ASM.ConfirmGlobalChangeDontShowAgain";
     public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
@@ -161,6 +162,8 @@ public static class ASMKeys
     public const string SavePreset = "ASM.SavePreset";
     public const string SettingHideVanillaSlaughterButton = "ASM.SettingHideVanillaSlaughterButton";
     public const string SettingHideVanillaSlaughterButtonDesc = "ASM.SettingHideVanillaSlaughterButtonDesc";
+    public const string SettingConfirmGlobalChange = "ASM.SettingConfirmGlobalChange";
+    public const string SettingConfirmGlobalChangeDesc = "ASM.SettingConfirmGlobalChangeDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
