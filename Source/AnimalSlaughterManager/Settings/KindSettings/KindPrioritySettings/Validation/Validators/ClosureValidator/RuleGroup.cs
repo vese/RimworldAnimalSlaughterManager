@@ -39,16 +39,45 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
         rules.Values.SelectMany(list => list).OrderBy(entry => entry.index);
 
     /// <summary>Marks the rule redundant, naming the rules that together close its states — each by the caption of
-    /// its row and its number; every claim is a rule of this group.</summary>
-    protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers)
+    /// its row and its number; every claim is a rule of this group. The message then tells of the group's sets
+    /// (<see cref="SetsInfo"/>): those the rules above closed, and that this rule closes none.</summary>
+    protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers, IEnumerable<int> claimers)
     {
         var names = closers.Distinct().OrderBy(n => n).Select(n => RuleNamingHelper.GetNameWithNumber(rulesByIndex[n], n));
-        addProblem(index, ASMKeys.ValidationRedundant.Translate(string.Join(", ", names)));
+        string headline = ASMKeys.ValidationRedundant.Translate(string.Join(", ", names));
+
+        addProblem(index, headline + SetsInfo(index, claimers, closes: false));
     }
 
-    protected static void MarkExhausts(Action<int, string> addProblem, int index)
+    /// <summary>Marks the rule exhausting: it has closed the last open state. The message names no rule; it tells of
+    /// the group's sets — those the rules above closed and the one this rule does. <paramref name="claimers"/> are
+    /// the rules that hold a claim by now, this one among them once it has claimed.</summary>
+    protected void MarkExhausts(Action<int, string> addProblem, int index, IEnumerable<int> claimers)
     {
-        addProblem(index, ASMKeys.ValidationExhausts.Translate());
+        string headline = ASMKeys.ValidationExhausts.Translate();
+
+        addProblem(index, headline + SetsInfo(index, claimers, closes: true));
+    }
+
+    /// <summary>
+    /// The group's sets as a message tells of them, on the lines after its own (Specs/validation-rules.md, «Множества в
+    /// сообщении о закрытии»): the sets the rules above closed — one per rule that holds a claim — and, with
+    /// <paramref name="closes"/>, the one the rule closes. A set is named by the caption of the rule that closed it,
+    /// without the number: the caption with the number is a rule's name, for the player to go and fix; here the
+    /// message tells which animals are taken.
+    /// </summary>
+    private string SetsInfo(int index, IEnumerable<int> claimers, bool closes)
+    {
+        string Sets(IEnumerable<int> rules) => string.Join(", ", rules.Distinct().OrderBy(i => i).Select(i => ASMKeys.ValidationSetRef.Translate(rulesByIndex[i].Label)));
+
+        // The arguments are made before the key is taken: a key goes straight to Translate — the assembly is read for
+        // keys carried elsewhere untranslated.
+        var closed = Sets(claimers.Where(i => i != index));
+        var ownSet = Sets([index]);
+        string above = ASMKeys.ValidationSetsClosedAbove.Translate(closed);
+        string own = closes ? ASMKeys.ValidationSetsCloses.Translate(ownSet) : ASMKeys.ValidationSetsClosesNone.Translate();
+
+        return "\n" + above + "\n" + own;
     }
 
     /// <summary>Whether the rule that closed a state still counts: it must exist and, with
