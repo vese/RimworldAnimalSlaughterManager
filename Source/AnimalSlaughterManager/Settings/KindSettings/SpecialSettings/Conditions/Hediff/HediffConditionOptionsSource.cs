@@ -17,10 +17,10 @@ public sealed class HediffConditionOptionsSource : IConditionOptionsSource
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddInjury.Translate(), () => OpenSubmenu(HediffConditionKind.Injury, hediff => addCondition(new HediffCondition { has = true, hediff = hediff }))));
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondInjuryAnyHas.Translate(), ASMKeys.CondInjuryAnyMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.Injury })));
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondInjuryLastingHas.Translate(), ASMKeys.CondInjuryLastingMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.LastingInjury })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondInjuryAnyHas.Translate(), ASMKeys.CondInjuryAnyMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.Injury })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondInjuryLastingHas.Translate(), ASMKeys.CondInjuryLastingMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.LastingInjury })));
         options.Add(new FloatMenuOption(ASMKeys.CondAddImplant.Translate(), () => OpenSubmenu(HediffConditionKind.Implant, hediff => addCondition(new HediffCondition { has = true, hediff = hediff }))));
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondImplantAnyHas.Translate(), ASMKeys.CondImplantAnyMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.Implant })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondImplantAnyHas.Translate(), ASMKeys.CondImplantAnyMissing.Translate()), () => addCondition(new HediffAnyCondition { has = true, kind = HediffAnyConditionKind.Implant })));
         options.Add(new FloatMenuOption(ASMKeys.CondAddEffect.Translate(), () => OpenSubmenu(HediffConditionKind.Effect, hediff => addCondition(new HediffCondition { has = true, hediff = hediff }))));
     }
 

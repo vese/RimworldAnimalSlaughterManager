@@ -16,7 +16,7 @@ public sealed class DiseaseConditionOptionsSource : IConditionOptionsSource
     {
         options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
             () => OpenDiseaseSubmenu(addCondition)));
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondDiseaseAnyHas.Translate(), ASMKeys.CondDiseaseAnyMissing.Translate()), () => addCondition(new DiseaseAnyCondition { has = true })));
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondDiseaseAnyHas.Translate(), ASMKeys.CondDiseaseAnyMissing.Translate()), () => addCondition(new DiseaseAnyCondition { has = true })));
     }
 
     // The submenu of the diseases that make sick; the chosen one is the condition of a new rule.

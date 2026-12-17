@@ -16,7 +16,7 @@ public sealed class PregnancyConditionOptionsSource : IConditionOptionsSource
         // A rule that cannot match an animal of the kind is not offered.
         if (KindSexHelper.CanGetPregnant(animalDef))
         {
-            options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondPregnantHas.Translate(), ASMKeys.CondPregnantMissing.Translate()), () => addCondition(new PregnancyCondition { has = true })));
+            options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondPregnantHas.Translate(), ASMKeys.CondPregnantMissing.Translate()), () => addCondition(new PregnancyCondition { has = true })));
         }
     }
 }

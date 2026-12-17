@@ -27,7 +27,7 @@ public sealed class TraitConditionOptionsSource : IConditionOptionsSource
                     addCondition(new TraitCondition { has = true, trait = def });
                 }
             }))));
-        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.Variants(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
+        options.Add(new FloatMenuOption(ConditionMenuLabelHelper.GetLabel(ASMKeys.CondTraitHas.Translate(), ASMKeys.CondTraitMissing.Translate()),
             () => addCondition(new TraitGeneralCondition { has = true, type = TraitType.Both })));
     }
 }
