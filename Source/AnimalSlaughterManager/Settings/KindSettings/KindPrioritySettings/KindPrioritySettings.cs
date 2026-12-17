@@ -198,12 +198,14 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     }
 
     /// <summary>
-    /// One bucket's rules from a list preset: only the entries whose def resolved — as on save load — and that can
-    /// work for the kind's animals (BasePriorityRule.WorksForKind): the pregnancy rule is left out for a kind whose
-    /// animals never get pregnant. Without a kind nothing is left out for that reason.
+    /// One bucket's rules from a list preset: only the entries that belong in the bucket — the pregnancy rule
+    /// in the adult females' list alone, whatever list's preset it came in (BasePriorityRule.IsSuitableFor, the
+    /// add menu's own answer) —, whose def resolved, as on save load, and that can work for the kind's animals
+    /// (BasePriorityRule.WorksForKind). Of the bucket a rule is answered without a kind; of the kind nothing
+    /// is left out without one.
     /// </summary>
     public void FromPreset(List<BasePriorityRulePreset> rules, RuleBucket bucket, ThingDef? kind = null) =>
-        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef && r.WorksForKind(kind))]);
+        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef && r.IsSuitableFor(bucket) && r.WorksForKind(kind))]);
 
     /// <summary>The preset with no kind given: every bucket.</summary>
     public PrioritySettingsPreset ToPreset() => ToPreset(null);
