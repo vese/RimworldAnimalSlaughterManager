@@ -19,7 +19,11 @@ S="$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/R
 C="$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Training"
 FILES=("$Y/TrainingApplicabilityHelper.cs" "$S/TrainingPriorityRule.cs" "$S/TrainingGeneralPriorityRule.cs" "$S/TrainingRuleOptionsSource.cs"
   "$C/TrainingCondition.cs" "$C/TrainingGeneralCondition.cs" "$C/TrainingConditionOptionsSource.cs"
-  "$W/Languages/Russian/Keyed/ASM.xml" "$W/Languages/English/Keyed/ASM.xml")
+  "$W/Languages/Russian/Keyed/ASM.xml" "$W/Languages/English/Keyed/ASM.xml"
+  "$Y/ASMSettings.cs" "$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/TraitTable/Dialog_TraitTable.cs")
+# The helper of the setting of the impossible items (ASM-0037): a tree from before the setting has no file, and the
+# mutations of it are left out of the list by their anchor.
+[ -f "$Y/ImpossibleItemsHelper.cs" ] && FILES+=("$Y/ImpossibleItemsHelper.cs")
 caught=0
 survived=0
 

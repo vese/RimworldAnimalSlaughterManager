@@ -1,7 +1,7 @@
 -- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map
 -- stands with it, paused.
---   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>]                 the default run: 10 checks (11 with --extra-mods)
---   node Checks/run-game-check.mjs --scenario smoke.lua --param ticks=<N>        the optional path, N ticks: 12 checks
+--   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>]                 the default run: 11 checks (12 with --extra-mods)
+--   node Checks/run-game-check.mjs --scenario smoke.lua --param ticks=<N>        the optional path, N ticks: 13 checks
 --   with --ats every scenario gets ats=true; --param goes after --scenario only
 -- What it checks:
 --   1. the debug game is playable and paused, the storyteller is off;
@@ -25,8 +25,9 @@
 -- The bridge runs a subset of Lua only (Checks/README.md, the section of the run in the game; Tools/lua-subset-check.js
 -- refuses what it does not take): no function definition, no assignment to a field of a table, no dynamic index.
 -- The scenario is in phases (`-- @phase <name>`, Tools/lua-phases.mjs): the bridge stops one script after 60 s, and the
--- start of the debug map alone takes about 40 of them. The runner sends every phase as a call of its own and sums the
--- verdicts; a phase keeps nothing of the one before it and asks the bridge for what it needs.
+-- start of the debug map alone takes 28 to 55 of them on this machine, so the phase `start` holds the start and the pause
+-- only. The runner sends every phase as a call of its own and sums the verdicts; a phase keeps nothing of the one before
+-- it and asks the bridge for what it needs.
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
 local checks = 0
 local failures = 0
@@ -35,9 +36,11 @@ local wantAts = params.ats == true
 local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
 -- @phase start
--- 1. the debug game starts: about 30 s, a phase of its own. The game is paused at once and the storyteller is switched
---    off; the map is checked here by the answers of these three calls. No status call: `rimworld/get_bridge_status` is
---    not a capability the Lua of the bridge may call (18.12.2026: capability.not_found).
+-- 1. the debug game starts: 28 to 59 s on this machine (18.12.2026, six starts), a phase of its own under the 60 s of the
+--    bridge, and nothing else stands here. The game is paused at once; the map is checked by the answers of these two
+--    calls. The storyteller is switched off at the start of the next phase: on 18.12.2026 the start alone took 28 to 59 s (the longest start - with Animal Traits System),
+--    and this phase of three calls ran past the limit of the bridge (script.timeout) three times of six starts. No status
+--    call: `rimworld/get_bridge_status` is not a capability the Lua of the bridge may call (18.12.2026: capability.not_found).
 local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
 local started = start.result.success or false
 local playable = false
@@ -50,26 +53,35 @@ if paused == false then
     pause = rb.call("rimworld/pause_game", {})
     paused = pause.result.paused or false
 end
-local st = rb.call("rimworld/set_debug_setting", { path = "Settings\\Enable Storyteller", enabled = false })
-local storytellerOn = true
-if st.result.success == true then
-    storytellerOn = st.result.node.on
-end
 local why = ""
 if started == false then
     why = "; the debug game did not start: " .. (start.result.message or (start.message or "no message"))
 end
 checks = checks + 1
-if playable == true and paused == true and storytellerOn == false then
-    rb.print("ok map: debug game playable, paused, storyteller off")
+if playable == true and paused == true then
+    rb.print("ok map: debug game playable, paused")
 else
     failures = failures + 1
-    rb.print("FAIL map: playable " .. (playable and "true" or "false") .. ", paused " .. (paused and "true" or "false") .. ", storyteller " .. (storytellerOn and "on" or "off") .. why)
+    rb.print("FAIL map: playable " .. (playable and "true" or "false") .. ", paused " .. (paused and "true" or "false") .. why)
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase map
--- 2. the mods of the session: the map was checked by the phase before, by the answers of its own calls
+-- 2. the storyteller is switched off first (7 to 8 s), then the mods of the session are read; the map was checked by the
+--    phase before, by the answers of its own calls. The game stands paused, so the storyteller set a few seconds later
+--    changes nothing.
+local st = rb.call("rimworld/set_debug_setting", { path = "Settings\\Enable Storyteller", enabled = false })
+local storytellerOn = true
+if st.result.success == true then
+    storytellerOn = st.result.node.on
+end
+checks = checks + 1
+if storytellerOn == false then
+    rb.print("ok map: storyteller off")
+else
+    failures = failures + 1
+    rb.print("FAIL map: storyteller on")
+end
 local mods = rb.call("rimworld/list_mods", { includeInactive = false })
 local asm = nil
 local ats = nil

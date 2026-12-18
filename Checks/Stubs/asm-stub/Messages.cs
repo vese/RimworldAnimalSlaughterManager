@@ -88,5 +88,6 @@ namespace RimWorld
     public static class MessageTypeDefOf
     {
         public static Verse.MessageTypeDef NegativeEvent = new();
+        public static Verse.MessageTypeDef TaskCompletion = new();
     }
 }

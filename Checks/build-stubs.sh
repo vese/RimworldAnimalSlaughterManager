@@ -11,7 +11,9 @@ props=()
 
 case "$v" in
   1.6)
-    stubs="asm-stub ats-stub"
+    # unity-stub too: preset-check and preset-browser-check take Unity's types from the stand-in on 1.6 (on 1.7 - from
+    # the game's own UnityStubs.dll)
+    stubs="unity-stub asm-stub ats-stub"
     ;;
   1.7)
     unity="$(env_value RIMWORLD_GAME_DIR)"
