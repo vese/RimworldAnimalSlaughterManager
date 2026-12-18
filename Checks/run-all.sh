@@ -29,19 +29,22 @@ DEFAULT="composite-conditions-check training-applicability-check hediff-groups-c
 # composite-conditions-check names the composite conditions, which the release does not hold until PR #60/#61: there it
 # is BUILD FAILED — the known red one of the default set. The oracles run by their own run.sh (Checks/README.md).
 
-# Static checks of the tree go first: a broken key, a stale line of a spec's section «Проверка» or a line ending is
-# cheaper to read than a red harness.
+# Static checks of the tree go first: a broken key, a stale line of a spec's section «Проверка», an operator outside the
+# Lua subset of the bridge or a line ending is cheaper to read than a red harness.
 node "$checks/Tools/static.js" "$REPO_ROOT"
 static=$?
 node "$checks/Tools/spec-checks.js" "$REPO_ROOT"
 specs=$?
+node "$checks/Tools/lua-subset-check.js" "$REPO_ROOT"
+subset=$?
 
 [ $# -eq 0 ] && set -- $DEFAULT
 
-units=$(( $# + 2 ))
+units=$(( $# + 3 ))
 failed=0
 [ $static -ne 0 ] && failed=$((failed + 1 ))
 [ $specs -ne 0 ] && failed=$((failed + 1 ))
+[ $subset -ne 0 ] && failed=$((failed + 1 ))
 for harness in "$@"; do
   extra=()
   [ "$harness" = rank-log-check ] && extra=("$asm")
@@ -71,5 +74,5 @@ for harness in "$@"; do
 done
 
 total=$#
-echo "run-all $v: $((units - failed))/$units passed (static 2 + $total harness(es))"
+echo "run-all $v: $((units - failed))/$units passed (static 3 + $total harness(es))"
 [ $failed -eq 0 ]
