@@ -23,7 +23,10 @@ public sealed class DiseaseCondition : SpecialListCondition
 
     public override bool HasNullDef => disease == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(DiseaseLabel(disease));
+    public override string Label => (has ? ASMKeys.CondHasDisease : ASMKeys.CondNoDisease).Translate(DiseaseLabel(disease));
+
+    // The disease's description as the game gives it; nothing to tell for a def that did not load or has none.
+    public override string? GetInfoTip() => disease?.Description is { Length: > 0 } description ? description : null;
 
     public override bool Matches(Pawn? pawn) => disease != null && (pawn?.health?.hediffSet?.HasHediff(disease) ?? false) == has;
 
