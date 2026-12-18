@@ -29,12 +29,18 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
     /// <summary>The state the rule by any hediff of the kind counts, by its number, and whether the rule takes the animal in it; null when the rule is by none.</summary>
     protected abstract (int Part, bool In)? AnyOf(BasePriorityRule rule);
 
+    /// <summary>
+    /// Whether an animal carrying the hediff can be in the part. True for every part unless the group says
+    /// otherwise: a body part that is gone is a lasting injury alone.
+    /// </summary>
+    protected virtual bool CanLieIn(string hediff, int part) => true;
+
     public override void ValidateClosure(Action<int, string> addProblem)
     {
         var has = new Dictionary<string, int>();     // defName → index of the rule that claimed «has it»
         var notHas = new Dictionary<string, int>(); // … «has it not»
-        var inPart = new int?[PartCount];            // … «is in the part»
-        var inNoPart = new int?[PartCount];          // … «is in no such part»
+        var inClaim = new int?[PartCount];           // … «is in the part»
+        var outClaim = new int?[PartCount];          // … «is out of the part»
 
         IEnumerable<int> Parts() => Enumerable.Range(0, PartCount);
 
@@ -44,8 +50,8 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
         IEnumerable<int> GetAllClaimers() =>
             has.Values
                 .Concat(notHas.Values)
-                .Concat(PartClaims(inPart))
-                .Concat(PartClaims(inNoPart));
+                .Concat(PartClaims(inClaim))
+                .Concat(PartClaims(outClaim));
 
         // Whether an animal is left that no claim in `active` takes — and that meets what the rule under test asks of it:
         // the hediff it names, carried or lacked, or the part it counts, entered or left out. An animal a claim by one
@@ -59,8 +65,8 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
 
             bool Carries(string hediff) => byHediff == (hediff, true) || (notHas.TryGetValue(hediff, out var notClaim) && Active(notClaim));
             bool Lacks(string hediff) => byHediff == (hediff, false) || (has.TryGetValue(hediff, out var hasClaim) && Active(hasClaim));
-            bool Out(int part) => byPart == (part, false) || Active(inPart[part]);
-            bool In(int part) => byPart == (part, true) || Active(inNoPart[part]);
+            bool Out(int part) => byPart == (part, false) || Active(inClaim[part]);
+            bool In(int part) => byPart == (part, true) || Active(outClaim[part]);
 
             // One hediff carried and lacked alike; one part entered and left out alike.
             if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => In(part) && Out(part)))
@@ -68,10 +74,14 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
                 return false;
             }
 
-            // A hediff to be carried lies in some part: one must be open to it.
-            bool CarriesAny() => byHediff is { Has: true } || notHas.Values.Any(claim => Active(claim));
+            // Every hediff an animal left here carries — the one the rule names, or one a «has it not» claim above
+            // leaves to it — lies in some part: one it can lie in must be open to it.
+            bool HasPartToLieIn(string hediff) => Parts().Where(part => CanLieIn(hediff, part)).Any(part => !Out(part));
 
-            return !CarriesAny() || Parts().Any(part => !Out(part));
+            string[] own = byHediff is { Has: true } named ? [named.Hediff] : [];
+            var leftByClaims = notHas.Where(pair => Active(pair.Value)).Select(pair => pair.Key);
+
+            return own.Concat(leftByClaims).All(HasPartToLieIn);
         }
 
         foreach (var (index, rule) in GetOrderedRules())
@@ -105,7 +115,7 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
             }
             else if (byPart is { } byAny)
             {
-                (byAny.In ? inPart : inNoPart)[byAny.Part] = index;
+                (byAny.In ? inClaim : outClaim)[byAny.Part] = index;
             }
 
             // Exhausting: with the rule's claim no animal is left to the rules below.

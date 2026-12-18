@@ -3,26 +3,6 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The kinds of hediffs — the groups the add menu offers hediffs by.</summary>
-public enum HediffKind
-{
-    Disease,
-    Injury,
-    Implant,
-    Effect
-}
-
-/// <summary>
-/// The kinds of the rule by any hediff of a kind. An injury is two rules of its own: one counts the wounds that
-/// still heal, the other the lasting injuries — a scar or a body part that is gone.
-/// </summary>
-public enum HediffAnyKind
-{
-    Injury,
-    LastingInjury,
-    Implant
-}
-
 public static class HediffKindExtensions
 {
     /// <summary>

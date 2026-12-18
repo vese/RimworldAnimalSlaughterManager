@@ -1,2 +1,4 @@
 # Shell scripts of the checks keep LF whatever the platform's line endings: bash stops at a CR.
 *.sh text eol=lf
+# Windows batch files keep CRLF whatever core.autocrlf is: cmd.exe stumbles over LF at labels and lines with Cyrillic.
+*.bat text eol=crlf
