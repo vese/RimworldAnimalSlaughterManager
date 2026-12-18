@@ -48,6 +48,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/  интеграц
 | Колонка беременных и беременные в списке забоя | `Specs/pregnant-slaughter.md` | `Settings/PregnantSlaughter/` |
 | Индивидуальная защита | `Specs/individual-protection.md` | `Settings/IndividualProtection/`, `Gizmos/IndividualProtection/`, `AnimalsTab/IndividualProtection/` |
 | Скрытие ванильной кнопки забоя | `Specs/hidden-elements.md` | `System/ASMMod` (`hideVanillaSlaughterButton`), `AnimalsTab/Buttons/` |
+| Показ невозможных пунктов (настройка мода) | `Specs/impossible-items.md` | `System/ImpossibleItemsHelper` (`ASMMod.Settings.showImpossibleItems`); подменю умений обоих семейств, таблица выбора черт интеграции |
 | Пресеты: файл, окна, применение | `Specs/presets.md` | `Presets/`: `PresetRepository`, `PresetSerializer`, `Converters/`, `Windows/` |
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
@@ -87,7 +88,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assembl
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
 - Группа валидации: состояние (блок, флаг) помнит каждую заявку подходящего правила, а не только первую — из заявок `RuleGroup.GetNeededClaimers` выбирает те, что назовёт сообщение об избыточности; одна первая заявка — сообщение называет лишние правила (ASM-0068, `TrainingRuleGroup`).
-- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`.
+- Кэш списка забоя: сбрасывать через ванильные `Notify_*` (Postfix); изменения настроек — через `SettingsChangeTracker.Raise()`. Флажок «Беременные» ванильного окна забоя менеджера не уведомляет (`Docs/RimworldApi.md`, `Dialog_AutoSlaughter`) — за ним следит `Patch_AutoSlaughter_Window` и сообщает сам; новое место, где игра пишет `allowSlaughterPregnant`, требует того же.
 - На статическое событие (`SettingsChangeTracker.Changed`) не подписывать экземпляры карты: игра не деинициализирует карты при смене игры, подписанный компонент держит свою карту (утечка, #166). Подписка одна — статический обработчик `ASM_MapComp` по `Current.Game.Maps` (`Docs/Architecture.md`, «Движок забоя»).
 - Списки def'ов — только через `DefListCache` (`System/`); чужой def (вставить колонку в таблицу) меняют XML-патчем из `Patches/`, не из статического конструктора — почему, в `Docs/RimworldApi.md`, «Сейвы и def'ы».
 - Переводы: новый ключ — константа в `ASMKeys` + строка в обоих `Languages/*/Keyed/ASM.xml`; без строки в файле в интерфейсе появится сырой ключ.
