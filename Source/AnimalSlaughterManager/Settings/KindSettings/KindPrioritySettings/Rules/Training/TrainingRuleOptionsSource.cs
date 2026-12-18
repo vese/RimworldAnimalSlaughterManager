@@ -9,7 +9,7 @@ namespace ASM;
 
 /// <summary>Training rule options of the add-rule menu: a specific trainable (submenu,
 /// availability depends on the kind) and the general training-level rule — its option is named by the
-/// levels of the rule, all four are named in the row.</summary>
+/// common name of what the rule checks; no level of the rule is named in it.</summary>
 public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 {
     private static readonly DefListCache<TrainableDef> trainables = new();

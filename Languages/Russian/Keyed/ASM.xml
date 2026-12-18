@@ -73,7 +73,7 @@
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Обучено частично, но не полностью</ASM.CondTrainingPartial>
   <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
-  <ASM.CondTrainingLevel>Уровень обучения: не обучено / частично / полностью</ASM.CondTrainingLevel>
+  <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
   <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
   <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
