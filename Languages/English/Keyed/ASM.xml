@@ -109,6 +109,10 @@
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
   <ASM.ValidationExhausts>This rule closes the last open combination — every rule below it can never fire</ASM.ValidationExhausts>
   <ASM.ValidationRuleRef>"{0}" (#{1})</ASM.ValidationRuleRef>
+  <ASM.ValidationSetRef>"{0}"</ASM.ValidationSetRef>
+  <ASM.ValidationSetsClosedAbove>Sets closed by the rules above: {0}</ASM.ValidationSetsClosedAbove>
+  <ASM.ValidationSetsCloses>Set closed by this rule: {0}</ASM.ValidationSetsCloses>
+  <ASM.ValidationSetsClosesNone>Set closed by this rule: nothing</ASM.ValidationSetsClosesNone>
   <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Remaining animals are sorted by age from the settings above.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Slaughter priority conflicts</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Hide the vanilla auto-slaughter window button</ASM.SettingHideVanillaSlaughterButton>
