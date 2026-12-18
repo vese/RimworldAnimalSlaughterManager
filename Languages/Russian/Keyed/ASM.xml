@@ -38,6 +38,7 @@
   <ASM.PresetLoaded>Пресет загружен: {0}</ASM.PresetLoaded>
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
   <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
+  <ASM.ConfirmGlobalChangeDontShowAgain>Больше не показывать</ASM.ConfirmGlobalChangeDontShowAgain>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>
@@ -112,6 +113,8 @@
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
   <ASM.SettingHideVanillaSlaughterButtonDesc>Кнопка над списком животных. Открывает ванильное окно лимитов автозабоя, а менеджер забоя настраивает те же лимиты. Со скрытой кнопкой на её месте встаёт кнопка менеджера.</ASM.SettingHideVanillaSlaughterButtonDesc>
+  <ASM.SettingConfirmGlobalChange>Предупреждать при изменении общих настроек</ASM.SettingConfirmGlobalChange>
+  <ASM.SettingConfirmGlobalChangeDesc>Вкладка «Общие» окна настроек вида. Изменение порядка забоя по возрасту там действует на все виды, которые следуют общим настройкам, поэтому мод спрашивает подтверждение. Снимите галочку, чтобы менять без предупреждения; галочка «Больше не показывать» в самом предупреждении снимает её сама.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
@@ -128,7 +131,7 @@
   <ASM.CondGeneralAnyTrait>Любая черта</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение спрашивает подтверждение.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>
@@ -185,6 +188,9 @@
   <ASM.TipKindToList>Пресет вида. Применяется только список «{0}».</ASM.TipKindToList>
   <ASM.ConfirmDeleteList>Удалить пресет списка «{0}»?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Удалить пресет вида «{0}»?</ASM.ConfirmDeleteKind>
+  <ASM.ConfirmResetPriorities>Сбросить приоритеты вида «{0}»? Порядок забоя по возрасту во всех группах вернётся к общему, списки условий опустеют.</ASM.ConfirmResetPriorities>
+  <ASM.ConfirmResetSpecialRules>Сбросить особые правила вида «{0}»? Списки «Защита от забоя» и «Принудительный забой» опустеют.</ASM.ConfirmResetSpecialRules>
+  <ASM.ConfirmResetKind>Сбросить настройки вида «{0}»? Порядок забоя по возрасту вернётся к общему, списки условий и особые правила опустеют.</ASM.ConfirmResetKind>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
