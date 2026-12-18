@@ -26,36 +26,41 @@ local wantAts = params.ats == true
 local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
 -- @phase start
--- 1. the debug game starts: about 40 s, a phase of its own. The game is paused at once; the map is checked in the next phase.
+-- 1. the debug game starts: about 30 s, a phase of its own. The game is paused at once and the storyteller is switched
+--    off; the map is checked here by the answers of these three calls. No status call: `rimworld/get_bridge_status` is
+--    not a capability the Lua of the bridge may call (18.12.2026: capability.not_found).
 local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
 local started = start.result.success or false
-if started == false then
-    failures = failures + 1
-    rb.print("FAIL map: the debug game did not start: " .. (start.result.message or (start.message or "no message")))
+local playable = false
+if started == true then
+    playable = start.result.state.playable or false
 end
 local pause = rb.call("rimworld/pause_game", {})
-rb.print(checks .. " checks, " .. failures .. " failures")
-
--- @phase map
--- 2. the map: playable and paused, the storyteller off. Asked of the bridge again: the phase before left no values.
-local status = rb.call("rimworld/get_bridge_status", {})
-local playable = status.result.state.playable or false
-local paused = status.result.state.paused or false
+local paused = pause.result.paused or false
 if paused == false then
-    local pause = rb.call("rimworld/pause_game", {})
+    pause = rb.call("rimworld/pause_game", {})
     paused = pause.result.paused or false
 end
 local st = rb.call("rimworld/set_debug_setting", { path = "Settings\\Enable Storyteller", enabled = false })
-local storytellerOn = st.result.node.on
+local storytellerOn = true
+if st.result.success == true then
+    storytellerOn = st.result.node.on
+end
+local why = ""
+if started == false then
+    why = "; the debug game did not start: " .. (start.result.message or (start.message or "no message"))
+end
 checks = checks + 1
 if playable == true and paused == true and storytellerOn == false then
     rb.print("ok map: debug game playable, paused, storyteller off")
 else
     failures = failures + 1
-    rb.print("FAIL map: playable " .. (playable and "true" or "false") .. ", paused " .. (paused and "true" or "false") .. ", storyteller " .. (storytellerOn and "on" or "off"))
+    rb.print("FAIL map: playable " .. (playable and "true" or "false") .. ", paused " .. (paused and "true" or "false") .. ", storyteller " .. (storytellerOn and "on" or "off") .. why)
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
--- 3. the mods of the session
+-- @phase map
+-- 2. the mods of the session: the map was checked by the phase before, by the answers of its own calls
 local mods = rb.call("rimworld/list_mods", { includeInactive = false })
 local asm = nil
 local ats = nil
@@ -178,7 +183,7 @@ else
     end
 end
 
--- 4. the settings of the mod as the bridge sees them
+-- 3. the settings of the mod as the bridge sees them
 local surf = rb.call("rimworld/list_mod_settings_surfaces", {})
 local s = nil
 for i, x in ipairs(surf.result.surfaces) do
@@ -239,7 +244,7 @@ end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase animal
--- 5. the map with the mod: colonists, an animal, ticks
+-- 4. the map with the mod: colonists, an animal, ticks
 local col = rb.call("rimworld/list_colonists", { currentMapOnly = true })
 checks = checks + 1
 if col.result.count > 0 then
