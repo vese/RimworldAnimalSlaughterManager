@@ -36,10 +36,10 @@ local wantAts = params.ats == true
 local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
 -- @phase start
--- 1. the debug game starts: 28 to 55 s on this machine (18.12.2026, five starts), a phase of its own under the 60 s of the
+-- 1. the debug game starts: 28 to 59 s on this machine (18.12.2026, six starts), a phase of its own under the 60 s of the
 --    bridge, and nothing else stands here. The game is paused at once; the map is checked by the answers of these two
---    calls. The storyteller is switched off at the start of the next phase: on 18.12.2026 the start alone took 28 to 54 s,
---    and this phase of three calls ran past the limit of the bridge (script.timeout) three times of five starts. No status
+--    calls. The storyteller is switched off at the start of the next phase: on 18.12.2026 the start alone took 28 to 59 s (the longest start - with Animal Traits System),
+--    and this phase of three calls ran past the limit of the bridge (script.timeout) three times of six starts. No status
 --    call: `rimworld/get_bridge_status` is not a capability the Lua of the bridge may call (18.12.2026: capability.not_found).
 local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
 local started = start.result.success or false
