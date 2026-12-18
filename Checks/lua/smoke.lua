@@ -1,5 +1,8 @@
--- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map runs with it.
---   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>] [--param ticks=60]        the default run; with --ats the scenario gets ats=true
+-- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map
+-- stands with it, paused.
+--   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>]                 the default run: 10 checks (11 with --extra-mods)
+--   node Checks/run-game-check.mjs --scenario smoke.lua --param ticks=<N>        the optional path, N ticks: 12 checks
+--   with --ats every scenario gets ats=true; --param goes after --scenario only
 -- What it checks:
 --   1. the debug game is playable and paused, the storyteller is off;
 --   2. the mod is enabled and loaded in this session, without a configuration warning or an unsatisfied dependency; the test
@@ -8,9 +11,15 @@
 --      and - with --extra-mods - those mods, each of them active;
 --   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its three
 --      fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange;
---   4. an animal spawns near a colonist, the map advances by params.ticks ticks (60 by default), the animal is alive and has a job.
--- What it does not check: the slaughter engine (its settings live in the map, and the bridge sets none) and the windows (the
--- bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings file: read here, changed in mod-settings.lua.
+--   4. an animal spawns near a colonist and the bridge reads it back: ThingDef and PawnKindDef Cow, alive.
+-- What only the optional path checks (--param ticks=<N>): the map goes N ticks and the animal is alive after them. The default
+-- run asks for no tick (ticks is 0): the bridge advances the map by frames, a tick a frame, and gives up after its own limit
+-- (18.12.2026: 60 requested, 3 in 11.2 s, status timedout), so N is 1 or 2 on this machine and the default run does not
+-- depend on it. Without the parameter the run proves that the map with the mod stands paused, not that it goes.
+-- What it does not check: the job of the animal (the answer of get_pawn_details holds no current job, only the queue
+-- jobQueue, empty for a spawned animal), the slaughter engine (its settings live in the map, and the bridge sets none) and
+-- the windows (the bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings
+-- file: read here, changed in mod-settings.lua.
 -- A missing field is an error of the bridge unless it stands left of `or` or in a comparison with nil: every optional field
 -- of the bridge is read through `or "none"`.
 -- The bridge runs a subset of Lua only (Checks/README.md, the section of the run in the game; Tools/lua-subset-check.js
@@ -21,7 +30,7 @@
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
 local checks = 0
 local failures = 0
-local ticks = params.ticks or 60
+local ticks = params.ticks or 0 -- the optional path (--param ticks=<N>, a number); the default run asks for no tick
 local wantAts = params.ats == true
 local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
@@ -244,7 +253,7 @@ end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase animal
--- 4. the map with the mod: colonists, an animal, ticks
+-- 4. the map with the mod: colonists, an animal; ticks only with --param ticks=<N>
 local col = rb.call("rimworld/list_colonists", { currentMapOnly = true })
 checks = checks + 1
 if col.result.count > 0 then
@@ -279,29 +288,34 @@ if col.result.count > 0 then
     if cow ~= nil then
         local det = rb.call("rimworld/get_pawn_details", { pawnId = cow.result.thingId })
         checks = checks + 1
-        if det.result.pawn.defName == "Cow" and det.result.pawn.kindDef == "Cow" then
-            rb.print("ok animal: ThingDef and PawnKindDef Cow, " .. det.result.identity.lifeStage)
+        -- By the fields the answer of get_pawn_details holds (the journal of 18.12.2026): pawn.defName, pawn.kindDef, pawn.dead.
+        if det.result.pawn.defName == "Cow" and det.result.pawn.kindDef == "Cow" and det.result.pawn.dead == false then
+            rb.print("ok animal: ThingDef and PawnKindDef Cow, " .. det.result.identity.lifeStage .. ", alive")
         else
             failures = failures + 1
-            rb.print("FAIL animal: ThingDef " .. det.result.pawn.defName .. ", PawnKindDef " .. det.result.pawn.kindDef .. ", expected Cow")
+            rb.print("FAIL animal: ThingDef " .. det.result.pawn.defName .. ", PawnKindDef " .. det.result.pawn.kindDef .. ", expected Cow, dead " .. (det.result.pawn.dead and "true" or "false"))
         end
-        local step = rb.call("rimworld/step_game_ticks", { ticks = ticks })
-        local advanced = step.result.advancedTicks or 0
-        checks = checks + 1
-        if advanced == ticks then
-            rb.print("ok ticks: " .. advanced .. " ticks, game tick " .. (step.result.endTicksGame or 0))
-        else
-            failures = failures + 1
-            rb.print("FAIL ticks: advanced " .. advanced .. ", expected " .. ticks)
-        end
-        local after = rb.call("rimworld/get_pawn_details", { pawnId = cow.result.thingId })
-        local job = after.result.job.defName or "none"
-        checks = checks + 1
-        if job ~= "none" then
-            rb.print("ok animal after the ticks: alive, job " .. job)
-        else
-            failures = failures + 1
-            rb.print("FAIL animal after the ticks: no job, ThingDef " .. (after.result.pawn.defName or "?"))
+        -- Ticks: only with --param ticks=<N>. The bridge advances the map by frames, a tick a frame, and stops after its own
+        -- limit (18.12.2026: 60 requested, 3 in 11.2 s, status timedout), so the default run asks for no tick. The animal is
+        -- read again by the fields the answer holds (pawnId, dead, position); its current job is not among them.
+        if ticks > 0 then
+            local step = rb.call("rimworld/step_game_ticks", { ticks = ticks })
+            local advanced = step.result.advancedTicks or 0
+            checks = checks + 1
+            if advanced == ticks then
+                rb.print("ok ticks: " .. advanced .. " ticks, game tick " .. (step.result.endTicksGame or 0))
+            else
+                failures = failures + 1
+                rb.print("FAIL ticks: advanced " .. advanced .. " of " .. ticks .. ", the bridge: " .. (step.result.status or "none") .. ", " .. (step.result.message or "no message"))
+            end
+            local after = rb.call("rimworld/get_pawn_details", { pawnId = cow.result.thingId })
+            checks = checks + 1
+            if after.result.pawn.pawnId == cow.result.thingId and after.result.pawn.dead == false then
+                rb.print("ok animal after the ticks: alive, at (" .. after.result.pawn.position.x .. ", " .. after.result.pawn.position.z .. ")")
+            else
+                failures = failures + 1
+                rb.print("FAIL animal after the ticks: pawn " .. (after.result.pawn.pawnId or "none") .. ", dead " .. (after.result.pawn.dead and "true" or "false") .. ", expected " .. cow.result.thingId .. ", alive")
+            end
         end
     end
 end
