@@ -136,6 +136,7 @@ flowchart TB
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
+        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
     end
 
     SS --> GS & IP & PS & KS
@@ -186,6 +187,8 @@ flowchart TB
     A3 -.->|"условия в меню «добавить»"| SRCN
     A4 -.->|"уведомление без ATS"| SR
     KPR -->|"какие корзины показывает виду"| KSS
+    RT -->|"пункты подменю умений:<br/>показывать ли серые"| IIH
+    SRCN -->|"TrainingConditionOptionsSource:<br/>пункты подменю умений"| IIH
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
     RP -->|"пометка условия; пункта меню нет и пресет отсеивает,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
@@ -266,7 +269,8 @@ flowchart TB
 ## Мод: окна
 
 Фичи `AnimalsTab/` (кнопка, колонка, менеджер, окно вида) и `Gizmos/`. Спеки —
-`Specs/slaughter-manager-window.md`, `Specs/kind-settings.md` и `Specs/hidden-elements.md`.
+`Specs/slaughter-manager-window.md`, `Specs/kind-settings.md`, `Specs/hidden-elements.md` и `Specs/impossible-items.md`
+(чекбокс окна настроек мода; сам помощник — в схеме «Мод: настройки»).
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -465,9 +469,11 @@ flowchart TB
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
         C8["MapWindow<br/>Ui/ — окно настроек карты"]
+        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов"]
     end
 
     TBL -->|"наследует"| C8
+    TBL -->|"какие строки показывает"| C10
 
     TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2
