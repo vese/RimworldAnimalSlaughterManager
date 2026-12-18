@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every mutation of mutate-scope.js (the scope a condition takes, and the condition as a rule of the special lists' own) against the condition-scope harness: each must turn it red.
+# Runs every mutation of mutate-scope.js (the scope a condition takes, the condition as a rule of the special lists' own, and the color it hands its row for the label) against the condition-scope harness: each must turn it red.
 #   bash Checks/Mutations/mutate-scope.sh <worktree> [1.6|1.7]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The file a mutation breaks
 # is backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at the end.
@@ -10,6 +10,7 @@ set -u
 W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
+solo "$0" "$@" || exit 2
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 B="$(mktemp -d)"
 file=""
@@ -94,6 +95,9 @@ M19 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Speci
 M20 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyCondition.cs
 M21 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs
 M22 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs
+M23 $W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs
+M24 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs
+M25 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

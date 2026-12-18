@@ -6,6 +6,7 @@
 set -u
 checks="$(cd "$(dirname "$0")" && pwd)"
 . "$checks/env.sh"
+solo "$0" "$@" || exit 2
 dir="${1:-$REPO_ROOT/1.7/Assemblies}"
 game="$(env_value RIMWORLD_GAME_DIR)"
 harmony="$(env_value HARMONY_MOD_DIR)"

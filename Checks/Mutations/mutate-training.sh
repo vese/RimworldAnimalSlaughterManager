@@ -6,10 +6,12 @@
 # The last line is `mutate-training <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
 # MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
 # assemblies are not rebuilt (the last build failed).
+# A table that named no mutations is a stop (`mutate-training: STOP <version> …`, exit code 2), not a passed set.
 set -u
-W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"; H="${3:-training-applicability-check}"
+W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
+solo "$0" "$@" || exit 2; H="${3:-training-applicability-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 Y="$W/Source/AnimalSlaughterManager/System"

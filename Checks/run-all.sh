@@ -8,10 +8,11 @@
 # RIMWORLD_GAME_DIR in .env, sexless-animals-check reads the game's decompiled source (RIMWORLD_DECOMPILED in .env).
 # Exit code is 0 only when the static checks and every harness passed; the last line is the tally.
 set -u
-v="${1:?usage: run-all.sh <1.6|1.7> [<harness>...]}"
-shift
 checks="$(cd "$(dirname "$0")" && pwd)"
 . "$checks/env.sh"
+solo "$0" "$@" || exit 2   # the machine lock: builds and harnesses go one at a time per machine (env.sh)
+v="${1:?usage: run-all.sh <1.6|1.7> [<harness>...]}"
+shift
 asm="$(cygpath -m "$REPO_ROOT/$v/Assemblies")"
 log="$(mktemp -d)"
 trap 'rm -rf "$log"' EXIT
@@ -20,12 +21,13 @@ bash "$checks/build-stubs.sh" "$v" || exit 2
 unity="$(cygpath -m "$REPO_ROOT")"
 [ "$v" = 1.7 ] && unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")"
 
-DEFAULT="training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check trait-pairs-check rank-log-check"
+DEFAULT="composite-conditions-check training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check mapwindow-check rule-row-tips-check mapcomp-lifetime-check named-rules-check columnlayout-check map-log-check reset-confirm-check global-change-check trait-pairs-check rank-log-check"
+# The set of the external kit plus two of the tree: trait-pairs-check (the kit runs it by name alone) and rank-log-check.
 # rank-log-check loads the mod assembly from the folder given on its command line (one build serves both sides of a
 # before and an after): the loop hands it the assemblies folder of the version after the other arguments.
-# Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing;
-# composite-conditions-check names the composite conditions, which this tree does not hold. A harness of a
-# feature a tree does not hold is BUILD FAILED there: it is added to DEFAULT by the tree that brings the feature.
+# Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing.
+# composite-conditions-check names the composite conditions, which the release does not hold until PR #60/#61: there it
+# is BUILD FAILED — the known red one of the default set. The oracles run by their own run.sh (Checks/README.md).
 
 # Static checks of the tree go first: a broken key, a stale line of a spec's section «Проверка» or a line ending is
 # cheaper to read than a red harness.
