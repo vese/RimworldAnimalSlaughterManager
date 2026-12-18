@@ -160,6 +160,8 @@ public static class ASMKeys
     public const string SettingHideVanillaSlaughterButtonDesc = "ASM.SettingHideVanillaSlaughterButtonDesc";
     public const string SettingConfirmGlobalChange = "ASM.SettingConfirmGlobalChange";
     public const string SettingConfirmGlobalChangeDesc = "ASM.SettingConfirmGlobalChangeDesc";
+    public const string SettingShowImpossibleItems = "ASM.SettingShowImpossibleItems";
+    public const string SettingShowImpossibleItemsDesc = "ASM.SettingShowImpossibleItemsDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
