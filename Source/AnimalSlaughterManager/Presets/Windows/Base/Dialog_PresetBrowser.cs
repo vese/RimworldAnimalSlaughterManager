@@ -14,7 +14,9 @@ namespace ASM;
 /// offers and lists each shown scope's entries; a single scope hides the toggle strip.
 /// Subclasses also provide saving, applying and the row marks. Rows always reserve the same
 /// set of columns, so they stay aligned when a button or mark is absent. Entries sort
-/// newest-first and filter by name and by the scope toggles.
+/// newest-first and filter by name and by the scope toggles. The preset folders are read
+/// when the window opens and after a save, an overwrite, a delete or an apply (ReloadEntries);
+/// a frame only sorts and filters what was read.
 /// </summary>
 public abstract class Dialog_PresetBrowser : MapWindow
 {
@@ -29,6 +31,9 @@ public abstract class Dialog_PresetBrowser : MapWindow
     private string nameBuffer = string.Empty;
     private string filterBuffer = string.Empty;
     private Dictionary<PresetScope, bool> scopesState = [];
+
+    // The presets of each offered scope as last read from the folders — by ReloadEntries, never by a frame.
+    private readonly Dictionary<PresetScope, List<PresetEntry>> entries = [];
 
     /// <summary>The target the presets apply to (a kind's or bucket's label): the argument the
     /// subclass's title key translates with and the name the no-slice message quotes.</summary>
@@ -48,7 +53,8 @@ public abstract class Dialog_PresetBrowser : MapWindow
     protected virtual string PresetsFolder => PresetRepository.GetScopeFolder(OfferedScopes.Max());
 
     private EntryRowController RowController =>
-        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, Apply, OverwriteEntry, targetLabel, MarkColumnWidth);
+        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, ApplyAndReload, OverwriteEntry, DeleteEntry,
+            targetLabel, MarkColumnWidth);
 
     private const float MarkColumnMinWidth = 80f;
 
@@ -75,6 +81,24 @@ public abstract class Dialog_PresetBrowser : MapWindow
         foreach (var window in Find.WindowStack.Windows.OfType<Dialog_PresetBrowser>().ToList())
         {
             window.Close(doCloseSound: false);
+        }
+
+        // Opening is the first read of the preset folders.
+        ReloadEntries();
+    }
+
+    /// <summary>The presets of one offered scope as they are in the folders now. The window reads them in
+    /// <see cref="ReloadEntries"/> only.</summary>
+    protected virtual List<PresetEntry> ListPresets(PresetScope scope) => PresetRepository.ListPresets(scope);
+
+    /// <summary>Reads the preset folders of every offered scope — the window's only reads of them: at opening and
+    /// after a save, an overwrite, a delete or an apply. A frame takes what was read here (Gather) and only sorts
+    /// and filters it.</summary>
+    private void ReloadEntries()
+    {
+        foreach (var scope in OfferedScopes)
+        {
+            entries[scope] = ListPresets(scope);
         }
     }
 
@@ -121,39 +145,67 @@ public abstract class Dialog_PresetBrowser : MapWindow
         var listBottom = inRect.yMax - RowHeight - UIConstants.GapX;
         PresetList.Draw(inRect.x, listTop, inRect.width, listBottom - listTop, Gather(scopes), filterBuffer, RowController, ref scroll, ref listHeight);
 
-        SaveRow.Draw(inRect.x, inRect.yMax - RowHeight, inRect.width, HasData, Save, ref nameBuffer);
+        SaveRow.Draw(inRect.x, inRect.yMax - RowHeight, inRect.width, HasData, SaveAndReload, ref nameBuffer);
 
         Text.Font = font;
     }
 
+    /// <summary>Saves the target under the name and reads the folders again: the saved preset is in the list at
+    /// once.</summary>
+    private void SaveAndReload(string name)
+    {
+        Save(name);
+        ReloadEntries();
+    }
+
     private void OverwriteEntry(PresetEntry e)
     {
-        Save(e.name);
+        SaveAndReload(e.name);
         Messages.Message(string.Format(ASMKeys.PresetOverwritten.Translate(), e.name), MessageTypeDefOf.TaskCompletion, false);
     }
 
+    /// <summary>Applies the preset, then reads the folders again — an apply is one of the moments the list is
+    /// re-read. False = the preset had no usable slice for this target.</summary>
+    private bool ApplyAndReload(PresetEntry entry)
+    {
+        var applied = Apply(entry);
+
+        ReloadEntries();
+
+        return applied;
+    }
+
+    /// <summary>Deletes the preset and reads the folders again: its row leaves the list at once.</summary>
+    private void DeleteEntry(PresetEntry entry)
+    {
+        PresetRepository.Delete(entry);
+        ReloadEntries();
+    }
+
+    /// <summary>The rows of one frame: the read entries of the shown scopes that apply to the target, newest-first,
+    /// by the name filter. Reads nothing — the folders are read by <see cref="ReloadEntries"/>.</summary>
     private List<PresetEntry> Gather(List<PresetScope> scopes)
     {
-        var entries = new List<PresetEntry>();
+        var rows = new List<PresetEntry>();
 
         foreach (var scope in scopes)
         {
             // A single offered scope has no toggle and always contributes.
             if (scopes.Count == 1 || !scopesState.TryGetValue(scope, out var shown) || shown)
             {
-                entries.AddRange(PresetRepository.ListPresets(scope).Where(CanApply));
+                rows.AddRange(entries[scope].Where(CanApply));
             }
         }
 
-        entries = [.. entries.OrderByDescending(e => e.date).ThenBy(e => e.name)];
+        rows = [.. rows.OrderByDescending(e => e.date).ThenBy(e => e.name)];
 
         string f = filterBuffer.Trim();
 
         if (!f.NullOrEmpty())
         {
-            entries = [.. entries.Where(e => e.name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0)];
+            rows = [.. rows.Where(e => e.name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0)];
         }
 
-        return entries;
+        return rows;
     }
 }
