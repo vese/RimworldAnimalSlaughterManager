@@ -38,7 +38,7 @@ flowchart LR
 
 ## Точки входа и патчи
 
-Все Harmony-патчи лежат в проекте мода; применяет их один статический конструктор — `System/HarmonyInit`.
+Все Harmony-патчи лежат в проекте мода; применяет их один статический конструктор — `ASM_HarmonyInit` (`System/HarmonyInit.cs`).
 Патчей у интеграции ATS нет — только саморегистрация в `ServiceRegistry`.
 
 ```mermaid
@@ -92,7 +92,7 @@ flowchart TB
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
-        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»"]
+        LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»<br/>первой называет карту — LogHelper"]
     end
 
     subgraph IN["Входы Build"]
@@ -122,18 +122,18 @@ flowchart TB
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
 flowchart TB
     subgraph ST["Settings/"]
-        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider"]
+        SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
-        KPR["KindPrioritySettings<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
+        KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
-        TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → ASM_MapComp.dirty"]
+        TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
     end
@@ -147,10 +147,10 @@ flowchart TB
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · IsSuitableFor · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
-        RH["HediffPriorityRule · HediffAnyPriorityRule<br/>HediffKind · HediffAnyKind · HediffDisplay · HediffMenuDefs<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
@@ -165,10 +165,12 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
+        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
     CTX --> V1 & V3
+    V1 & V3 --> V4
     RD & RH -.->|"группы наследуют"| V0
 
     subgraph AT["Интеграция ATS"]
@@ -186,7 +188,7 @@ flowchart TB
     KPR -->|"какие корзины показывает виду"| KSS
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
-    RP -->|"пометка условия; пункта меню нет,<br/>если виду не бывает (WorksForKind)"| KSS
+    RP -->|"пометка условия; пункта меню нет и пресет отсеивает,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
@@ -215,6 +217,7 @@ flowchart TB
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
+    BASE ---|"наследует"| MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
 
     subgraph PR["Presets/"]
         REPO["PresetRepository<br/>ListPresets · Save · Delete · Read*"]
@@ -280,9 +283,11 @@ flowchart TB
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
-        T3["Tabs/GeneralSettings<br/>GeneralSettingsTab"]
+        T3["Tabs/GeneralSettings<br/>GeneralSettingsTab · GlobalSettingsChangeHelper"]
+        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
+        RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
     end
 
     subgraph GZ["Gizmos/IndividualProtection"]
@@ -297,13 +302,21 @@ flowchart TB
     TBL -->|"«Настроить»"| KD
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     SET -.->|"hideVanillaSlaughterButton"| BTN
+    T3 -.->|"confirmGlobalChange"| SET
+    T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
+    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
+    CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
     GZP -->|"«Настройки забоя»"| KD
     KD --> T1 & T2 & T3
+    MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
+    MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
     ACP -->|"клик: первый проблемный вид"| KD
+    T1 & T2 -->|"кнопки сброса шапки"| RCH
+    RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
         CFG["ванильные AutoSlaughterConfig<br/>лимиты · allowSlaughterBonded<br/>→ Notify_ConfigChanged"]:::vanilla
@@ -418,7 +431,7 @@ flowchart TB
             TT["Dialog_TraitPicker"]
 
             subgraph ATT["TraitTable/"]
-                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
+                TBL["Dialog_TraitTable<br/>TraitTableColumn · TraitTableColumnKind<br/>TraitTableColumnLayout<br/>TraitTableRow · TraitDisplay<br/>TraitApplicabilityMarks"]
             end
         end
 
@@ -439,6 +452,7 @@ flowchart TB
     TCDS -->|"черты ATS — AtsApi.KnownTraitDefs"| ACC
     TGR & ATGC -->|"тип и наследуемость"| COM
     TT -->|"наследуют"| TBL
+    ATC -->|"цвет подписи условия черты"| TBL
     TR & TGR & SLA -->|"HasTrait"| PX
 
     subgraph C["Контракты и базовые классы мода"]
@@ -450,7 +464,10 @@ flowchart TB
         C6["ILegacyConditionConverter<br/>ILegacySpecialRulesReader · ILegacySpecialRule<br/>Legacy/"]:::contract
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
+        C8["MapWindow<br/>Ui/ — окно настроек карты"]
     end
+
+    TBL -->|"наследует"| C8
 
     TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2

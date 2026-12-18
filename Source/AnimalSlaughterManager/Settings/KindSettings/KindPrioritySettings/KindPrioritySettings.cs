@@ -56,6 +56,13 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
+    /// The map these settings belong to, when they are a map's: handed down by the kind's settings
+    /// (KindSettings.HandDownMap);
+    /// a list moved or dropped after a save is read is named in the log with it (LogHelper).
+    /// </summary>
+    public Map? map;
+
+    /// <summary>
     /// The buckets a kind's age settings and rule lists are split by, in the settings' order: the four of a kind with
     /// sexes, a kind without sexes has its two — and with no kind given, all six.
     /// </summary>
@@ -133,7 +140,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     /// list is made a list here first. A save written before a kind without sexes had lists of its own kept the kind's
     /// lists in the females' nodes — they were the kind's working lists, and become its own. What is left in a bucket
     /// that is not the kind's — the males' lists of a kind without sexes, the sexless ones of a kind with sexes — is
-    /// dropped. Each list that moved or had to go is named in the log.
+    /// dropped. Each list that moved or had to go is named in the log, the map these settings belong to first
+    /// (LogHelper).
     /// </summary>
     public void FitBuckets(ThingDef kind)
     {
@@ -152,7 +160,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
                 {
                     ruleSets[own].rules = ruleSets[females].rules;
                     ruleSets[females].rules = [];
-                    Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
+                    LogHelper.Message(map, $"{kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, females)} list {(count == 1 ? "is" : "are")} now the kind's own — the save was written before a kind without sexes had lists of its own.");
                 }
             }
         }
@@ -164,7 +172,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             if (count > 0)
             {
                 ruleSets[bucket].Clear();
-                Log.Message($"[ASM] {kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSexHelper.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
+                LogHelper.Message(map, $"{kind.LabelCap}: {count} {(count == 1 ? "priority rule" : "priority rules")} of the {GetTitle(null, bucket)} list dropped after loading — the kind {(KindSexHelper.IsSexless(kind) ? "has no sexes" : "has sexes")}.");
             }
         }
     }
@@ -190,12 +198,14 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     }
 
     /// <summary>
-    /// One bucket's rules from a list preset: only the entries whose def resolved — as on save load — and that can
-    /// work for the kind's animals (BasePriorityRule.WorksForKind): the pregnancy rule is left out for a kind whose
-    /// animals never get pregnant. Without a kind nothing is left out for that reason.
+    /// One bucket's rules from a list preset: only the entries that belong in the bucket — the pregnancy rule
+    /// in the adult females' list alone, whatever list's preset it came in (BasePriorityRule.IsSuitableFor, the
+    /// add menu's own answer) —, whose def resolved, as on save load, and that can work for the kind's animals
+    /// (BasePriorityRule.WorksForKind). Of the bucket a rule is answered without a kind; of the kind nothing
+    /// is left out without one.
     /// </summary>
     public void FromPreset(List<BasePriorityRulePreset> rules, RuleBucket bucket, ThingDef? kind = null) =>
-        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef && r.WorksForKind(kind))]);
+        ruleSets[bucket].ReplaceAll([.. rules.Select(p => p.ToSetting()).Where(r => !r.HasNullDef && r.IsSuitableFor(bucket) && r.WorksForKind(kind))]);
 
     /// <summary>The preset with no kind given: every bucket.</summary>
     public PrioritySettingsPreset ToPreset() => ToPreset(null);

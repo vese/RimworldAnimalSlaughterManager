@@ -18,6 +18,18 @@ public class KindSettings : IExposable
     /// </summary>
     public SpecialRulesSettings specialRules = new();
 
+    /// <summary>
+    /// Hands the map these settings belong to, when they are a map's, down to every part that names it in a line of the
+    /// log: the kind's lists, its directions and its special rules (SpecialRulesSettings.HandDownMap). The root gives it
+    /// (SlaughterSettings.HandDownMap, GetKindSettings).
+    /// </summary>
+    public void HandDownMap(Map? map)
+    {
+        prioritySettings.map = map;
+        preferenceSettings.map = map;
+        specialRules.HandDownMap(map);
+    }
+
     public KindSettings()
     {
         preferenceSettings = new();
@@ -30,6 +42,21 @@ public class KindSettings : IExposable
 
     /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
     public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || specialRules.Customized;
+
+    /// <summary>
+    /// Whether the reset of the priorities has something to undo: a direction of the kind's buckets that is not the
+    /// global one — what makes the kind no follower of the globals — or a rule in a list. The priorities' reset
+    /// button asks only when it is true.
+    /// </summary>
+    public bool IsPrioritiesCustomized(ThingDef kind, GlobalSettings globals) =>
+        !preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules;
+
+    /// <summary>
+    /// Whether the reset of the whole kind has something to undo: the priorities' (IsPrioritiesCustomized) or a special
+    /// rule. The kind's reset button asks only when it is true.
+    /// </summary>
+    public bool HasSomethingToReset(ThingDef kind, GlobalSettings globals) =>
+        IsPrioritiesCustomized(kind, globals) || specialRules.Customized;
 
     public void Reset()
     {
