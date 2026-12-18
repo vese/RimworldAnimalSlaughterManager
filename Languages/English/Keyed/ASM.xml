@@ -45,9 +45,9 @@
   <ASM.GenderAny>Any</ASM.GenderAny>
   <ASM.GenderMale>Male</ASM.GenderMale>
   <ASM.GenderFemale>Female</ASM.GenderFemale>
-  <ASM.PregNever>Never slaughter pregnant</ASM.PregNever>
-  <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
-  <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
+  <ASM.PregNever>Never slaughter pregnant. The mod's settings belong to each map — carry the kinds' rules to another map with a preset.</ASM.PregNever>
+  <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot. The mod's settings belong to each map — carry the kinds' rules to another map with a preset.</ASM.PregDefer>
+  <ASM.PregAlways>Slaughter pregnant normally. The mod's settings belong to each map — carry the kinds' rules to another map with a preset.</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
