@@ -44,7 +44,9 @@ public static class ASMKeys
     public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
     public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
     public const string CondHas = "ASM.CondHas";
+    public const string CondHasDisease = "ASM.CondHasDisease";
     public const string CondHasSub = "ASM.CondHasSub";
+    public const string CondHasTrait = "ASM.CondHasTrait";
     public const string CondInheritableNegativeHas = "ASM.CondInheritableNegativeHas";
     public const string CondInheritableNegativeMissing = "ASM.CondInheritableNegativeMissing";
     public const string CondInheritablePositiveHas = "ASM.CondInheritablePositiveHas";
@@ -54,6 +56,8 @@ public static class ASMKeys
     public const string CondMissing = "ASM.CondMissing";
     public const string CondNegativeHas = "ASM.CondNegativeHas";
     public const string CondNegativeMissing = "ASM.CondNegativeMissing";
+    public const string CondNoDisease = "ASM.CondNoDisease";
+    public const string CondNoTrait = "ASM.CondNoTrait";
     public const string CondNonInheritableNegativeHas = "ASM.CondNonInheritableNegativeHas";
     public const string CondNonInheritableNegativeMissing = "ASM.CondNonInheritableNegativeMissing";
     public const string CondNonInheritablePositiveHas = "ASM.CondNonInheritablePositiveHas";
