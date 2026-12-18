@@ -9,8 +9,9 @@
 --      mod list holds nothing but Harmony, the official mods, the bridge, the mod and - with --ats only - Animal Traits
 --      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod)
 --      and - with --extra-mods - those mods, each of them active;
---   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its three
---      fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange;
+--   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with the known
+--      fields enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (how many fields the
+--      settings hold is not checked: the count and the names of the others go to the ok line);
 --   4. an animal spawns near a colonist and the bridge reads it back: ThingDef and PawnKindDef Cow, alive.
 -- What only the optional path checks (--param ticks=<N>): the map goes N ticks and the animal is alive after them. The default
 -- run asks for no tick (ticks is 0): the bridge advances the map by frames, a tick a frame, and gives up after its own limit
@@ -233,10 +234,21 @@ checks = checks + 1
 if stg.result.success == true then
     -- By the name of each field: the bridge lists them in its own order (alphabetically, 18.12.2026), not as ASMSettings
     -- declares them. The loop assigns to local variables: the bridge takes no function and no field of a table.
+    -- How many fields the settings hold is not checked: the known three must be there, the count and the names of the
+    -- other fields go to the ok line (the fourth, showImpossibleItems, came with the release of ASM-0037; the check of
+    -- exactly three made the run of 18.12.2026 red).
     local v1 = nil
     local v2 = nil
     local v3 = nil
+    local others = ""
     for _, c in ipairs(stg.result.root.children or {}) do
+        if (c.name or "?") ~= "enableLogging" and (c.name or "?") ~= "hideVanillaSlaughterButton" and (c.name or "?") ~= "confirmGlobalChange" then
+            if others == "" then
+                others = (c.name or "?")
+            else
+                others = others .. ", " .. (c.name or "?")
+            end
+        end
         if c.name == "enableLogging" then
             v1 = c.value
         end
@@ -251,8 +263,8 @@ if stg.result.success == true then
     if (v1 == true or v1 == false) and (v2 == true or v2 == false) and (v3 == true or v3 == false) then
         bools = true
     end
-    if stg.result.topLevelSettingCount == 3 and bools then
-        rb.print("ok settings: ASMSettings holds three fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false")
+    if stg.result.topLevelSettingCount >= 3 and bools then
+        rb.print("ok settings: " .. stg.result.topLevelSettingCount .. " top level fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false; other fields: " .. (others ~= "" and others or "none"))
     else
         failures = failures + 1
         rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. (v1 == true and "true" or (v1 == false and "false" or "?")) .. ", " .. (v2 == true and "true" or (v2 == false and "false" or "?")) .. " and " .. (v3 == true and "true" or (v3 == false and "false" or "?")) .. ", true or false " .. (bools and "all three" or "not all three"))

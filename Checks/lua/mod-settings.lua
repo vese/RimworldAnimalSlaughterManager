@@ -1,4 +1,4 @@
--- mod-settings.lua - the settings of the mod in the live game: ASMSettings holds three fields, the switches
+-- mod-settings.lua - the settings of the mod in the live game: the known three fields of ASMSettings, the switches
 -- enableLogging and hideVanillaSlaughterButton and the switch of the asking before a global change, confirmGlobalChange;
 -- each survives a write to disk and a reload; an update without a write is dropped by the reload; the window of the
 -- settings opens on the window stack of the game and closes (what the checkboxes look like is not checked: the bridge of
@@ -11,7 +11,9 @@
 -- of the bridge is read through `or "none"`.
 -- The bridge lists the fields of the settings in its own order (alphabetically, 18.12.2026: confirmGlobalChange,
 -- enableLogging, hideVanillaSlaughterButton), not as ASMSettings declares them: every value is taken by the name of its
--- field, never by its number, so a fourth field changes nothing here but the count the checks expect. The window is known
+-- field, never by its number. How many fields the settings hold is not checked: the known three must be there, each true or
+-- false; the count and the names of the other fields go to the ok line (the fourth, showImpossibleItems, came with the release
+-- of ASM-0037; the check of exactly three made all three commands of the run of 18.12.2026 red). The window is known
 -- by topWindowType and the closed types, not by the number of the windows on the stack: the main menu's own window
 -- (Verse.ImmediateWindow) lies there before and after.
 -- The bridge runs a subset of Lua only (Checks/README.md, the section of the run in the game; Tools/lua-subset-check.js
@@ -27,13 +29,22 @@ local N2 = "hideVanillaSlaughterButton"
 local N3 = "confirmGlobalChange"
 local WINDOW = "RimWorld.Dialog_ModSettings"
 
--- 1. what the game holds: three fields, each true or false
+-- 1. what the game holds: the known three fields, each true or false; the count of the fields and the names of the other
+--    fields are taken to the ok line only
 local first = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local a = nil
 local b = nil
 local c = nil
+local others = ""
 if first.result.success == true then
     for _, f in ipairs(first.result.root.children or {}) do
+        if (f.name or "?") ~= N1 and (f.name or "?") ~= N2 and (f.name or "?") ~= N3 then
+            if others == "" then
+                others = (f.name or "?")
+            else
+                others = others .. ", " .. (f.name or "?")
+            end
+        end
         if f.name == N1 then
             a = f.value
         end
@@ -50,8 +61,8 @@ if (a == true or a == false) and (b == true or b == false) and (c == true or c =
     read = true
 end
 checks = checks + 1
-if first.result.success == true and first.result.topLevelSettingCount == 3 and read then
-    rb.print("ok settings read: enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (" .. (a == true and "true" or (a == false and "false" or "?")) .. ", " .. (b == true and "true" or (b == false and "false" or "?")) .. " and " .. (c == true and "true" or (c == false and "false" or "?")) .. ")")
+if first.result.success == true and first.result.topLevelSettingCount >= 3 and read then
+    rb.print("ok settings read: " .. first.result.topLevelSettingCount .. " top level fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (" .. (a == true and "true" or (a == false and "false" or "?")) .. ", " .. (b == true and "true" or (b == false and "false" or "?")) .. " and " .. (c == true and "true" or (c == false and "false" or "?")) .. "); other fields: " .. (others ~= "" and others or "none"))
 else
     failures = failures + 1
     rb.print("FAIL settings read: " .. (first.result.topLevelSettingCount or "?") .. " top level values, " .. (a == true and "true" or (a == false and "false" or "?")) .. ", " .. (b == true and "true" or (b == false and "false" or "?")) .. " and " .. (c == true and "true" or (c == false and "false" or "?")) .. ", true or false " .. (read and "all three" or "not all three") .. " (" .. (first.result.message or (first.message or "no message")) .. ")")
