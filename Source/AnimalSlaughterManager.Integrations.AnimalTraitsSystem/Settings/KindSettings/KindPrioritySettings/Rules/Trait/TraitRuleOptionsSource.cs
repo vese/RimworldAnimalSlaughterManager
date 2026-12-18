@@ -5,8 +5,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>Adds the trait rule options to the add-rule menu: concrete traits via the trait
-/// picker and the general «any trait» rule — its option is named by the common name of what the rule checks,
-/// the any trait, not by a variant; the trait type and the inheritability it cycles in the row are not
+/// picker and the general trait rule — its option is named by the common name of what the rule checks, the
+/// presence of a trait, not by a variant; the trait type and the inheritability it cycles in the row are not
 /// named.</summary>
 public sealed class TraitRuleOptionsSource : IRuleOptionsSource
 {

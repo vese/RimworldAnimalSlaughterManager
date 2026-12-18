@@ -9,9 +9,9 @@ namespace ASM;
 /// any; an injury — a rule by one of them, by any wound that still heals or by any lasting injury; an implant — a
 /// rule by one of them or by any; an effect — a rule by one. One option per rule: each adds the «has» variant, the
 /// «has not» one is reached by clicking the rule's label in the row. A rule by any of a kind has no hediff to be
-/// named by, so its option is named by the common name of what the rule checks — any disease, any injury that
-/// still heals, any lasting injury, any implant — never by one of its variants (the spec rule «Названия пунктов
-/// общих правил»); the other variant is reached in the row.
+/// named by, so its option is named by the common name of what the rule checks — the presence of a disease, of
+/// an injury that still heals, of a lasting injury, of an implant — never by one of its variants (the spec rule
+/// «Названия пунктов общих правил»); the other variant is reached in the row.
 /// </summary>
 public sealed class HediffRuleOptionsSource : IRuleOptionsSource
 {
