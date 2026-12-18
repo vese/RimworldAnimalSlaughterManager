@@ -19,7 +19,8 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
     public override TaggedString Name => ASMKeys.TabPriorities.Translate();
 
-    protected override List<(string Text, Action<ISettingsProvider, ThingDef, KindSettings> Action)> HeaderButtons { get; } =
+    // A getter, not an initialized property: two of the buttons call the tab's own methods — they remember the asking.
+    protected override List<(string Text, Action<ISettingsProvider, ThingDef, KindSettings> Action)> HeaderButtons =>
     [
         (ASMKeys.KindPresets, OpenKindPresetsWindow),
         (ASMKeys.ResetPriorities, ResetTabSettings),
@@ -338,18 +339,18 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         Find.WindowStack.Add(new Dialog_KindSettingsPresetBrowser(animalDef, comp.GetKindSettings(animalDef)));
     }
 
-    private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
+    private void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        ResetConfirmationHelper.Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate(animalDef.LabelCap), () =>
+        ResetAsking = ResetConfirmationHelper.Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate(animalDef.LabelCap), () =>
         {
             settings.preferenceSettings.Reset(comp.GlobalSettings.preferenceSettings);
             settings.prioritySettings.Reset();
         });
     }
 
-    private static void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
+    private void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
+        ResetAsking = ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
     }
 
     /// <summary>The row's tip: the problems, one per line; null without them — the row has no tip then.</summary>

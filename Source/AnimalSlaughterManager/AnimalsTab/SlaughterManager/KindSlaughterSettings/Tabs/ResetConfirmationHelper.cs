@@ -10,14 +10,19 @@ namespace ASM;
 /// </summary>
 internal static class ResetConfirmationHelper
 {
-    /// <summary>Asks before <paramref name="reset"/> — unless there is nothing to undo — and resets only on the confirming.</summary>
-    public static void Ask(bool somethingToReset, TaggedString text, Action reset)
+    /// <summary>
+    /// Asks before <paramref name="reset"/> — unless there is nothing to undo — and resets only on the confirming.
+    /// Returns the asking, for the window it was opened from to close with itself; null when there was nothing to ask about.
+    /// </summary>
+    public static Dialog_MessageBox? Ask(bool somethingToReset, TaggedString text, Action reset)
     {
         if (!somethingToReset)
         {
-            return;
+            return null;
         }
 
-        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(text, reset, destructive: true));
+        var asking = Dialog_MessageBox.CreateConfirmation(text, reset, destructive: true);
+        Find.WindowStack.Add(asking);
+        return asking;
     }
 }
