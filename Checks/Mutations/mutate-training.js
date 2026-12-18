@@ -1,7 +1,7 @@
 // Breaks one line of the training applicability marks on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-training.js <worktree> <M1..M36> | --list
+//   node mutate-training.js <worktree> <M1..M47> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -15,6 +15,13 @@ const menu = training + 'TrainingRuleOptionsSource.cs';
 const condition = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Training/';
 const skillCondition = condition + 'TrainingCondition.cs';
 const levelCondition = condition + 'TrainingGeneralCondition.cs';
+// The mutations of the setting of the impossible items (ASM-0037, Specs/impossible-items.md) name by their anchor
+// the helper every changed file speaks of: where the tree is from before the setting — no helper's file, no line —
+// --list leaves them out.
+const settings = system + 'ASMSettings.cs';
+const impossibleHelper = system + 'ImpossibleItemsHelper.cs';
+const impossibleAnchor = 'ImpossibleItemsHelper';
+const traitTable = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/TraitTable/Dialog_TraitTable.cs';
 // The mutations of «fully trained» name a line its commit brings (the fourth place): where the tree does not hold the
 // line, --list leaves the mutation out. Two lines are named — the notice PR #66 took off «fully trained», and the
 // helper's answer for an animal itself, which the commit after it made the level ask for.
@@ -80,12 +87,27 @@ const mutations = {
   M34: [helper, 'if (trainable == null || pawn == null || pawn.def?.race?.trainability == null)', 'if (trainable == null || pawn == null || true)', animalHelper],
   // The name of the level «trained partly, not fully», in both languages.
   M35: [russianKeys, russianName + '</ASM.CondTrainingPartial>', '<ASM.CondTrainingPartial>Обучено</ASM.CondTrainingPartial>', russianName],
-  M36: [englishKeys, englishName + '</ASM.CondTrainingPartial>', '<ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>', englishName]
+  M36: [englishKeys, englishName + '</ASM.CondTrainingPartial>', '<ASM.CondTrainingPartial>Trained</ASM.CondTrainingPartial>', englishName],
+  // The setting of the impossible items: the helper's answer for an item and for the skills submenu of a kind, the
+  // default of the setting in the file, what both submenus and both menus do with it, the rows of the trait table.
+  M37: [impossibleHelper, 'public static bool IsShown(bool applicable) => applicable || IsSettingOn();', 'public static bool IsShown(bool applicable) => applicable && IsSettingOn();', impossibleAnchor],
+  M38: [impossibleHelper, 'public static bool IsShown(bool applicable) => applicable || IsSettingOn();', 'public static bool IsShown(bool applicable) => applicable;', impossibleAnchor],
+  M39: [impossibleHelper, 'public static bool IsShown(bool applicable) => applicable || IsSettingOn();', 'public static bool IsShown(bool applicable) => true;', impossibleAnchor],
+  M40: [impossibleHelper, 'private static bool IsSettingOn() => ASMMod.Settings?.showImpossibleItems ?? true;', 'private static bool IsSettingOn() => ASMMod.Settings?.showImpossibleItems ?? false;', impossibleAnchor],
+  M41: [impossibleHelper, 'public static bool IsSkillSubmenuOffered(ThingDef? kind) => IsSettingOn() || TrainingApplicabilityHelper.IsTrainableKind(kind);', 'public static bool IsSkillSubmenuOffered(ThingDef? kind) => true;', impossibleAnchor],
+  M42: [settings, 'Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);', 'Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", false);', impossibleAnchor],
+  M43: [menu, '.Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', '.Where(entry => true)', impossibleAnchor],
+  M44: [conditionMenu, '.Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', '.Where(entry => true)', impossibleAnchor],
+  M45: [menu, 'if (ImpossibleItemsHelper.IsSkillSubmenuOffered(animalDef))', 'if (true)', impossibleAnchor],
+  M46: [conditionMenu, 'if (ImpossibleItemsHelper.IsSkillSubmenuOffered(animalDef))', 'if (true)', impossibleAnchor],
+  M47: [traitTable, 'SortedRows().Where(row => ImpossibleItemsHelper.IsShown(row.Applicable))', 'SortedRows()', impossibleAnchor]
 };
 
 if (root && id === '--list') {
-  // A mutation may name a line its level brings: where the tree does not hold it, the mutation is left out of the list.
-  console.log(Object.keys(mutations).filter(key => !mutations[key][3] || fs.readFileSync(path.join(root, mutations[key][0]), 'utf8').includes(mutations[key][3])).join(' '));
+  // A mutation may name a line its level brings: where the tree does not hold it — or holds no file of it at all —
+  // the mutation is left out of the list.
+  const held = key => { const file = path.join(root, mutations[key][0]); return fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(mutations[key][3]); };
+  console.log(Object.keys(mutations).filter(key => !mutations[key][3] || held(key)).join(' '));
   process.exit(0);
 }
 

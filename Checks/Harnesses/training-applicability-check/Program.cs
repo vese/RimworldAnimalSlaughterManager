@@ -6,15 +6,23 @@
 // rule too: what «fully trained» counts for an animal — asked of the game about the animal itself where the helper
 // answers for one: its own trainability (a sentience catalyst) and its own size — and the name of the level «trained
 // partly, not fully». Not here: the drawing of a row.
+// From ASM-0037 (Specs/impossible-items.md) the block at the end: the mod's setting that hides the impossible items —
+// in the file of the mod's settings, in the skills submenus and the «Training...» item of both menus, in the rows of
+// the trait table — and the notices that stay in the rows of the rules. Where the tree has no such setting, the
+// block is left out.
 // The game's assembly is a stand-in (asm-stub) holding a copy of the game's own training rule; the integration's is a
 // stand-in too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using AnimalTraitExtension;
 using ASM;
 using RimWorld;
 using Verse;
+using TraitExtension = AnimalTraitExtension.AnimalTraitExtension;
 
 var failures = 0;
 var checks = 0;
@@ -499,6 +507,176 @@ Check("the training-level condition is added «not trained»", $"{byConditionMen
 Find.WindowStack.Windows.Clear();
 conditionMenu[0].action();
 Check("the first option opens the condition submenu for the kind", Find.WindowStack.Windows.OfType<FloatMenu>().Single().Options.Count, skills.Length);
+
+// The setting of the impossible items (Specs/impossible-items.md, ASM-0037): from the commit that brings it; where the
+// tree has no such setting, the checks of the block are left out.
+var showImpossibleItems = typeof(ASMSettings).GetField("showImpossibleItems");
+var visibleRowsMethod = typeof(Dialog_TraitTable).GetMethod("GetVisibleRows", BindingFlags.NonPublic | BindingFlags.Instance);
+
+if (showImpossibleItems is not null && visibleRowsMethod is not null)
+{
+    Console.WriteLine("the setting of the impossible items — the spec rules of impossible-items.md");
+    var modSettings = ASMMod.Settings;
+
+    // The mod's settings with the box ticked or unticked; without an argument — new ones, the box as by default.
+    void Setting(bool? shown = null)
+    {
+        var settings = new ASMSettings();
+
+        if (shown is not null)
+        {
+            showImpossibleItems.SetValue(settings, shown);
+        }
+
+        ASMMod.Settings = settings;
+    }
+
+    Console.WriteLine("the mod's setting in the file of the mod's settings");
+    var file = new ASMSettings();
+    Check("on by default", showImpossibleItems.GetValue(file), true);
+    var savedFile = Scribe_Values.Save(file.ExposeData);
+    Check("a value by default is not written to the file", savedFile.ContainsKey("showImpossibleItems"), false);
+    Setting(false);
+    savedFile = Scribe_Values.Save(ASMMod.Settings.ExposeData);
+    Check("turned off, it is written under its name", savedFile.TryGetValue("showImpossibleItems", out var written) && written is false, true);
+    var loadedFile = new ASMSettings();
+    Scribe_Values.Load(savedFile, loadedFile.ExposeData);
+    Check("and read back after a restart of the game", showImpossibleItems.GetValue(loadedFile), false);
+    var oldFile = new ASMSettings();
+    Scribe_Values.Load(new Dictionary<string, object?> { ["enableLogging"] = true, ["hideVanillaSlaughterButton"] = false, ["confirmGlobalChange"] = true }, oldFile.ExposeData);
+    Check("a file from before the setting is read without an error, the showing is on", showImpossibleItems.GetValue(oldFile), true);
+
+    Console.WriteLine("the skills submenus without the impossible skills");
+    Setting(true);
+
+    // What each submenu shows with the box ticked: a gray option in parentheses, as in the sections above.
+    var tickedSequences = kinds.ToDictionary(kind => kind.defName, Sequence);
+    Setting(false);
+
+    // The ticked submenu without its gray options — a gray option stands in parentheses, whatever is inside — the
+    // white ones keep their places.
+    string Ungrayed(string sequence) => string.Join(" ", Regex.Replace(sequence, @"\([^)]*\)", "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    Check("an advanced animal: the five white skills, no gray one", Sequence(dog), "attack guard haul rescue tameness");
+    Check("a kind that is only tame: tameness alone", Sequence(cat), "tameness");
+    Check("a kind without a trainability: no option at all", Sequence(beetle), "");
+    // The ticked submenu of every kind without its gray options: the white ones keep their places; a kind that does
+    // not match is named with all three of its lines.
+    var notKept = kinds.Where(kind => Sequence(kind) != Ungrayed(tickedSequences[kind.defName]) || ConditionSequence(kind) != Ungrayed(tickedSequences[kind.defName]))
+        .Select(kind => $"{kind.defName}: {Sequence(kind)} | {ConditionSequence(kind)} against {Ungrayed(tickedSequences[kind.defName])}").ToList();
+    Check("every kind: what is left is the ticked submenu without its gray options — the white ones keep their places, in the submenu of the rules and in the one of the conditions",
+        string.Join("; ", notKept), "");
+    Check("every kind: no gray option is left in either submenu",
+        kinds.All(kind => Submenu(kind).Options.Concat(ConditionSubmenu(kind).Options).All(option => option is not GrayFloatMenuOption)), true);
+    Check("every kind: the options are exactly the skills whose rule row carries no notice",
+        kinds.All(kind => Submenu(kind).Added.Count == skills.Count(skill => Trained(skill).GetKindWarning(kind) is null)
+            && ConditionSubmenu(kind).Added.Count == skills.Count(skill => Trained(skill).GetKindWarning(kind) is null)), true);
+    Check("…and each one still adds its rule and its condition, «trained» and «learned»",
+        kinds.All(kind => Submenu(kind).Added.All(rule => rule.has) && ConditionSubmenu(kind).Added.All(condition => condition.has)), true);
+
+    // The items the training sources put into the add menu of the kind: their labels in their order.
+    string MenuLabels(ThingDef kind, bool conditions)
+    {
+        var menu = new List<FloatMenuOption>();
+
+        if (conditions)
+        {
+            new TrainingConditionOptionsSource().AddConditionOptions(menu, kind, _ => { });
+        }
+        else
+        {
+            new TrainingRuleOptionsSource().AddRuleOptions(menu, RuleBucket.AdultMale, kind, _ => { });
+        }
+
+        return string.Join(", ", menu.Select(option => option.Label));
+    }
+
+    const string bothItems = "ASM.CondAddTraining, ASM.CondTrainingLevel";
+    const string levelItem = "ASM.CondTrainingLevel";
+    Check("a kind the game trains in a skill keeps both items — in the menu of the rules and in the menu of the conditions",
+        MenuLabels(dog, false) + " | " + MenuLabels(cat, true), $"{bothItems} | {bothItems}");
+    Check("a kind without a trainability: «Training level» alone, in both menus", MenuLabels(beetle, false) + " | " + MenuLabels(beetle, true), $"{levelItem} | {levelItem}");
+    Check("a def that is not a pawn's: the same", MenuLabels(rock, false) + " | " + MenuLabels(rock, true), $"{levelItem} | {levelItem}");
+    Setting(true);
+    Check("with the box ticked both items are back for every kind", kinds.All(kind => MenuLabels(kind, false) == bothItems && MenuLabels(kind, true) == bothItems), true);
+    ASMMod.Settings = null!;
+    Check("without the mod's settings — outside the game — the impossible skills are shown too",
+        Sequence(beetle) + " | " + MenuLabels(beetle, false), "(attack) (attack target) (guard) (haul) (rescue) (tameness) (trick) | " + bothItems);
+
+    Console.WriteLine("the notices stay in the rows of the rules");
+    Setting(false);
+    Check("a skill rule carries its notice exactly where the kind can't be trained in the skill, «trained» and «not trained» alike",
+        kinds.All(kind => skills.All(skill => (Trained(skill).GetKindWarning(kind) is null) == Applies(skill, kind)
+            && (Trained(skill, false).GetKindWarning(kind) is null) == Applies(skill, kind))), true);
+    Check("…the condition of the special lists too",
+        kinds.All(kind => skills.All(skill => (new TrainingCondition { trainable = skill }.GetKindWarning(kind) is null) == Applies(skill, kind))), true);
+    Check("…with the game's reason", Trained(obedience).GetKindWarning(cat), $"{tip}: {catReason}");
+    Check("…and the level rule's — for a kind the game can't train", Level("None").GetKindWarning(beetle), ASMKeys.TrainingSetNotApplicableTip);
+    Check("the rules match the same animals: the levels of a tamed cat", Four(Animal(cat, tameness)), "FFTT");
+
+    Console.WriteLine("the trait table");
+    // ATS on: herdLeader is a trait of muffalos alone; plain and none are not limited; noTraits is a kind ATS excludes
+    // from every trait.
+    LoadedModManager.Mods.Add(new ModContentPack { PackageId = "luved.animaltraits" });
+    AnimalTraitsModInitializer.Settings = new AnimalTraitsSettings { animalExclusions = [new AnimalExclusion("NoTraits")] };
+    var herdLeader = new HediffDef { defName = "AnimalTrait_Leader", label = "leader", modExtensions = [new TraitExtension { occurOnlyInAnimals = ["Muffalo"] }] };
+    var plain = new HediffDef { defName = "AnimalTrait_Plain", label = "plain", modExtensions = [new TraitExtension()] };
+    var none = new HediffDef { defName = "AnimalTrait_None", label = "none" };
+    var muffalo = Kind("Muffalo", TrainabilityDefOf.Intermediate);
+    var cow = Kind("Cow", TrainabilityDefOf.Advanced);
+    var noTraits = Kind("NoTraits", TrainabilityDefOf.Intermediate);
+    DefDatabase<HediffDef>.AllDefsListForReading.AddRange([herdLeader, plain, none]);
+
+    // The table cannot be built outside the game — a row reads the trait's stages, of which the stand-in has no
+    // type — so the picker and its rows are made without their constructors, the way mapwindow-check makes the
+    // window; a row's applicability is asked of ATS for it, as its constructor does.
+    var tableType = typeof(Dialog_TraitTable);
+    var rowType = typeof(TraitTableRow);
+
+    TraitTableRow TableRow(HediffDef def, ThingDef kind)
+    {
+        var row = (TraitTableRow)RuntimeHelpers.GetUninitializedObject(rowType);
+        rowType.GetField("<Def>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(row, def);
+        rowType.GetField("<Applicable>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(row, AtsApi.IsTraitApplicableToKind(def, kind));
+
+        return row;
+    }
+
+    // The rows the table shows for the kind, by the trait's def name in a fixed order: the table's own order is that
+    // of its columns.
+    string TableRows(ThingDef kind, string filter = "")
+    {
+        var picker = RuntimeHelpers.GetUninitializedObject(typeof(Dialog_TraitPicker));
+        tableType.GetField("rows", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(picker, AtsApi.KnownTraitDefs.Select(def => TableRow(def, kind)).ToList());
+        tableType.GetField("layout", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(picker, new TraitTableColumnLayout([TraitTableColumn.Name()]));
+
+        return string.Join(" ", ((List<TraitTableRow>)visibleRowsMethod.Invoke(picker, [filter])!).Select(row => row.Def.defName).Order(StringComparer.Ordinal));
+    }
+
+    const string everyTrait = "AnimalTrait_Leader AnimalTrait_None AnimalTrait_Plain";
+    Setting(true);
+    Check("with the box ticked the table holds every trait — for a kind with a trait of its own and for a kind without one",
+        TableRows(muffalo) + " | " + TableRows(noTraits), $"{everyTrait} | {everyTrait}");
+    ASMMod.Settings = null!;
+    Check("without the mod's settings too", TableRows(noTraits), everyTrait);
+    Setting(false);
+    Check("unticked: a kind keeps the traits ATS gives it", TableRows(muffalo), everyTrait);
+    Check("unticked: a kind loses the trait of other kinds", TableRows(cow), "AnimalTrait_None AnimalTrait_Plain");
+    Check("unticked: a kind ATS excludes from every trait — an empty table", TableRows(noTraits), "");
+    Check("the search does not find a hidden trait", TableRows(cow, "leader"), "");
+    Check("…and finds a shown one", TableRows(cow, "plain"), "AnimalTrait_Plain");
+
+    // The trait items of both menus with the box unticked, for the kind without a trait.
+    var traitRuleMenu = new List<FloatMenuOption>();
+    new TraitRuleOptionsSource().AddRuleOptions(traitRuleMenu, RuleBucket.AdultMale, noTraits, _ => { });
+    var traitConditionMenu = new List<FloatMenuOption>();
+    new TraitConditionOptionsSource().AddConditionOptions(traitConditionMenu, noTraits, _ => { });
+    Check("the trait items of both menus stay with the box unticked — for a kind without a trait too",
+        string.Join(", ", traitRuleMenu.Select(option => option.Label)) + " | " + string.Join(", ", traitConditionMenu.Select(option => option.Label)),
+        "ASM.CondAddTrait, ASM.CondTraitHas | ASM.CondAddTrait, ASM.CondTraitHas");
+
+    ASMMod.Settings = modSettings;
+}
 
 CheckNoErrors("without an error in the log");
 Console.WriteLine($"{checks} checks, {failures} failures");
