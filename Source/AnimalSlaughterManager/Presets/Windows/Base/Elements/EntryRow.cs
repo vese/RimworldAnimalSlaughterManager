@@ -105,7 +105,7 @@ internal static class EntryRow
             {
                 var captured = entry;
                 Find.WindowStack.Add(new Dialog_MessageBox(controller.GetConfirmDeleteText(captured),
-                    ASMKeys.DeletePreset.Translate(), () => PresetRepository.Delete(captured),
+                    ASMKeys.DeletePreset.Translate(), () => controller.Delete(captured),
                     ASMKeys.No.Translate())
                 { doCloseX = true });
             }
