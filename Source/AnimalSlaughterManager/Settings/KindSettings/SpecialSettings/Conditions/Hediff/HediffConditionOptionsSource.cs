@@ -9,9 +9,9 @@ namespace ASM;
 /// condition by one of them, by any wound that still heals or by any lasting injury; an implant — a condition by
 /// one of them or by any; an effect — a condition by one. One option per condition: each adds the «has» variant,
 /// the «has not» one is reached by clicking the condition's label in the row. A condition by any of a kind has no
-/// hediff to be named by, so its option is named by the common name of what the condition checks — any injury,
-/// any lasting injury, any implant — never by one of its variants (the spec rule «Названия пунктов общих условий»);
-/// the other variant is reached in the row.
+/// hediff to be named by, so its option is named by the common name of what the condition checks — the presence
+/// of an injury, of a lasting injury, of an implant — never by one of its variants (the spec rule «Названия
+/// пунктов общих условий»); the other variant is reached in the row.
 /// </summary>
 public sealed class HediffConditionOptionsSource : IConditionOptionsSource
 {
