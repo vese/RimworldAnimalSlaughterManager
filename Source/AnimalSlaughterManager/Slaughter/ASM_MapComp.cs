@@ -33,9 +33,9 @@ public class ASM_MapComp : MapComponent
     }
 
     /// <summary>
-    /// After the map is loaded: the settings learn their map — every line they write to the log names it — and the
-    /// records of the save that only repeat the vanilla pregnant flags are dropped
-    /// (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>).
+    /// After the map is loaded: the settings learn their map — every line they write to the log names it, the line
+    /// about a kind whose pregnant slaughter mode the load changes included — and the records of the save that only
+    /// repeat the vanilla pregnant flags are dropped (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>).
     /// </summary>
     public override void FinalizeInit()
     {
