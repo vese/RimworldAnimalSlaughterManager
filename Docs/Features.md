@@ -49,12 +49,14 @@ flowchart LR
     subgraph P["Патчи мода"]
         PA["Slaughter/Patches/Patch_AutoSlaughter<br/>AutoSlaughterManager.AnimalsToSlaughter"]
         PN["Slaughter/Patches/Patch_Notify<br/>Notify_PawnSpawned · Notify_PawnDespawned<br/>Notify_PawnChangedFaction · Notify_ConfigChanged"]
+        PW["Slaughter/Patches/Patch_Window<br/>Patch_AutoSlaughter_Window<br/>Dialog_AutoSlaughter.DoWindowContents"]
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
     end
 
     subgraph RW["RimWorld"]
         ASM["AutoSlaughterManager"]:::vanilla
+        DLG["Dialog_AutoSlaughter"]:::vanilla
         TAB["MainTabWindow_Animals"]:::vanilla
         PAWN["Pawn"]:::vanilla
         ALERTS["Alert<br/>(автообнаружение)"]:::vanilla
@@ -62,6 +64,7 @@ flowchart LR
 
     PA -->|"подменяет список,<br/>если есть настройки мода<br/>или лимит вида без пола"| ASM
     PN -->|"сбрасывает кэш списка"| ASM
+    PW -->|"флажок «Беременные» изменился —<br/>сообщает менеджеру (Notify_ConfigChanged),<br/>чего игра не делает"| DLG
     PB -->|"кнопка «Менеджер забоя»;<br/>скрывает ванильную кнопку, когда та скрыта в настройках"| TAB
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
     COL["Patches/ASM_PawnTables.xml<br/>Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
@@ -125,7 +128,8 @@ flowchart TB
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
-        PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · ImportVanilla"]
+        PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
+        PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
@@ -139,6 +143,7 @@ flowchart TB
     end
 
     SS --> GS & IP & PS & KS
+    PFH -.->|"флажок вида изменился —<br/>запись следует за ним<br/>(FollowVanilla, через Notify_ConfigChanged)"| PS
     KS --> KP & KPR & SR
     SR --- SRC & SRCN
     SREG -.->|"регистрирует источники условий и V2-конвертеры"| SRCN
@@ -319,7 +324,8 @@ flowchart TB
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
-        CFG["ванильные AutoSlaughterConfig<br/>лимиты · allowSlaughterBonded<br/>→ Notify_ConfigChanged"]:::vanilla
+        CFG["ванильные AutoSlaughterConfig<br/>лимиты → Notify_ConfigChanged;<br/>allowSlaughterBonded · allowSlaughterPregnant — без уведомления"]:::vanilla
+        DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
         IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
@@ -339,6 +345,8 @@ flowchart TB
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
     TBL --> PS
+    TBL -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
+    DLG -->|"флажок «Беременные»: вид без записи,<br/>последнее изменение после записи"| PS
     TBL --> SLB
     ACP -.->|"CountProblems"| KPR
     T1 --> KPR

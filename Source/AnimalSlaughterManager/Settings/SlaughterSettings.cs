@@ -66,7 +66,8 @@ public class SlaughterSettings : ISettingsProvider
 
     /// <summary>
     /// Gives the map to every setting that names it in the log: the map's directions and every kind's lists,
-    /// directions and special rules (KindSettings.HandDownMap). Called once the settings are read — the kinds' settings
+    /// directions and special rules (KindSettings.HandDownMap), and the pregnant slaughter modes — what a load drops
+    /// of them (PregnantSlaughterSettings.DropVanillaCopies). Called once the settings are read — the kinds' settings
     /// are Scribe's to make, and the post-load passes that write the lines may come in any order; a kind's settings
     /// made later are given the map as they are made (GetKindSettings, KindSettings.HandDownMap). A kind whose settings
     /// did not read Scribe leaves as null in the dictionary, from the reading pass until the post-load pass drops it
@@ -76,6 +77,7 @@ public class SlaughterSettings : ISettingsProvider
     public void HandDownMap()
     {
         globalSettings.preferenceSettings.map = map;
+        pregnantSlaughter.map = map;
 
         // A save that lacks the dictionary's node leaves it null until the post-load pass makes it a list.
         if (kindSettings != null)
