@@ -128,8 +128,8 @@ flowchart TB
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
-        PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies"]
-        PFH["PregnantFlagHelper<br/>снимок флажков ванильного окна · изменился ли"]
+        PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
+        PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
         KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
@@ -324,7 +324,7 @@ flowchart TB
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
-        CFG["ванильные AutoSlaughterConfig<br/>лимиты · allowSlaughterBonded · allowSlaughterPregnant<br/>→ Notify_ConfigChanged"]:::vanilla
+        CFG["ванильные AutoSlaughterConfig<br/>лимиты → Notify_ConfigChanged;<br/>allowSlaughterBonded · allowSlaughterPregnant — без уведомления"]:::vanilla
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
         IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
