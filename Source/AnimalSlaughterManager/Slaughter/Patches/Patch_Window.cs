@@ -26,7 +26,7 @@ public static class Patch_AutoSlaughter_Window
     {
         var manager = Manager(__instance);
 
-        if (manager != null && __state != null && PregnantFlagHelper.Changed(manager, __state))
+        if (manager != null && __state != null && PregnantFlagHelper.HasChange(manager, __state))
         {
             manager.Notify_ConfigChanged();
         }

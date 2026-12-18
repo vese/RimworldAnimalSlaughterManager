@@ -10,6 +10,9 @@ namespace ASM;
 /// it draws itself (Patch_AutoSlaughter_Window); a change is told to the manager the way the window tells it of its
 /// limit fields, and what runs after that does the rest — the lists are made stale (Patch_Notify), a record of the
 /// mod's the flag disagrees with follows it (PregnantSlaughterSettings.FollowVanilla).
+/// A class of its own rather than two methods of the patch: the patch class does not load outside the game — its
+/// initializer asks the vanilla window for its private field, and the stand-in for the game's assembly has no such
+/// type —, so the harness plays the patch's steps with these two, taken by the class's name.
 /// </summary>
 public static class PregnantFlagHelper
 {
@@ -30,7 +33,7 @@ public static class PregnantFlagHelper
     }
 
     /// <summary>Whether any kind's flag is not what the snapshot has; a kind the snapshot lacks is no change.</summary>
-    public static bool Changed(AutoSlaughterManager mgr, Dictionary<ThingDef, bool> before)
+    public static bool HasChange(AutoSlaughterManager mgr, Dictionary<ThingDef, bool> before)
     {
         foreach (var config in mgr.configs)
         {
