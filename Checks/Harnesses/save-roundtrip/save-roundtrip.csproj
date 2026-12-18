@@ -23,5 +23,11 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
+    <!-- 1.7: the assemblies take Unity's types from the game's own UnityStubs.dll (run-net10.sh passes its path). A
+         condition's label color (SpecialListCondition.LabelColor, ASM-0024) is one of them: without the assembly the
+         harness fails with «Could not load file or assembly 'UnityStubs'» as soon as it touches a condition. -->
+    <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
+      <HintPath>$(UnityStubReal)</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

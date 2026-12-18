@@ -21,8 +21,9 @@
 //   Without --scenario the run is mod-settings.lua, then smoke.lua (Checks/README.md lists the scenarios and what they check).
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
-//   call, 30), --lock-wait (seconds to wait for the machine lock, 900), --lock-lease (minutes of the lock in --manual,
-//   30). The second and the next scenarios get the map from the main menu.
+//   call, 30), --scenario-timeout (seconds per scenario call, 240: a scenario that starts a debug game generates the map
+//   inside its call — 18.12.2026 it did not fit in 30 s), --lock-wait (seconds to wait for the machine lock, 900),
+//   --lock-lease (minutes of the lock in --manual, 30). The second and the next scenarios get the map from the main menu.
 //   A folder of the mod in the game that held another build is kept whole under the run folder before the copy replaces it.
 // On the screen: one line per step, the last line `PASS n/m` or `FAIL n/m: <steps>`; exit code 0 or 1.
 // The full log: %TEMP%\zcode-checks\asm-run\<time stamp>\run.log. Tokens reach neither the log nor the screen.
@@ -59,7 +60,7 @@ const GAME_START_LIMIT = 300000; // the limit of the call games_start (270 s) wi
 const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats]
        [--extra-mods <id,id>] [--settings <file>] [--no-build] [--no-copy] [--raw <bridge tool> --arguments '<json>']...
        [--manual | --finish [--pid <pid>]... [--result "<scenario>: N checks, M failures"]...]
-       [--root <game root>] [--data <data dir>] [--gabs <gabs.exe>] [--game-id rimworld] [--run-tag asm] [--call-timeout 30]
+       [--root <game root>] [--data <data dir>] [--gabs <gabs.exe>] [--game-id rimworld] [--run-tag asm] [--call-timeout 30] [--scenario-timeout 240]
        [--lock-wait 900] [--lock-lease 30]`;
 
 // --- interruption (Ctrl-C): the first signal winds the steps down and starts the cleanup, the next one skips the waits in it
@@ -104,7 +105,7 @@ function makeContext(opts, paths, mode, runDir) {
     fs.mkdirSync(runDir, { recursive: true });
     const ctx = { opts, paths, mode, runDir, gameId: opts.gameId, tag: opts.runTag, steps: [], notes: { fails: [], errors: [] },
         logFd: fs.openSync(path.join(runDir, 'run.log'), mode === 'finish' ? 'a' : 'w'), touched: false, leaveOpen: false, finished: false,
-        interrupted: false, gabs: null, gameOff: false, attentions: 0, createdAt: Date.now(), startRequestedAt: 0, startUntil: 0, gamePids: [], callTimeout: opts.callTimeout,
+        interrupted: false, gabs: null, gameOff: false, attentions: 0, createdAt: Date.now(), startRequestedAt: 0, startUntil: 0, gamePids: [], callTimeout: opts.callTimeout, scenarioTimeout: opts.scenarioTimeout,
         machineLock: null, machineLockToken: '' };
     // startRequestedAt: when the run asked for the game (0 — it never did); startUntil: the latest moment a game process
     // created for that request appears; gamePids: the game's processes it saw then. gameOff: seen that no game runs — the
@@ -133,7 +134,7 @@ async function step(ctx, name, fn, { keepGoing = false, inCleanup = false } = {}
 // --- arguments and paths
 function parseArgs(argv) {
     const a = { tree: REPO, version: '1.7', scenarios: [], raw: [], extraMods: [], settings: '', noBuild: false, noCopy: false, ats: false, manual: false, finish: false,
-        gameId: 'rimworld', runTag: process.env.RUN_TAG || 'asm', results: [], overrides: {}, callTimeout: 30, pids: [], lockWait: 900, lockLease: 30 };
+        gameId: 'rimworld', runTag: process.env.RUN_TAG || 'asm', results: [], overrides: {}, callTimeout: 30, scenarioTimeout: 240, pids: [], lockWait: 900, lockLease: 30 };
     const value = (k) => { if (!argv.length) throw new Error(`missing value after ${k}\n${USAGE}`); return argv.shift(); };
     const names = { '--root': 'RIMWORLD_GAME_DIR', '--data': 'RIMWORLD_DATA_DIR', '--gabs': 'GABS_EXE' };
     while (argv.length) {
@@ -161,6 +162,7 @@ function parseArgs(argv) {
         else if (k === '--game-id') a.gameId = value(k);
         else if (k === '--run-tag') a.runTag = value(k);
         else if (k === '--call-timeout') a.callTimeout = Number(value(k)); // the limit of one bridge call, seconds
+        else if (k === '--scenario-timeout') a.scenarioTimeout = Number(value(k)); // the limit of one scenario call, seconds
         else if (k === '--result') a.results.push(value(k));
         else if (k === '--pid') a.pids.push(Number(value(k))); // a game process --finish may stop (a --manual run is known by pid only)
         else if (k === '--lock-wait') a.lockWait = Number(value(k)); // seconds to wait for the machine lock
@@ -170,6 +172,7 @@ function parseArgs(argv) {
     if (a.manual && a.finish) throw new Error('--manual and --finish are separate runs');
     if (!['1.6', '1.7'].includes(a.version)) throw new Error(`--version must be 1.6 or 1.7, got ${a.version}\n${USAGE}`);
     if (!(a.callTimeout > 0)) throw new Error(`--call-timeout must be a positive number of seconds\n${USAGE}`);
+    if (!(a.scenarioTimeout > 0)) throw new Error(`--scenario-timeout must be a positive number of seconds\n${USAGE}`);
     if (!(a.lockWait >= 0)) throw new Error(`--lock-wait must be a number of seconds from 0\n${USAGE}`);
     if (!(a.lockLease > 0)) throw new Error(`--lock-lease must be a positive number of minutes\n${USAGE}`);
     if (a.pids.some((p) => !(Number.isInteger(p) && p > 0))) throw new Error(`--pid must be a process id\n${USAGE}`);
@@ -307,10 +310,11 @@ function findAttentionId(v, depth = 0) {
     return null;
 }
 // A call to a bridge tool; an «attention» reply is cleared: get_attention → its text to the log → ack_attention → one repeat of the call.
-async function callGame(ctx, tool, args) {
+// seconds is the limit of the game's answer for this call (the bridge's limit is in games_call_tool.timeout, the reserve is for the way).
+async function callGame(ctx, tool, args, seconds = ctx.callTimeout) {
     const g = ctx.gabs;
-    const timeoutMs = ctx.callTimeout * 1000 + 30000; // the bridge's limit is in games_call_tool.timeout, the reserve is for the way
-    const send = () => g.call(g.tools.games_call_tool, { tool, arguments: args, timeout: ctx.callTimeout }, timeoutMs);
+    const timeoutMs = seconds * 1000 + 30000;
+    const send = () => g.call(g.tools.games_call_tool, { tool, arguments: args, timeout: seconds }, timeoutMs);
     let res = await send();
     if (okOf(res)) return res;
     if (/timed? ?out|timeout/i.test(textOf(res))) { ctx.gameHung = true; return res; } // the game does not answer: there is no asking it for «attention», taskkill /F waits for it
@@ -377,13 +381,25 @@ async function prechecks(ctx) {
 // A running game is someone else's: its configs are never touched. The same words before the build and right before the configs.
 const gameRunningError = (procs) => Object.assign(new Error(`game is running (${procs.map((p) => `${p.name} pid ${p.pid}`).join(', ')}) — it belongs to someone else, nothing is touched`),
     { detail: `game is running (pid ${procs.map((p) => p.pid).join(', ')}), nothing is touched` });
+// The summary of dotnet build in its output: «0 Warning(s)» or «Warning(s): 0», English or Russian in any case ending
+// («Предупреждений: 0», «Ошибок: 0» — 18.12.2026: the Russian word comes first and ends in a letter \w does not know
+// without the u flag). Null when the output has no such line.
+function readBuildSummary(out) {
+    const most = (word) => {
+        const re = new RegExp(String.raw`^\s*(?:(\d+)\s+(?:${word})\s*$|(?:${word})\s*:\s*(\d+)\s*$)`, 'gimu');
+        let n = null;
+        for (const m of out.matchAll(re)) n = Math.max(n ?? 0, Number(m[1] ?? m[2]));
+        return n;
+    };
+    return { warnings: most(String.raw`Warning\(s\)|Предупреждени\p{L}*`), errors: most(String.raw`Error\(s\)|Ошиб\p{L}*`) };
+}
 async function build(ctx) {
     const t0 = Date.now();
-    const r = await run('dotnet', ['build', ctx.paths.sln, '-c', 'Release'], { cwd: ctx.paths.tree });
+    // dotnet speaks English whatever the system language: the tail in run.log reads the same on every machine.
+    const r = await run('dotnet', ['build', ctx.paths.sln, '-c', 'Release'], { cwd: ctx.paths.tree, env: { DOTNET_CLI_UI_LANGUAGE: 'en' } });
     const out = `${r.stdout}\n${r.stderr}`;
     log(ctx, `dotnet build (exit ${r.code}, ${Math.round(r.ms / 1000)} s), tail:\n${out.trim().split(/\r?\n/).slice(-12).join('\n')}`);
-    const count = (re) => { const m = out.match(re); return m ? Number(m[1]) : null; };
-    const warnings = count(/^\s*(\d+)\s+(?:Warning\(s\)|предупреждени\w*)\s*$/im), errors = count(/^\s*(\d+)\s+(?:Error\(s\)|ошибок|ошибки|ошибка)\s*$/im);
+    const { warnings, errors } = readBuildSummary(out);
     const inline = { w: (out.match(/: warning /g) || []).length, e: (out.match(/: error /g) || []).length };
     const w = Math.max(warnings ?? 0, inline.w), e = Math.max(errors ?? 0, inline.e);
     if (r.code !== 0) throw Object.assign(new Error(`dotnet build exit ${r.code}, ${e} error(s)`), { detail: `${e} errors (exit ${r.code})` });
@@ -601,7 +617,8 @@ async function scenario(ctx, sc, { fromMenu = false } = {}) {
         const menu = await callGame(ctx, 'rimworld_rimbridge_run_lua', { luaSource: MENU_LUA, includeStepResults: false });
         if (!okOf(menu) || menu.structuredContent?.success === false) throw new Error(`main menu before the scenario: ${brief(menu)}`);
     }
-    const res = await callGame(ctx, RUN_LUA_TOOL, { scriptPath: scenarioPath(ctx, sc.name), parameters: sc.params });
+    // The scenario is one call: smoke.lua starts a debug game, and the map is generated inside it — longer than a bridge call.
+    const res = await callGame(ctx, RUN_LUA_TOOL, { scriptPath: scenarioPath(ctx, sc.name), parameters: sc.params }, ctx.scenarioTimeout);
     const v = parseVerdict(res);
     log(ctx, `scenario ${sc.name} output:\n${v.list.join('\n')}`);
     noteFails(ctx, v.fails);

@@ -113,6 +113,13 @@ namespace Verse
                 return default(T)!;
             }
 
+            // The saver's mark of null (IsNull="True", Scribe_Deep and Scribe_Collections): nothing is read, as the game's
+            // extractor does — the field takes null, and a list or a dictionary keeps the null among its values.
+            if (subNode.Attributes?["IsNull"]?.Value.ToLower() == "true")
+            {
+                return default(T)!;
+            }
+
             try
             {
                 Scribe.loader.EnterNode(subNode);

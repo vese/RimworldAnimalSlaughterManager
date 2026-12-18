@@ -38,6 +38,7 @@ namespace AnimalTraitExtension
     public class AnimalTraitsSettings : ModSettings
     {
         public List<AnimalExclusion> animalExclusions = new();
+        public bool enableTraitInheritance = true;
     }
 
     public static class AnimalTraitsModInitializer

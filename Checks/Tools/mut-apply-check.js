@@ -51,11 +51,14 @@ try {
 }
 const call = (args) => spawnSync('node', single ? [table, path.join(scratch, single), ...args] : [table, scratch, ...args], { encoding: 'utf8' });
 
+// The ids of the table: what its --list or --ids prints. A table's --list may print columns after the id (mutate-mapwindow.js:
+// the id, the file and the line) — only the ids are ids.
+const idsOf = (out) => out.trim().split(/\s+/).filter((id) => /^M\d+$/.test(id));
 if (ids.length === 0) {
     const listed = call(['--list']);
     const numbered = call(['--ids']);
     const source = fs.readFileSync(table, 'utf8');
-    ids.push(...new Set(listed.status === 0 ? listed.stdout.trim().split(/\s+/) : numbered.status === 0 ? numbered.stdout.trim().split(/\s+/) : [...source.matchAll(/^\s+(M\d+): \[/gm)].map(match => match[1])));
+    ids.push(...new Set(listed.status === 0 ? idsOf(listed.stdout) : numbered.status === 0 ? idsOf(numbered.stdout) : [...source.matchAll(/^\s+(M\d+): \[/gm)].map((match) => match[1])));
 }
 
 // The words of the table about a mutation that did not apply: the last of its lines, without the banner of Node (a

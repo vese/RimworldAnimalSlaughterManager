@@ -6,6 +6,7 @@ set -u
 v="${1:?usage: build-stubs.sh <1.6|1.7>}"
 checks="$(cd "$(dirname "$0")" && pwd)"
 . "$checks/env.sh"
+solo "$0" "$@" || exit 2
 props=()
 
 case "$v" in

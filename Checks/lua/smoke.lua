@@ -189,37 +189,34 @@ end
 local stg = rb.call("rimworld/get_mod_settings", { modId = "vesilya.animalslaughtermanager", maxDepth = 2 })
 checks = checks + 1
 if stg.result.success == true then
-    local children = stg.result.root.children or {}
-    local c1 = children[1]
-    local c2 = children[2]
-    local c3 = children[3]
-    local n1 = "absent"
-    local n2 = "absent"
-    local n3 = "absent"
-    local v1 = "none"
-    local v2 = "none"
-    local v3 = "none"
-    if c1 ~= nil then
-        n1 = c1.name or "?"
-        v1 = c1.value
+    -- By the name of each field: the bridge lists them in its own order (alphabetically, 18.12.2026), not as ASMSettings declares them.
+    local v = {}
+    for _, c in ipairs(stg.result.root.children or {}) do
+        if c ~= nil and c.name ~= nil then
+            v[c.name] = c.value
+        end
     end
-    if c2 ~= nil then
-        n2 = c2.name or "?"
-        v2 = c2.value
-    end
-    if c3 ~= nil then
-        n3 = c3.name or "?"
-        v3 = c3.value
-    end
+    local v1 = v.enableLogging
+    local v2 = v.hideVanillaSlaughterButton
+    local v3 = v.confirmGlobalChange
     local bools = false
     if (v1 == true or v1 == false) and (v2 == true or v2 == false) and (v3 == true or v3 == false) then
         bools = true
     end
-    if stg.result.topLevelSettingCount == 3 and n1 == "enableLogging" and n2 == "hideVanillaSlaughterButton" and n3 == "confirmGlobalChange" and bools then
+    local function one(x)
+        if x == true then
+            return "true"
+        end
+        if x == false then
+            return "false"
+        end
+        return "?"
+    end
+    if stg.result.topLevelSettingCount == 3 and bools then
         rb.print("ok settings: ASMSettings holds three fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false")
     else
         failures = failures + 1
-        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, " .. n1 .. ", " .. n2 .. " and " .. n3 .. ", true or false " .. (bools and "all three" or "not all three"))
+        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. one(v1) .. ", " .. one(v2) .. " and " .. one(v3) .. ", true or false " .. (bools and "all three" or "not all three"))
     end
 else
     failures = failures + 1

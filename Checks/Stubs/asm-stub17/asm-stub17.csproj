@@ -7,7 +7,7 @@
     <!-- The game assembly's name and version as the 1.7 build of the mod references them; the sources are asm-stub's. -->
     <AssemblyName>Assembly-CSharp</AssemblyName>
     <RootNamespace>Verse</RootNamespace>
-    <Version>1.7.9833.26819</Version>
+    <Version>1.7.9846.31964</Version>
     <!-- The game's own stand-in for Unity: the 1.7 assemblies of the mod take Unity's types from it. Where it is: the
          UnityStubsReal property, else the RIMWORLD_GAME_DIR environment variable, else the RIMWORLD_GAME_DIR line of the
          repository's .env; the build says so when it is found nowhere. -->

@@ -8,12 +8,13 @@
 # code for a catch, in its line neither a FAIL nor a summary.
 # The stand-ins are asm-stub17 and ats-stub17, built by build-stubs.sh.
 set -u
+T="$(cd "$(dirname "$0")" && pwd)"
+. "$T/env.sh"
+solo "$0" "$@" || exit 2   # before the arguments are read: the restart under the lock passes them all
 H="${1:?usage: run-net10.sh <harness> <1.7 assemblies dir> [UnityStubs.dll of the game] [extra dotnet run arguments...]}"
 A="${2:?the folder of the 1.7 assemblies}"
 U="${3:-}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
-T="$(cd "$(dirname "$0")" && pwd)"
-. "$T/env.sh"
 log="$(mktemp -d)"
 trap 'rm -rf "$log"' EXIT
 own=(-p:TargetFramework=net10.0 "-p:MSBuildProjectExtensionsPath=$(cygpath -m "$T/Harnesses/$H")/obj-net10/")

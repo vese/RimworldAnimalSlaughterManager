@@ -10,6 +10,7 @@ set -u
 W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
+solo "$0" "$@" || exit 2
 F="$W/Source/AnimalSlaughterManager/Ui/ScrollViewLayout.cs"
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 B="$(mktemp -d)"

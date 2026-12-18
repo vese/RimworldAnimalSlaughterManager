@@ -3,8 +3,11 @@
 # into a new empty folder, builds there and compares the DLLs of the version. The build needs ATS_MOD_DIR in the
 # worktree's .env.
 #   bash Checks/export-check.sh <worktree> <1.6|1.7>
-# Prints SAME or DIFF per DLL; exit code is 1 when the export does not build or a DLL differs.
+# Prints SAME or DIFF per DLL; exit code is 1 when the export does not build, a DLL differs or the version built no DLL.
 set -u
+checks="$(cd "$(dirname "$0")" && pwd)"
+. "$checks/env.sh"
+solo "$0" "$@" || exit 2
 wt="$1"
 v="$2"
 cd "$wt" || exit 2

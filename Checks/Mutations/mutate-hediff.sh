@@ -8,9 +8,10 @@
 # MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
 # assemblies are not rebuilt (the last build failed).
 set -u
-W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"; H="${3:-hediff-groups-check}"
+W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
+solo "$0" "$@" || exit 2; H="${3:-hediff-groups-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 caught=0
