@@ -36,14 +36,14 @@ public class SpecialSettingsTab(KindSettings settings, ThingDef animalDef) : Bas
         Find.WindowStack.Add(new Dialog_KindSettingsPresetBrowser(animalDef, comp.GetKindSettings(animalDef)));
     }
 
-    private static void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
+    private void ResetTabSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        ResetConfirmationHelper.Ask(settings.specialRules.Customized, ASMKeys.ConfirmResetSpecialRules.Translate(animalDef.LabelCap), settings.specialRules.Reset);
+        ResetAsking = ResetConfirmationHelper.Ask(settings.specialRules.Customized, ASMKeys.ConfirmResetSpecialRules.Translate(animalDef.LabelCap), settings.specialRules.Reset);
     }
 
-    private static void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
+    private void ResetAllSettings(ISettingsProvider comp, ThingDef animalDef, KindSettings settings)
     {
-        ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
+        ResetAsking = ResetConfirmationHelper.Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap), () => settings.Reset(comp.GlobalSettings));
     }
 
     protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider comp, ThingDef _animalDef)

@@ -19,6 +19,13 @@ public abstract class BaseSettingsTab : ISettingsTab
     protected Vector2 topScroll;
 
     protected virtual List<(string Text, Action<ISettingsProvider, ThingDef, KindSettings> Action)> HeaderButtons { get; } = [];
+
+    /// <summary>
+    /// The asking before a reset opened from a header button of this tab: the window of the kind closes it with
+    /// itself. Null without an asking; one the player has already answered is out of the stack — the game closes
+    /// nothing then.
+    /// </summary>
+    public Dialog_MessageBox? ResetAsking { get; protected set; }
     protected virtual float ContentMinHeight { get; } = 0f;
     protected virtual float WindowMinHeight => HeaderHeight + UIConstants.GapY + TabBarHeight + UIConstants.GapY + ContentMinHeight;
 

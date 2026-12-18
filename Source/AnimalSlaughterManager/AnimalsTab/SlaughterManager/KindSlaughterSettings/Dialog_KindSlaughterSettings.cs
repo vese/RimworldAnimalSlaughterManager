@@ -51,6 +51,19 @@ public class Dialog_KindSlaughterSettings : MapWindow
     {
         base.PreClose();
 
+        // The asking before a reset — the game's confirmation opened by a reset button of the header, remembered by
+        // the tab whose button it was — was opened from this window too: it goes with the window, nothing reset,
+        // whichever way the window closes, a map change included (the player cannot close the window under the
+        // asking). An asking the player has already answered is out of the stack: the game closes nothing then. No
+        // closing sound of its own.
+        foreach (var tab in tabs)
+        {
+            if (tab is BaseSettingsTab { ResetAsking: { } resetAsking })
+            {
+                resetAsking.Close(doCloseSound: false);
+            }
+        }
+
         // The asking about a change of a global age direction (the "General" tab) was opened from this window: it
         // goes with the window, nothing applied — whichever way the window closes while the question is still up.
         // The stack is walked by its indexer, as the game's own removals do, from the top: the asking leaves it
