@@ -108,7 +108,7 @@
   `FileTypeName` модели (поле `Type` конверта), элементы списков — `Rule`; имена классов в файл не
   попадают. Спека — `Specs/presets.md`.
 
-- Окна пресетов — по одному на скоуп на общем каркасе `Dialog_PresetBrowser` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`); папки приоритетных списков — по корзине (`PriorityPresetBuckets`, шесть корзин); хранение — `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
+- Окна пресетов — по одному на скоуп на общем каркасе `Dialog_PresetBrowser` (зоны — `SearchRow`/`PresetList`/`EntryRow`/`SaveRow`); папки пресетов читает каркас — при открытии окна и после записи, перезаписи, удаления и применения (`ReloadEntries`), отрисовка только сортирует и фильтрует прочитанное (`Specs/presets.md`, «Чтение папок пресетов»); папки приоритетных списков — по корзине (`PriorityPresetBuckets`, шесть корзин); хранение — `<persistentDataPath>/AnimalSlaughterManagerPresets/`.
 
 ## Устаревшие форматы и чтение сейва
 
