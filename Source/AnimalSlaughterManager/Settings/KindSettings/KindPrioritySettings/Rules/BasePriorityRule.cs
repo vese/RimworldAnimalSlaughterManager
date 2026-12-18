@@ -42,6 +42,13 @@ public abstract class BasePriorityRule : IExposable
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
     /// <summary>
+    /// What the rule can tell about itself for the tip over its label: a rule about one hediff tells the hediff's
+    /// description — a trait's, with what it gives; null when the rule has nothing to tell beyond its label.
+    /// Asked on every redraw of the row.
+    /// </summary>
+    public virtual string? GetInfoTip() => null;
+
+    /// <summary>
     /// False when no animal of the kind can ever be what the rule tests for, by the game's own rules — the
     /// pregnancy for a kind whose animals never get pregnant. Such a rule is not offered for the kind's lists and is
     /// left out when a preset is applied to the kind; one already in a list, from a save, stays with its notice. A
