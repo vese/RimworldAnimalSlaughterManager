@@ -4,7 +4,8 @@
 // The composite is a condition of the special lists since its rework on the conditions' classes (PR #60): M1-M5,
 // M8-M21, M37, M38 — whom it matches, what it shows, its copy, its tidying, its save; M6, M7, M39-M43 — the age
 // groups and the sexes it lets a rule take; M22-M28, M44, M45 — the editor; M29-M31, M46, M47 — the menus;
-// M32-M36, M49, M50 — the converter, its registration and the file model.
+// M32-M36, M49-M51 — the converter, its registration and the file model (M50, M51 — its name in the file, a constant of
+// the format: «CompositeCondition», as every condition's is «<kind>Condition»).
 //   node mutate-composite.js <worktree> <M1..> [--file] | --ids | --list
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +20,7 @@ const dialog = special + 'Dialog_CompositeCondition.cs';
 const source = special + 'ConditionSpecialRulesSource.cs';
 const registration = core + 'Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs';
 const fileModel = core + 'Presets/Models/V2/V2CompositeConditionPreset.cs';
+const dto = conditions + 'Presets/CompositeConditionPreset.cs';
 
 const mutations = {
     M1: [rule, 'public override bool HasNullDef => !HasConditions || conditions.Any(', 'public override bool HasNullDef => conditions.Any('],
@@ -69,7 +71,8 @@ const mutations = {
     M46: [source, 'composite => add([ConditionSpecialRule.For(list, composite)])', 'composite => add([ConditionSpecialRule.For(list, new CompositeCondition())])'],
     M47: [source, 'composite => replace(rule.WithConditions([composite]))', 'composite => replace([ConditionSpecialRule.For(SpecialListKind.Protect, composite)])'],
     M49: [fileModel, '[XmlArrayItem("Condition")]', '[XmlArrayItem("Conds")]'],
-    M50: [fileModel, '[XmlType("Composite")]', '[XmlType("CompositeX")]'],
+    M50: [fileModel, '[XmlType("CompositeCondition")]', '[XmlType("CompositeX")]'],
+    M51: [dto, '[XmlRoot("CompositeCondition")]', '[XmlRoot("CompositeX")]'],
 };
 
 if (root && (id === '--list' || id === '--ids')) {

@@ -4,14 +4,17 @@
 // a new rule, on a replaced condition, from a save, from a list preset, from a kind preset. «Условие — отдельное
 // правило особых списков»: a condition is a rule of the special lists' own, independent of the rules of the priority
 // lists — every kind keeps itself through a copy, its preset model, a save and the V2 file form, tests, names and
-// switches by its own code, and neither the special rules nor the priority rules name the other's types. The game's
-// assembly is a stand-in with the Scribe members the rules reach (asm-stub/ScribeTree.cs). The expectations are
-// written out here: no rule of the priority lists is asked for what a condition should do.
+// switches by its own code, and neither the special rules nor the priority rules name the other's types. «Цвет подписи
+// условия»: the color a condition hands its row for the label — a trait's is the trait's own, every other is white.
+// The game's assembly is a stand-in with the Scribe members the rules reach (asm-stub/ScribeTree.cs). The expectations
+// are written out here: no rule of the priority lists is asked for what a condition should do.
 // Not here: the row's drawing and the add menus — they are the engine's.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml;
+using UnityEngine;
 using ASM;
 using RimWorld;
 using Verse;
@@ -336,6 +339,23 @@ Check("trait set | eighteen variants: each its own label and the animals it matc
 Check("trait set | the click walks «has / missing», then the trait type, then the inheritability", string.Join(" ", walk),
     "has:Both:Both no:Both:Both has:Positive:Both no:Positive:Both has:Negative:Both no:Negative:Both has:Both:Inheritable no:Both:Inheritable has:Positive:Inheritable no:Positive:Inheritable has:Negative:Inheritable no:Negative:Inheritable has:Both:NonInheritable no:Both:NonInheritable has:Positive:NonInheritable no:Positive:NonInheritable has:Negative:NonInheritable no:Negative:NonInheritable");
 Check("trait set | the variants come full circle", $"{set.has} {set.type} {set.inheritability}", "True Both Both");
+
+// Rule: Цвет подписи условия. The color a condition hands its row for its label: a trait's is the trait's own — green
+// for a beneficial trait, red for a detrimental one, by the game's HediffDef.isBad — in both of its variants; every
+// other condition hands white, the row's own color: the mod's conditions, the trait set (it names no one trait) and a
+// trait whose def did not load. The rule hands its condition's color on, and white without a condition. How the row
+// draws the label with it is the engine's — it is looked at in the game.
+Console.WriteLine("a condition hands its row the color of its label");
+string ShowColor(Color color) => string.Join(",", new[] { color.r, color.g, color.b, color.a }.Select(part => part.ToString("0.##", CultureInfo.InvariantCulture)));
+
+Check("label color | a beneficial trait is green, a detrimental one is red", $"{ShowColor(new TraitCondition { trait = known[0] }.LabelColor)} {ShowColor(new TraitCondition { trait = known[1] }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
+Check("label color | the trait's own color, the one the trait table names the trait in", $"{ShowColor(new TraitCondition { trait = known[0] }.LabelColor) == ShowColor(TraitDisplay.GetColor(known[0]))} {ShowColor(new TraitCondition { trait = known[1] }.LabelColor) == ShowColor(TraitDisplay.GetColor(known[1]))}", "True True");
+Check("label color | the same in «missing»", $"{ShowColor(new TraitCondition { trait = known[0], has = false }.LabelColor)} {ShowColor(new TraitCondition { trait = known[1], has = false }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
+Check("label color | a trait whose def did not load is white", ShowColor(new TraitCondition().LabelColor), "1,1,1,1");
+Check("label color | the trait set is white of every polarity", string.Join(" ", new[] { TraitType.Both, TraitType.Positive, TraitType.Negative }.Select(type => ShowColor(new TraitGeneralCondition { type = type }.LabelColor))), "1,1,1,1 1,1,1,1 1,1,1,1");
+Check("label color | the mod's conditions are white", string.Join(", ", samples.Where(sample => sample.Condition.GetType().Assembly == typeof(ConditionSpecialRule).Assembly).Select(sample => sample.Condition).Where(condition => ShowColor(condition.LabelColor) != "1,1,1,1").Select(Show)), "");
+Check("label color | the rule hands its condition's color on, in both lists", $"{ShowColor(new ConditionProtectRule { condition = new TraitCondition { trait = known[0] } }.LabelColor)} {ShowColor(new ConditionCullRule { condition = new TraitCondition { trait = known[1] } }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
+Check("label color | a rule without a condition is white", ShowColor(new ConditionProtectRule().LabelColor), "1,1,1,1");
 
 // The rule is its condition narrowed to an age group and a sex. Of the animals 0 and 3 are adult males, 1 and 2 adult
 // females, 4 a young female.

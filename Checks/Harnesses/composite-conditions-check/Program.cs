@@ -11,6 +11,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Xml.Serialization;
 using ASM;
 using RimWorld;
 using Verse;
@@ -213,28 +214,34 @@ var converter = new V2SpecialListPresetConverter();
 var file = converter.ToFile(saved.forceCullRules.ToPreset(), PresetScope.SpecialList);
 Console.WriteLine("  " + Tidy(file.Content));
 Check("the composite as the condition of a special rule, its conditions as conditions", Tidy(file.Content),
-    "<SpecialList><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\" AgeScope=\"Both\" GenderScope=\"Any\"><Condition xsi:type=\"Composite\"><Mode>All</Mode><Conditions><Condition xsi:type=\"Composite\"><Mode>Any</Mode><Conditions><Condition xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Injury</Kind></Condition><Condition xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Implant</Kind></Condition></Conditions></Condition><Condition xsi:type=\"HediffCondition\"><Has>false</Has><Hediff>Cut</Hediff></Condition></Conditions></Condition></Rule></Rules></SpecialList>");
-var forceCull = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
-forceCull.FromPreset(converter.ToModel(file)!);
-Check("there and back", string.Join(", ", forceCull.rules.Select(ShowSpecial)), "cull[all[any[any:has:Injury, any:has:Implant], hediff:no:Cut] Both/Any]");
-
+    "<SpecialList><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\" AgeScope=\"Both\" GenderScope=\"Any\"><Condition xsi:type=\"CompositeCondition\"><Mode>All</Mode><Conditions><Condition xsi:type=\"CompositeCondition\"><Mode>Any</Mode><Conditions><Condition xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Injury</Kind></Condition><Condition xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Implant</Kind></Condition></Conditions></Condition><Condition xsi:type=\"HediffCondition\"><Has>false</Has><Hediff>Cut</Hediff></Condition></Conditions></Condition></Rule></Rules></SpecialList>");
 PresetFile OfContent(string content) => new() { Version = PresetFormat.CurrentVersion, Scope = PresetScope.SpecialList, Type = V2SpecialListPreset.FileTypeName, Content = content };
-var protection = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
-protection.FromPreset(converter.ToModel(OfContent("<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"3\"><Condition xsi:type=\"Composite\"><Conditions><Condition xsi:type=\"HediffCondition\"><Has>true</Has><Hediff>Cut</Hediff></Condition><Condition xsi:type=\"Composite\"><Mode>Weird</Mode><Conditions><Condition xsi:type=\"HediffAnyCondition\"><Kind>Implant</Kind></Condition></Conditions></Condition></Conditions></Condition></Rule></Rules></SpecialList>"))!);
-Check("a hand-written file: no mode reads as «all», an unknown one too; «has» left out is «has not»", string.Join(", ", protection.rules.Select(ShowSpecial)), "protect[all[hediff:has:Cut, all[any:no:Implant]] keep=3 Both/Any]");
-CheckNoErrors("without an error in the log");
-Check("the composite's file model is one of the conditions', known to the serializer", RuleConverters.FileTypes().Contains(typeof(V2CompositeConditionPreset)), true);
+// What a special list's file comes to; one that does not read says so here instead of stopping the harness: the set
+// would ask a null preset for its list.
+string Read<T>(SpecialListKind list, string content) where T : class, ISpecialRule
+{
+    var set = new SpecialRulesSet<T>(list);
 
-// The head this branch had before its rework wrote the composite as a rule with rules inside. The format was never
-// released, so it is not migrated: what such a file comes to now is fixed here. The reading of a file that does not
-// parse is reported by the repository with the preset's name, not by the converter.
-Log.Errors.Clear();
-var formerPriority = new V2PriorityListPresetConverter().ToModel(OfContent("<PriorityList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><Rules><Rule xsi:type=\"Composite\"><Mode>All</Mode><Conditions><Rule xsi:type=\"Hediff\"><Has>true</Has><Hediff>Cut</Hediff></Rule></Conditions></Rule></Rules></PriorityList>"));
-Check("a priority list's file with the composite in it does not read: the composite is a condition's type now", formerPriority == null, true);
-var formerList = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
-formerList.FromPreset(converter.ToModel(OfContent("<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"Composite\"><Mode>All</Mode><Conditions><Rule xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Injury</Kind></Rule></Conditions></Condition></Rule></Rules></SpecialList>"))!);
-Check("a special list's file with the composite's conditions written as rules: its composite reads empty, the rule is dropped", formerList.rules.Count, 0);
+    return converter.ToModel(OfContent(content)) is { } model && set.FromPreset(model) ? string.Join(", ", set.rules.Select(ShowSpecial)) : "not read";
+}
+Check("there and back", Read<ISpecialRule>(SpecialListKind.ForceCull, file.Content), "cull[all[any[any:has:Injury, any:has:Implant], hediff:no:Cut] Both/Any]");
+Check("a hand-written file: no mode reads as «all», an unknown one too; «has» left out is «has not»", Read<IProtectRule>(SpecialListKind.Protect, "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"3\"><Condition xsi:type=\"CompositeCondition\"><Conditions><Condition xsi:type=\"HediffCondition\"><Has>true</Has><Hediff>Cut</Hediff></Condition><Condition xsi:type=\"CompositeCondition\"><Mode>Weird</Mode><Conditions><Condition xsi:type=\"HediffAnyCondition\"><Kind>Implant</Kind></Condition></Conditions></Condition></Conditions></Condition></Rule></Rules></SpecialList>"), "protect[all[hediff:has:Cut, all[any:no:Implant]] keep=3 Both/Any]");
 CheckNoErrors("without an error in the log");
+// A condition's file type is named «<kind>Condition» (Specs/presets.md), the composite's too: the name is the format's
+// constant — on the file model and on the preset model — and it is what the file shows, fixed above.
+Check("the composite's file model is one of the conditions', known to the serializer, and named as every condition's: «<kind>Condition»", $"{RuleConverters.FileTypes().Contains(typeof(V2CompositeConditionPreset))} | {(Attribute.GetCustomAttribute(typeof(V2CompositeConditionPreset), typeof(XmlTypeAttribute)) as XmlTypeAttribute)?.TypeName} | {(Attribute.GetCustomAttribute(typeof(CompositeConditionPreset), typeof(XmlRootAttribute)) as XmlRootAttribute)?.ElementName}", "True | CompositeCondition | CompositeCondition");
+
+// Two heads of this branch named the composite's file type «Composite»: the one before the rework — a rule with rules
+// inside, in a priority list; the one pushed before the review's fix — the condition of a rule of a special list. Neither
+// format was released and no such file exists, so neither is read now: the serializer reports each with an error in the
+// log, and what such a file comes to is fixed here. A file is read by the converter of its own type only — a priority
+// list in a special list's envelope would be refused before the reading — so the priority list gets an envelope of its own.
+Log.Errors.Clear();
+var formerPriority = new V2PriorityListPresetConverter().ToModel(new() { Version = PresetFormat.CurrentVersion, Scope = PresetScope.PriorityList, Type = V2PriorityListPreset.FileTypeName, Content = "<PriorityList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><Rules><Rule xsi:type=\"Composite\"><Mode>All</Mode><Conditions><Rule xsi:type=\"Hediff\"><Has>true</Has><Hediff>Cut</Hediff></Rule></Conditions></Rule></Rules></PriorityList>" });
+Check("a priority list's file with the composite as a rule in it does not read", formerPriority == null, true);
+Check("nor a special list's file that names the composite's type as the head before the fix did", Read<ISpecialRule>(SpecialListKind.ForceCull, "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"Composite\"><Mode>All</Mode><Conditions><Condition xsi:type=\"HediffAnyCondition\"><Has>true</Has><Kind>Injury</Kind></Condition></Conditions></Condition></Rule></Rules></SpecialList>"), "not read");
+Check("each reported as unreadable: an error in the log for each, the type not recognised", Log.Errors.Count, 2);
+Log.Errors.Clear();
 
 Console.WriteLine("the notice of the kind");
 var animalDef = new ThingDef();

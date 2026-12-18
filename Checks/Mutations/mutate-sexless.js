@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M135> | --list
+//   node mutate-sexless.js <worktree> <M1..M139> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -44,7 +44,7 @@ const listCondition = core + 'Settings/KindSettings/SpecialSettings/Conditions/S
 
 const sterile = 'race.lifeStageAges?.Any(age => age.def.reproductive) == true';
 const pregnancyNotice = 'WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve()';
-const offered = 'if (bucket == RuleBucket.AdultFemale && KindSexHelper.CanGetPregnant(animalDef))';
+const offered = 'if (offered.IsSuitableFor(bucket) && offered.WorksForKind(animalDef))';
 
 const mutations = {
   M1: [helper, 'public static bool IsSexless(ThingDef? kind) => kind?.race is { hasGenders: false };', 'public static bool IsSexless(ThingDef? kind) => kind?.race is { hasGenders: true };'],
@@ -65,7 +65,7 @@ const mutations = {
   M16: [settings, '$"{GetTitle(animalDef, x.Bucket)} ({x.ProblemsCount})"', '$"{ruleSetsNames[x.Bucket].Translate()} ({x.ProblemsCount})"'],
   M17: [pregnancy, pregnancyNotice, 'WorksForKind(animalDef) ? null : null'],
   // The rule is offered in every list but the adult females'.
-  M18: [menu, offered, 'if (bucket != RuleBucket.AdultFemale && KindSexHelper.CanGetPregnant(animalDef))'],
+  M18: [menu, offered, 'if (!offered.IsSuitableFor(bucket) && offered.WorksForKind(animalDef))'],
   M19: [condition, 'KindSexHelper.IsSexless(kind) && GenderScopes.Contains(GenderScope.Any) ? [GenderScope.Any] : GenderScopes;', 'GenderScopes;'],
   M20: [condition, 'var sexes = GenderScopesFor(kind);', 'var sexes = GenderScopes;'],
   // The controls of a kind without a sex are as wide as a sexed kind's.
@@ -184,9 +184,10 @@ const mutations = {
   M102: [ruleSet, /        rules \?\?= \[\];\r?\n\r?\n        foreach \(var rule in rules\.OfType<ConditionSpecialRule>\(\)\)/, '        foreach (var rule in rules.OfType<ConditionSpecialRule>())'],
   // A save with one of the two direction nodes is taken for main's: the kind's direction is overwritten.
   M103: [preferences, 'Scribe.loader.curXmlParent?[SexlessPrefKey] is null && Scribe.loader.curXmlParent?[SexlessYoungPrefKey] is null', 'Scribe.loader.curXmlParent?[SexlessPrefKey] is null || Scribe.loader.curXmlParent?[SexlessYoungPrefKey] is null'],
-  // The pregnancy rule is offered by age alone — the young lists too — / without the kind's own bucket.
-  M104: [menu, offered, 'if (RuleBuckets.IsAdult(bucket) && KindSexHelper.CanGetPregnant(animalDef))'],
-  M105: [menu, offered, 'if (bucket == RuleBucket.AdultFemale)'],
+  // The menu does not ask the rule about the bucket — the young lists and the males' offer it too / does not ask
+  // the kind. Since ASM-0029 the menu asks the rule itself (IsSuitableFor), the same answer a preset is given.
+  M104: [menu, offered, 'if (offered.WorksForKind(animalDef))'],
+  M105: [menu, offered, 'if (offered.IsSuitableFor(bucket))'],
   // The list's step after its data is read: a list left null stays null / a dead entry stays.
   M106: [priorityList, 'if (rules is null)', 'if (false)'],
   M107: [priorityList, '            rules.RemoveAll(c => c is null || c.HasNullDef);', ''],
@@ -210,8 +211,15 @@ const mutations = {
   // Every priority rule / every condition is left out of a preset for every kind.
   M117: [baseRule, 'public virtual bool WorksForKind(ThingDef? animalDef) => true;', 'public virtual bool WorksForKind(ThingDef? animalDef) => false;'],
   M118: [listCondition, 'public virtual bool WorksForKind(ThingDef? animalDef) => true;', 'public virtual bool WorksForKind(ThingDef? animalDef) => false;'],
-  // A list preset's rule that cannot work for the kind is applied anyway.
-  M119: [settings, '.Where(r => !r.HasNullDef && r.WorksForKind(kind))', '.Where(r => !r.HasNullDef)'],
+  // A list preset's rule that does not belong in the bucket / that cannot work for the kind is applied anyway.
+  M119: [settings, '.Where(r => !r.HasNullDef && r.IsSuitableFor(bucket) && r.WorksForKind(kind))', '.Where(r => !r.HasNullDef && r.WorksForKind(kind))'],
+  M136: [settings, '.Where(r => !r.HasNullDef && r.IsSuitableFor(bucket) && r.WorksForKind(kind))', '.Where(r => !r.HasNullDef && r.IsSuitableFor(bucket))'],
+  // The pregnancy rule says it belongs in every list / in every list but the adult females' (ASM-0029): the menu
+  // and a preset then bring it there.
+  M137: [pregnancy, 'public override bool IsSuitableFor(RuleBucket bucket) => bucket == RuleBucket.AdultFemale;', 'public override bool IsSuitableFor(RuleBucket bucket) => true;'],
+  M138: [pregnancy, 'public override bool IsSuitableFor(RuleBucket bucket) => bucket == RuleBucket.AdultFemale;', 'public override bool IsSuitableFor(RuleBucket bucket) => bucket != RuleBucket.AdultFemale;'],
+  // No rule belongs in any list.
+  M139: [baseRule, 'public virtual bool IsSuitableFor(RuleBucket bucket) => true;', 'public virtual bool IsSuitableFor(RuleBucket bucket) => false;'],
   // The kind's own preset fills the lists without the kind.
   M120: [settings, 'FromPreset(preset.GetBucket(bucket), bucket, kind);', 'FromPreset(preset.GetBucket(bucket), bucket);'],
   // A pasted copy brings every rule.

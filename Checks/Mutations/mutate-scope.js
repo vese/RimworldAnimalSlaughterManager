@@ -1,7 +1,7 @@
 // Breaks one line of "a special rule's scope follows its condition" and of "a condition is a rule of the special
 // lists' own" on purpose: a harness that stays green on a broken build is no check. The caller backs the files up and
 // restores them.
-//   node mutate-scope.js <worktree> <M1..M22>
+//   node mutate-scope.js <worktree> <M1..M25>
 const fs = require('fs');
 const path = require('path');
 
@@ -15,6 +15,7 @@ const set = special + 'SpecialRulesSet.cs';
 const kind = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.cs';
 const registration = special + 'SpecialSettingsRegistration.cs';
 const traitSet = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitGeneralCondition.cs';
+const trait = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once).
 const mutations = {
@@ -46,10 +47,15 @@ const mutations = {
     M20: [pregnancy, ['    public override string? ScopeTip => ASMKeys.CondPregnantScopeTip.Translate();', '    public override string? ScopeTip => null;']],
     M21: [conditionRule, ['condition?.GenderScopes is { Count: > 0 } sexes ? sexes : ConditionConstants.AnyGenderScope;', 'condition?.GenderScopes is { } sexes ? sexes : ConditionConstants.AnyGenderScope;']],
     M22: [conditionRule, ['        && ageScope.Matches(pawn)\n', '']],
+    // The color a condition hands its row for the label (ASM-0024): the trait's own for a trait condition, white for
+    // every other, and the rule hands it on — the color lost again, tinted for all, or not passed to the row.
+    M23: [trait, ['    public override Color LabelColor => TraitDisplay.GetColor(trait);', '    public override Color LabelColor => Color.white;']],
+    M24: [conditionClass, ['    public virtual Color LabelColor => Color.white;', '    public virtual Color LabelColor => Color.gray;']],
+    M25: [conditionRule, ['    public Color LabelColor => condition?.LabelColor ?? Color.white;', '    public Color LabelColor => Color.white;']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-scope.js <worktree> <M1..M22>');
+  console.error('usage: node mutate-scope.js <worktree> <M1..M25>');
     process.exit(2);
 }
 

@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M73> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M73> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M79> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M79> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -11,17 +11,18 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const rules = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Hediff/';
 const conditions = core + 'Settings/KindSettings/SpecialSettings/Conditions/';
 const group = core + 'Settings/KindSettings/KindPrioritySettings/Validation/Validators/ClosureValidator/HediffSetRuleGroup.cs';
+const ruleGroup = core + 'Settings/KindSettings/KindPrioritySettings/Validation/Validators/ClosureValidator/RuleGroup.cs';
+const naming = core + 'Settings/KindSettings/KindPrioritySettings/Validation/RuleNamingHelper.cs';
 
 // Each mutation: the file and the one line to break (found once). The caller backs the files up and restores them.
-// M5 and M19 went with the Covers methods of the hediff rules they broke: since PR #50 the closure validator checks
-// the redundancy, and its hediff group is broken by M14-M16.
 // M1-M4, M8-M13, M17, M18, M20 break the rules by hediffs; M14-M16 and M42-M49, M72, M73 the closure of a hediff kind;
 // M50-M52, M69-M71 the rule groups; M53-M55, M64, M66, M68 the pregnancy's claim, the disease a preset names, and the «any»
-// rule's kind. M21-M37, M56-M63, M65, M67 break the hediff conditions of the special lists, which hold code of their own:
+// rule's kind. M74-M79 the names of rules in the validation messages — the caption of the rule's row and its number
+// (ASM-0019). M21-M37, M56-M63, M65, M67 break the hediff conditions of the special lists, which hold code of their own:
 // each of them is the twin of a rule's mutation. A «from» ending in a newline takes the file's own line ending.
 const mutations = {
-    M1: [rules + 'HediffKind.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
-    M2: [rules + 'HediffKind.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffKind.Implant : HediffKind.Effect;', 'return HediffKind.Effect;']],
+    M1: [rules + 'HediffKindExtensions.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
+    M2: [rules + 'HediffKindExtensions.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffKind.Implant : HediffKind.Effect;', 'return HediffKind.Effect;']],
     M3: [rules + 'HediffPriorityRule.cs', ['?.HasHediff(hediff) ?? false) == has;', '?.HasHediff(hediff) ?? false) != has;']],
     M4: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Injury => hediff.def.GetKind() == HediffKind.Injury && !IsLasting(hediff),', 'HediffAnyKind.Injury => hediff.def.GetKind() == HediffKind.Injury,']],
     M38: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.LastingInjury => hediff.def.GetKind() == HediffKind.Injury && IsLasting(hediff),', 'HediffAnyKind.LastingInjury => hediff.def.GetKind() == HediffKind.Injury,']],
@@ -61,10 +62,16 @@ const mutations = {
     M70: [rules + 'Validation/InjuryRuleGroup.cs', ['return !isMissing;', 'return true;']],
     M71: [rules + 'Validation/InjuryRuleGroup.cs', ['typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
     M72: [group, ['(byAny.In ? inClaim : outClaim)[byAny.Part] = index;', '(byAny.In ? outClaim : inClaim)[byAny.Part] = index;']],
+    M74: [naming, ['ASMKeys.ValidationRuleRef.Translate(rule.Label, index + 1);', 'ASMKeys.ValidationRuleRef.Translate("", index + 1);']],
+    M75: [naming, ['Translate(rule.Label, index + 1)', 'Translate(rule.Label, index)']],
+    M76: [naming, ['Translate(rule.Label, index + 1)', 'Translate((index + 1).ToString(), rule.Label)']],
+    M77: [ruleGroup, ['closers.Distinct().OrderBy(n => n)', 'closers.Distinct()']],
+    M78: [ruleGroup, ['RuleNamingHelper.GetNameWithNumber(rulesByIndex[n], n)', 'RuleNamingHelper.GetNameWithNumber(rulesByIndex[index], index)']],
+    M79: [core + 'Settings/KindSettings/KindPrioritySettings/Validation/Validators/DuplicateValidator.cs', ['RuleNamingHelper.GetNameWithNumber(second, secondIndex)', 'RuleNamingHelper.GetNameWithNumber(first, firstIndex)']],
     M52: [rules + 'Validation/ImplantRuleGroup.cs', ['(Part: 0, In: any.has)', '(Part: 0, In: !any.has)']],
-    M21: [conditions + 'Hediff/HediffConditionKind.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
-    M22: [conditions + 'Hediff/HediffConditionKind.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffConditionKind.Implant : HediffConditionKind.Effect;', 'return HediffConditionKind.Effect;']],
-    M56: [conditions + 'Hediff/HediffConditionKind.cs', ['if (hediff.makesSickThought)', 'if (false)']],
+    M21: [conditions + 'Hediff/HediffConditionKinds.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
+    M22: [conditions + 'Hediff/HediffConditionKinds.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffConditionKind.Implant : HediffConditionKind.Effect;', 'return HediffConditionKind.Effect;']],
+    M56: [conditions + 'Hediff/HediffConditionKinds.cs', ['if (hediff.makesSickThought)', 'if (false)']],
     M23: [conditions + 'Hediff/HediffCondition.cs', ['?.HasHediff(hediff) ?? false) == has;', '?.HasHediff(hediff) ?? false) != has;']],
     M62: [conditions + 'Hediff/HediffCondition.cs', ['if (hediff != null && HediffConditionKinds.GetKind(hediff) == HediffConditionKind.Disease)', 'if (false)']],
     M24: [conditions + 'Hediff/HediffAnyCondition.cs', ['HediffAnyConditionKind.Injury => HediffConditionKinds.GetKind(hediff.def) == HediffConditionKind.Injury && !IsLasting(hediff),', 'HediffAnyConditionKind.Injury => HediffConditionKinds.GetKind(hediff.def) == HediffConditionKind.Injury,']],
@@ -97,7 +104,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M73> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M79> [--file] | --ids');
     process.exit(2);
 }
 

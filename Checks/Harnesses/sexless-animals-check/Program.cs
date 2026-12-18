@@ -605,7 +605,7 @@ Check("of a kind without a sex the preset brings none of the three", Brought(fro
 fromPreset.FromPreset(pregnancyPreset, insect);
 Check("nor to a kind with sexes but no stage to breed at", Brought(fromPreset), "0 0 0 0");
 fromPreset.FromPreset(pregnancyPreset);
-Check("without a kind: all of them", Brought(fromPreset), "1 1 1 1");
+Check("without a kind: the special rules and the females' rule stay, the sexless list's one does not belong there", Brought(fromPreset), "1 1 1 0");
 
 Console.WriteLine("a preset's and a copy's pregnancy rule reaches a list only of a kind that can get pregnant");
 var lists = new KindPrioritySettings();
@@ -620,6 +620,18 @@ lists.FromPreset(WithPregnancy(), RuleBucket.AdultSexless, lumen);
 Check("of a kind without a sex, its own list: the bond alone", Names(lists.Get(RuleBucket.AdultSexless)), "BondPriorityRule");
 lists.FromPreset(WithPregnancy(), RuleBucket.AdultFemale);
 Check("no kind: every rule", Names(lists.Get(RuleBucket.AdultFemale)), everyRule);
+// The same list preset in a list the rule does not belong in: left out there even for a kind that can get
+// pregnant, and without a kind — of the bucket a rule is asked apart from the kind.
+lists.FromPreset(WithPregnancy(), RuleBucket.AdultMale, cow);
+Check("in the adult males' list of a kind that can get pregnant: the bond alone", Names(lists.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+lists.FromPreset(WithPregnancy(), RuleBucket.YoungFemale, cow);
+Check("in the young females' list of a kind that can get pregnant: the bond alone", Names(lists.Get(RuleBucket.YoungFemale)), "BondPriorityRule");
+lists.FromPreset(WithPregnancy(), RuleBucket.AdultMale);
+Check("in the adult males' list without a kind: the bond alone", Names(lists.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+// The rule's own answer about the six buckets, in the settings' order — what the menu and a preset both ask.
+string Belongs(BasePriorityRule rule) => string.Join(" ", KindPrioritySettings.GetBuckets(null).Select(bucket => rule.IsSuitableFor(bucket) ? 1 : 0));
+Check("the pregnancy rule belongs in the adult females' list alone", Belongs(new PregnancyPriorityRule { has = false }), "0 0 1 0 0 0");
+Check("the bond rule — in every list", Belongs(new BondPriorityRule()), "1 1 1 1 1 1");
 // The kind's own preset — every bucket of the kind — comes through the same door.
 var whole = new PrioritySettingsPreset();
 whole.SetBucket(RuleBucket.AdultFemale, WithPregnancy());
@@ -632,7 +644,7 @@ ofKind.FromPreset(whole, lumen);
 Check("…a kind without a sex: the bond alone", Names(ofKind.Get(RuleBucket.AdultSexless)), "BondPriorityRule");
 ofKind = new KindPrioritySettings();
 ofKind.FromPreset(whole);
-Check("…no kind: every rule", Names(ofKind.Get(RuleBucket.AdultSexless)), everyRule);
+Check("…no kind: the bond alone — the pregnancy rule does not belong in the sexless list", Names(ofKind.Get(RuleBucket.AdultSexless)), "BondPriorityRule");
 // Another list copied and pasted: a copy of what the kind can use.
 var pasted = new KindPrioritySettings();
 var copied = new List<BasePriorityRule> { new BondPriorityRule(), new PregnancyPriorityRule(), new PregnancyPriorityRule { has = false } };
@@ -675,6 +687,11 @@ string AppliedIn(ThingDef kind, RuleBucket bucket)
 Check("applied in the window of a kind that can get pregnant: every rule", AppliedIn(cow, RuleBucket.AdultFemale), $"True {everyRule}");
 Check("in the window of a kind without a sex: the bond alone", AppliedIn(lumen, RuleBucket.AdultSexless), "True BondPriorityRule");
 Check("in the window of a kind with sexes but no stage to breed at: the bond alone", AppliedIn(insect, RuleBucket.AdultFemale), "True BondPriorityRule");
+// The same file — a list preset of another bucket — applied in the window of a list the rule does not belong in,
+// to a kind that can get pregnant: the bucket alone leaves the rule out.
+Check("in the window of the adult males' list, a kind that can get pregnant: the bond alone", AppliedIn(cow, RuleBucket.AdultMale), "True BondPriorityRule");
+Check("in the window of the young females' list: the bond alone", AppliedIn(cow, RuleBucket.YoungFemale), "True BondPriorityRule");
+Check("the file still reads back with every rule", PresetRepository.ReadPriorityList(listEntry, cow, RuleBucket.AdultMale)?.Rules.Count, 3);
 // The special list.
 var special = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
 var specialPreset = new SpecialListPreset

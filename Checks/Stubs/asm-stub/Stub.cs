@@ -264,6 +264,11 @@ namespace Verse
     {
         public static TaggedString Translate(this string key, NamedArgument arg1) => Translator.Translate(key).Formatted(arg1);
 
+        // Vanilla's own overloads for two and three arguments: the game's mod picks them, not the params one.
+        public static TaggedString Translate(this string key, NamedArgument arg1, NamedArgument arg2) => Translator.Translate(key).Formatted(arg1, arg2);
+
+        public static TaggedString Translate(this string key, NamedArgument arg1, NamedArgument arg2, NamedArgument arg3) => Translator.Translate(key).Formatted(arg1, arg2, arg3);
+
         public static TaggedString Translate(this string key, params NamedArgument[] args) => Translator.Translate(key).Formatted(args);
 
         // No language data outside the game: the key is the text, the arguments follow it in brackets.

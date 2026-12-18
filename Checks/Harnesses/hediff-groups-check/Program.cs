@@ -133,6 +133,9 @@ string Problems(params BasePriorityRule[] rules)
     return string.Join(" | ", settings.Validate(true, true).Select((problems, index) => $"{index + 1}:" + (problems is { Count: > 0 } ? string.Join(",", problems.Distinct()) : "-")));
 }
 
+// The rule as a message names it: the caption of its row and its 1-based number. No language data outside the game,
+// so the stand-in shows the key of the name and its two arguments; the number is the rule's place in the list.
+string Ref(BasePriorityRule rule, int number) => $"ASM.ValidationRuleRef[{rule.Label}, {number}]";
 var flu = Def("Flu", "flu", sick: true);
 var plague = Def("Plague", "plague", sick: true);
 var malaria = Def("Malaria", "malaria", sick: true);
@@ -286,7 +289,7 @@ Console.WriteLine("validation");
 Check("«injured» above «has it»: the rule by one injury stays — the animal may carry a scar of it", Problems(Any(HediffAnyKind.Injury), Has(cut)), "1:- | 2:-");
 Check("«maimed» above «has it»: the same — the animal may carry a wound of it", Problems(Any(HediffAnyKind.LastingInjury), Has(cut)), "1:- | 2:-");
 Check("«has it» above «injured»: an animal with another injury is left to the lower rule", Problems(Has(cut), Any(HediffAnyKind.Injury)), "1:- | 2:-");
-Check("«injured» and «maimed» above «has it»: every animal with the injury is taken", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury), Has(cut)), "1:- | 2:- | 3:ASM.ValidationRedundant[1, 2]");
+Check("«injured» and «maimed» above «has it»: every animal with the injury is taken", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury), Has(cut)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury), 1)}, {Ref(Any(HediffAnyKind.LastingInjury), 2)}]");
 Check("«not injured» above «has it not»: an animal with another injury is left to the lower rule", Problems(Any(HediffAnyKind.Injury, false), HasNot(cut)), "1:- | 2:-");
 // The user's list of 2026-12-11: «Нет: ожог вакуумом», «Ранено». An animal without the hediff goes to the first rule, one
 // with a wound of it to the second; one with a scar of it — to neither, so nothing is closed here.
@@ -303,53 +306,53 @@ Check("and the last of them closes the list", Problems(HasNot(burn), Any(HediffA
 Check("the other way round: «maimed» above «injured»", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury), HasNot(burn)), "1:- | 2:- | 3:ASM.ValidationExhausts");
 Check("«has it» above «injured» and «has it not» below: the last one closes the list, «injured» does not", Problems(Has(cut), Any(HediffAnyKind.Injury), HasNot(cut)), "1:- | 2:- | 3:ASM.ValidationExhausts");
 Check("«has it not» above «not injured»: an animal with a scar of the hediff is not taken by the first", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
-Check("«has it not» and «maimed» above «not injured»: without injuries, or with a scar — taken by one of them", Problems(HasNot(cut), Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), "1:- | 2:- | 3:ASM.ValidationRedundant[1, 2]");
+Check("«has it not» and «maimed» above «not injured»: without injuries, or with a scar — taken by one of them", Problems(HasNot(cut), Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.LastingInjury), 2)}]");
 Check("«maimed» alone above «not injured»: an animal without injuries at all is left to the lower rule", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
-Check("«has it not» and «injured» above «not maimed»", Problems(HasNot(cut), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury, false)), "1:- | 2:- | 3:ASM.ValidationRedundant[1, 2]");
-Check("the same injury twice: a duplicate, and the second one redundant as well", Problems(Has(cut), Has(cut)), "1:ASM.ValidationDuplicate[2] | 2:ASM.ValidationDuplicate[1],ASM.ValidationRedundant[1]");
-Check("«injured» twice: a duplicate, and the second one redundant as well", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), "1:ASM.ValidationDuplicate[2] | 2:ASM.ValidationDuplicate[1],ASM.ValidationRedundant[1]");
-Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), "1:ASM.ValidationDuplicate[2] | 2:ASM.ValidationDuplicate[1],ASM.ValidationRedundant[1]");
+Check("«has it not» and «injured» above «not maimed»", Problems(HasNot(cut), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.Injury), 2)}]");
+Check("the same injury twice: a duplicate, and the second one redundant as well", Problems(Has(cut), Has(cut)), $"1:ASM.ValidationDuplicate[{Ref(Has(cut), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(cut), 1)}],ASM.ValidationRedundant[{Ref(Has(cut), 1)}]");
+Check("«injured» twice: a duplicate, and the second one redundant as well", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury), 1)}]");
+Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
 Check("«not injured» and «injured»: every animal is one or the other — the list is closed", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:ASM.ValidationExhausts");
 Check("«has it not», «not injured» and «injured»: the last one closes the list", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:- | 3:ASM.ValidationExhausts");
-Check("«has it not», «not injured», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), "1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[2, 3]");
+Check("«has it not», «not injured», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), $"1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury, false), 2)}, {Ref(Any(HediffAnyKind.Injury), 3)}]");
 // A body part that is gone is lasting for good, unlike a cut or a burn, that may be a wound or a scar: «maimed» above
 // takes every animal with it, «injured» takes none of them.
-Check("«maimed» above «has it» by a body part that is gone: every animal with it is taken, the rule is redundant", Problems(Any(HediffAnyKind.LastingInjury), Has(missing)), "1:- | 2:ASM.ValidationRedundant[1]");
+Check("«maimed» above «has it» by a body part that is gone: every animal with it is taken, the rule is redundant", Problems(Any(HediffAnyKind.LastingInjury), Has(missing)), $"1:- | 2:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
 Check("«injured» above «has it» by a body part that is gone: no animal with it is taken, the rule stays", Problems(Any(HediffAnyKind.Injury), Has(missing)), "1:- | 2:-");
 Check("«has it» by a body part that is gone above «maimed»: an animal with a scar is left to the lower rule", Problems(Has(missing), Any(HediffAnyKind.LastingInjury)), "1:- | 2:-");
 Check("«has it» by a body part that is gone above «injured»: an animal with a wound is left to the lower rule", Problems(Has(missing), Any(HediffAnyKind.Injury)), "1:- | 2:-");
 Check("«not maimed» above «has it» by a body part that is gone: an animal with it is not taken by the first", Problems(Any(HediffAnyKind.LastingInjury, false), Has(missing)), "1:- | 2:-");
 Check("«not injured» above «has it» by a body part that is gone: the rule stays as well", Problems(Any(HediffAnyKind.Injury, false), Has(missing)), "1:- | 2:-");
-Check("«has it not» by a body part that is gone above «not maimed»: an animal without a lasting injury has no part gone — the lower rule is redundant", Problems(HasNot(missing), Any(HediffAnyKind.LastingInjury, false)), "1:- | 2:ASM.ValidationRedundant[1]");
+Check("«has it not» by a body part that is gone above «not maimed»: an animal without a lasting injury has no part gone — the lower rule is redundant", Problems(HasNot(missing), Any(HediffAnyKind.LastingInjury, false)), $"1:- | 2:ASM.ValidationRedundant[{Ref(HasNot(missing), 1)}]");
 Check("«has it not» by a body part that is gone above «not injured»: an animal with a scar is left to the lower rule", Problems(HasNot(missing), Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
-Check("«injured» and «maimed» above «has it» by a body part that is gone: «maimed» alone is the claimer needed", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury), Has(missing)), "1:- | 2:- | 3:ASM.ValidationRedundant[2]");
-Check("«maimed» and «injured» above it: the first alone", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury), Has(missing)), "1:- | 2:- | 3:ASM.ValidationRedundant[1]");
+Check("«injured» and «maimed» above «has it» by a body part that is gone: «maimed» alone is the claimer needed", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury), Has(missing)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 2)}]");
+Check("«maimed» and «injured» above it: the first alone", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury), Has(missing)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
 Check("«not injured» and «not maimed» above «has it» by a body part that is gone: an animal with it and a wound is taken by neither — the rule stays", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.LastingInjury, false), Has(missing)), "1:- | 2:- | 3:-");
 Check("«not maimed», «has it» by a body part that is gone, «maimed»: the last one closes the list", Problems(Any(HediffAnyKind.LastingInjury, false), Has(missing), Any(HediffAnyKind.LastingInjury)), "1:- | 2:- | 3:ASM.ValidationExhausts");
-Check("«not injured», «not maimed», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.LastingInjury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), "1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[1, 3]");
+Check("«not injured», «not maimed», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.LastingInjury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), $"1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury, false), 1)}, {Ref(Any(HediffAnyKind.Injury), 3)}]");
 Check("an injury and an implant are of different groups", Problems(Has(cut), Has(pegLeg)), "1:- | 2:-");
 Check("two injuries do not cover each other", Problems(Has(cut), Has(burn)), "1:- | 2:-");
 Check("every injury of the table above «injured»: the validation does not know there are no others, and finds nothing",
     Problems(Has(burn), Has(cut), Has(executionCut), Has(missing), Has(psychic), Has(psychicSkin), Has(psychicSolid), Any(HediffAnyKind.Injury)),
     "1:- | 2:- | 3:- | 4:- | 5:- | 6:- | 7:- | 8:-");
-Check("«has it» and «has it not» above «injured»: they leave nothing", Problems(Has(burn), HasNot(burn), Any(HediffAnyKind.Injury)), "1:- | 2:ASM.ValidationExhausts | 3:ASM.ValidationRedundant[1, 2]");
-Check("«has it» and «has it not» above «not injured»: they leave nothing either", Problems(Has(burn), HasNot(burn), Any(HediffAnyKind.Injury, false)), "1:- | 2:ASM.ValidationExhausts | 3:ASM.ValidationRedundant[1, 2]");
+Check("«has it» and «has it not» above «injured»: they leave nothing", Problems(Has(burn), HasNot(burn), Any(HediffAnyKind.Injury)), $"1:- | 2:ASM.ValidationExhausts | 3:ASM.ValidationRedundant[{Ref(Has(burn), 1)}, {Ref(HasNot(burn), 2)}]");
+Check("«has it» and «has it not» above «not injured»: they leave nothing either", Problems(Has(burn), HasNot(burn), Any(HediffAnyKind.Injury, false)), $"1:- | 2:ASM.ValidationExhausts | 3:ASM.ValidationRedundant[{Ref(Has(burn), 1)}, {Ref(HasNot(burn), 2)}]");
 Check("an implant above «with an implant»: an animal with another implant is left to the lower rule", Problems(Has(pegLeg), Any(HediffAnyKind.Implant)), "1:- | 2:-");
-Check("«has it not» above «without implants»: every animal without implants lacks this one too", Problems(HasNot(pegLeg), Any(HediffAnyKind.Implant, false)), "1:- | 2:ASM.ValidationRedundant[1]");
+Check("«has it not» above «without implants»: every animal without implants lacks this one too", Problems(HasNot(pegLeg), Any(HediffAnyKind.Implant, false)), $"1:- | 2:ASM.ValidationRedundant[{Ref(HasNot(pegLeg), 1)}]");
 Check("a lone «with an implant»: nothing is found", Problems(Any(HediffAnyKind.Implant)), "1:-");
 Check("a lone «not injured»: nothing is found", Problems(Any(HediffAnyKind.Injury, false)), "1:-");
-Check("«with an implant» above an implant", Problems(Any(HediffAnyKind.Implant), Has(pegLeg)), "1:- | 2:ASM.ValidationRedundant[1]");
+Check("«with an implant» above an implant", Problems(Any(HediffAnyKind.Implant), Has(pegLeg)), $"1:- | 2:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Implant), 1)}]");
 Check("an injury above «with an implant»: nothing to find", Problems(Has(cut), Any(HediffAnyKind.Implant)), "1:- | 2:-");
 Check("an implant above «injured»: nothing to find", Problems(Has(pegLeg), Any(HediffAnyKind.Injury)), "1:- | 2:-");
 Check("effects have no rule by any of them: two effects are both kept", Problems(Has(drunk), Has(sterilized)), "1:- | 2:-");
-Check("the same effect twice", Problems(Has(drunk), Has(drunk)), "1:ASM.ValidationDuplicate[2] | 2:ASM.ValidationDuplicate[1]");
-Check("diseases: «sick» above «sick with it»: the lower rule is redundant", Problems(new DiseaseAnyPriorityRule(), new DiseasePriorityRule { disease = flu }), "1:- | 2:ASM.ValidationRedundant[1]");
+Check("the same effect twice", Problems(Has(drunk), Has(drunk)), $"1:ASM.ValidationDuplicate[{Ref(Has(drunk), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(drunk), 1)}]");
+Check("diseases: «sick» above «sick with it»: the lower rule is redundant", Problems(new DiseaseAnyPriorityRule(), new DiseasePriorityRule { disease = flu }), $"1:- | 2:ASM.ValidationRedundant[{Ref(new DiseaseAnyPriorityRule(), 1)}]");
 Check("diseases: «has it» above «sick»: an animal with another disease is left to «sick»", Problems(new DiseasePriorityRule { disease = flu }, new DiseaseAnyPriorityRule()), "1:- | 2:-");
 Check("diseases: «healthy» above «not sick with it»: an animal with another disease is left to the lower rule", Problems(new DiseaseAnyPriorityRule { has = false }, new DiseasePriorityRule { has = false, disease = flu }), "1:- | 2:-");
-Check("diseases: «not sick with it» above «healthy»: an animal without diseases is not sick with it either", Problems(new DiseasePriorityRule { has = false, disease = flu }, new DiseaseAnyPriorityRule { has = false }), "1:- | 2:ASM.ValidationRedundant[1]");
-Check("diseases: «healthy» under two «not sick with it»: redundant, one claimer is enough", Problems(new DiseasePriorityRule { has = false, disease = flu }, new DiseasePriorityRule { has = false, disease = plague }, new DiseaseAnyPriorityRule { has = false }), "1:- | 2:- | 3:ASM.ValidationRedundant[1]");
+Check("diseases: «not sick with it» above «healthy»: an animal without diseases is not sick with it either", Problems(new DiseasePriorityRule { has = false, disease = flu }, new DiseaseAnyPriorityRule { has = false }), $"1:- | 2:ASM.ValidationRedundant[{Ref(new DiseasePriorityRule { has = false, disease = flu }, 1)}]");
+Check("diseases: «healthy» under two «not sick with it»: redundant, one claimer is enough", Problems(new DiseasePriorityRule { has = false, disease = flu }, new DiseasePriorityRule { has = false, disease = plague }, new DiseaseAnyPriorityRule { has = false }), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(new DiseasePriorityRule { has = false, disease = flu }, 1)}]");
 Check("diseases: three claimers, two needed", Problems(new DiseasePriorityRule { disease = flu }, new DiseasePriorityRule { disease = plague }, new DiseasePriorityRule { has = false, disease = flu }, new DiseasePriorityRule { disease = malaria }),
-    "1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[1, 3]");
+    $"1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[{Ref(new DiseasePriorityRule { disease = flu }, 1)}, {Ref(new DiseasePriorityRule { has = false, disease = flu }, 3)}]");
 Check("diseases are not injuries: a disease above «injured»", Problems(new DiseasePriorityRule { disease = flu }, Any(HediffAnyKind.Injury)), "1:- | 2:-");
 Check("«injured» above an implant: the implant is of another group", Problems(Any(HediffAnyKind.Injury), Has(pegLeg)), "1:- | 2:-");
 Check("«with an implant» above an injury: the injury is of another group", Problems(Any(HediffAnyKind.Implant), Has(cut)), "1:- | 2:-");
@@ -358,6 +361,31 @@ Check("and an implant does not close an injury one", Problems(Has(pegLeg), Any(H
 Check("a lone «sick»: nothing is found", Problems(new DiseaseAnyPriorityRule()), "1:-");
 CheckNoErrors("without an error in the log");
 
+Console.WriteLine("rule names in messages");
+// A message that speaks of another rule — the twin of a duplicate, the rules that closed the states — names it by the
+// caption of its row and its number (the spec's «Имена правил в сообщениях»): the caption alone does not tell
+// duplicates apart, the number alone says nothing of the rule. «Exhausts» names no rule. The groups each keep their
+// own books, so each is asked: pregnancy, bond, training and traits here, the hediff kinds above.
+Check("the name: the caption of the rule's row and its number in the list", Ref(Any(HediffAnyKind.Injury), 1), "ASM.ValidationRuleRef[ASM.CondInjuryAnyHas, 1]");
+Check("the number is the rule's own: the third rule is named with three", Ref(HasNot(cut), 3), "ASM.ValidationRuleRef[ASM.CondMissing[Cut (Cut)], 3]");
+Check("pregnancy: the same rule twice — each names the other: the captions are alike, the numbers differ",
+    Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule()),
+    $"1:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new PregnancyPriorityRule(), 1)}]");
+Check("pregnancy: «pregnant» and «not pregnant» — the last closes the list and names no rule", Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule { has = false }), "1:- | 2:ASM.ValidationExhausts");
+Check("bond: the same rule twice — each names the other",
+    Problems(new BondPriorityRule(), new BondPriorityRule()),
+    $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new BondPriorityRule(), 1)}]");
+Check("bond: «not bonded» and «bonded» — the last closes the list", Problems(new BondPriorityRule { has = false }, new BondPriorityRule()), "1:- | 2:ASM.ValidationExhausts");
+Check("training: «trained, partially or fully» above «trained partially» — the lower is redundant, the upper is named",
+    Problems(new TrainingGeneralPriorityRule(), new TrainingGeneralPriorityRule { type = TrainingGeneralType.Partial }),
+    $"1:- | 2:ASM.ValidationRedundant[{Ref(new TrainingGeneralPriorityRule(), 1)}]");
+Check("traits: «has any trait» above «has a positive one» — the lower is redundant, the upper is named",
+    Problems(new TraitGeneralPriorityRule(), new TraitGeneralPriorityRule { type = TraitType.Positive }),
+    $"1:- | 2:ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule(), 1)}]");
+Check("traits: the same rule twice — each names the other",
+    Problems(new TraitGeneralPriorityRule { type = TraitType.Negative }, new TraitGeneralPriorityRule { type = TraitType.Negative }),
+    $"1:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 2)}] | 2:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}],ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}]");
+CheckNoErrors("without an error in the log");
 Console.WriteLine("the V2 file form");
 string Tidy(string xml) => Regex.Replace(xml.Replace(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"", "").Replace(" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"", "").Replace("<?xml version=\"1.0\" encoding=\"utf-16\"?>", ""), @"\r?\n\s*", "");
 var converter = new V2PriorityListPresetConverter();

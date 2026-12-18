@@ -78,19 +78,44 @@ namespace Verse
         }
     }
 
-    // Only what the menus reach: what was added, in order.
+    // What the menus reach — what was added, in order — and what a closing reaches: TryRemove walks vanilla's
+    // steps, and every removal is remembered with the sound it was asked with.
     public class WindowStack
     {
         public List<Window> Windows { get; } = new();
+        public List<(Window Window, bool Sound)> Removals { get; } = new();
+
+        // Vanilla's own count and indexer, as the game's stack gives them.
+        public int Count => Windows.Count;
+
+        public Window this[int index] => Windows[index];
 
         public void Add(Window window)
         {
             Windows.Add(window);
+        }
+
+        // Vanilla's: a window not in the stack is not closed (false); one that refuses stays (OnCloseRequest).
+        public bool TryRemove(Window window, bool doCloseSound = true)
+        {
+            if (!Windows.Contains(window) || !window.OnCloseRequest())
+            {
+                return false;
+            }
+
+            window.PreClose();
+            Windows.Remove(window);
+            window.PostClose();
+            Removals.Add((window, doCloseSound));
+            return true;
         }
     }
 
     public static class Find
     {
         public static WindowStack WindowStack { get; } = new();
+
+        // The game's current map; a harness sets it as the game does on a switch (Game.CurrentMap).
+        public static Map? CurrentMap { get; set; }
     }
 }

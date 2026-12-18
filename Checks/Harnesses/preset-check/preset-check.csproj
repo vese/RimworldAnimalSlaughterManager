@@ -23,5 +23,13 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
+    <!-- The add menu's option the harness builds itself (the pregnancy one) reaches Unity's types: on 1.7 they come from
+         the game's own UnityStubs.dll, which run-net10.sh passes; on 1.6 from the stand-in. -->
+    <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
+      <HintPath>$(UnityStubReal)</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+      <HintPath>..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

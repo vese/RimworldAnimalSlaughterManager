@@ -45,8 +45,20 @@ namespace Verse
 
     public class Map
     {
+        // Vanilla's: the map's name in the game's own log (Map.ToString) — "Map-<id>", "-PlayerHome" for the home map.
+        public int uniqueID = -1;
+        public bool IsPlayerHome;
+
+        public override string ToString() => "Map-" + uniqueID + (IsPlayerHome ? "-PlayerHome" : "");
+
         public MapPawns mapPawns = new();
         public AutoSlaughterManager autoSlaughterManager = new();
+        // Vanilla's: the components of the map (Game.cs, at the top of the file, tells who makes them); a table adds
+        // the mod's one itself.
+        public List<MapComponent> components = new();
+
+        // Vanilla's lookup: the first component of the asked type, null when the map has none.
+        public T? GetComponent<T>() where T : class => components.OfType<T>().FirstOrDefault();
     }
 
     public abstract class MapComponent : IExposable
