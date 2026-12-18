@@ -4,7 +4,11 @@
 // it moves to the new line or leaves the table, in the same change.
 //   node Checks/Tools/mut-apply-check.js [<repoRoot>] <set> [<id>...]
 // <set> is the name in mutate-<set>.js; without ids every mutation of the table is applied (its --list or --ids, else
-// its lines). The last line is "mutate-<set>: N of M mutations apply to the tree"; the exit code is 1 when one does not.
+// its lines). The table is called the way the runner of the set calls it (Checks/Mutations/mutate-<set>.sh): with the
+// tree first, or with the one file of the set (mutate-layout.js: <file> <id>) — that file is taken from the runner's
+// own paths, as checks/review/mut-files.mjs does. A mutation that does not apply is reported with the table's own
+// words, not with the banner of Node.
+// The last line is "mutate-<set>: N of M mutations apply to the tree"; the exit code is 1 when one does not.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,15 +22,48 @@ if (!name) {
 }
 
 const root = path.resolve(repo ?? '.');
-const table = path.join(root, 'Checks', 'Mutations', `mutate-${name}.js`);
+const mutDir = path.join(root, 'Checks', 'Mutations');
+const table = path.join(mutDir, `mutate-${name}.js`);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `mut-apply-${name}-`));
-const run = (args) => spawnSync('node', [table, scratch, ...args], { encoding: 'utf8' });
+
+// How the runner calls its table: `… .js" "$W" "$id"` — with the tree first; `… .js" "$F" "$id"` — with one file.
+// The file is the runner's variable: X="$W/<path>", or X="$Y/<path>" of those.
+function firstArgument(runner) {
+    const apply = runner.split('\n').find((line) => line.includes(`Mutations/mutate-${name}.js"`) && line.includes('"$id"') && !/--ids|--file|--list/.test(line)) ?? '';
+    const given = new RegExp(`mutate-${name}\\.js" "\\$([A-Z]+)"`).exec(apply)?.[1];
+    if (!given || given === 'W') return '';
+    const values = new Map();
+    for (const [, v, rest] of runner.matchAll(/\b([A-Z])="\$W\/([^"]*)"/g)) values.set(v, rest);
+    for (let round = 0; round < 3; round++) {
+        for (const [, v, other, rest] of runner.matchAll(/\b([A-Z])="\$([A-Z])\/([^"]*)"/g)) {
+            if (!values.has(v) && values.has(other)) values.set(v, `${values.get(other)}/${rest}`);
+        }
+    }
+    if (!values.has(given)) throw new Error(`mutate-${name}.sh passes "$${given}" to the table: not a path of the worktree`);
+    return values.get(given);
+}
+let single = '';
+try {
+    if (fs.existsSync(path.join(mutDir, `mutate-${name}.sh`))) single = firstArgument(fs.readFileSync(path.join(mutDir, `mutate-${name}.sh`), 'utf8').replace(/\r\n/g, '\n'));
+} catch (e) {
+    console.log(String(e.message));
+    process.exit(2);
+}
+const call = (args) => spawnSync('node', single ? [table, path.join(scratch, single), ...args] : [table, scratch, ...args], { encoding: 'utf8' });
 
 if (ids.length === 0) {
-    const listed = run(['--list']);
-    const numbered = run(['--ids']);
+    const listed = call(['--list']);
+    const numbered = call(['--ids']);
     const source = fs.readFileSync(table, 'utf8');
-    ids.push(...(listed.status === 0 ? listed.stdout.trim().split(/\s+/) : numbered.status === 0 ? numbered.stdout.trim().split(/\s+/) : [...source.matchAll(/^\s+(M\d+): \[/gm)].map(match => match[1])));
+    ids.push(...new Set(listed.status === 0 ? listed.stdout.trim().split(/\s+/) : numbered.status === 0 ? numbered.stdout.trim().split(/\s+/) : [...source.matchAll(/^\s+(M\d+): \[/gm)].map(match => match[1])));
+}
+
+// The words of the table about a mutation that did not apply: the last of its lines, without the banner of Node (a
+// crash of the table is reported by its error line and the file it died on, not by «Node.js v…»).
+function saidOf(out) {
+    const lines = (out.stderr.trim() || out.stdout.trim()).split('\n').map((l) => l.trim()).filter((l) => l && !/^Node\.js v\d/.test(l) && !/^\(Use `node --trace-/.test(l));
+    const end = lines.findIndex((l) => /^at /.test(l));
+    return (end < 0 ? lines.slice(-1) : lines.slice(0, end + 1)).join(' | ');
 }
 
 const stale = [];
@@ -39,12 +76,11 @@ for (const id of ids) {
         fs.cpSync(path.join(root, folder), path.join(scratch, folder), { recursive: true, filter: noBuildOutput });
     }
 
-    const applied = run([id]);
+    const applied = call([id]);
 
     if (applied.status !== 0) {
         stale.push(id);
-        const said = (applied.stderr.trim() || applied.stdout.trim()).split('\n').slice(-1)[0].replace(scratch.replace(/\\/g, '/'), '<tree>');
-        console.log(`FAIL ${id}: ${said.slice(0, 200)}`);
+        console.log(`FAIL ${id}: ${saidOf(applied).replace(scratch.replace(/\\/g, '/'), '<tree>').slice(0, 240)}`);
     }
 }
 

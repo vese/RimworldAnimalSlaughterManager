@@ -20,10 +20,11 @@ bash "$checks/build-stubs.sh" "$v" || exit 2
 unity="$(cygpath -m "$REPO_ROOT")"
 [ "$v" = 1.7 ] && unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")"
 
-DEFAULT="training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check trait-pairs-check"
+DEFAULT="training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check trait-pairs-check rank-log-check"
+# rank-log-check loads the mod assembly from the folder given on its command line (one build serves both sides of a
+# before and an after): the loop hands it the assemblies folder of the version after the other arguments.
 # Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing;
-# rank-log-check takes the mod assemblies folder on its command line — one build serves both sides of a before and
-# an after; composite-conditions-check names the composite conditions, which this tree does not hold. A harness of a
+# composite-conditions-check names the composite conditions, which this tree does not hold. A harness of a
 # feature a tree does not hold is BUILD FAILED there: it is added to DEFAULT by the tree that brings the feature.
 
 # Static checks of the tree go first: a broken key, a stale line of a spec's section «Проверка» or a line ending is
@@ -37,18 +38,20 @@ specs=$?
 
 units=$(( $# + 2 ))
 failed=0
-[ $static -ne 0 ] && failed=$((failed + 1))
-[ $specs -ne 0 ] && failed=$((failed + 1))
+[ $static -ne 0 ] && failed=$((failed + 1 ))
+[ $specs -ne 0 ] && failed=$((failed + 1 ))
 for harness in "$@"; do
+  extra=()
+  [ "$harness" = rank-log-check ] && extra=("$asm")
   if [ "$v" = 1.7 ]; then
-    out=$(bash "$checks/run-net10.sh" "$harness" "$asm" "$(cygpath -m "$unity")/UnityStubs.dll" 2>&1); code=$?
+    out=$(bash "$checks/run-net10.sh" "$harness" "$asm" "$(cygpath -m "$unity")/UnityStubs.dll" "${extra[@]}" 2>&1); code=$?
   else
     if ! dotnet build "$checks/Harnesses/$harness/$harness.csproj" -c Release "-p:AsmDir=$asm" > "$log/build.txt" 2>&1; then
       echo "== $harness: BUILD FAILED | $(grep -E ' error ' "$log/build.txt" | head -1 | sed 's/.*error /error /' | cut -c1-150)"
       failed=$((failed + 1))
       continue
     fi
-    out=$(dotnet run --project "$checks/Harnesses/$harness/$harness.csproj" -c Release --no-build "-p:AsmDir=$asm" 2>&1); code=$?
+    out=$(dotnet run --project "$checks/Harnesses/$harness/$harness.csproj" -c Release --no-build "-p:AsmDir=$asm" "${extra[@]}" 2>&1); code=$?
   fi
   # A harness fails by its exit code or by a FAIL line; its summary is its last line.
   if [ $code -ne 0 ] || echo "$out" | grep -qE '^FAIL'; then

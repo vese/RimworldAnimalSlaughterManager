@@ -6,8 +6,8 @@
 --      mod list holds nothing but Harmony, the official mods, the bridge, the mod and - with --ats only - Animal Traits
 --      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod)
 --      and - with --extra-mods - those mods, each of them active;
---   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its two
---      switches, enableLogging and hideVanillaSlaughterButton;
+--   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with its three
+--      fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange;
 --   4. an animal spawns near a colonist, the map advances by params.ticks ticks (60 by default), the animal is alive and has a job.
 -- What it does not check: the slaughter engine (its settings live in the map, and the bridge sets none) and the windows (the
 -- bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings file: read here, changed in mod-settings.lua.
@@ -192,10 +192,13 @@ if stg.result.success == true then
     local children = stg.result.root.children or {}
     local c1 = children[1]
     local c2 = children[2]
+    local c3 = children[3]
     local n1 = "absent"
     local n2 = "absent"
+    local n3 = "absent"
     local v1 = "none"
     local v2 = "none"
+    local v3 = "none"
     if c1 ~= nil then
         n1 = c1.name or "?"
         v1 = c1.value
@@ -204,15 +207,19 @@ if stg.result.success == true then
         n2 = c2.name or "?"
         v2 = c2.value
     end
+    if c3 ~= nil then
+        n3 = c3.name or "?"
+        v3 = c3.value
+    end
     local bools = false
-    if (v1 == true or v1 == false) and (v2 == true or v2 == false) then
+    if (v1 == true or v1 == false) and (v2 == true or v2 == false) and (v3 == true or v3 == false) then
         bools = true
     end
-    if stg.result.topLevelSettingCount == 2 and n1 == "enableLogging" and n2 == "hideVanillaSlaughterButton" and bools then
-        rb.print("ok settings: ASMSettings holds two switches, enableLogging and hideVanillaSlaughterButton, each true or false")
+    if stg.result.topLevelSettingCount == 3 and n1 == "enableLogging" and n2 == "hideVanillaSlaughterButton" and n3 == "confirmGlobalChange" and bools then
+        rb.print("ok settings: ASMSettings holds three fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false")
     else
         failures = failures + 1
-        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, " .. n1 .. " and " .. n2 .. ", true or false " .. (bools and "both" or "not both"))
+        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, " .. n1 .. ", " .. n2 .. " and " .. n3 .. ", true or false " .. (bools and "all three" or "not all three"))
     end
 else
     failures = failures + 1
