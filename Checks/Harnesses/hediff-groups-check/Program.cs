@@ -617,7 +617,8 @@ GenDefDatabase.Register(cut);
 
 Console.WriteLine("the game's own hediff defs");
 // The survey table of the game's defs: defName, label, class and the flags, with the kind read by its own rule.
-var tablePath = Environment.GetEnvironmentVariable("HEDIFF_TABLE") ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../hediffs/kinds.csv"));
+// Five folders up from the build is Checks/ of the tree: the table lies in Data/hediffs (the kit keeps it at its root).
+var tablePath = Environment.GetEnvironmentVariable("HEDIFF_TABLE") ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Data/hediffs/kinds.csv"));
 
 if (!File.Exists(tablePath))
 {
