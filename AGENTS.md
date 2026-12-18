@@ -47,6 +47,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/  интеграц
 | Колонка беременных и беременные в списке забоя | `Specs/pregnant-slaughter.md` | `Settings/PregnantSlaughter/` |
 | Индивидуальная защита | `Specs/individual-protection.md` | `Settings/IndividualProtection/`, `Gizmos/IndividualProtection/`, `AnimalsTab/IndividualProtection/` |
 | Скрытие ванильной кнопки забоя | `Specs/hidden-elements.md` | `System/ASMMod` (`hideVanillaSlaughterButton`), `AnimalsTab/Buttons/` |
+| Показ невозможных пунктов (настройка мода) | `Specs/impossible-items.md` | `System/ImpossibleItemsHelper` (`ASMMod.Settings.showImpossibleItems`); подменю умений обоих семейств, таблица выбора черт интеграции |
 | Пресеты: файл, окна, применение | `Specs/presets.md` | `Presets/`: `PresetRepository`, `PresetSerializer`, `Converters/`, `Windows/` |
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
