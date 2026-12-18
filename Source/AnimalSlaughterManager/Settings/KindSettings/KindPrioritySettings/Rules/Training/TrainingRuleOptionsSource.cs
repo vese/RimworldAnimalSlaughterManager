@@ -15,13 +15,20 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
 
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        options.Add(new FloatMenuOption(ASMKeys.CondAddTraining.Translate(),
-            () => OpenTrainingSubmenu(animalDef, addRule)));
+        // «Training...» is left out where its submenu would be empty: the impossible skills are not shown, and the
+        // game trains the kind in none.
+        if (ImpossibleItemsHelper.IsSkillSubmenuOffered(animalDef))
+        {
+            options.Add(new FloatMenuOption(ASMKeys.CondAddTraining.Translate(),
+                () => OpenTrainingSubmenu(animalDef, addRule)));
+        }
+
         options.Add(new FloatMenuOption(ASMKeys.CondTrainingLevel.Translate(),
             () => addRule(new TrainingGeneralPriorityRule { type = TrainingGeneralType.None })));
     }
 
-    // Training submenu: available trainables for this kind first (white), unavailable below (gray).
+    // Training submenu: available trainables for this kind first (white), unavailable below (gray) — while the mod's
+    // setting shows them.
     private static void OpenTrainingSubmenu(ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         var options = new List<FloatMenuOption>();
@@ -31,6 +38,7 @@ public sealed class TrainingRuleOptionsSource : IRuleOptionsSource
         var entries = trainables.Get(() => [.. DefDatabase<TrainableDef>.AllDefs.OrderBy(t => t.LabelCap.ToString())])
             .Select(trainable => (trainable, available: TrainingApplicabilityHelper.IsApplicableToKind(trainable, animalDef)))
             .OrderByDescending(entry => entry.available)
+            .Where(entry => ImpossibleItemsHelper.IsShown(entry.available))
             .ToList();
 
         foreach (var (def, avail) in entries)
