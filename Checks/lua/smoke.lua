@@ -13,6 +13,8 @@
 -- bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings file: read here, changed in mod-settings.lua.
 -- A missing field is an error of the bridge unless it stands left of `or` or in a comparison with nil: every optional field
 -- of the bridge is read through `or "none"`.
+-- The bridge runs a subset of Lua only (Checks/README.md, the section of the run in the game; Tools/lua-subset-check.js
+-- refuses what it does not take): no function definition, no assignment to a field of a table, no dynamic index.
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
 local checks = 0
 local failures = 0
@@ -105,7 +107,7 @@ if stranger == "none" then
     rb.print("ok test mods: " .. mods.result.modCount .. " active, all of the test list")
 else
     failures = failures + 1
-        rb.print("FAIL test mods: a mod outside the test list is active: " .. stranger)
+    rb.print("FAIL test mods: a mod outside the test list is active: " .. stranger)
 end
 if extraMods ~= nil then
     local missing = "none"
@@ -189,34 +191,31 @@ end
 local stg = rb.call("rimworld/get_mod_settings", { modId = "vesilya.animalslaughtermanager", maxDepth = 2 })
 checks = checks + 1
 if stg.result.success == true then
-    -- By the name of each field: the bridge lists them in its own order (alphabetically, 18.12.2026), not as ASMSettings declares them.
-    local v = {}
+    -- By the name of each field: the bridge lists them in its own order (alphabetically, 18.12.2026), not as ASMSettings
+    -- declares them. The loop assigns to local variables: the bridge takes no function and no field of a table.
+    local v1 = nil
+    local v2 = nil
+    local v3 = nil
     for _, c in ipairs(stg.result.root.children or {}) do
-        if c ~= nil and c.name ~= nil then
-            v[c.name] = c.value
+        if c.name == "enableLogging" then
+            v1 = c.value
+        end
+        if c.name == "hideVanillaSlaughterButton" then
+            v2 = c.value
+        end
+        if c.name == "confirmGlobalChange" then
+            v3 = c.value
         end
     end
-    local v1 = v.enableLogging
-    local v2 = v.hideVanillaSlaughterButton
-    local v3 = v.confirmGlobalChange
     local bools = false
     if (v1 == true or v1 == false) and (v2 == true or v2 == false) and (v3 == true or v3 == false) then
         bools = true
-    end
-    local function one(x)
-        if x == true then
-            return "true"
-        end
-        if x == false then
-            return "false"
-        end
-        return "?"
     end
     if stg.result.topLevelSettingCount == 3 and bools then
         rb.print("ok settings: ASMSettings holds three fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false")
     else
         failures = failures + 1
-        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. one(v1) .. ", " .. one(v2) .. " and " .. one(v3) .. ", true or false " .. (bools and "all three" or "not all three"))
+        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. (v1 == true and "true" or (v1 == false and "false" or "?")) .. ", " .. (v2 == true and "true" or (v2 == false and "false" or "?")) .. " and " .. (v3 == true and "true" or (v3 == false and "false" or "?")) .. ", true or false " .. (bools and "all three" or "not all three"))
     end
 else
     failures = failures + 1
