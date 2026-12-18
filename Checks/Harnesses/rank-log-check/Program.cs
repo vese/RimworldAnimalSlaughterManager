@@ -2,8 +2,9 @@
 // SlaughterSelectionLog) on the real mod assembly outside the game: synthetic pawns of the stand-in game assembly
 // with the ranks and the signals the build precomputes for them. The mod's methods are taken by reflection, so the
 // same run works on the assembly before the change (it has no LogAnimals: only the order is printed). Build itself
-// needs the vanilla manager and is not run.
-//   rank-log-check <mod assemblies dir>
+// needs the vanilla manager and is not run. The per-animal lines: with buckets and without, for a kind with sexes and
+// for a kind without them (sexless: no animal that has a sex names a bucket).
+//   rank-log-check <mod assemblies dir>        (in the default set of Checks/run-all.sh)
 using System.Reflection;
 using Verse;
 
@@ -88,8 +89,14 @@ buckets.SetValue(Activator.CreateInstance(bucketType, Gender.Female, true, -1), 
 buckets.SetValue(Activator.CreateInstance(bucketType, Gender.Female, false, -1), 1);
 buckets.SetValue(Activator.CreateInstance(bucketType, Gender.Male, true, -1), 2);
 buckets.SetValue(Activator.CreateInstance(bucketType, Gender.Male, false, -1), 3);
+// The log of the release takes the map it is written for as its second constructor argument (null: no map); an assembly
+// before it took the switch only.
+var logConstructor = logType.GetConstructors().SingleOrDefault(c => c.GetParameters() is [var first, var second] && first.ParameterType == typeof(bool) && !second.ParameterType.IsValueType)
+    ?? logType.GetConstructors().SingleOrDefault(c => c.GetParameters() is [var only] && only.ParameterType == typeof(bool))
+    ?? throw new MissingMethodException("the mod assembly has no constructor SlaughterSelectionLog(bool) or (bool, Map)");
+var logArity = logAnimals?.GetParameters().Length ?? 0; // 9 with «sexless», 8 before it
 
-Lines("a bucket's own list: the first three are out, one of them deferred as pregnant", 3, deferred, null, true,
+Lines("a bucket's own list: the first three are out, one of them deferred as pregnant", 3, deferred, null, false, true,
     """
     [Log.Message] [ASM] Slaughter list: 7 of 7 animals
           1. F — rank 1 (no rules); signals: good 0, bad 0, sick; age 5.0; culled
@@ -100,7 +107,7 @@ Lines("a bucket's own list: the first three are out, one of them deferred as pre
           6. D — rank 0.667 (rule 3 of 3); signals: good 1, bad 0, not sick; age 9.0; kept
           7. B — rank 0 (rule 1 of 3); signals: good 0, bad 0, not sick; age 1.0; kept
     """);
-Lines("the total list: every animal names its bucket, a genderless one has none", 7, [], buckets, true,
+Lines("the total list: every animal names its bucket, a genderless one has none", 7, [], buckets, false, true,
     """
     [Log.Message] [ASM] Slaughter list: 7 of 7 animals
           1. F (females) — rank 1 (no rules); signals: good 0, bad 0, sick; age 5.0; culled
@@ -111,7 +118,21 @@ Lines("the total list: every animal names its bucket, a genderless one has none"
           6. D (females young) — rank 0.667 (rule 3 of 3); signals: good 1, bad 0, not sick; age 9.0; culled
           7. B (males) — rank 0 (rule 1 of 3); signals: good 0, bad 0, not sick; age 1.0; culled
     """);
-Lines("nothing removed: every animal stays", 0, [], null, true,
+if (logArity >= 9)
+{
+    Lines("a kind without sexes: the buckets are passed, but no animal that has a sex names one", 7, [], buckets, true, true,
+        """
+        [Log.Message] [ASM] Slaughter list: 7 of 7 animals
+              1. F — rank 1 (no rules); signals: good 0, bad 0, sick; age 5.0; culled
+              2. G — rank 1 (no rule); signals: good 0, bad 0, not sick; age 1.0; culled
+              3. A — rank 1 (no rule); signals: good 0, bad 0, not sick; age 3.0; culled
+              4. E — rank 0.667 (rule 3 of 3); signals: good 0, bad 2, not sick; age 0.1; culled
+              5. C — rank 0.667 (rule 3 of 3); signals: good 0, bad 0, not sick; age 0.5; culled
+              6. D — rank 0.667 (rule 3 of 3); signals: good 1, bad 0, not sick; age 9.0; culled
+              7. B — rank 0 (rule 1 of 3); signals: good 0, bad 0, not sick; age 1.0; culled
+        """);
+}
+Lines("nothing removed: every animal stays", 0, [], null, false, true,
     """
     [Log.Message] [ASM] Slaughter list: 7 of 7 animals
           1. F — rank 1 (no rules); signals: good 0, bad 0, sick; age 5.0; kept
@@ -122,8 +143,8 @@ Lines("nothing removed: every animal stays", 0, [], null, true,
           6. D — rank 0.667 (rule 3 of 3); signals: good 1, bad 0, not sick; age 9.0; kept
           7. B — rank 0 (rule 1 of 3); signals: good 0, bad 0, not sick; age 1.0; kept
     """);
-Lines("the log switched off in the constructor: nothing is written", 3, deferred, null, false, "");
-Lines("a pregnant female closing her bucket in Always mode: the mark instead of the rank", 3, deferred, null, true,
+Lines("the log switched off in the constructor: nothing is written", 3, deferred, null, false, false, "");
+Lines("a pregnant female closing her bucket in Always mode: the mark instead of the rank", 3, deferred, null, false, true,
     """
     [Log.Message] [ASM] Slaughter list: 7 of 7 animals
           1. F — pregnant, closest to birth first; culled
@@ -134,7 +155,7 @@ Lines("a pregnant female closing her bucket in Always mode: the mark instead of 
           6. D — rank 0.667 (rule 3 of 3); signals: good 1, bad 0, not sick; age 9.0; kept
           7. B — rank 0 (rule 1 of 3); signals: good 0, bad 0, not sick; age 1.0; kept
     """, byProgress: [pawns[0]]);
-Lines("an empty list: only the summary", 0, [], null, true, "[Log.Message] [ASM] Slaughter list: 0 of 0 animals", []);
+Lines("an empty list: only the summary", 0, [], null, false, true, "[Log.Message] [ASM] Slaughter list: 0 of 0 animals", []);
 
 Console.WriteLine($"{checks} checks, {mismatches} mismatches");
 return mismatches == 0 ? 0 : 1;
@@ -172,12 +193,16 @@ void OrderTable(string name, List<Pawn> list, Dictionary<Pawn, (int Rule, int Ru
     Console.WriteLine($"random {name}: {preference}: {names}{(expected == null || names == expected ? "" : $" (expected {expected})")}");
 }
 
-void Lines(string name, int removed, List<Pawn> dropped, Array? mixedBuckets, bool enabled, string expected, List<Pawn>? list = null,
+void Lines(string name, int removed, List<Pawn> dropped, Array? mixedBuckets, bool sexless, bool enabled, string expected, List<Pawn>? list = null,
     List<Pawn>? byProgress = null)
 {
-    var constructor = logType.GetConstructor([typeof(bool)]) ?? throw new MissingMethodException("the mod assembly has no constructor SlaughterSelectionLog(bool)");
-    var log = constructor.Invoke([enabled]);
-    var text = Capture(() => logAnimals.Invoke(null, [list ?? ordered, removed, dropped, mixedBuckets, byProgress ?? [], ranks, signals, log]));
+    var log = logArity >= 9 ? logConstructor.Invoke([enabled, null]) : logConstructor.Invoke([enabled]);
+    // Since the kind without sexes (sexless) LogAnimals takes it as its fifth argument: such a kind has no bucket for an
+    // animal that has a sex. An assembly without it takes the eight arguments.
+    object[] arguments = logArity >= 9
+        ? [list ?? ordered, removed, dropped, mixedBuckets, sexless, byProgress ?? [], ranks, signals, log]
+        : [list ?? ordered, removed, dropped, mixedBuckets, byProgress ?? [], ranks, signals, log];
+    var text = Capture(() => logAnimals!.Invoke(null, arguments));
 
     if (enabled)
     {

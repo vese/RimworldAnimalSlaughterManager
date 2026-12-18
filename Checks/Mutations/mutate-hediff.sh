@@ -4,7 +4,9 @@
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The file a mutation breaks
 # is backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at the end, and
 # the tree is compared with what it was before the run.
-# The last line is `mutate-hediff <version>: caught N, not caught M`; exit code 0 only when every mutation is caught.
+# The last line is `mutate-hediff <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
+# MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
+# assemblies are not rebuilt (the last build failed).
 set -u
 W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"; H="${3:-hediff-groups-check}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,6 +20,19 @@ B="$(mktemp -d)"
 restore_last() { if [ -n "$file" ] && [ -f "$B/backup.cs" ]; then cp "$B/backup.cs" "$file"; fi; }
 trap 'restore_last; rm -rf "$B"' EXIT
 
+# The content of every file of Source and Languages of the worktree (without bin and obj): taken before the first mutation and
+# compared after the restore. A copy that did not return leaves a mutant in the tree and in its assemblies.
+tree_hashes() { (cd "$W" && find Source Languages -type f -not -path '*/bin/*' -not -path '*/obj/*' | LC_ALL=C sort | xargs -d '\n' sha256sum); }
+# An empty list is not a passed table: it did not run (a broken script, a tree without the file, MUTATIONS naming none of its
+# mutations) - until 18.12.2026 the run wrote «caught 0, not caught 0» and exited 0, as if every mutation were caught. Known before
+# any build.
+ids="$(node "$T/Mutations/mutate-hediff.js" "$W" --ids)" || { echo "mutate-hediff: STOP $A the table does not list its mutations"; exit 2; }
+[ -n "$ids" ] || { echo "mutate-hediff: STOP $A the table lists no mutations"; exit 2; }
+if [ -n "${MUTATIONS:-}" ]; then
+  picked=""
+  for id in $ids; do grep -qw "$id" <<< "$MUTATIONS" && picked="$picked $id"; done
+  [ -n "$picked" ] || { echo "mutate-hediff: STOP $A MUTATIONS names no mutation of the table: $MUTATIONS"; exit 2; }
+fi
 bash "$T/build-stubs.sh" "$A" || { echo "the stand-ins of $A do not build"; exit 2; }
 
 run_harness() { # the harness against the assemblies of version $A: on 1.7 through run-net10.sh
@@ -33,11 +48,11 @@ run_harness "$H" > "$B/baseline.txt" 2>&1; code=$?
 bash "$T/Tools/baseline.sh" hediff "$A" "$code" "$B/baseline.txt" || exit 1
 
 cd "$W" || exit 2
-git status --short -- Source > "$B/status-before.txt"
+tree_hashes > "$B/before.sha"
 # INCREMENTAL=1 builds a mutant without --no-incremental: the same binaries from the changed source, in a fraction of the time.
 build="dotnet build AnimalSlaughterManager.sln -c Release --no-incremental"
 [ "${INCREMENTAL:-}" = 1 ] && build="dotnet build AnimalSlaughterManager.sln -c Release"
-for id in $(node "$T/Mutations/mutate-hediff.js" "$W" --ids); do
+for id in $ids; do
   [ -n "${MUTATIONS:-}" ] && ! grep -qw "$id" <<< "$MUTATIONS" && continue
   file="$W/$(node "$T/Mutations/mutate-hediff.js" "$W" "$id" --file)"
   [ -f "$file" ] || { echo "$id: NOT APPLIED: no file [$file]"; survived=$((survived + 1)); file=""; continue; }
@@ -64,8 +79,21 @@ for id in $(node "$T/Mutations/mutate-hediff.js" "$W" --ids); do
   cp "$B/backup.cs" "$file"
 done
 
-dotnet build AnimalSlaughterManager.sln -c Release --no-incremental > "$B/build.log" 2>&1; echo "restored: build exit $?"
-git status --short -- Source > "$B/status-after.txt"
-if diff "$B/status-before.txt" "$B/status-after.txt" > /dev/null; then echo "restored: the tree is as before"; else echo "RESTORE MISMATCH"; diff "$B/status-before.txt" "$B/status-after.txt"; fi
+# Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
+tree_hashes > "$B/after.sha"
+if diff -q "$B/before.sha" "$B/after.sha" > /dev/null; then
+  echo "restored: the tree is as before"
+else
+  echo "RESTORE MISMATCH: the tree is not as it was before the run"
+  diff "$B/before.sha" "$B/after.sha" | grep '^[<>]' | cut -c1-200 | head -20
+  echo "mutate-hediff $A: caught $caught, not caught $survived (STOP: the tree is not as it was before the run)"
+  exit 3
+fi
+if ! dotnet build AnimalSlaughterManager.sln -c Release --no-incremental > "$B/build.log" 2>&1; then
+  echo "restore: STOP - the tree is as it was, but its assemblies are not rebuilt from its files: $(grep -E ' error ' "$B/build.log" | head -1 | sed 's/.*error /error /' | cut -c1-170)"
+  echo "mutate-hediff $A: caught $caught, not caught $survived (STOP: the assemblies of the tree are not rebuilt from its files)"
+  exit 4
+fi
+echo "restored: build exit 0"
 echo "mutate-hediff $A: caught $caught, not caught $survived (not applied, not built, the harness stayed green or did not run)"
 [ "$survived" -eq 0 ]

@@ -4,32 +4,37 @@
 // Mods\AnimalSlaughterManager → ModsConfig.xml and Prefs.xml for the test → the game, started by the script's own GABS
 // client over MCP (stdio) → the scenarios of Checks\lua and the --raw calls → the game's errors in Player.log → always,
 // in finally (an exception, Ctrl-C): the game stopped — only the one this run started —, the configs and the mod's
-// settings restored — only when no game runs at all —, the backups, the test saves acheck_* removed, sha256 checked.
+// settings restored — only when no game runs at all —, the backups and the test saves acheck_* that were not there
+// before the run removed, sha256 checked. The game is one per machine: right after the pre-checks the run takes the
+// common machine lock (game) itself and holds it to the end; in --manual it is a lease that lives until --finish.
 //   node Checks/run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...]
 //       [--ats] [--extra-mods <id,id>] [--settings <mod settings file>] [--no-build] [--no-copy]
 //       [--raw <bridge tool> --arguments '<json>']...
 //   node Checks/run-game-check.mjs --manual      everything but MCP: prints the calls for an agent; --finish ends it
-//   node Checks/run-game-check.mjs --finish [--result "<scenario>: N checks, M failures"]...
-//       stops the game of an unfinished run (--manual or killed) — the one started for it, never someone else's —,
-//       reads Player.log, restores the configs
+//   node Checks/run-game-check.mjs --finish [--pid <pid>]... [--result "<scenario>: N checks, M failures"]...
+//       stops the game of an unfinished run (killed, or --manual) — the one started for it, never someone else's: known
+//       by the pids it saw or by the pids given (--pid: a --manual game is known by pid only, or by nothing) —, reads
+//       Player.log, restores the configs
 //   Paths: --root, --data, --gabs → the environment (RIMWORLD_GAME_DIR, RIMWORLD_DATA_DIR, GABS_EXE) → .env of the tree.
 //   --tree defaults to the repository holding this script, --version to 1.7 (the assemblies counted as the tested ones).
 //   --ats adds Animal Traits System to the test mods and gives every scenario the parameter ats=true (false without the flag).
 //   Without --scenario the run is mod-settings.lua, then smoke.lua (Checks/README.md lists the scenarios and what they check).
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
-//   call, 30). The second and the next scenarios get the map from the main menu.
+//   call, 30), --lock-wait (seconds to wait for the machine lock, 900), --lock-lease (minutes of the lock in --manual,
+//   30). The second and the next scenarios get the map from the main menu.
 //   A folder of the mod in the game that held another build is kept whole under the run folder before the copy replaces it.
 // On the screen: one line per step, the last line `PASS n/m` or `FAIL n/m: <steps>`; exit code 0 or 1.
 // The full log: %TEMP%\zcode-checks\asm-run\<time stamp>\run.log. Tokens reach neither the log nor the screen.
-// The game is one per machine: nobody else may use it or its configs while a run is open. A game someone else started
-// is never stopped; while it runs the configs stay in test state, with their backups, and --finish completes the run.
+// The machine lock is tools\machine-lock.mjs of the instructions repository (AGENTSDOCS_ROOT: the environment, then
+// .env of the tree). A game someone else started is never stopped; while it runs the configs stay in test state, with
+// their backups, and --finish completes the run.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(HERE);
@@ -49,11 +54,13 @@ const CORE_TOOLS = ['games_status', 'games_start', 'games_connect', 'games_call_
 const MAX_FAIL_LINES = 6;
 const CONFIG_FILES = ['ModsConfig.xml', 'Prefs.xml'];
 const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua']; // without --scenario: no map needed, then the map
+const GAME_START_LIMIT = 300000; // the limit of the call games_start (270 s) with its reserve: a game process of this run is created within it
 
 const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats]
        [--extra-mods <id,id>] [--settings <file>] [--no-build] [--no-copy] [--raw <bridge tool> --arguments '<json>']...
-       [--manual | --finish [--result "<scenario>: N checks, M failures"]...]
-       [--root <game root>] [--data <data dir>] [--gabs <gabs.exe>] [--game-id rimworld] [--run-tag asm] [--call-timeout 30]`;
+       [--manual | --finish [--pid <pid>]... [--result "<scenario>: N checks, M failures"]...]
+       [--root <game root>] [--data <data dir>] [--gabs <gabs.exe>] [--game-id rimworld] [--run-tag asm] [--call-timeout 30]
+       [--lock-wait 900] [--lock-lease 30]`;
 
 // --- interruption (Ctrl-C): the first signal winds the steps down and starts the cleanup, the next one skips the waits in it
 class Interrupted extends Error { constructor() { super('interrupted'); } }
@@ -97,9 +104,11 @@ function makeContext(opts, paths, mode, runDir) {
     fs.mkdirSync(runDir, { recursive: true });
     const ctx = { opts, paths, mode, runDir, gameId: opts.gameId, tag: opts.runTag, steps: [], notes: { fails: [], errors: [] },
         logFd: fs.openSync(path.join(runDir, 'run.log'), mode === 'finish' ? 'a' : 'w'), touched: false, leaveOpen: false, finished: false,
-        interrupted: false, gabs: null, gameOff: false, attentions: 0, createdAt: Date.now(), startRequestedAt: 0, gamePids: [], callTimeout: opts.callTimeout };
-    // startRequestedAt: when the run asked for the game (0 — it never did); gamePids: the game's processes it saw then. gameOff:
-    // seen that no game runs — the only condition to touch the configs again. All three are in state.json for --finish.
+        interrupted: false, gabs: null, gameOff: false, attentions: 0, createdAt: Date.now(), startRequestedAt: 0, startUntil: 0, gamePids: [], callTimeout: opts.callTimeout,
+        machineLock: null, machineLockToken: '' };
+    // startRequestedAt: when the run asked for the game (0 — it never did); startUntil: the latest moment a game process
+    // created for that request appears; gamePids: the game's processes it saw then. gameOff: seen that no game runs — the
+    // only condition to touch the configs again. All of them are in state.json for --finish, with the lease of --manual.
     CUR = ctx;
     log(ctx, `=== asm run-game-check ${mode} ${path.basename(runDir)}; node ${process.version}; args ${safeJson(process.argv.slice(2))}`);
     return ctx;
@@ -124,7 +133,7 @@ async function step(ctx, name, fn, { keepGoing = false, inCleanup = false } = {}
 // --- arguments and paths
 function parseArgs(argv) {
     const a = { tree: REPO, version: '1.7', scenarios: [], raw: [], extraMods: [], settings: '', noBuild: false, noCopy: false, ats: false, manual: false, finish: false,
-        gameId: 'rimworld', runTag: process.env.RUN_TAG || 'asm', results: [], overrides: {}, callTimeout: 30 };
+        gameId: 'rimworld', runTag: process.env.RUN_TAG || 'asm', results: [], overrides: {}, callTimeout: 30, pids: [], lockWait: 900, lockLease: 30 };
     const value = (k) => { if (!argv.length) throw new Error(`missing value after ${k}\n${USAGE}`); return argv.shift(); };
     const names = { '--root': 'RIMWORLD_GAME_DIR', '--data': 'RIMWORLD_DATA_DIR', '--gabs': 'GABS_EXE' };
     while (argv.length) {
@@ -153,11 +162,18 @@ function parseArgs(argv) {
         else if (k === '--run-tag') a.runTag = value(k);
         else if (k === '--call-timeout') a.callTimeout = Number(value(k)); // the limit of one bridge call, seconds
         else if (k === '--result') a.results.push(value(k));
+        else if (k === '--pid') a.pids.push(Number(value(k))); // a game process --finish may stop (a --manual run is known by pid only)
+        else if (k === '--lock-wait') a.lockWait = Number(value(k)); // seconds to wait for the machine lock
+        else if (k === '--lock-lease') a.lockLease = Number(value(k)); // minutes of the machine lock in --manual
         else throw new Error(`unknown argument ${k}\n${USAGE}`);
     }
     if (a.manual && a.finish) throw new Error('--manual and --finish are separate runs');
     if (!['1.6', '1.7'].includes(a.version)) throw new Error(`--version must be 1.6 or 1.7, got ${a.version}\n${USAGE}`);
     if (!(a.callTimeout > 0)) throw new Error(`--call-timeout must be a positive number of seconds\n${USAGE}`);
+    if (!(a.lockWait >= 0)) throw new Error(`--lock-wait must be a number of seconds from 0\n${USAGE}`);
+    if (!(a.lockLease > 0)) throw new Error(`--lock-lease must be a positive number of minutes\n${USAGE}`);
+    if (a.pids.some((p) => !(Number.isInteger(p) && p > 0))) throw new Error(`--pid must be a process id\n${USAGE}`);
+    if (a.pids.length && !a.finish) throw new Error(`--pid goes with --finish: the game of a --manual run is known by its pids\n${USAGE}`);
     if (!a.scenarios.length) a.scenarios = DEFAULT_SCENARIOS.map((name) => ({ name, params: {} }));
     for (const sc of a.scenarios) { // every scenario sees --ats as its parameter ats (true or false); with --extra-mods their ids as extraMods
         sc.params.ats = a.ats;
@@ -314,6 +330,31 @@ function toolNamesOf(res) {
     return [...new Set(textOf(res).match(/\brim(?:world|bridge)_[a-z0-9_]+/gi) ?? [])];
 }
 
+// --- the machine lock (tools\machine-lock.mjs of the instructions repository, common\machine-lock.md): the game is one per machine
+// The module is looked up by AGENTSDOCS_ROOT — the environment, then .env of the tree: a path of the machine stays out of the code.
+async function machineLockModule(tree) {
+    const root = process.env.AGENTSDOCS_ROOT || readEnvFile(path.join(tree, '.env')).AGENTSDOCS_ROOT || '';
+    const file = path.join(root, 'tools', 'machine-lock.mjs');
+    if (!root || !fs.existsSync(file)) {
+        throw Object.assign(new Error('machine-lock.mjs is not found: set AGENTSDOCS_ROOT (the environment or .env of the tree, see .env.example)'), { detail: 'tools/machine-lock.mjs is not found (set AGENTSDOCS_ROOT) — nothing is touched' });
+    }
+    return import(pathToFileURL(file).href);
+}
+// The lock game: from right after the pre-checks (before the build — heavy work waits for a running game) to the end of
+// the run. In --manual — with a lease: the runner process ends, --finish (or the lease) releases it. A run already under
+// the lock of its parent (the wrapper machine-lock.mjs game -- …) only notes it.
+async function takeMachineLock(ctx) {
+    const mod = await machineLockModule(ctx.paths.tree);
+    const o = ctx.opts;
+    const h = await mod.acquire('game', { what: `run-game-check ${o.scenarios.map((sc) => sc.name).join(',')}`, label: ctx.tag, waitMs: o.lockWait, leaseMs: o.manual ? o.lockLease : 0, // the module takes seconds and minutes
+        onWait: (i) => log(ctx, `machine lock: waiting ${Math.round(i.waitedMs / 1000)} s: ${i.blockers}`) });
+    ctx.machineLock = h;
+    if (h.token) { ctx.machineLockToken = h.token; saveState(ctx); }
+    if (h.bypass) return 'game, already held by the parent process';
+    return h.waitedMs >= 1000 ? `game, taken after ${Math.round(h.waitedMs / 1000)} s` : 'game, free';
+}
+const releaseMachineLock = (ctx) => { try { ctx.machineLock?.release(); } catch { /* already gone */ } ctx.machineLock = null; };
+
 // --- the steps of a run
 async function prechecks(ctx) {
     const P = ctx.paths;
@@ -394,6 +435,10 @@ async function copyMod(ctx) {
         fs.cpSync(modDest, path.join(ctx.runDir, 'mod-folder-before'), { recursive: true });
         former = '; the folder of another build that was there is kept under the run folder';
     }
+    // The build took minutes: the game may have been started since the pre-checks, and it loads its DLLs from this very
+    // folder — checked again right before the folder goes (configsToTest checks once more before the configs).
+    const procs = await listGameProcesses();
+    if (procs.length) throw gameRunningError(procs);
     fs.rmSync(modDest, { recursive: true, force: true });
     for (const d of dirs) fs.cpSync(path.join(tree, d), path.join(modDest, d), { recursive: true });
     if (workshopId) fs.writeFileSync(published, workshopId);
@@ -497,6 +542,7 @@ async function gameStart(ctx) {
     // From this moment the game's processes are this run's — and no others. Written before the start is asked: when it fails
     // or the run is interrupted, the cleanup knows whether it may stop a game at all.
     ctx.startRequestedAt = Date.now() - 5000;
+    ctx.startUntil = ctx.startRequestedAt + GAME_START_LIMIT;
     ctx.mark = markLog(ctx.paths.playerLog);
     saveState(ctx);
     const t0 = Date.now();
@@ -504,7 +550,7 @@ async function gameStart(ctx) {
     if (!okOf(res)) throw new Error(`games_start: ${brief(res)}`);
     const d = res.structuredContent ?? {};
     try { // the processes seen now are known by their pids: a game someone starts later is not taken for this one
-        ctx.gamePids = (await listGameProcesses()).filter((p) => p.createdMs >= ctx.startRequestedAt).map((p) => p.pid);
+        ctx.gamePids = (await listGameProcesses()).filter((p) => p.createdMs >= ctx.startRequestedAt && p.createdMs <= ctx.startUntil).map((p) => p.pid);
     } catch { /* none seen: the creation time stays the mark */ }
     saveState(ctx);
     return `${d.code ?? d.status ?? 'started'}${d.gabpConnected ? '' : ' (bridge pending, games_connect waits)'}, ${Math.round((Date.now() - t0) / 1000)} s`;
@@ -586,7 +632,7 @@ async function rawCall(ctx, r) {
 function manualCalls(ctx) {
     const say = (t) => screen(ctx, t);
     const call = (name, args) => say(`  ${name} ${JSON.stringify(args)}`);
-    say('MANUAL: the game steps are yours (the MCP of your GABS session):');
+    say('MANUAL: the game steps are yours (the MCP of your GABS session); the machine lock is yours until --finish:');
     call('games_status', { gameId: ctx.gameId }); say('    → status must be "stopped"');
     call('games_start', { gameId: ctx.gameId, timeout: 240 });
     call('games_connect', { gameId: ctx.gameId, timeout: 60 });
@@ -594,16 +640,18 @@ function manualCalls(ctx) {
     for (const r of ctx.opts.raw) call(r.tool.includes('/') ? `${ctx.gameId}_${r.tool.replace('/', '_')}` : `${r.tool}  (full mirrored name)`, r.args);
     say('  on «attention»: games_get_attention → games_ack_attention {"attentionId": "<id>"} → repeat the call once');
     call('games_stop', { gameId: ctx.gameId });
-    say(`then: node "${path.join(HERE, 'run-game-check.mjs')}" --finish --result "smoke: N checks, M failures"   (the configs stay in test state until then; --finish stops the game started from now on)`);
+    say(`then: node "${path.join(HERE, 'run-game-check.mjs')}" --finish --result "smoke: N checks, M failures"   (the configs stay in test state until then)`);
+    say('  a --manual game is known to --finish by its pid only: stop the game yourself (games_stop above) or name its processes — --finish --pid <pid> [--pid <pid>]...; without them --finish stops no game');
 }
 
 // --- the cleanup: always in finally
 async function waitGone(list, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (!(await list()).length) return true; await sleep(1000); } return !(await list()).length; }
-// The game this run may stop: the processes it saw when its own games_start answered (gamePids); when it saw none — the
-// game processes created from the moment it asked for the game (startRequestedAt). Without either the run started no
-// game: whatever runs belongs to someone else.
+// The game this run may stop: the processes it saw when its own games_start answered (gamePids), or — when it saw none
+// (the run was killed while the game was starting) — the game processes created between the moment it asked for the game
+// and the limit of that call (startRequestedAt … startUntil): a game created later belongs to someone else. A --manual
+// run asked nothing: its game is known by the pids given to --finish, or by nothing.
 const ownOf = (ctx, all) => ctx.gamePids.length ? all.filter((p) => ctx.gamePids.includes(p.pid))
-    : ctx.startRequestedAt ? all.filter((p) => p.createdMs >= ctx.startRequestedAt) : [];
+    : ctx.startRequestedAt && ctx.startUntil ? all.filter((p) => p.createdMs >= ctx.startRequestedAt && p.createdMs <= ctx.startUntil) : [];
 const gameList = (ps) => ps.map((p) => `${p.name} pid ${p.pid}`).join(', ');
 const STAY_IN_TEST = 'the configs stay in test state with their backups; --finish completes the run';
 async function stopGame(ctx) {
@@ -656,9 +704,12 @@ async function restoreConfigs(ctx) { // only with the game off
     const kept = new Set((ctx.before.settings ?? []).map(([name]) => name));
     let removedSettings = 0;
     for (const name of settingsFiles(P)) if (!kept.has(name)) { fs.unlinkSync(path.join(P.configDir, name)); removedSettings += 1; }
-    const saves = testSaves(P);
+    // The test saves of the run only: a save acheck_* that was there before the run is the player's and stays
+    const known = new Set(ctx.before?.testSaves ?? []);
+    const saves = testSaves(P).filter((name) => !known.has(name));
     for (const s of saves) fs.unlinkSync(path.join(P.savesDir, s));
-    return `sha256 of ModsConfig.xml, Prefs.xml and the mod settings equal the originals; ${backups} backups removed; ${removedSettings} mod settings file(s) removed; ${saves.length} test saves removed`;
+    const stayed = testSaves(P).filter((name) => known.has(name)).length;
+    return `sha256 of ModsConfig.xml, Prefs.xml and the mod settings equal the originals; ${backups} backups removed; ${removedSettings} mod settings file(s) removed; ${saves.length} test saves removed${stayed ? `; ${stayed} that were there before the run kept` : ''}`;
 }
 async function cleanup(ctx) {
     if (!ctx.touched || ctx.leaveOpen) return;
@@ -695,11 +746,14 @@ async function fullRun(opts, P) {
     const ctx = makeContext(opts, P, opts.manual ? 'manual' : 'run', path.join(RUNS_ROOT, `${stamp()}-${process.pid}`));
     try {
         await step(ctx, 'pre-checks', () => prechecks(ctx));
+        // The game is one per machine: the lock is taken before the build (heavy work waits for a running game) and held to
+        // the end of the run; in --manual it is a lease that lives until --finish
+        await step(ctx, 'machine lock', () => takeMachineLock(ctx));
         if (!opts.noBuild) await step(ctx, 'build', () => build(ctx));
         if (!opts.noCopy) await step(ctx, 'copy mod', () => copyMod(ctx));
         await step(ctx, 'configs', () => configsToTest(ctx));
-        // the game is started by an agent: from this moment the game processes created are the run's; --finish returns the configs
-        if (opts.manual) { ctx.leaveOpen = true; ctx.startRequestedAt = Date.now(); }
+        // the game is started by an agent: this run asked for none, so --finish knows its game by the pids given (--pid) only
+        if (opts.manual) ctx.leaveOpen = true;
         else {
             await step(ctx, 'game start', () => gameStart(ctx));
             await step(ctx, 'connect', () => gameConnect(ctx));
@@ -712,7 +766,7 @@ async function fullRun(opts, P) {
             if (!ctx.interrupted) await step(ctx, 'game errors', () => gameErrors(ctx), { keepGoing: true });
         }
     } catch (e) { if (!(e instanceof StepError)) { record(ctx, 'runner', false, errMsg(e)); log(ctx, stack(e)); } }
-    finally { await cleanup(ctx); }
+    finally { await cleanup(ctx); if (!ctx.leaveOpen) releaseMachineLock(ctx); } // in --manual the lease lives until --finish
     if (ctx.leaveOpen) { ctx.mark = markLog(P.playerLog); saveState(ctx); manualCalls(ctx); }
     return summary(ctx);
 }
@@ -722,17 +776,31 @@ async function finishRun(opts, P) {
     if (!open) throw new Error(`no unfinished run under ${RUNS_ROOT}: nothing to finish`);
     const state = JSON.parse(fs.readFileSync(path.join(RUNS_ROOT, open, 'state.json'), 'utf8'));
     const ctx = makeContext(opts, P, 'finish', path.join(RUNS_ROOT, open));
-    // the game of the run is known by what the run wrote: it asked for the game (startRequestedAt) and saw its processes (gamePids)
-    ctx.before = state.before; ctx.touched = state.touched; ctx.startRequestedAt = state.startRequestedAt ?? 0; ctx.gamePids = state.gamePids ?? []; ctx.mark = state.playerLogMark ?? markLog(P.playerLog);
+    // the game of the run is known by what the run wrote: it asked for the game (startRequestedAt … startUntil) and saw its
+    // processes (gamePids); a --manual run asked for none and saw none — its game is the pids given with --pid
+    ctx.before = state.before; ctx.touched = state.touched; ctx.startRequestedAt = state.startRequestedAt ?? 0;
+    ctx.startUntil = state.startUntil ?? (state.startRequestedAt ? state.startRequestedAt + GAME_START_LIMIT : 0);
+    ctx.gamePids = [...new Set([...(state.gamePids ?? []), ...opts.pids])]; ctx.mark = state.playerLogMark ?? markLog(P.playerLog);
     try {
         for (const r of opts.results) {
             const m = r.match(/^\s*(.+?)\s*:\s*(\d+) checks, (\d+) failures\s*$/);
             if (!m) throw new Error(`--result must look like "smoke: N checks, M failures", got: ${r}`);
             record(ctx, `scenario ${m[1]}`, Number(m[3]) === 0, `${m[2]} checks, ${m[3]} failures (reported by the agent)`);
         }
+        // The lock of the game for the stop and the restore: the lease of a --manual run is still held (released after the
+        // configs are back); a killed run lost its lock with its process — taken again
+        const mod = await machineLockModule(ctx.paths.tree);
+        const lease = state.machineLockToken ? mod.findToken(state.machineLockToken) : null;
+        if (lease) record(ctx, 'machine lock', true, 'game: the lease of the --manual run is held until the configs are back');
+        else await step(ctx, 'machine lock', () => takeMachineLock(ctx));
         await cleanup(ctx);
+        if (state.machineLockToken) { // released whatever the cleanup came to: the game is off or someone else's is running
+            const name = mod.findToken(state.machineLockToken);
+            if (name) mod.removeRecord(name);
+            record(ctx, 'machine lock', true, name ? 'the lease of the --manual run is released' : 'the lease of the --manual run is not held (expired or released earlier)');
+        } else releaseMachineLock(ctx);
         if (!ctx.interrupted) await step(ctx, 'game errors', () => gameErrors(ctx), { keepGoing: true });
-    } catch (e) { if (!(e instanceof StepError)) { record(ctx, 'runner', false, errMsg(e)); log(ctx, stack(e)); } }
+    } catch (e) { if (!(e instanceof StepError)) { record(ctx, 'runner', false, errMsg(e)); log(ctx, stack(e)); } releaseMachineLock(ctx); }
     return summary(ctx);
 }
 
