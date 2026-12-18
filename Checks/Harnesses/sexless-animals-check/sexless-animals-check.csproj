@@ -10,7 +10,6 @@
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
     <!-- The game's decompiled source: its own slaughter list is read of it (the stand-in has none). Its path on the
          machine is RIMWORLD_DECOMPILED of .env: the scripts of Checks pass it to dotnet as an environment variable (env.sh). -->
-    <!-- The game's decompiled source: its own slaughter list is read of it (the stand-in has none). -->
     <VanillaDir Condition="'$(VanillaDir)' == ''">$(RIMWORLD_DECOMPILED)</VanillaDir>
   </PropertyGroup>
   <!-- What the run passed, for the checks that read the mod's language files and the game's source. -->

@@ -7,7 +7,8 @@
 // its lines). The table is called the way the runner of the set calls it (Checks/Mutations/mutate-<set>.sh): with the
 // tree first, or with the one file of the set (mutate-layout.js: <file> <id>) — that file is taken from the runner's
 // own paths, as checks/review/mut-files.mjs does. A mutation that does not apply is reported with the table's own
-// words, not with the banner of Node.
+// words, not with the banner of Node. An unknown set — `unknown set <name>`, exit code 2, before the scratch folder
+// is made.
 // The last line is "mutate-<set>: N of M mutations apply to the tree"; the exit code is 1 when one does not.
 const fs = require('fs');
 const os = require('os');
@@ -24,6 +25,12 @@ if (!name) {
 const root = path.resolve(repo ?? '.');
 const mutDir = path.join(root, 'Checks', 'Mutations');
 const table = path.join(mutDir, `mutate-${name}.js`);
+// An unknown set is a stop before the scratch folder: until 18.12.2026 a name without a table fell with the banner of
+// Node (ENOENT) at the first call and left «mut-apply-<set>-…» in %TEMP%.
+if (!fs.existsSync(table)) {
+    console.log(`unknown set ${name}: no table ${path.basename(table)} in ${path.relative(root, mutDir).replace(/\\/g, '/')}`);
+    process.exit(2);
+}
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `mut-apply-${name}-`));
 
 // How the runner calls its table: `… .js" "$W" "$id"` — with the tree first; `… .js" "$F" "$id"` — with one file.

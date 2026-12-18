@@ -360,6 +360,13 @@ async function takeMachineLock(ctx) {
     return h.waitedMs >= 1000 ? `game, taken after ${Math.round(h.waitedMs / 1000)} s` : 'game, free';
 }
 const releaseMachineLock = (ctx) => { try { ctx.machineLock?.release(); } catch { /* already gone */ } ctx.machineLock = null; };
+// The record of the lease of a --manual run while it is a lease: among the living records of the lock (the module takes an
+// abandoned one away) the one with the token of the run, its leaseUntil ahead of now. findToken alone finds a record that ran
+// out too (18.12.2026: --finish counted such a record a held lease while the module gave the lock to the next one).
+const leaseOf = (mod, token) => {
+    const rec = mod.holders().games.find((r) => r.id === token);
+    return rec && Number(rec.leaseUntil) > Date.now() ? rec : null;
+};
 
 // --- the steps of a run
 async function prechecks(ctx) {
@@ -838,18 +845,21 @@ async function finishRun(opts, P) {
             if (!m) throw new Error(`--result must look like "smoke: N checks, M failures", got: ${r}`);
             record(ctx, `scenario ${m[1]}`, Number(m[3]) === 0, `${m[2]} checks, ${m[3]} failures (reported by the agent)`);
         }
-        // The lock of the game for the stop and the restore: the lease of a --manual run is still held (released after the
-        // configs are back); a killed run lost its lock with its process — taken again
+        // The lock of the game for the stop and the restore: the lease of a --manual run counts while it is a lease — its
+        // record is alive and its leaseUntil is ahead (the module counts a lease that ran out abandoned and gives the lock to
+        // the next one); it is released after the configs are back. A lease that ran out and a killed run (its lock died with
+        // its process) — the lock is taken again.
         const mod = await machineLockModule(ctx.paths.tree);
-        const lease = state.machineLockToken ? mod.findToken(state.machineLockToken) : null;
+        const lease = state.machineLockToken ? leaseOf(mod, state.machineLockToken) : null;
         if (lease) record(ctx, 'machine lock', true, 'game: the lease of the --manual run is held until the configs are back');
         else await step(ctx, 'machine lock', () => takeMachineLock(ctx));
         await cleanup(ctx);
-        if (state.machineLockToken) { // released whatever the cleanup came to: the game is off or someone else's is running
-            const name = mod.findToken(state.machineLockToken);
+        if (lease) { // released whatever the cleanup came to: the game is off or someone else's is running
+            const name = mod.findToken(lease.id);
             if (name) mod.removeRecord(name);
             record(ctx, 'machine lock', true, name ? 'the lease of the --manual run is released' : 'the lease of the --manual run is not held (expired or released earlier)');
-        } else releaseMachineLock(ctx);
+        }
+        releaseMachineLock(ctx); // the lock taken here, whatever the cleanup came to; nothing when the lease was held
         if (!ctx.interrupted) await step(ctx, 'game errors', () => gameErrors(ctx), { keepGoing: true });
     } catch (e) { if (!(e instanceof StepError)) { record(ctx, 'runner', false, errMsg(e)); log(ctx, stack(e)); } releaseMachineLock(ctx); }
     return summary(ctx);
