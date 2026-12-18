@@ -22,7 +22,8 @@
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
 //   call, 30), --scenario-timeout (seconds per scenario call, 240: a scenario that starts a debug game generates the map
-//   inside its call — 18.12.2026 it did not fit in 30 s), --lock-wait (seconds to wait for the machine lock, 900),
+//   inside its call — 18.12.2026 it did not fit in 30 s; the bridge itself stops one script after 60 s, so such a scenario is
+//   written in phases — Tools/lua-phases.mjs), --lock-wait (seconds to wait for the machine lock, 900),
 //   --lock-lease (minutes of the lock in --manual, 30). The second and the next scenarios get the map from the main menu.
 //   A folder of the mod in the game that held another build is kept whole under the run folder before the copy replaces it.
 // On the screen: one line per step, the last line `PASS n/m` or `FAIL n/m: <steps>`; exit code 0 or 1.
@@ -36,6 +37,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { splitPhases } from './Tools/lua-phases.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(HERE);
@@ -617,20 +619,52 @@ async function scenario(ctx, sc, { fromMenu = false } = {}) {
         const menu = await callGame(ctx, 'rimworld_rimbridge_run_lua', { luaSource: MENU_LUA, includeStepResults: false });
         if (!okOf(menu) || menu.structuredContent?.success === false) throw new Error(`main menu before the scenario: ${brief(menu)}`);
     }
-    // The scenario is one call: smoke.lua starts a debug game, and the map is generated inside it — longer than a bridge call.
-    const res = await callGame(ctx, RUN_LUA_TOOL, { scriptPath: scenarioPath(ctx, sc.name), parameters: sc.params }, ctx.scenarioTimeout);
-    const v = parseVerdict(res);
-    log(ctx, `scenario ${sc.name} output:\n${v.list.join('\n')}`);
-    noteFails(ctx, v.fails);
-    if (!okOf(res)) {
-        const hint = ctx.gameHung ? hangHint(ctx) : '';
-        throw new Error((brief(res) || 'call failed') + (hint ? ` — ${hint}; rerun` : ''));
+    // Without phases the scenario is one call: smoke.lua starts a debug game, and the map is generated inside it — longer
+    // than a bridge call. With phases every phase is a call of its own: the bridge stops one script after 60 s, and the
+    // start of a debug map takes about 40 of them (Tools/lua-phases.mjs). The verdicts of the phases are summed.
+    const scripts = scenarioScripts(ctx, sc);
+    const lines = [], fails = [];
+    let checks = 0, failures = 0, noted = false;
+    const note = () => { if (!noted) { noteFails(ctx, fails); noted = true; } };
+    for (const [i, script] of scripts.entries()) {
+        const res = await callGame(ctx, RUN_LUA_TOOL, { scriptPath: script.path, parameters: sc.params }, ctx.scenarioTimeout);
+        const v = parseVerdict(res);
+        const label = script.phase ? `${sc.name}, phase ${script.phase}` : sc.name;
+        log(ctx, `scenario ${label} output:\n${v.list.join('\n')}`);
+        lines.push(...v.list);
+        fails.push(...v.fails.map((l) => (script.phase ? `[${script.phase}] ${l}` : l)));
+        note();
+        if (!okOf(res)) {
+            const hint = ctx.gameHung ? hangHint(ctx) : '';
+            throw new Error(`${label}: ${(brief(res) || 'call failed') + (hint ? ` — ${hint}; rerun` : '')}`);
+        }
+        if (v.checks === null) throw new Error(`${label}: no summary line "N checks, M failures" in the reply: ${brief(res, 160)}`);
+        if (v.fails.length && v.failures === 0) throw new Error(`${label}: ${v.checks} checks, the summary says 0 failures but there are ${v.fails.length} FAIL lines`);
+        checks += v.checks;
+        failures += v.failures;
     }
-    if (v.checks === null) throw new Error(`no summary line "N checks, M failures" in the reply: ${brief(res, 160)}`);
-    if (v.fails.length && v.failures === 0) throw new Error(`${v.checks} checks, the summary says 0 failures but there are ${v.fails.length} FAIL lines`);
-    const detail = `${v.checks} checks, ${v.failures} failures${v.failures ? ` — ${v.fails[0] ?? ''}`.slice(0, 160) : ''}`;
-    if (v.failures > 0) throw Object.assign(new Error(detail), { detail }); // a scenario with failures is a FAIL step
+    note();
+    const detail = `${checks} checks, ${failures} failures${failures ? ` — ${fails[0] ?? ''}`.slice(0, 160) : ''}`;
+    if (failures > 0) throw Object.assign(new Error(detail), { detail }); // a scenario with failures is a FAIL step
     return detail;
+}
+// The calls of a scenario: the file itself, or a file of its own for every phase (Tools/lua-phases.mjs), written next to
+// run.log in the folder of the run. `path` is what goes to run_lua_file, `phase` the name of the phase or ''.
+function scenarioScripts(ctx, sc) {
+    const file = scenarioPath(ctx, sc.name);
+    const text = fs.readFileSync(file, 'utf8');
+    let cut;
+    try {
+        cut = splitPhases(text);
+    } catch (e) { throw new Error(`${sc.name}: ${errMsg(e)}`); }
+    if (!cut.phased) return [{ phase: '', path: file }];
+    const dir = path.join(ctx.runDir, 'parts');
+    fs.mkdirSync(dir, { recursive: true });
+    return cut.parts.map((part, i) => {
+        const path_ = path.join(dir, `${path.basename(file, '.lua')}.${i + 1}-${part.name}.lua`);
+        fs.writeFileSync(path_, part.text.endsWith('\n') ? part.text : part.text + '\n');
+        return { phase: part.name, path: path_ };
+    });
 }
 // A name for --raw: the full mirrored one (rimworld_rimbridge_ping), with a slash (rimbridge/ping), or the short one (ping, run_lua_file).
 function rawToolName(ctx, wanted) {
@@ -653,7 +687,7 @@ function manualCalls(ctx) {
     call('games_status', { gameId: ctx.gameId }); say('    → status must be "stopped"');
     call('games_start', { gameId: ctx.gameId, timeout: 240 });
     call('games_connect', { gameId: ctx.gameId, timeout: 60 });
-    for (const sc of ctx.opts.scenarios) call(RUN_LUA_TOOL, { scriptPath: scenarioPath(ctx, sc.name), parameters: sc.params });
+    for (const sc of ctx.opts.scenarios) for (const s of scenarioScripts(ctx, sc)) call(RUN_LUA_TOOL, { scriptPath: s.path, parameters: sc.params });
     for (const r of ctx.opts.raw) call(r.tool.includes('/') ? `${ctx.gameId}_${r.tool.replace('/', '_')}` : `${r.tool}  (full mirrored name)`, r.args);
     say('  on «attention»: games_get_attention → games_ack_attention {"attentionId": "<id>"} → repeat the call once');
     call('games_stop', { gameId: ctx.gameId });
