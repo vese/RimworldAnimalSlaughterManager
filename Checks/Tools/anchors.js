@@ -42,13 +42,6 @@ for (const [id, entry] of Object.entries(mutations)) {
     }
     const full = path.resolve(root, file);
 
-    // A mutation may name a line its level brings (the fourth place, looked up in the mutation's own file): where the
-    // tree does not hold it, the mutation is not of this tree.
-    if (entry[3] && !fs.readFileSync(full, 'utf8').includes(entry[3])) {
-        below++;
-        continue;
-    }
-
     if (!fs.existsSync(full)) {
         bad++;
         console.log(`${id}: no file ${file}`);
@@ -56,12 +49,27 @@ for (const [id, entry] of Object.entries(mutations)) {
     }
 
     const text = fs.readFileSync(full, 'utf8');
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+
+    // A mutation may name a line its level brings (the fourth place, looked up in the mutation's own file): where the
+    // tree does not hold it, the mutation is not of this tree. The marker is brought to the line ends of the file, as
+    // «from» is, so that a marker of several lines is found in a tree of either kind. The file is looked for first: a
+    // missing one is a problem of the mutation whatever the fourth place holds (until 19.12.2026, ASM-0054, the marker
+    // was read before that check, and a missing file stopped the whole check with ENOENT — no «no file» line, no final
+    // line).
+    const marker = entry[3];
+    const level = typeof marker === 'string' ? marker.replace(/\r?\n/g, eol) : marker;
+    if (marker && !text.includes(level)) {
+        below++;
+        continue;
+    }
+
     let count;
 
     if (from instanceof RegExp) {
         count = (text.match(new RegExp(from.source, from.flags.includes('g') ? from.flags : from.flags + 'g')) || []).length;
     } else {
-        const needle = from.endsWith('\n') ? from.slice(0, -1) + (text.includes('\r\n') ? '\r\n' : '\n') : from;
+        const needle = from.endsWith('\n') ? from.slice(0, -1) + eol : from;
         count = text.split(needle).length - 1;
     }
 
