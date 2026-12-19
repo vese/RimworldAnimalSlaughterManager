@@ -124,6 +124,13 @@
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Implant...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Pregnancy</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Bond</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Disease present</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Healing injury present</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Lasting injury present</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Implant present</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Trait present</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings.</ASM.GeneralTabHelp>
