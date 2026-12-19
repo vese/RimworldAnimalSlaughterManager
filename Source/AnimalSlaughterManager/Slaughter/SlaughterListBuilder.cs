@@ -37,10 +37,12 @@ public static class SlaughterListBuilder
     public static int CountIndividuallyProtected(List<Pawn> pawns, ThingDef def)
     {
         int n = 0;
+        // The store is taken once: it is asked for every row of the manager's table, on every frame.
+        var protection = IndividualProtectionHelper.Protection;
 
         foreach (var pa in pawns)
         {
-            if (pa.def == def && IndividualProtectionHelper.IsProtected(pa))
+            if (pa.def == def && (protection?.IsProtected(pa) ?? false))
             {
                 n++;
             }
@@ -232,7 +234,7 @@ public static class SlaughterListBuilder
 
         foreach (var pawn in pawns)
         {
-            if (pawn.def != config.animal || !CanAutoSlaughterNow(settings, pawn, protectedPawns) ||
+            if (pawn.def != config.animal || !CanAutoSlaughterNow(pawn, protectedPawns) ||
                 !config.allowSlaughterBonded && pawn.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0)
             {
                 continue;
@@ -340,7 +342,7 @@ public static class SlaughterListBuilder
 
     // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
     // protected and was not picked by a protection rule.
-    private static bool CanAutoSlaughterNow(SlaughterSettings settings, Pawn pawn, HashSet<Pawn> protectedPawns) =>
+    private static bool CanAutoSlaughterNow(Pawn pawn, HashSet<Pawn> protectedPawns) =>
         AutoSlaughterManager.CanAutoSlaughterNow(pawn)
         && !IndividualProtectionHelper.IsProtected(pawn)
         && !protectedPawns.Contains(pawn);
@@ -547,7 +549,7 @@ public static class SlaughterListBuilder
 
         foreach (var pawn in pawns)
         {
-            if (!slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && sources.Any(s => s.ShouldCull(pawn)))
+            if (!slaughterList.Contains(pawn) && CanAutoSlaughterNow(pawn, protectedPawns) && sources.Any(s => s.ShouldCull(pawn)))
             {
                 slaughterList.Add(pawn);
             }
@@ -573,7 +575,7 @@ public static class SlaughterListBuilder
 
             foreach (var pawn in pawns)
             {
-                if (pawn.def == def && !slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && rules.Any(r => r.Matches(pawn)))
+                if (pawn.def == def && !slaughterList.Contains(pawn) && CanAutoSlaughterNow(pawn, protectedPawns) && rules.Any(r => r.Matches(pawn)))
                 {
                     slaughterList.Add(pawn);
                 }

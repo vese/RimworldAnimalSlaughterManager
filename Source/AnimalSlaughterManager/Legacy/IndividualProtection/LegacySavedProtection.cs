@@ -14,9 +14,6 @@ public class LegacySavedProtection : IExposable
 {
     private HashSet<int> protectedPawnIDs = [];
 
-    /// <summary>The records the save brought, by thing ID; empty once they were handed over.</summary>
-    public IReadOnlyCollection<int> IDs => protectedPawnIDs;
-
     /// <summary>The whole set of records, taken: they go to the caller, and nothing stays here.</summary>
     public HashSet<int> GetAll()
     {
