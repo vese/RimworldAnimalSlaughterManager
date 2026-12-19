@@ -33,6 +33,14 @@ public static class ASMKeys
     public const string CondAddInjury = "ASM.CondAddInjury";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
+    // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
+    public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
+    public const string CondGeneralBond = "ASM.CondGeneralBond";
+    public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
+    public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
+    public const string CondGeneralAnyLastingInjury = "ASM.CondGeneralAnyLastingInjury";
+    public const string CondGeneralAnyImplant = "ASM.CondGeneralAnyImplant";
+    public const string CondGeneralAnyTrait = "ASM.CondGeneralAnyTrait";
     public const string CondBondHas = "ASM.CondBondHas";
     public const string CondBondMissing = "ASM.CondBondMissing";
     public const string CondDiseaseAnyHas = "ASM.CondDiseaseAnyHas";
