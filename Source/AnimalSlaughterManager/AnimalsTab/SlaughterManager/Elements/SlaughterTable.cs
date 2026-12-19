@@ -11,7 +11,7 @@ internal static class SlaughterTable
 {
     private const float RowGap = 2f;
 
-    public static void Draw(Rect outRect, ASM_MapComp comp, Map map, ref Vector2 scroll, ref int paintCol, ref bool paintValue)
+    public static void Draw(Rect outRect, ASM_MapComp comp, Map map, ref Vector2 scroll, ref int paintCol, ref bool paintValue, ref PregnantSlaughterMode paintMode)
     {
         var configs = map?.autoSlaughterManager?.configs;
 
@@ -38,7 +38,7 @@ internal static class SlaughterTable
         foreach (var config in sorted)
         {
             Rect row = new Rect(view.x, cy, SlaughterColumns.TableWidth, SlaughterColumns.RowH);
-            SlaughterTableRow.Draw(row, config, comp, map!, index, ref paintCol, ref paintValue);
+            SlaughterTableRow.Draw(row, config, comp, map!, index, ref paintCol, ref paintValue, ref paintMode);
             cy += SlaughterColumns.RowH + RowGap;
             index++;
         }
