@@ -301,7 +301,11 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             labelButtonRect.y,
             labelButtonRect.width - ReorderableList.RowPaddingX,
             labelButtonRect.height);
+        // The label alone takes the rule's color — a trait's is green or red; the icons and the highlights are drawn
+        // as in every row.
+        GUI.color = rule.LabelColor;
         Widgets.Label(labelRect, rule.Label);
+        GUI.color = Color.white;
 
         Text.WordWrap = wrap;
 
