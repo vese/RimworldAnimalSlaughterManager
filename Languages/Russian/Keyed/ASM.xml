@@ -126,11 +126,11 @@
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
   <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
-  <ASM.CondGeneralAnyDisease>Наличие болезни</ASM.CondGeneralAnyDisease>
-  <ASM.CondGeneralAnyInjury>Наличие заживающей травмы</ASM.CondGeneralAnyInjury>
-  <ASM.CondGeneralAnyLastingInjury>Наличие постоянной травмы</ASM.CondGeneralAnyLastingInjury>
-  <ASM.CondGeneralAnyImplant>Наличие импланта</ASM.CondGeneralAnyImplant>
-  <ASM.CondGeneralAnyTrait>Наличие черты</ASM.CondGeneralAnyTrait>
+  <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
