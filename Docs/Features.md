@@ -52,6 +52,7 @@ flowchart LR
         PW["Slaughter/Patches/Patch_Window<br/>Patch_AutoSlaughter_Window<br/>Dialog_AutoSlaughter.DoWindowContents"]
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
+        DBG["Settings/IndividualProtection/<br/>IndividualProtectionDebugActions<br/>отладочное действие «ASM / Log individual protection»"]:::entry
     end
 
     subgraph RW["RimWorld"]
@@ -101,12 +102,14 @@ flowchart TB
     subgraph IN["Входы Build"]
         P0["животные карты<br/>MapPawns.SpawnedColonyAnimals"]
         P1["ванильные AutoSlaughterConfig видов<br/>лимиты · allowSlaughterPregnant · allowSlaughterBonded"]:::vanilla
-        SS["SlaughterSettings — все настройки карты<br/>индивидуальная защита исключает животное из кандидатов<br/>состав — на схеме «Настройки»"]
+        SS["SlaughterSettings — все настройки карты<br/>состав — на схеме «Настройки»"]
+        IPSF["IndividualProtectionHelper — защита игры (ASM_GameComp)<br/>исключает животное из кандидатов · HasProtectedOnMap —<br/>есть ли на карте защищённое животное (подмена списка)"]
     end
 
     P0 --> B
     P1 --> B
     SS --> B
+    IPSF --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
     KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
@@ -127,7 +130,10 @@ flowchart TB
     subgraph ST["Settings/"]
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
-        IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
+        IP["IndividualProtectionSettings — защита игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
+        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — хранилище защиты,<br/>одна запись на игру"]
+        IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, гизмо и колонка"]
+        LSP["Legacy/IndividualProtection/<br/>LegacySavedProtection — protectedPawnIDs карт<br/>сейвов до переноса: только читает"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
@@ -143,7 +149,10 @@ flowchart TB
         IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
     end
 
-    SS --> GS & IP & PS & KS
+    SS --> GS & PS & KS
+    GC --> IP
+    IPH -.->|"читает и пишет"| IP
+    LSP -.->|"записи карты уходят в хранилище<br/>при загрузке карты (ASM_MapComp.FinalizeInit)"| IP
     PFH -.->|"флажок вида изменился —<br/>запись следует за ним<br/>(FollowVanilla, через Notify_ConfigChanged)"| PS
     KS --> KP & KPR & SR
     SR --- SRC & SRCN
@@ -330,7 +339,7 @@ flowchart TB
     subgraph USE["Что читают и что открывают окна"]
         CFG["ванильные AutoSlaughterConfig<br/>лимиты → Notify_ConfigChanged;<br/>allowSlaughterBonded · allowSlaughterPregnant — без уведомления"]:::vanilla
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
-        IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
+        IPS["IndividualProtectionHelper →<br/>IndividualProtectionSettings<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
