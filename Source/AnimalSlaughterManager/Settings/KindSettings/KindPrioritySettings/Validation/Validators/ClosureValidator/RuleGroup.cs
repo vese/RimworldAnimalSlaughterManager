@@ -42,8 +42,8 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
     /// its row and its number; every claim is a rule of this group.</summary>
     protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers)
     {
-        // A duplicate of an earlier rule of the group is told of by the duplicate message alone.
-        if (IsDuplicateOfEarlier(index))
+        // A rule that has a twin in the group, above or below it, is told of by the duplicate message alone.
+        if (HasTwin(index))
         {
             return;
         }
@@ -57,10 +57,10 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
         addProblem(index, ASMKeys.ValidationExhausts.Translate());
     }
 
-    /// <summary>Whether an earlier rule of the group is the rule's duplicate — asked of the earlier rule, as the
-    /// duplicate validator asks it.</summary>
-    private bool IsDuplicateOfEarlier(int index) =>
-        rulesByIndex.Any(entry => entry.Key < index && entry.Value.IsDuplicate(rulesByIndex[index]));
+    /// <summary>Whether another rule of the group is the rule's duplicate — asked of one, as the duplicate validator
+    /// asks of a pair.</summary>
+    private bool HasTwin(int index) =>
+        rulesByIndex.Any(entry => entry.Key != index && entry.Value.IsDuplicate(rulesByIndex[index]));
 
     /// <summary>Whether the rule that closed a state still counts: it must exist and, with
     /// <paramref name="active"/> set, be in it.</summary>

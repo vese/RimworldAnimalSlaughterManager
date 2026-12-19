@@ -72,20 +72,29 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
         var takerOf = new int[full + 1];
         Array.Fill(takerOf, -1);
 
+        // The rules walked so far, in list order: the candidates the message of a redundant rule names.
+        var above = new List<(int index, BasePriorityRule rule)>();
+
         foreach (var (index, rule) in GetOrderedRules())
         {
             var mine = Enumerable.Range(0, full + 1).Where(state => IsMatchedBy(rule, state, skills, full)).ToArray();
 
             // The rule takes no animal of the kind: «learned X» of a skill the game does not let the kind be trained
-            // in. Its notice tells of it; the closure has nothing to name.
+            // in, or «trained partially» of a kind with one skill. There is no notice to give but the rule's own; the
+            // closure has nothing to name.
             if (mine.Length == 0)
             {
+                above.Add((index, rule));
                 continue;
             }
 
             if (mine.All(state => takerOf[state] >= 0))
             {
-                MarkRedundant(addProblem, index, GetNeededClaimers(mine.Select(state => takerOf[state]), active => mine.All(state => active.Contains(takerOf[state]))));
+                // The candidates are every rule above that matches an animal of the redundant one's, not the first taker
+                // of each alone: a rule above the first taker may cover the animal as well, and be the one rule enough.
+                var claimers = above.Where(entry => mine.Any(state => IsMatchedBy(entry.rule, state, skills, full))).Select(entry => entry.index);
+                MarkRedundant(addProblem, index, GetNeededClaimers(claimers, active => mine.All(state => above.Any(entry => active.Contains(entry.index) && IsMatchedBy(entry.rule, state, skills, full)))));
+                above.Add((index, rule));
                 continue;
             }
 
@@ -101,6 +110,8 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
             {
                 MarkExhausts(addProblem, index);
             }
+
+            above.Add((index, rule));
         }
     }
 
