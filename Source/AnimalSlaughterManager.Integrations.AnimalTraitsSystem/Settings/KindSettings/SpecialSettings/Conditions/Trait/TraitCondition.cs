@@ -31,7 +31,7 @@ public sealed class TraitCondition : SpecialListCondition
 
     public override bool Matches(Pawn? pawn) => trait != null && pawn.HasTrait(trait) == has;
 
-    public override string? GetKindWarning(ThingDef animalDef) => TraitDisplay.GetNotApplicableTip(trait, animalDef);
+    public override string? GetKindWarning(ThingDef animalDef) => TraitDisplay.GetNotApplicableTip(trait, animalDef, has);
 
     protected override void ChangeVariantInternal() => has = !has;
 
