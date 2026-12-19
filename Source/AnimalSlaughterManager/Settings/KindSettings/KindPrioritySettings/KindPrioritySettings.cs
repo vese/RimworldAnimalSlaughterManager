@@ -125,12 +125,14 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     public void ReplaceAll(RuleBucket bucket, List<BasePriorityRule> replacement) => ruleSets[bucket].ReplaceAll(replacement);
 
     /// <summary>
-    /// Another list's rules, copied, in place of the bucket's own: a copy of each that can work for the kind's
-    /// animals (BasePriorityRule.WorksForKind) — the pregnancy rule copied out of another kind's list is left out
-    /// here, as it is left out of a preset. Without a kind every rule is pasted.
+    /// Another list's rules, copied, in place of the bucket's own: a copy of each that belongs in the bucket's
+    /// list (BasePriorityRule.IsSuitableFor, the add menu's own answer) and can work for the kind's animals
+    /// (BasePriorityRule.WorksForKind) — the pregnancy rule copied out of the adult females' list is left out of
+    /// every other list here, as it is left out of a preset. Of the bucket a rule is answered without a kind;
+    /// of the kind nothing is left out without one.
     /// </summary>
     public void Paste(RuleBucket bucket, List<BasePriorityRule> copied, ThingDef? kind = null) =>
-        ruleSets[bucket].ReplaceAll([.. copied.Select(c => c.Clone()).Where(r => r.WorksForKind(kind))]);
+        ruleSets[bucket].ReplaceAll([.. copied.Select(c => c.Clone()).Where(r => r.IsSuitableFor(bucket) && r.WorksForKind(kind))]);
 
     public void Clear(RuleBucket bucket) => ruleSets[bucket].Clear();
 
