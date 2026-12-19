@@ -53,13 +53,17 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
         IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(statuses.Values.SelectMany(takers => takers));
 
+        // The rules that have closed a state by now — the sets a message tells of: by their flag, or as the first taker
+        // of a block. A later rule that matches a closed block took nothing of it.
+        IEnumerable<int> GetClosers() => has.Values.Concat(notHas.Values).Concat(statuses.Values.Select(takers => takers[0]));
+
         // All the blocks the rule matches are closed: it is redundant. Otherwise it closes its own — and is the one
         // to close the last when no block is left.
         void Take(int index, Status[] blocks, Action close)
         {
             if (blocks.All(s => IsCovered(s)))
             {
-                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => blocks.All(s => IsCovered(s, active))));
+                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => blocks.All(s => IsCovered(s, active))), GetClosers());
                 return;
             }
 
@@ -67,7 +71,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
             if (AllStatuses.All(s => IsCovered(s)))
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, GetClosers());
             }
         }
 
@@ -82,7 +86,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>
 
                         if (flags.TryGetValue(def, out var flagCloser))
                         {
-                            MarkRedundant(addProblem, index, [flagCloser]);
+                            MarkRedundant(addProblem, index, [flagCloser], GetClosers());
                             break;
                         }
 
