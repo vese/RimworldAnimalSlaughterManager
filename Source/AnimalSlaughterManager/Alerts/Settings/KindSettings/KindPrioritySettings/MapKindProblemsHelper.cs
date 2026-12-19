@@ -14,6 +14,13 @@ namespace ASM;
 public static class MapKindProblemsHelper
 {
     /// <summary>
+    /// Whether the alert is asked at all — for its report and for a click: only on a map. Without a current map (no maps are
+    /// left in the game) and in the world view (<paramref name="worldSelected"/> — the game's WorldRendererUtility.WorldSelected)
+    /// it is not: the current map stays behind the world view, but the player looks at the planet, not at a map.
+    /// </summary>
+    public static bool IsMapView(bool worldSelected, Map? currentMap) => currentMap != null && !worldSelected;
+
+    /// <summary>
     /// The kinds with problems on the game's maps, into <paramref name="buffer"/> (cleared first — the alert reuses one
     /// buffer from ask to ask); returns how many lines there are. The current map comes first when it has problems —
     /// the player is on it —, then the other maps in the game's order; on a map the kinds go in the order of the map's
@@ -62,7 +69,7 @@ public static class MapKindProblemsHelper
 
     /// <summary>
     /// The lines of the alert's explanation after its first one — the list, each line ended with a newline. One map with
-    /// problems and it is the current one: the kinds alone, two spaces in, as the alert has always named them. Otherwise
+    /// problems and it is the current one: the kinds alone, two spaces in, on one line through a comma. Otherwise
     /// map by map, in the list's order: the map's name (<paramref name="mapName"/>) with a colon, and under it, four
     /// spaces in, the kinds of that map through a comma.
     /// </summary>

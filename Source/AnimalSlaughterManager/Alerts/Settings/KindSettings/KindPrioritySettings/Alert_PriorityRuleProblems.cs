@@ -1,4 +1,5 @@
 using RimWorld;
+using RimWorld.Planet;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -24,8 +25,9 @@ public class Alert_PriorityRuleProblems : Alert
 
     public override AlertReport GetReport()
     {
-        // No current map (the world view): the alert is not shown, as it never was.
-        if (Find.CurrentMap == null)
+        // Not on a map — no maps are left in the game, or the world view (the current map stays behind it, but the player looks
+        // at the planet): the alert is not shown, as without a map it never was.
+        if (!MapKindProblemsHelper.IsMapView(WorldRendererUtility.WorldSelected, Find.CurrentMap))
         {
             return AlertReport.Inactive;
         }
@@ -48,8 +50,9 @@ public class Alert_PriorityRuleProblems : Alert
     protected override void OnClick()
     {
         // Asked anew, not taken from the last report: that one may be a whole alert cycle old, and its first line's map
-        // may have left the game since — the game would not make it current.
-        if (Find.CurrentMap == null)
+        // may have left the game since — the game would not make it current. Not on a map — as in the report: the click of the
+        // frame in which the world has just been shown does nothing.
+        if (!MapKindProblemsHelper.IsMapView(WorldRendererUtility.WorldSelected, Find.CurrentMap))
         {
             return;
         }
@@ -64,9 +67,9 @@ public class Alert_PriorityRuleProblems : Alert
         var first = problems[0];
 
         // The game's own switch — what CameraJumper does for a jump to another map: the assignment, then the sound the
-        // game plays for every switch of a map. The main tabs of the former map close with the switch, and the windows
-        // bound to it follow on the next frame (MapWindow). The window opened below is made after the switch, so it is
-        // bound to the map it is opened on.
+        // game plays for a switch of a map made by the player. The main tab that is open stays open — the game reopens it
+        // for the new map (MapInterface.Notify_SwitchedMap); the windows of the mod bound to the former map follow on the
+        // next frame (MapWindow). The window opened below is made after the switch, so it is bound to the map it is opened on.
         if (first.Map != Find.CurrentMap)
         {
             Current.Game.CurrentMap = first.Map;
