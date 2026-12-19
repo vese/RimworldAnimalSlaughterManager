@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Verse;
 
 namespace ASM;
 
@@ -20,6 +21,19 @@ public sealed class RuleValidationContext
     /// <summary>Rules by rule type, with their indices — same-type checks run over these lists.</summary>
     public IReadOnlyDictionary<Type, List<(int index, BasePriorityRule rule)>> RulesByType => rulesByType;
 
+    /// <summary>The kind whose rule lists are validated — given to the groups whose closure depends on it
+    /// (<see cref="IKindRuleGroup"/>); null when no kind is given.</summary>
+    public ThingDef? Kind { get; }
+
+    public RuleValidationContext() : this(null)
+    {
+    }
+
+    public RuleValidationContext(ThingDef? kind)
+    {
+        Kind = kind;
+    }
+
     /// <summary>Stores the rule: feeds its rule groups, indexes it by type and registers its validators.</summary>
     public void Add(BasePriorityRule rule, int index)
     {
@@ -37,6 +51,11 @@ public sealed class RuleValidationContext
             {
                 set = (IRuleGroup)Activator.CreateInstance(setType)!;
                 sets[setType] = set;
+
+                if (set is IKindRuleGroup kindGroup)
+                {
+                    kindGroup.Kind = Kind;
+                }
             }
 
             set.Accept(rule, index);
