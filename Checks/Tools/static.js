@@ -125,7 +125,9 @@ check('languages hold the same placeholders', mismatched.length === 0, mismatche
 // after a release. A condition of the special lists (a SpecialListCondition heir) is <kind>Condition, the name of its
 // class: the XmlRoot of its preset model (…/Conditions/<kind>/Presets/) and the XmlType of its version-2 file model
 // (Presets/Models/V2/) name it. A priority rule (a BasePriorityRule heir <kind>PriorityRule) is <kind>. Every model
-// of the family carries the file name of somebody's: both projects are read, the mod and the ATS integration.
+// of the family carries the file name of somebody's. Both projects are read as one, the mod and the ATS integration:
+// the file and its serializer (one list of the file models of every project) tell a model by its XML name only, so
+// one name held by classes of two projects is a conflict of the format, not two independent families.
 const types = [];
 
 for (const file of walk(path.join(root, 'Source'))) {
@@ -146,36 +148,56 @@ for (const file of walk(path.join(root, 'Source'))) {
     }
 }
 
-const heirs = (base) => types.filter((type) => !type.abstract && type.bases.includes(base));
+const byName = new Map();
+for (const type of types) byName.set(type.name, [...(byName.get(type.name) ?? []), type]);
+
+// Whether the chain of the bases of a class leads to the root of its family, through intermediate classes. A base
+// is looked up by its name among all the declarations; a name declared twice (both projects as one) is an heir when
+// any of its declarations is.
+function leadsTo(type, base, visited = new Set()) {
+    return type.bases.some((name) => {
+        if (name === base) return true;
+        if (visited.has(name) || !byName.has(name)) return false;
+        visited.add(name);
+        return byName.get(name).some((declared) => leadsTo(declared, base, visited));
+    });
+}
+
+// The heirs of a family root: the non-abstract classes whose bases lead to it. An intermediate abstract class has no
+// model of its own — it is not an heir, but its heirs are checked like the root's own.
+const heirs = (base) => types.filter((type) => !type.abstract && leadsTo(type, base));
 const firstProblems = (problems) => (problems.length
     ? `${problems.length} problems: ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '; …' : ''}` : null);
 
 // The problems of one family: every owner names a file name, one preset model (XmlRoot) and one file model (XmlType)
 // carry it, and every model's name is an owner's. fileNameOf gives null for an owner whose class name breaks the
-// family's pattern.
+// family's pattern. A problem names the files of the classes it is about — which project each is from.
 function nameProblems(owner, pattern, owners, models, files, fileNameOf) {
     const problems = [];
     const wanted = new Map();
 
     for (const type of owners) {
         const name = fileNameOf(type);
+        const first = wanted.get(name);
         if (name === null) problems.push(`${type.name} (${type.where}) is not ${pattern}`);
-        else wanted.set(name, type.name);
+        else if (first) problems.push(`${name} is the name of two ${owner}s: ${first.name} (${first.where}) and ${type.name} (${type.where})`);
+        else wanted.set(name, type);
     }
 
     const carried = (kind, attribute, what) => {
-        const seen = new Set();
+        const seen = new Map();
 
         for (const model of kind) {
             const name = model[attribute];
+            const first = seen.get(name);
             if (name === undefined) problems.push(`${model.name} (${model.where}) has no ${what}`);
             else if (!wanted.has(name)) problems.push(`${what} ${name} of ${model.name} (${model.where}) names no ${owner}`);
-            else if (seen.has(name)) problems.push(`${what} ${name} is declared twice`);
-            else seen.add(name);
+            else if (first) problems.push(`${what} ${name} is declared twice: ${first.name} (${first.where}) and ${model.name} (${model.where})`);
+            else seen.set(name, model);
         }
 
-        for (const [name, ownerName] of wanted) {
-            if (!seen.has(name)) problems.push(`${ownerName} has no model with ${what} ${name}`);
+        for (const [name, type] of wanted) {
+            if (!seen.has(name)) problems.push(`${type.name} (${type.where}) has no model with ${what} ${name}`);
         }
     };
 
