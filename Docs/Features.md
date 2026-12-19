@@ -332,6 +332,7 @@ flowchart TB
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
         IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
+        PTH["PregnantSlaughterToggleHelper<br/>переключатель беременных строки:<br/>клик и протягивание"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
@@ -348,8 +349,10 @@ flowchart TB
     CSR -->|"область пола — только «Любой»<br/>у вида без пола"| KSX
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
+    TBL -->|"нажатие и ведение над значком:<br/>шаг цикла, режим пройденной строки"| PTH
     TBL --> PS
-    TBL -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
+    PTH -->|"Set: запись вида"| PS
+    PTH -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
     DLG -->|"флажок «Беременные»: вид без записи,<br/>последнее изменение после записи"| PS
     TBL --> SLB
     ACP -.->|"CountProblems"| KPR
