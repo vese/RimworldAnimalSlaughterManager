@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Assembly-CSharp</AssemblyName>
+    <RootNamespace>Verse</RootNamespace>
+    <!-- The game's assembly version: the mod's references bind to it. -->
+    <Version>1.6.9676.17735</Version>
+  </PropertyGroup>
+  <!-- The menu option's constructor names Unity's Rect. -->
+  <ItemGroup>
+    <ProjectReference Include="../unity-stub/unity-stub.csproj" />
+  </ItemGroup>
+</Project>

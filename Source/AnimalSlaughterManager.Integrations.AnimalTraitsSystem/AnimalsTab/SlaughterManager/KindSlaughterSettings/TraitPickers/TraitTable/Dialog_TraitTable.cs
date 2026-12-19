@@ -144,13 +144,14 @@ public abstract class Dialog_TraitTable : MapWindow
         GUI.DragWindow(new Rect(inRect.x, inRect.yMax - BottomBarHeight, inRect.width, BottomBarHeight)); // bottom bar (below table)
     }
 
-    // The rows in the sort order, kept to the names containing the filter; all of them when it is empty.
+    // The rows in the sort order, kept to the names containing the filter; all of them when it is empty. A trait
+    // the kind can't get is a row only while the mod's setting shows the impossible items (ImpossibleItemsHelper).
     private List<TraitTableRow> GetVisibleRows(string filter)
     {
-        var sorted = SortedRows();
+        var sorted = SortedRows().Where(row => ImpossibleItemsHelper.IsShown(row.Applicable));
 
-        return filter.NullOrEmpty()
-            ? sorted
+        return string.IsNullOrEmpty(filter)
+            ? [.. sorted]
             : [.. sorted.Where(row => row.Def.LabelCap.ToString().IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)];
     }
 
