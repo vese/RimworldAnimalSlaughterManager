@@ -66,6 +66,10 @@
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
+  <ASM.CondHasTrait>Есть черта: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>Нет черты: {0}</ASM.CondNoTrait>
+  <ASM.CondHasDisease>Есть болезнь: {0}</ASM.CondHasDisease>
+  <ASM.CondNoDisease>Нет болезни: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Обучено: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>

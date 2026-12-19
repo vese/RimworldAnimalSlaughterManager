@@ -12,7 +12,10 @@ public class DiseasePriorityRule : BasePriorityRule
 
     public override bool HasNullDef => disease == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(HediffDisplay.GetLabel(disease));
+    public override string Label => (has ? ASMKeys.CondHasDisease : ASMKeys.CondNoDisease).Translate(HediffDisplay.GetLabel(disease));
+
+    // The disease's description as the game gives it; nothing to tell for a def that did not load or has none.
+    public override string? GetInfoTip() => disease?.Description is { Length: > 0 } description ? description : null;
 
     public override BasePriorityRule Clone() => new DiseasePriorityRule() { has = has, disease = disease };
 
