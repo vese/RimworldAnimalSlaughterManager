@@ -171,7 +171,7 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
-        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
+        V4["RuleNamingHelper<br/>имя правила и множества в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
