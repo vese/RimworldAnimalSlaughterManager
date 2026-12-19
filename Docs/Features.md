@@ -130,10 +130,9 @@ flowchart TB
     subgraph ST["Settings/"]
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
-        IP["IndividualProtectionSettings — защита игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
-        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — хранилище защиты,<br/>одна запись на игру"]
-        IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, гизмо и колонка"]
-        LSP["Legacy/IndividualProtection/<br/>LegacySavedProtection — protectedPawnIDs карт<br/>сейвов до переноса: только читает"]
+        IP["IndividualProtectionStore — хранилище защиты игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
+        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
+        IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>Protection · IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, таблица менеджера, гизмо и колонка"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
@@ -147,6 +146,10 @@ flowchart TB
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
         IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
+    end
+
+    subgraph LEG["Legacy/"]
+        LSP["IndividualProtection/<br/>LegacySavedProtection — protectedPawnIDs карт<br/>сейвов до переноса: только читает"]
     end
 
     SS --> GS & PS & KS
@@ -339,7 +342,7 @@ flowchart TB
     subgraph USE["Что читают и что открывают окна"]
         CFG["ванильные AutoSlaughterConfig<br/>лимиты → Notify_ConfigChanged;<br/>allowSlaughterBonded · allowSlaughterPregnant — без уведомления"]:::vanilla
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
-        IPS["IndividualProtectionHelper →<br/>IndividualProtectionSettings<br/>«Защитить от забоя»"]
+        IPS["IndividualProtectionHelper →<br/>IndividualProtectionStore<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
