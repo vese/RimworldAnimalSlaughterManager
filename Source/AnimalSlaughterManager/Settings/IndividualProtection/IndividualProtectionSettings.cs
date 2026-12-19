@@ -3,8 +3,13 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The individually protected pawns of a map, by thing ID. Exposed inline by ASM_MapComp — the save format of
-/// main.</summary>
+/// <summary>
+/// The individually protected animals of a game, by thing ID. Kept by the game's component (<see cref="ASM_GameComp"/>),
+/// one for the whole game: an animal keeps its thing ID wherever it goes — another map, a caravan, a transport pod, a
+/// gravship —, so the protection is the animal's and travels with it. Before the protection became the game's, each map's component kept its own
+/// records (<see cref="LegacySavedProtection"/> reads them, <see cref="ASM_MapComp"/> hands them over at the load of
+/// the map).
+/// </summary>
 public class IndividualProtectionSettings : IExposable
 {
     public HashSet<int> protectedPawnIDs = [];
@@ -27,6 +32,19 @@ public class IndividualProtectionSettings : IExposable
 
         // Toggling changes the slaughter list — invalidate every settings cache.
         SettingsChangeTracker.Raise();
+    }
+
+    /// <summary>
+    /// Takes records that were kept elsewhere — those of a save written before the protection became the game's
+    /// (<see cref="ASM_MapComp.FinalizeInit"/>). They are already the player's choice, made when it was last asked: the
+    /// lists are rebuilt as every map is loaded anyway, so nobody is told.
+    /// </summary>
+    public void Adopt(IEnumerable<int> ids)
+    {
+        foreach (var id in ids)
+        {
+            protectedPawnIDs.Add(id);
+        }
     }
 
     public void ExposeData()
