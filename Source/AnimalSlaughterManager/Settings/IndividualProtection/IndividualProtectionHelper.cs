@@ -12,7 +12,7 @@ namespace ASM;
 public static class IndividualProtectionHelper
 {
     /// <summary>The protection of the game being played; null outside a game.</summary>
-    public static IndividualProtectionSettings? Protection =>
+    public static IndividualProtectionStore? Protection =>
         Current.Game?.GetComponent<ASM_GameComp>()?.individualProtection;
 
     public static bool IsProtected(Pawn pawn) => Protection?.IsProtected(pawn) ?? false;
@@ -24,8 +24,13 @@ public static class IndividualProtectionHelper
     /// Whether a colony animal standing on the map is individually protected — the only thing of the protection that
     /// makes the mod's list stand in for the game's on a map (<see cref="SlaughterListBuilder.ReplacesGameList"/>): the
     /// game's list takes the colony animals of the map alone, so an animal protected elsewhere, or not on a map at all,
-    /// is no reason to replace it here.
+    /// is no reason to replace it here. The store is taken once, before the animals are walked: the question comes at
+    /// every request of the slaughter list.
     /// </summary>
-    public static bool HasProtectedOnMap(Map map) =>
-        map?.mapPawns?.SpawnedColonyAnimals.Any(pawn => IsProtected(pawn)) ?? false;
+    public static bool HasProtectedOnMap(Map map)
+    {
+        var protection = Protection;
+
+        return protection != null && (map?.mapPawns?.SpawnedColonyAnimals.Any(pawn => protection.IsProtected(pawn)) ?? false);
+    }
 }

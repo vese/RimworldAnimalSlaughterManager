@@ -4,17 +4,15 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The individually protected animals of a game, by thing ID. Kept by the game's component (<see cref="ASM_GameComp"/>),
-/// one for the whole game: an animal keeps its thing ID wherever it goes — another map, a caravan, a transport pod, a
-/// gravship —, so the protection is the animal's and travels with it. Before the protection became the game's, each map's component kept its own
-/// records (<see cref="LegacySavedProtection"/> reads them, <see cref="ASM_MapComp"/> hands them over at the load of
-/// the map).
+/// The store of the individually protected animals of a game: one store for the whole game, a record in it for every
+/// protected animal, by thing ID. Kept by the game's component (<see cref="ASM_GameComp"/>): an animal keeps its thing
+/// ID wherever it goes — another map, a caravan, a transport pod, a gravship —, so the protection is the animal's and
+/// travels with it. Before the protection became the game's, each map's component kept its own records
+/// (<see cref="LegacySavedProtection"/> reads them, <see cref="ASM_MapComp"/> hands them over at the load of the map).
 /// </summary>
-public class IndividualProtectionSettings : IExposable
+public class IndividualProtectionStore : IExposable
 {
     public HashSet<int> protectedPawnIDs = [];
-
-    public bool Any => protectedPawnIDs.Count > 0;
 
     public bool IsProtected(Pawn p) => p != null && protectedPawnIDs.Contains(p.thingIDNumber);
 
