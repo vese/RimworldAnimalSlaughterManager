@@ -34,8 +34,9 @@ public static class AgApi
     public static string GetGeneLabel(StatDef gene) => IsActive ? GetGeneLabelCore(gene) : gene.LabelCap.ToString();
 
     /// <summary>
-    /// The animal's value of the gene. False when there is nothing to read: the mod is off, or does not count
-    /// the gene — a rule by it matches no animal.
+    /// The animal's value of the gene. False when there is nothing to read: the mod is off, does not count the
+    /// gene — or the record holds no finite number (a spoiled record of a foreign save) — a rule by it matches
+    /// no animal, in neither direction.
     /// </summary>
     public static bool TryGetGeneValue(Pawn pawn, StatDef? gene, out float value)
     {
@@ -49,13 +50,21 @@ public static class AgApi
         try
         {
             value = GetGeneValueCore(pawn, gene);
-            return true;
         }
         catch (Exception ex)
         {
             Log.Error($"[ASM] reading the gene {gene.defName} failed: {ex}");
+            value = 1f;
             return false;
         }
+
+        if (float.IsNaN(value) || float.IsInfinity(value))
+        {
+            value = 1f;
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>Whether Animal Genetics gives its yield gene to animals of the kind: it does when the kind has
