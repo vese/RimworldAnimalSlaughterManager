@@ -8,31 +8,31 @@ public class PriorityRuleSet
     public List<BasePriorityRule> rules = [];
 
     // Tagged with the SettingsChangeTracker version it was computed at: any settings change moves the version, and the
-    // next read recomputes.
+    // next read recomputes. Tagged with the kind it answered for too: a read for another kind, or without one,
+    // recomputes — the alert's count asks with the kind, as the window of the rules does.
     private List<List<string>>? validationCache;
     private int validationVersion = -1;
+    private ThingDef? validationKind;
 
     public bool HasRules => rules != null && rules.Count > 0;
 
-    private bool CacheValid => validationCache != null && validationVersion == SettingsChangeTracker.Version;
+    private bool IsCacheValid(ThingDef? kind) =>
+        validationCache != null && validationVersion == SettingsChangeTracker.Version && ReferenceEquals(validationKind, kind);
 
-    /// <summary>Number of rules with validation problems in this bucket.</summary>
-    public int ProblemCount
+    /// <summary>Number of rules with validation problems in this bucket, for the kind's animals (<see cref="Validate"/>).</summary>
+    public int GetProblemCount(ThingDef? kind)
     {
-        get
+        var count = 0;
+
+        foreach (var problems in Validate(kind))
         {
-            var count = 0;
-
-            foreach (var problems in Validate())
+            if (problems is not null && problems.Count > 0)
             {
-                if (problems is not null && problems.Count > 0)
-                {
-                    count++;
-                }
+                count++;
             }
-
-            return count;
         }
+
+        return count;
     }
 
     public void Reset()
@@ -124,17 +124,19 @@ public class PriorityRuleSet
     /// Per-rule problem messages (null when the rule is fine). Each rule accumulates into its rule groups (IRuleGroup),
     /// then every registered validator runs once over the accumulated data. Cached against the SettingsChangeTracker
     /// version. <paramref name="kind"/> — the kind whose list it is: the rule groups whose closure depends on the
-    /// kind's animals get it; without a kind such a group closes by its kindless model.
+    /// kind's animals get it; without a kind such a group closes by its kindless model. Cached against the
+    /// SettingsChangeTracker version and the kind.
     /// </summary>
     public List<List<string>> Validate(ThingDef? kind = null)
     {
-        if (CacheValid)
+        if (IsCacheValid(kind))
         {
             return validationCache!;
         }
 
         validationCache = ComputeValidation(kind);
         validationVersion = SettingsChangeTracker.Version;
+        validationKind = kind;
         return validationCache;
     }
 

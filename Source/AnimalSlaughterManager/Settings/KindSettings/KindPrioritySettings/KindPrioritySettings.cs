@@ -79,13 +79,13 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             : ruleSetsNames[bucket].Translate();
 
     /// <summary>Number of rules with validation problems, across the kind's buckets — every bucket with no kind given.</summary>
-    public int CountProblems(ThingDef? kind = null) => GetBuckets(kind).Sum(bucket => ruleSets[bucket].ProblemCount);
+    public int CountProblems(ThingDef? kind = null) => GetBuckets(kind).Sum(bucket => ruleSets[bucket].GetProblemCount(kind));
 
     /// <summary>The problem counts bucket by bucket, as the kind's window names the buckets; null without problems.</summary>
     public string? GetProblemsCountsMessage(ThingDef? animalDef = null)
     {
         var messages = GetBuckets(animalDef)
-            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].ProblemCount))
+            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].GetProblemCount(animalDef)))
             .Where(x => x.ProblemsCount > 0)
             .Select(x => $"{GetTitle(animalDef, x.Bucket)} ({x.ProblemsCount})")
             .ToList();
