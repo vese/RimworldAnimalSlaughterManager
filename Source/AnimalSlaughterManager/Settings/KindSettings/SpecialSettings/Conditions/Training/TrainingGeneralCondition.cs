@@ -39,8 +39,18 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
         _ => throw new NotImplementedException(),
     };
 
-    public override string? GetKindWarning(ThingDef animalDef) =>
-        TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+    // A kind the game trains in no skill: «not trained» holds for every animal of it, and the notice says so; the
+    // other three levels hold for none — «fully trained» too: it counts the skills the kind's trainability names,
+    // and such an animal never learns them.
+    public override string? GetKindWarning(ThingDef animalDef)
+    {
+        if (TrainingApplicabilityHelper.IsTrainableKind(animalDef))
+        {
+            return null;
+        }
+
+        return (type == TrainingGeneralType.None ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip).Translate().Resolve();
+    }
 
     protected override void ChangeVariantInternal() => type = type switch
     {
