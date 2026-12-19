@@ -34,7 +34,8 @@ public class PregnancyPriorityRule : BasePriorityRule
 
     public override bool WorksForKind(ThingDef? animalDef) => KindSexHelper.CanGetPregnant(animalDef);
 
-    // Only the adult females' list holds the rule: the add menu of a list and a preset applied to it ask this alike.
+    // Only the adult females' list holds the rule: the add menu of a list, a preset applied to it and another
+    // list's copy pasted into it ask this alike.
     public override bool IsSuitableFor(RuleBucket bucket) => bucket == RuleBucket.AdultFemale;
 
     public override void ExposeData()

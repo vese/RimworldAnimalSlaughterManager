@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -16,6 +17,14 @@ public abstract class BasePriorityRule : IExposable
     public abstract BasePriorityRulePreset ToPreset();
 
     public abstract string Label { get; }
+
+    /// <summary>
+    /// The color the rule's row draws the label in. White — the row's own color — unless the rule's kind knows its
+    /// own: a rule of one Animal Traits System trait gives the trait's color, as the trait's name has it in the
+    /// trait picker. The mod draws the label with it and knows nothing of what stands behind the color.
+    /// </summary>
+    public virtual Color LabelColor => Color.white;
+
     public abstract BasePriorityRule Clone();
     public abstract void ExposeData();
 
@@ -52,9 +61,10 @@ public abstract class BasePriorityRule : IExposable
 
     /// <summary>
     /// Whether the rule belongs in the bucket's list — the pregnancy rule in the adult females' alone. A rule
-    /// that does not belong is neither offered in the bucket's add menu nor brought in by a preset applied to
-    /// the bucket: the menu and the preset ask the rule the same question. Of the bucket alone, so it is
-    /// answered without a kind too; of the kind the rule is asked apart (<see cref="WorksForKind"/>).
+    /// that does not belong is neither offered in the bucket's add menu, nor brought in by a preset applied to
+    /// the bucket, nor pasted into it from another list's copy: the menu, the preset and the paste ask the rule
+    /// the same question. Of the bucket alone, so it is answered without a kind too; of the kind the rule is
+    /// asked apart (<see cref="WorksForKind"/>).
     /// </summary>
     public virtual bool IsSuitableFor(RuleBucket bucket) => true;
 
