@@ -68,6 +68,20 @@ public abstract class BasePriorityRule : IExposable
     /// </summary>
     public virtual bool IsSuitableFor(RuleBucket bucket) => true;
 
+    /// <summary>
+    /// The width of the rule's own field in its row — a number the rule keeps and the player edits in the row
+    /// itself; zero when the rule has none. The row asks the rule before it is laid out: the field stands left
+    /// of the row's icons, the label takes what is left of the row.
+    /// </summary>
+    public virtual float GetRowFieldWidth() => 0f;
+
+    /// <summary>
+    /// Draws the rule's own field in the rectangle the row gives it — <see cref="GetRowFieldWidth"/> wide and as
+    /// high as the row's button. The mod knows nothing of the number: the rule draws its field and takes the
+    /// input itself. Drawn on every redraw of the row.
+    /// </summary>
+    public virtual void DrawRowField(Rect rect) { }
+
     public void ChangeVariant()
     {
         ChangeVariantInternal();
