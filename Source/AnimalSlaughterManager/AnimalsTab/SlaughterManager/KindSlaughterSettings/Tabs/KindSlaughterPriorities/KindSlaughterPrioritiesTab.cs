@@ -311,7 +311,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(labelButtonRect, ASMKeys.CondToggleTip.Translate());
+        TooltipHandler.TipRegion(labelButtonRect, GetLabelTip(rule));
 
         TooltipHandler.TipRegion(copyRect, ASMKeys.Copy.Translate());
 
@@ -359,6 +359,19 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     /// <summary>The row's tip: the problems, one per line; null without them — the row has no tip then.</summary>
     private static string? GetRowTip(IReadOnlyList<string>? problems) =>
         problems is { Count: > 0 } ? string.Join("\n", problems) : null;
+
+    /// <summary>
+    /// The label's tip: the line about the click, then through a blank line what the rule tells about itself
+    /// (<see cref="BasePriorityRule.GetInfoTip"/>); the line alone when the rule has nothing to tell. The line
+    /// breaks of the whole tip are the game's own, as of the row's other tips.
+    /// </summary>
+    private static string GetLabelTip(BasePriorityRule rule)
+    {
+        var click = ASMKeys.CondToggleTip.Translate().Resolve();
+        var info = rule.GetInfoTip()?.Replace("\r\n", "\n");
+
+        return info is { Length: > 0 } ? click + "\n\n" + info : click;
+    }
 
     /// <summary>
     /// The warning icon's tip: the problems, a blank line, then the rule's notice about the kind — what there is
