@@ -47,6 +47,7 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
         // The claims by any of a part, as rule indices: every claim of them has a rule behind it once it is made.
         IEnumerable<int> PartClaims(int?[] claims) => claims.Where(claimer => claimer.HasValue).Select(claimer => claimer.GetValueOrDefault());
 
+        // Every claim here is a rule that has closed a state — a claimed state is never claimed again —, so the claimers are the closers.
         IEnumerable<int> GetAllClaimers() =>
             has.Values
                 .Concat(notHas.Values)
@@ -105,7 +106,7 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
             // Redundant: no animal is left for the rule — the claims above take everyone it would.
             if (!IsAnimalLeft(null, byHediff, byPart))
             {
-                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !IsAnimalLeft(active, byHediff, byPart)));
+                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !IsAnimalLeft(active, byHediff, byPart)), GetAllClaimers());
                 continue;
             }
 
@@ -118,10 +119,11 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
                 (byAny.In ? inClaim : outClaim)[byAny.Part] = index;
             }
 
-            // Exhausting: with the rule's claim no animal is left to the rules below.
+            // Exhausting: with the rule's claim no animal is left to the rules below. The claims are one rule's each —
+            // a claimed state is never claimed again —, so the claimers are the sets the message tells of.
             if (!IsAnimalLeft(null))
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, GetAllClaimers());
             }
         }
     }

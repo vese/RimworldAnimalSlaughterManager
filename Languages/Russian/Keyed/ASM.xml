@@ -113,12 +113,18 @@
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
   <ASM.ValidationExhausts>Это правило закрывает последнюю комбинацию — все правила ниже никогда не сработают</ASM.ValidationExhausts>
   <ASM.ValidationRuleRef>«{0}» (№ {1})</ASM.ValidationRuleRef>
+  <ASM.ValidationSetRef>«{0}»</ASM.ValidationSetRef>
+  <ASM.ValidationSetsClosedAbove>Множества, закрытые правилами выше: {0}</ASM.ValidationSetsClosedAbove>
+  <ASM.ValidationSetsCloses>Множество, закрываемое этим правилом: {0}</ASM.ValidationSetsCloses>
+  <ASM.ValidationSetsClosesNone>Множество, закрываемое этим правилом: ничего</ASM.ValidationSetsClosesNone>
   <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условия вверху, забиваются последними, внизу — первыми. Оставшиеся сортируются по возрасту из настроек выше.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
   <ASM.SettingHideVanillaSlaughterButtonDesc>Кнопка над списком животных. Открывает ванильное окно лимитов автозабоя, а менеджер забоя настраивает те же лимиты. Со скрытой кнопкой на её месте встаёт кнопка менеджера.</ASM.SettingHideVanillaSlaughterButtonDesc>
   <ASM.SettingConfirmGlobalChange>Предупреждать при изменении общих настроек</ASM.SettingConfirmGlobalChange>
   <ASM.SettingConfirmGlobalChangeDesc>Вкладка «Общие» окна настроек вида. Изменение порядка забоя по возрасту там действует на все виды, которые следуют общим настройкам, поэтому мод спрашивает подтверждение. Снимите галочку, чтобы менять без предупреждения; галочка «Больше не показывать» в самом предупреждении снимает её сама.</ASM.SettingConfirmGlobalChangeDesc>
+  <ASM.SettingShowImpossibleItems>Показывать невозможные пункты</ASM.SettingShowImpossibleItems>
+  <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в таблице выбора черт — черты, которых виду не даёт Animal Traits System. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
@@ -126,6 +132,13 @@
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
