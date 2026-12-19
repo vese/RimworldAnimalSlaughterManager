@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0612;CS0618;CS1701;CS1702</NoWarn>
+    <!-- Only the stand-in for the game's assembly: the mod's assembly is loaded at runtime from the folder given
+         on the command line, so one build runs against the assembly before and after a change. -->
+    <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameStub)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

@@ -1,6 +1,7 @@
 using RimWorld;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -54,6 +55,10 @@ public class TraitPriorityRule : BasePriorityRule
     public override bool Matches(Pawn? p) => trait != null && p.HasTrait(trait) == has;
 
     public override string? GetKindWarning(ThingDef animalDef) => TraitDisplay.GetNotApplicableTip(trait, animalDef);
+
+    // The whole label — «has» or «missing» and the trait's name — takes the trait's color, green or red by benefit,
+    // as the trait's name has it in the picker.
+    public override Color LabelColor => TraitDisplay.GetColor(trait);
 
     public override void ExposeData()
     {

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The same stand-in for Animal Traits System as ats-stub, on the 1.7 side of the stubs. -->
+    <AssemblyName>AnimalTraits</AssemblyName>
+    <Version>0.0.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\ats-stub\*.cs" Link="%(Filename)%(Extension)" />
+    <ProjectReference Include="..\asm-stub17\asm-stub17.csproj" />
+  </ItemGroup>
+</Project>

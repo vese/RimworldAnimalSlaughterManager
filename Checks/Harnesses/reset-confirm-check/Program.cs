@@ -1,0 +1,437 @@
+// The asking before a reset in the window of a kind's settings — Specs/kind-settings.md, спека 5 — on the real
+// assembly outside the game: the header buttons of the tabs («Кнопки шапки»), when the asking comes and what it lets
+// through («Подтверждение сброса»), and what each confirmed reset leaves («Сброс приоритетов», «Сброс особых
+// правил», «Сброс настроек вида»). The game's assemblies are stand-ins: the window is built by its constructor, the
+// buttons are the header's own lists and are pressed the way the header presses them, and the message box is driven
+// as the player would — the actions of its buttons, of Enter and of Esc, then the closing; nothing is drawn, so the
+// look of the windows stays for the game.
+//   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using ASM;
+using Verse;
+
+var failures = 0;
+var checks = 0;
+
+void Check(string name, bool actual, bool expected)
+{
+    checks++;
+
+    if (actual != expected)
+    {
+        failures++;
+    }
+
+    Console.WriteLine($"{(actual == expected ? "ok  " : "FAIL")} {name}: {(actual ? "yes" : "no")}{(actual == expected ? "" : $", expected {(expected ? "yes" : "no")}")}");
+}
+
+void Same(string name, string actual, string expected)
+{
+    checks++;
+
+    if (actual != expected)
+    {
+        failures++;
+    }
+
+    Console.WriteLine($"{(actual == expected ? "ok  " : "FAIL")} {name}: {actual}{(actual == expected ? "" : $", expected {expected}")}");
+}
+
+void Count(string name, int actual, int expected)
+{
+    checks++;
+
+    if (actual != expected)
+    {
+        failures++;
+    }
+
+    Console.WriteLine($"{(actual == expected ? "ok  " : "FAIL")} {name}: {actual}{(actual == expected ? "" : $", expected {expected}")}");
+}
+
+// The mod registers the source of its own special rules from a static constructor; the window has the tab of the
+// special rules only while a source is there.
+RuntimeHelpers.RunClassConstructor(typeof(SpecialSettingsTabRegistration).TypeHandle);
+
+const SlaughterPreference First = SlaughterPreference.OldestFirst;
+const SlaughterPreference Last = SlaughterPreference.YoungestFirst;
+
+// A fresh world at every step: the globals all "oldest first"; a kind with sexes and a kind without, both following
+// the globals with empty lists; a twin of the first kind for what a reset changes when it is made directly.
+GlobalSettings globals = null!;
+ThingDef cow = null!, lumen = null!;
+KindSettings cattle = null!, lumens = null!, twin = null!;
+
+void Fresh()
+{
+    Find.WindowStack.Windows.Clear();
+    globals = new GlobalSettings();
+    cow = new ThingDef { defName = "Cow", label = "cow", race = new RaceProperties { hasGenders = true } };
+    lumen = new ThingDef { defName = "Lumen", label = "lumen", race = new RaceProperties { hasGenders = false } };
+    cattle = new KindSettings(globals);
+    lumens = new KindSettings(globals);
+    twin = new KindSettings(globals);
+}
+
+// All six directions, in the order of the buckets.
+string Directions(BasePreferenceSettings s) => string.Join("/", Enum.GetValues<RuleBucket>().Select(s.Get));
+
+// The directions of the kind's buckets, in their order: "oldest first" is O, "youngest first" is Y.
+string Own(KindSettings kind, ThingDef def) =>
+    string.Join("/", KindPrioritySettings.GetBuckets(def).Select(bucket => kind.preferenceSettings.Get(bucket) == First ? "O" : "Y"));
+
+// Every list empty, bucket by bucket.
+string NoRules = string.Join("|", Enum.GetValues<RuleBucket>().Select(_ => "-"));
+
+// The lists of conditions, bucket by bucket: the types of the rules in order; an empty list is one dash.
+string Rules(KindSettings kind) =>
+    string.Join("|", Enum.GetValues<RuleBucket>().Select(bucket => kind.prioritySettings.ruleSets.TryGetValue(bucket, out var set) && set.rules.Count > 0
+        ? string.Join(",", set.rules.Select(rule => rule.GetType().Name))
+        : "-"));
+
+// The special rules: how many rules each list holds — protection, force slaughter.
+string Special(KindSettings kind) => $"{kind.specialRules.protectRules.rules.Count},{kind.specialRules.forceCullRules.rules.Count}";
+
+// What the kind has in the window: its own directions, its lists and its special rules — what a reset changes.
+string State(KindSettings kind, ThingDef def) => $"{Own(kind, def)}|{Rules(kind)}|{Special(kind)}";
+
+// Everything the buttons can change: both kinds and the globals.
+string World() => $"{State(cattle, cow)};{State(lumens, lumen)};{Directions(globals.preferenceSettings)}";
+
+const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+
+// The window of a kind's settings, open: on the stack, with the tabs it was built with.
+(Dialog_KindSlaughterSettings Window, ISettingsTab[] Tabs) Open(ThingDef def)
+{
+    var provider = new Provider(globals, new Dictionary<ThingDef, KindSettings> { [cow] = cattle, [lumen] = lumens });
+    var window = new Dialog_KindSlaughterSettings(provider, def);
+    Find.WindowStack.Windows.Add(window);
+
+    return (window, [.. (List<ISettingsTab>)typeof(Dialog_KindSlaughterSettings).GetField("tabs", Private)!.GetValue(window)!]);
+}
+
+// The header buttons of a tab — what the header draws: the key of the text and the action it calls.
+List<(string Text, Action<ISettingsProvider, ThingDef, KindSettings> Action)> Buttons(ISettingsTab tab) =>
+    (List<(string Text, Action<ISettingsProvider, ThingDef, KindSettings> Action)>)typeof(BaseSettingsTab).GetProperty("HeaderButtons", Private)!.GetValue(tab)!;
+
+string Keys(ISettingsTab tab) => string.Join(", ", Buttons(tab).Select(button => button.Text));
+
+// The header's press of the button with the key: the action with the very arguments the header passes when it draws
+// this window for this kind.
+void Press(Dialog_KindSlaughterSettings window, ThingDef def, ISettingsTab tab, string key)
+{
+    var provider = (ISettingsProvider)typeof(Dialog_KindSlaughterSettings).GetField("settingsProvider", Private)!.GetValue(window)!;
+    var settings = (KindSettings)typeof(Dialog_KindSlaughterSettings).GetField("settings", Private)!.GetValue(window)!;
+    Buttons(tab).Single(button => button.Text == key).Action(provider, def, settings);
+}
+
+// The asking as the player gets it: one message box of the game on the stack, on top of the kind's window.
+Dialog_MessageBox Asking(string name)
+{
+    var windows = Find.WindowStack.Windows.ToList();
+    var askings = windows.OfType<Dialog_MessageBox>().ToList();
+    Count($"{name}: one asking on the stack, a message box of the game", askings.Count, 1);
+    Check("…on top of the kind's window, which stays", windows.Count == 2 && windows[0] is Dialog_KindSlaughterSettings && windows[1] == askings.LastOrDefault(), true);
+    return askings[^1];
+}
+
+// The asking's shape, as the game makes it: its own two buttons, the confirming red and bound to Enter, the way back
+// with nothing of its own, and the text of this reset with the kind's name.
+void Shape(Dialog_MessageBox box, string name, string textKey)
+{
+    Check("…the game's own window, not one of the mod's", box.GetType() == typeof(Dialog_MessageBox), true);
+    Same("…the confirming and the way back as the game names them", $"{box.buttonAText}/{box.buttonBText}", "Confirm/GoBack");
+    Check("…the confirming is destructive — the red button", box.buttonADestructive, true);
+    Check("…the way back has no action of its own", box.buttonBAction == null, true);
+    Check("…Enter is the confirming button", box.acceptAction?.Equals(box.buttonAAction) == true, true);
+    Check("…Esc has an action of its own — the game's empty one, so that Esc closes the box", box.cancelAction != null, true);
+    Same($"{name}: the asking carries the text of this reset with the kind's name", box.text.ToString(), $"{textKey}[{cow.LabelCap}]");
+}
+
+// The asking leaves the stack without the confirming: what stays when the way back or Esc took it.
+void Dismiss() => Find.WindowStack.Windows.RemoveAll(window => window is Dialog_MessageBox);
+
+// What the game does for the player on the box: the way back and Esc run the action of their own, if any, and close;
+// the confirming button and Enter run the confirming and close.
+void Back(Dialog_MessageBox box)
+{
+    box.buttonBAction?.Invoke();
+    box.Close();
+}
+
+void Esc(Dialog_MessageBox box)
+{
+    box.cancelAction?.Invoke();
+    box.Close();
+}
+
+void Confirm(Dialog_MessageBox box)
+{
+    box.buttonAAction?.Invoke();
+    box.Close();
+}
+
+void Enter(Dialog_MessageBox box)
+{
+    box.acceptAction?.Invoke();
+    box.Close();
+}
+
+// Nothing changed: both kinds, the globals and the change tracker.
+bool Still(string world, int version) => World() == world && SettingsChangeTracker.Version == version;
+
+// The kind set up in every way its resets touch: a direction of its own in two buckets, rules in two lists, a rule
+// in each special list. The other kind keeps a rule of its own.
+void SetEverything(KindSettings kind)
+{
+    kind.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+    kind.preferenceSettings.Set(RuleBucket.YoungFemale, Last);
+    kind.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule());
+    kind.prioritySettings.Add(RuleBucket.YoungFemale, new PregnancyPriorityRule());
+    kind.specialRules.protectRules.Add([new ConditionProtectRule { condition = new BondCondition() }]);
+    kind.specialRules.forceCullRules.Add([new ConditionCullRule { condition = new PregnancyCondition() }]);
+}
+
+Console.WriteLine("the header buttons of the tabs");
+Fresh();
+var (window, tabs) = Open(cow);
+Same("the window has three tabs, in their order", string.Join(", ", tabs.Select(tab => tab.Name.ToString())), $"{ASMKeys.TabPriorities}, {ASMKeys.TabExceptions}, {ASMKeys.TabGeneral}");
+Same("«Приоритеты»: presets for the kind, the reset of the tab, the reset of the kind", Keys(tabs[0]), $"{ASMKeys.KindPresets}, {ASMKeys.ResetPriorities}, {ASMKeys.ResetKind}");
+Same("«Особые правила»: presets for the kind, the reset of the tab, the reset of the kind", Keys(tabs[1]), $"{ASMKeys.KindPresets}, {ASMKeys.ResetSpecialRules}, {ASMKeys.ResetKind}");
+Count("«Общие»: no header buttons", Buttons(tabs[2]).Count, 0);
+
+Console.WriteLine("a kind without settings of its own: there is nothing to reset — no asking, nothing changes");
+Fresh();
+(window, tabs) = Open(cow);
+var world = World();
+var version = SettingsChangeTracker.Version;
+
+foreach (var (tab, key) in new[] { (0, ASMKeys.ResetPriorities), (0, ASMKeys.ResetKind), (1, ASMKeys.ResetSpecialRules), (1, ASMKeys.ResetKind) })
+{
+    Press(window, cow, tabs[tab], key);
+}
+
+Count("each of the four reset buttons pressed: no asking", Find.WindowStack.Windows.Count, 1);
+Check("…and nothing changes — the kinds, the globals, the change tracker", Still(world, version), true);
+
+Console.WriteLine("«Сброс приоритетов»: asked first, reset on the confirming only");
+Fresh();
+SetEverything(cattle);
+lumens.prioritySettings.Add(RuleBucket.YoungSexless, new BondPriorityRule { has = false });
+(window, tabs) = Open(cow);
+world = World();
+version = SettingsChangeTracker.Version;
+var other = State(lumens, lumen);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+var asked = Asking("«Сброс приоритетов»");
+Shape(asked, "«Сброс приоритетов»", ASMKeys.ConfirmResetPriorities);
+Check("before the confirming nothing changes — the kinds, the globals, the change tracker", Still(world, version), true);
+Back(asked);
+Count("the way back closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("«Назад» changes nothing", Still(world, version), true);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+Esc(Asking("«Сброс приоритетов» again"));
+Count("Esc closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("Esc changes nothing", Still(world, version), true);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+Confirm(Asking("«Сброс приоритетов» a third time"));
+Count("the confirming button closes the asking", Find.WindowStack.Windows.Count, 1);
+Same("confirmed by the button: the directions are the global ones — all six", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
+Same("…the kind follows the globals again", Own(cattle, cow), "O/O/O/O");
+Same("…every list of conditions is empty", Rules(cattle), NoRules);
+Same("…the special rules stay", Special(cattle), "1,1");
+Same("…the other kind stays", State(lumens, lumen), other);
+Check("…and the globals stay", Directions(globals.preferenceSettings) == $"{First}/{First}/{First}/{First}/{First}/{First}", true);
+
+Find.WindowStack.Windows.Clear();
+(window, tabs) = Open(lumen);
+Press(window, lumen, tabs[0], ASMKeys.ResetPriorities);
+Count("a kind without sexes that follows the globals and keeps its one rule: asked for that rule too", Find.WindowStack.Windows.Count, 2);
+Enter(Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last());
+Same("…confirmed: its two lists are empty, its two directions follow the globals", State(lumens, lumen), "O/O|" + NoRules + "|0,0");
+
+Fresh();
+SetEverything(cattle);
+(window, tabs) = Open(cow);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+Enter(Asking("«Сброс приоритетов» by Enter"));
+Count("Enter closes the asking", Find.WindowStack.Windows.Count, 1);
+Same("confirmed by Enter: the directions are the global ones", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
+Same("…every list of conditions is empty", Rules(cattle), NoRules);
+Same("…the special rules stay", Special(cattle), "1,1");
+
+Console.WriteLine("«Сброс особых правил»: asked first, reset on the confirming only");
+Fresh();
+SetEverything(cattle);
+(window, tabs) = Open(cow);
+world = World();
+version = SettingsChangeTracker.Version;
+Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
+asked = Asking("«Сброс особых правил»");
+Shape(asked, "«Сброс особых правил»", ASMKeys.ConfirmResetSpecialRules);
+Check("before the confirming nothing changes — the kinds, the globals, the change tracker", Still(world, version), true);
+Back(asked);
+Count("the way back closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("«Назад» changes nothing", Still(world, version), true);
+Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
+Esc(Asking("«Сброс особых правил» again"));
+Count("Esc closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("Esc changes nothing", Still(world, version), true);
+Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
+Enter(Asking("«Сброс особых правил» a third time"));
+Count("Enter closes the asking", Find.WindowStack.Windows.Count, 1);
+Same("confirmed: both special lists are empty", Special(cattle), "0,0");
+Same("…the directions of the kind stay", Own(cattle, cow), "Y/O/O/Y");
+Check("…the lists of conditions stay", Rules(cattle).Contains("BondPriorityRule") && Rules(cattle).Contains("PregnancyPriorityRule"), true);
+
+Console.WriteLine("«Сброс настроек вида»: asked first on either tab, reset of everything on the confirming only");
+foreach (var tab in new[] { 0, 1 })
+{
+    Fresh();
+    SetEverything(cattle);
+    (window, tabs) = Open(cow);
+    world = World();
+    version = SettingsChangeTracker.Version;
+    Press(window, cow, tabs[tab], ASMKeys.ResetKind);
+    asked = Asking($"«Сброс настроек вида» on tab {tab + 1}");
+    Shape(asked, "«Сброс настроек вида»", ASMKeys.ConfirmResetKind);
+    Check("before the confirming nothing changes — the kinds, the globals, the change tracker", Still(world, version), true);
+    Back(asked);
+    Check("«Назад» closes the asking and changes nothing", Find.WindowStack.Windows.Count == 1 && Still(world, version), true);
+    Press(window, cow, tabs[tab], ASMKeys.ResetKind);
+    Esc(Asking("«Сброс настроек вида» again"));
+    Check("Esc closes the asking and changes nothing", Find.WindowStack.Windows.Count == 1 && Still(world, version), true);
+    Press(window, cow, tabs[tab], ASMKeys.ResetKind);
+    Action<Dialog_MessageBox> answer = tab == 0 ? Enter : Confirm;
+    answer(Asking("«Сброс настроек вида» a third time"));
+    Count("the confirming closes the asking", Find.WindowStack.Windows.Count, 1);
+    Same("confirmed: the directions are the global ones", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
+    Same("…every list of conditions is empty", Rules(cattle), NoRules);
+    Same("…both special lists are empty", Special(cattle), "0,0");
+    Check("…the kind is a follower of the globals again, with nothing of its own", cattle.IsPrioritiesCustomized(cow, globals) || cattle.specialRules.Customized, false);
+
+    foreach (var (otherTab, key) in new[] { (0, ASMKeys.ResetPriorities), (0, ASMKeys.ResetKind), (1, ASMKeys.ResetSpecialRules), (1, ASMKeys.ResetKind) })
+    {
+        Press(window, cow, tabs[otherTab], key);
+    }
+
+    Count("…nothing is left to reset: every button pressed again, no asking", Find.WindowStack.Windows.Count, 1);
+}
+
+Console.WriteLine("the asking comes exactly when the reset would change something");
+// What each reset changes when made directly: the arrangement set up on the twin once more, then the reset on it.
+bool ChangesPriorities(Action<KindSettings> arrange, KindSettings kind, ThingDef def)
+{
+    arrange(kind);
+    var before = State(kind, def);
+    kind.preferenceSettings.Reset(globals.preferenceSettings);
+    kind.prioritySettings.Reset();
+    return State(kind, def) != before;
+}
+
+bool ChangesSpecial(Action<KindSettings> arrange, KindSettings kind, ThingDef def)
+{
+    arrange(kind);
+    var before = State(kind, def);
+    kind.specialRules.Reset();
+    return State(kind, def) != before;
+}
+
+bool ChangesAll(Action<KindSettings> arrange, KindSettings kind, ThingDef def)
+{
+    arrange(kind);
+    var before = State(kind, def);
+    kind.Reset(globals);
+    return State(kind, def) != before;
+}
+
+(string Name, Action<KindSettings> Arrange)[] arrangements =
+[
+    ("a direction of its own", kind => kind.preferenceSettings.Set(RuleBucket.AdultMale, Last)),
+    ("a rule in one list", kind => kind.prioritySettings.Add(RuleBucket.AdultFemale, new BondPriorityRule())),
+    ("a rule in a list of a bucket far from the first", kind => kind.prioritySettings.Add(RuleBucket.YoungMale, new PregnancyPriorityRule { has = false })),
+    ("a special rule alone", kind => kind.specialRules.forceCullRules.Add([new ConditionCullRule { condition = new BondCondition() }])),
+    ("a direction in a bucket the kind has not", kind => kind.preferenceSettings.Set(RuleBucket.AdultSexless, Last)),
+    ("directions of the vanilla default, which are the globals'", kind => kind.preferenceSettings.Set(RuleBucket.AdultMale, First)),
+];
+
+foreach (var arrangement in arrangements)
+{
+    Fresh();
+    arrangement.Arrange(cattle);
+    (window, tabs) = Open(cow);
+
+    // The twin is set up anew before every reset made on it directly: each looks at the arrangement, not at what the previous one left.
+    var changes = ChangesPriorities(arrangement.Arrange, twin, cow);
+    Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+    Check($"{arrangement.Name}: «Сброс приоритетов» is asked exactly when the reset would change the kind (it would{(changes ? "" : " not")})", Find.WindowStack.Windows.Count == (changes ? 2 : 1), true);
+    Dismiss();
+    changes = ChangesSpecial(arrangement.Arrange, twin, cow);
+    Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
+    Check($"…«Сброс особых правил» likewise (it would{(changes ? "" : " not")})", Find.WindowStack.Windows.Count == (changes ? 2 : 1), true);
+    Dismiss();
+    // The kind's reset is on both tabs: each is asked by its own predicate.
+    changes = ChangesAll(arrangement.Arrange, twin, cow);
+    Press(window, cow, tabs[0], ASMKeys.ResetKind);
+    Check($"…«Сброс настроек вида» on «Приоритетах» likewise (it would{(changes ? "" : " not")})", Find.WindowStack.Windows.Count == (changes ? 2 : 1), true);
+    Dismiss();
+    changes = ChangesAll(arrangement.Arrange, twin, cow);
+    Press(window, cow, tabs[1], ASMKeys.ResetKind);
+    Check($"…«Сброс настроек вида» on «Особых правилах» likewise (it would{(changes ? "" : " not")})", Find.WindowStack.Windows.Count == (changes ? 2 : 1), true);
+    Dismiss();
+}
+
+Console.WriteLine("a kind that follows the globals, whatever they are: nothing to reset");
+Fresh();
+globals.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+globals.preferenceSettings.Set(RuleBucket.AdultSexless, Last);
+cattle = new KindSettings(globals);
+lumens = new KindSettings(globals);
+(window, tabs) = Open(cow);
+world = World();
+version = SettingsChangeTracker.Version;
+Check("the kinds carry the globals' directions — not the vanilla default, yet nothing of their own", Own(cattle, cow) == "Y/O/O/O" && Own(lumens, lumen) == "Y/O", true);
+
+foreach (var (tab, key) in new[] { (0, ASMKeys.ResetPriorities), (0, ASMKeys.ResetKind), (1, ASMKeys.ResetSpecialRules), (1, ASMKeys.ResetKind) })
+{
+    Press(window, cow, tabs[tab], key);
+}
+
+Count("every button pressed: no asking", Find.WindowStack.Windows.Count, 1);
+Check("…and nothing changes — the kinds, the globals, the change tracker", Still(world, version), true);
+cattle.preferenceSettings.Set(RuleBucket.YoungMale, Last);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+Count("a direction of its own next to those globals: asked", Find.WindowStack.Windows.Count, 2);
+
+Console.WriteLine("a direction of its own in a bucket of the kind: asked — in every bucket, of a kind with sexes and of a kind without");
+
+foreach (bool sexed in new[] { true, false })
+{
+    foreach (var bucket in sexed ? KindPrioritySettings.keys : KindPrioritySettings.sexlessKeys)
+    {
+        Fresh();
+        var def = sexed ? cow : lumen;
+        var kind = sexed ? cattle : lumens;
+        kind.preferenceSettings.Set(bucket, Last);
+        (window, tabs) = Open(def);
+        Press(window, def, tabs[0], ASMKeys.ResetPriorities);
+        Count($"{def.defName}, {bucket}: asked", Find.WindowStack.Windows.Count, 2);
+        Enter(Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last());
+        Same($"…confirmed: {def.defName} follows the globals in every bucket of it", Own(kind, def), string.Join("/", KindPrioritySettings.GetBuckets(def).Select(_ => "O")));
+    }
+}
+
+Console.WriteLine($"{checks} checks, {failures} failures");
+return failures == 0 ? 0 : 1;
+
+// What the window of a kind's settings needs of its host: the kind's settings and the globals — the very objects the
+// resets change.
+sealed class Provider(GlobalSettings globals, Dictionary<ThingDef, KindSettings> kinds) : ISettingsProvider
+{
+    public KindSettings GetKindSettings(ThingDef def) => kinds[def];
+
+    public GlobalSettings GlobalSettings => globals;
+
+    public Dictionary<ThingDef, KindSettings> AllKindSettings => kinds;
+}

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ASM;
 
@@ -12,6 +14,9 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
         int? closedBonded = null;
         int? closedNotBonded = null;
 
+        // The rules that have closed a state by now — the sets a message tells of.
+        IEnumerable<int> GetClosers() => new[] { closedBonded, closedNotBonded }.Where(closer => closer.HasValue).Select(closer => closer.GetValueOrDefault());
+
         foreach (var (index, rule) in GetOrderedRules())
         {
             var has = ((BondPriorityRule)rule).has;
@@ -19,7 +24,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
 
             if (alreadyClosed is int closer)
             {
-                MarkRedundant(addProblem, index, [closer]);
+                MarkRedundant(addProblem, index, [closer], GetClosers());
                 continue;
             }
 
@@ -34,7 +39,7 @@ public sealed class BondRuleGroup : RuleGroup<BondRuleGroup>
 
             if (closedBonded.HasValue && closedNotBonded.HasValue)
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, GetClosers());
             }
         }
     }

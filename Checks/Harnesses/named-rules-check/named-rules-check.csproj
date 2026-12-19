@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0612;CS0618;CS1701;CS1702</NoWarn>
+    <!-- The mod's assemblies under test and the stand-ins for the game's and ATS's assemblies. -->
+    <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
+    <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+    <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AnimalSlaughterManager">
+      <HintPath>$(AsmDir)\AnimalSlaughterManager.dll</HintPath>
+    </Reference>
+    <Reference Include="AnimalSlaughterManager.Integrations.AnimalTraitsSystem">
+      <HintPath>$(AsmDir)\AnimalSlaughterManager.Integrations.AnimalTraitsSystem.dll</HintPath>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameStub)</HintPath>
+    </Reference>
+    <Reference Include="AnimalTraits">
+      <HintPath>$(AtsStub)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
