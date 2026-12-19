@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Verse;
 
 namespace ASM;
 
@@ -122,21 +123,22 @@ public class PriorityRuleSet
     /// <summary>
     /// Per-rule problem messages (null when the rule is fine). Each rule accumulates into its rule groups (IRuleGroup),
     /// then every registered validator runs once over the accumulated data. Cached against the SettingsChangeTracker
-    /// version.
+    /// version. <paramref name="kind"/> — the kind whose list it is: the rule groups whose closure depends on the
+    /// kind's animals get it; without a kind such a group closes by its kindless model.
     /// </summary>
-    public List<List<string>> Validate()
+    public List<List<string>> Validate(ThingDef? kind = null)
     {
         if (CacheValid)
         {
             return validationCache!;
         }
 
-        validationCache = ComputeValidation();
+        validationCache = ComputeValidation(kind);
         validationVersion = SettingsChangeTracker.Version;
         return validationCache;
     }
 
-    private List<List<string>> ComputeValidation()
+    private List<List<string>> ComputeValidation(ThingDef? kind)
     {
         var problems = new List<List<string>?>(rules.Count);
 
@@ -156,7 +158,7 @@ public class PriorityRuleSet
             }
         }
 
-        var context = new RuleValidationContext();
+        var context = new RuleValidationContext(kind);
 
         for (int i = 0; i < rules.Count; i++)
         {
