@@ -8,7 +8,7 @@
 // before the run removed, sha256 checked. The game is one per machine: right after the pre-checks the run takes the
 // common machine lock (game) itself and holds it to the end; in --manual it is a lease that lives until --finish.
 //   node Checks/run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...]
-//       [--ats] [--extra-mods <id,id>] [--settings <mod settings file>] [--no-build] [--no-copy]
+//       [--ats] [--ag] [--extra-mods <id,id>] [--settings <mod settings file>] [--no-build] [--no-copy]
 //       [--raw <bridge tool> --arguments '<json>']...
 //   node Checks/run-game-check.mjs --manual      everything but MCP: prints the calls for an agent; --finish ends it
 //   node Checks/run-game-check.mjs --finish [--pid <pid>]... [--result "<scenario>: N checks, M failures"]...
@@ -18,6 +18,7 @@
 //   Paths: --root, --data, --gabs → the environment (RIMWORLD_GAME_DIR, RIMWORLD_DATA_DIR, GABS_EXE) → .env of the tree.
 //   --tree defaults to the repository holding this script, --version to 1.7 (the assemblies counted as the tested ones).
 //   --ats adds Animal Traits System to the test mods and gives every scenario the parameter ats=true (false without the flag).
+//   --ag adds Animal Genetics (Mlie.AnimalGenetics) to the test mods after the mod and gives every scenario the parameter ag=true (false without the flag).
 //   Without --scenario the run is mod-settings.lua, then smoke.lua (Checks/README.md lists the scenarios and what they check).
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
@@ -49,6 +50,7 @@ const MOD_DLLS = ['AnimalSlaughterManager.dll', 'AnimalSlaughterManager.Integrat
 const MOD_SETTINGS_CLASS = 'ASMMod';
 const TEST_SAVE_PREFIX = 'acheck_';
 const ATS_MOD = 'luved.animaltraits';
+const AG_MOD = 'mlie.animalgenetics'; // Animal Genetics (Continued)
 const BRIDGE_MOD = 'brrainz.rimbridgeserver';
 const OFFICIAL_MODS = ['ludeon.rimworld', 'ludeon.rimworld.royalty', 'ludeon.rimworld.ideology', 'ludeon.rimworld.biotech',
     'ludeon.rimworld.anomaly', 'ludeon.rimworld.odyssey'];
@@ -59,7 +61,7 @@ const CONFIG_FILES = ['ModsConfig.xml', 'Prefs.xml'];
 const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua']; // without --scenario: no map needed, then the map
 const GAME_START_LIMIT = 300000; // the limit of the call games_start (270 s) with its reserve: a game process of this run is created within it
 
-const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats]
+const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats] [--ag]
        [--extra-mods <id,id>] [--settings <file>] [--no-build] [--no-copy] [--raw <bridge tool> --arguments '<json>']...
        [--manual | --finish [--pid <pid>]... [--result "<scenario>: N checks, M failures"]...]
        [--root <game root>] [--data <data dir>] [--gabs <gabs.exe>] [--game-id rimworld] [--run-tag asm] [--call-timeout 30] [--scenario-timeout 240]
@@ -135,7 +137,7 @@ async function step(ctx, name, fn, { keepGoing = false, inCleanup = false } = {}
 
 // --- arguments and paths
 function parseArgs(argv) {
-    const a = { tree: REPO, version: '1.7', scenarios: [], raw: [], extraMods: [], settings: '', noBuild: false, noCopy: false, ats: false, manual: false, finish: false,
+    const a = { tree: REPO, version: '1.7', scenarios: [], raw: [], extraMods: [], settings: '', noBuild: false, noCopy: false, ats: false, ag: false, manual: false, finish: false,
         gameId: 'rimworld', runTag: process.env.RUN_TAG || 'asm', results: [], overrides: {}, callTimeout: 30, scenarioTimeout: 240, pids: [], lockWait: 900, lockLease: 30 };
     const value = (k) => { if (!argv.length) throw new Error(`missing value after ${k}\n${USAGE}`); return argv.shift(); };
     const names = { '--root': 'RIMWORLD_GAME_DIR', '--data': 'RIMWORLD_DATA_DIR', '--gabs': 'GABS_EXE' };
@@ -151,6 +153,7 @@ function parseArgs(argv) {
             let val = raw; try { val = JSON.parse(raw); } catch { /* a string as it is */ }
             a.scenarios[a.scenarios.length - 1].params[key] = val;
         } else if (k === '--ats') a.ats = true;
+        else if (k === '--ag') a.ag = true;
         else if (k === '--extra-mods') a.extraMods.push(...value(k).split(',').map((m) => m.trim()).filter(Boolean));
         else if (k === '--settings') a.settings = path.resolve(value(k));
         else if (k === '--raw') a.raw.push({ tool: value(k), args: {} });
@@ -182,6 +185,7 @@ function parseArgs(argv) {
     if (!a.scenarios.length) a.scenarios = DEFAULT_SCENARIOS.map((name) => ({ name, params: {} }));
     for (const sc of a.scenarios) { // every scenario sees --ats as its parameter ats (true or false); with --extra-mods their ids as extraMods
         sc.params.ats = a.ats;
+        sc.params.ag = a.ag;
         if (a.extraMods.length) sc.params.extraMods = a.extraMods;
     }
     return a;
@@ -517,7 +521,8 @@ async function configsToTest(ctx) {
     for (const name of [...CONFIG_FILES, ...settingsFiles(P)]) fs.copyFileSync(path.join(P.configDir, name), backupFile(ctx, name));
 
     // Animal Traits System before the mod: the mod must load after it, or the game reports an ordering warning on the mod
-    const mods = ['brrainz.harmony', ...OFFICIAL_MODS, BRIDGE_MOD, ...(ctx.opts.ats ? [ATS_MOD] : []), MOD_PACKAGE, ...ctx.opts.extraMods];
+    // Animal Genetics after the mod: the mod loads without it, the integration registers its menu with it alone
+    const mods = ['brrainz.harmony', ...OFFICIAL_MODS, BRIDGE_MOD, ...(ctx.opts.ats ? [ATS_MOD] : []), MOD_PACKAGE, ...(ctx.opts.ag ? [AG_MOD] : []), ...ctx.opts.extraMods];
     const modsFile = path.join(P.configDir, 'ModsConfig.xml'), prefsFile = path.join(P.configDir, 'Prefs.xml');
     fs.writeFileSync(modsFile, writeActive(fs.readFileSync(modsFile, 'utf8'), mods));
     fs.writeFileSync(prefsFile, bridgePrefs(fs.readFileSync(prefsFile, 'utf8')));

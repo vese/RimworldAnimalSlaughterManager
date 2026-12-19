@@ -108,6 +108,13 @@
   <ASM.Condition>Condition</ASM.Condition>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
+  <ASM.CondAddGene>Gene...</ASM.CondAddGene>
+  <ASM.CondGeneBelow>{0} below {1} %</ASM.CondGeneBelow>
+  <ASM.CondGeneAbove>{0} above {1} %</ASM.CondGeneAbove>
+  <ASM.GeneThresholdTip>Threshold in percent; 100 % is an unmodified gene</ASM.GeneThresholdTip>
+  <ASM.GeneRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneRuleNeedsAg>
+  <ASM.GeneRuleGeneOff>Animal Genetics does not track this gene with its current settings</ASM.GeneRuleGeneOff>
+  <ASM.GeneRuleNotGatherable>Animal Genetics gives this gene to gatherable animals alone — milk, wool, eggs</ASM.GeneRuleNotGatherable>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
