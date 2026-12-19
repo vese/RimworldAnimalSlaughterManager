@@ -19,7 +19,8 @@ public class Dialog_SlaughterManager : MapWindow
     private readonly ASM_MapComp comp;
     private Vector2 scroll;
     private int paintCol = -1;   // active paint column (-1 = none)
-    private bool paintValue;
+    private bool paintValue;     // what the bonded toggle's drag paints with
+    private PregnantSlaughterMode paintMode;   // what the pregnant toggle's drag paints with: the pressed row's mode after its click
 
     public override Vector2 InitialSize => new(SlaughterColumns.TableWidth + WindowFrame, WindowHeight);
 
@@ -39,7 +40,7 @@ public class Dialog_SlaughterManager : MapWindow
         var tableBottom = inRect.yMax - UIConstants.ButtonHeight - PresetsRowBottomGap;
         SlaughterTable.Draw(
             new Rect(inRect.x, inRect.y + TableTopGap, inRect.width, tableBottom - inRect.y - TableTopGap),
-            comp, Map, ref scroll, ref paintCol, ref paintValue);
+            comp, Map, ref scroll, ref paintCol, ref paintValue, ref paintMode);
 
         if (Widgets.ButtonText(new Rect(inRect.x, tableBottom + PresetsRowBottomGap, inRect.width, UIConstants.ButtonHeight), ASMKeys.ManagePresets.Translate()))
         {
