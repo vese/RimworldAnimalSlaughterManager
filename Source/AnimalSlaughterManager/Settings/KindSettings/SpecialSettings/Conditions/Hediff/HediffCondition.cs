@@ -33,6 +33,9 @@ public sealed class HediffCondition : SpecialListCondition
 
     public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(HediffConditionLabels.GetLabel(hediff));
 
+    // The hediff's description as the game gives it; nothing to tell for a def that did not load or has none.
+    public override string? GetInfoTip() => hediff?.Description is { Length: > 0 } description ? description : null;
+
     public override bool Matches(Pawn? pawn) => hediff != null && (pawn?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
     protected override void ChangeVariantInternal() => has = !has;

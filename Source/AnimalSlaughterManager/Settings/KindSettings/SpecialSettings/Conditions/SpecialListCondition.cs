@@ -45,6 +45,13 @@ public abstract class SpecialListCondition : IExposable
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
     /// <summary>
+    /// What the condition can tell about itself for the tip over the rule's label: a condition about one hediff tells
+    /// the hediff's description — a trait's, with what it gives; null when there is nothing to tell beyond the label.
+    /// Asked on every redraw of the row.
+    /// </summary>
+    public virtual string? GetInfoTip() => null;
+
+    /// <summary>
     /// False when no animal of the kind can ever be what the condition tests for, by the game's own rules — the
     /// pregnancy for a kind whose animals never get pregnant. Such a condition is not offered for the kind and its
     /// rule is left out when a preset is applied to the kind; a rule already in a list, from a save, stays with its
