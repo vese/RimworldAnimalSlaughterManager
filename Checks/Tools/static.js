@@ -3,6 +3,8 @@
 //   keys        — the constants of the key classes and the <ASM.…> keys of a language file name the same keys
 //   usages      — every XxxKeys.Y of the sources names a constant of its class, and every constant is used
 //   languages   — English and Russian hold the same keys with the same format placeholders
+//   file names  — a condition of the special lists is <kind>Condition and a priority rule is <kind> in the preset file:
+//                 the XmlRoot of the preset model and the XmlType of the version-2 file model name the owner's class
 //   eol         — text files of the working tree end with CRLF and have no lone LF or CR; shell scripts have no CR
 // The last line is "static: N checks, M failures"; the exit code is 1 when a check fails.
 const fs = require('fs');
@@ -118,6 +120,105 @@ check('languages hold the same keys', english.duplicates.length === 0 && russian
         : `${english.map.size} keys`);
 const mismatched = [...english.map].filter(([key, text]) => russian.map.has(key) && placeholders(text) !== placeholders(russian.map.get(key))).map(([key]) => key);
 check('languages hold the same placeholders', mismatched.length === 0, mismatched.length ? `mismatched [${mismatched.join(', ')}]` : 'none mismatched');
+
+// --- file names of the preset models: the type names of the preset file are format constants — they cannot change
+// after a release. A condition of the special lists (a SpecialListCondition heir) is <kind>Condition, the name of its
+// class: the XmlRoot of its preset model (…/Conditions/<kind>/Presets/) and the XmlType of its version-2 file model
+// (Presets/Models/V2/) name it. A priority rule (a BasePriorityRule heir <kind>PriorityRule) is <kind>. Every model
+// of the family carries the file name of somebody's. Both projects are read as one, the mod and the ATS integration:
+// the file and its serializer (one list of the file models of every project) tell a model by its XML name only, so
+// one name held by classes of two projects is a conflict of the format, not two independent families.
+const types = [];
+
+for (const file of walk(path.join(root, 'Source'))) {
+    if (!file.endsWith('.cs')) continue;
+    const where = path.relative(root, file).split(path.sep).join('/');
+
+    // the attributes stand right before the modifiers; the base list ends at a where or at the body
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/((?:\[(?:[^\[\]{}]|\[[^\[\]{}]*\])*\]\s*)*)((?:(?:public|internal|private|protected|abstract|sealed|partial|static|new)\s+)*)class\s+(\w+)[^{]*?(?::\s*([^{]+?))?\s*(?:where\b|\{)/g)) {
+        const [, attributes, modifiers, name, bases] = m;
+        types.push({
+            name,
+            abstract: /\babstract\b/.test(modifiers),
+            bases: (bases ?? '').split(',').map((base) => base.trim().replace(/<.*/, '')),
+            xmlRoot: /\bXmlRoot\(\s*"([^"]+)"\s*\)/.exec(attributes)?.[1],
+            xmlType: /\bXmlType\(\s*"([^"]+)"\s*\)/.exec(attributes)?.[1],
+            where,
+        });
+    }
+}
+
+const byName = new Map();
+for (const type of types) byName.set(type.name, [...(byName.get(type.name) ?? []), type]);
+
+// Whether the chain of the bases of a class leads to the root of its family, through intermediate classes. A base
+// is looked up by its name among all the declarations; a name declared twice (both projects as one) is an heir when
+// any of its declarations is.
+function leadsTo(type, base, visited = new Set()) {
+    return type.bases.some((name) => {
+        if (name === base) return true;
+        if (visited.has(name) || !byName.has(name)) return false;
+        visited.add(name);
+        return byName.get(name).some((declared) => leadsTo(declared, base, visited));
+    });
+}
+
+// The heirs of a family root: the non-abstract classes whose bases lead to it. An intermediate abstract class has no
+// model of its own — it is not an heir, but its heirs are checked like the root's own.
+const heirs = (base) => types.filter((type) => !type.abstract && leadsTo(type, base));
+const firstProblems = (problems) => (problems.length
+    ? `${problems.length} problems: ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '; …' : ''}` : null);
+
+// The problems of one family: every owner names a file name, one preset model (XmlRoot) and one file model (XmlType)
+// carry it, and every model's name is an owner's. fileNameOf gives null for an owner whose class name breaks the
+// family's pattern. A problem names the files of the classes it is about — which project each is from.
+function nameProblems(owner, pattern, owners, models, files, fileNameOf) {
+    const problems = [];
+    const wanted = new Map();
+
+    for (const type of owners) {
+        const name = fileNameOf(type);
+        const first = wanted.get(name);
+        if (name === null) problems.push(`${type.name} (${type.where}) is not ${pattern}`);
+        else if (first) problems.push(`${name} is the name of two ${owner}s: ${first.name} (${first.where}) and ${type.name} (${type.where})`);
+        else wanted.set(name, type);
+    }
+
+    const carried = (kind, attribute, what) => {
+        const seen = new Map();
+
+        for (const model of kind) {
+            const name = model[attribute];
+            const first = seen.get(name);
+            if (name === undefined) problems.push(`${model.name} (${model.where}) has no ${what}`);
+            else if (!wanted.has(name)) problems.push(`${what} ${name} of ${model.name} (${model.where}) names no ${owner}`);
+            else if (first) problems.push(`${what} ${name} is declared twice: ${first.name} (${first.where}) and ${model.name} (${model.where})`);
+            else seen.set(name, model);
+        }
+
+        for (const [name, type] of wanted) {
+            if (!seen.has(name)) problems.push(`${type.name} (${type.where}) has no model with ${what} ${name}`);
+        }
+    };
+
+    carried(models, 'xmlRoot', 'XmlRoot');
+    carried(files, 'xmlType', 'XmlType');
+    return problems;
+}
+
+const conditions = heirs('SpecialListCondition');
+const conditionNames = nameProblems('condition', '<kind>Condition', conditions,
+    heirs('SpecialListConditionPreset'), heirs('V2ConditionPreset'),
+    (condition) => condition.name.endsWith('Condition') ? condition.name : null);
+check('condition file names', conditionNames.length === 0, firstProblems(conditionNames)
+    ?? `${conditions.length} conditions, each <kind>Condition in the XmlRoot of its preset model and the XmlType of its file model`);
+
+const rules = heirs('BasePriorityRule');
+const ruleNames = nameProblems('priority rule', '<kind>PriorityRule', rules,
+    heirs('BasePriorityRulePreset'), heirs('V2RulePreset'),
+    (rule) => rule.name.endsWith('PriorityRule') ? rule.name.slice(0, -'PriorityRule'.length) : null);
+check('priority rule file names', ruleNames.length === 0, firstProblems(ruleNames)
+    ?? `${rules.length} priority rules, each <kind> in the XmlRoot of its preset model and the XmlType of its file model`);
 
 // --- line endings: tracked files and new files of the folders the repository already holds
 // -z: a name with a non-ASCII character or a quote comes as it is, not quoted
