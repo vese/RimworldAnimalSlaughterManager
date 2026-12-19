@@ -341,8 +341,8 @@ flowchart TB
     GZP -->|"«Защитить от забоя»"| IPS
     TBL --> PS
     TBL --> SLB
-    ACP -.->|"GetProblems: карты игры,<br/>текущая карта первой; GetExplanationLines"| MKH
-    MKH -.->|"CountProblems"| KPR
+    ACP -->|"GetProblems: карты игры,<br/>текущая карта первой; GetExplanationLines; IsMapView"| MKH
+    MKH -->|"CountProblems"| KPR
     T1 --> KPR
     T3 --> GPS
     IFS -.->|"реализует"| ASEC
