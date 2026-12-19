@@ -1,0 +1,78 @@
+// Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
+// green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
+// once in its file, or a regular expression (it may then span lines; the tree is CRLF).
+//   node mutate-reset-confirm.js <worktree> <M1..M25> | --list
+const fs = require('fs');
+const path = require('path');
+
+const [root, id] = process.argv.slice(2);
+const core = 'Source/AnimalSlaughterManager/';
+const window = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/';
+const helper = window + 'Tabs/ResetConfirmationHelper.cs';
+const priorities = window + 'Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs';
+const special = window + 'Tabs/SpecialSettings/SpecialSettingsTab.cs';
+const kind = core + 'Settings/KindSettings/KindSettings.cs';
+
+// What a tab passes the helper — whether there is something to reset and the text of the asking — and the box it opens.
+const prioritiesAsked = 'Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate';
+const kindAsked = 'Ask(settings.HasSomethingToReset(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetKind';
+const kindHas = 'settings.HasSomethingToReset(animalDef, comp.GlobalSettings)';
+const kindAskedByPriorities = kindAsked.replace(kindHas, 'settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings)');
+const box = 'CreateConfirmation(text, reset, destructive: true)';
+
+const mutations = {
+  // The helper: when it asks, what it opens, what the confirming runs.
+  M1: [helper, 'if (!somethingToReset)', 'if (false)'],
+  M2: [helper, 'if (!somethingToReset)', 'if (true)'],
+  M3: [helper, box, 'CreateConfirmation(text, reset, destructive: false)'],
+  M4: [helper, `Find.WindowStack.Add(Dialog_MessageBox.${box});`, 'reset();'],
+  M5: [helper, box, 'CreateConfirmation(text, () => { }, destructive: true)'],
+  // The tab of the priorities: its two buttons.
+  M6: [priorities, prioritiesAsked, prioritiesAsked.replace('Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings)', 'Ask(true')],
+  M7: [priorities, prioritiesAsked, prioritiesAsked.replace('settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings)', 'settings.prioritySettings.HasRules')],
+  M8: [priorities, 'ASMKeys.ConfirmResetPriorities.Translate(animalDef.LabelCap)', 'ASMKeys.ConfirmResetKind.Translate(animalDef.LabelCap)'],
+  M9: [priorities, / {12}settings\.prioritySettings\.Reset\(\);\r?\n/, ''],
+  M10: [priorities, / {12}settings\.preferenceSettings\.Reset\(comp\.GlobalSettings\.preferenceSettings\);\r?\n/, ''],
+  M11: [priorities, '() => settings.Reset(comp.GlobalSettings)', '() => settings.prioritySettings.Reset()'],
+  // M12, M19: the kind's button of the tab asks by the priorities alone — the special rules are left out of the asking.
+  M12: [priorities, kindAsked, kindAskedByPriorities],
+  M13: [priorities, '(ASMKeys.ResetPriorities, ResetTabSettings)', '(ASMKeys.ResetPriorities, OpenKindPresetsWindow)'],
+  M14: [priorities, '(ASMKeys.ResetKind, ResetAllSettings)', '(ASMKeys.ResetKind, ResetTabSettings)'],
+  // The tab of the special rules: its two buttons.
+  M15: [special, 'Ask(settings.specialRules.Customized, ASMKeys.ConfirmResetSpecialRules', 'Ask(true, ASMKeys.ConfirmResetSpecialRules'],
+  M16: [special, 'settings.specialRules.Reset)', 'settings.specialRules.protectRules.Clear)'],
+  M17: [special, 'ASMKeys.ConfirmResetSpecialRules.Translate(animalDef.LabelCap)', 'ASMKeys.ConfirmResetPriorities.Translate(animalDef.LabelCap)'],
+  M18: [special, '() => settings.Reset(comp.GlobalSettings)', '() => settings.specialRules.Reset()'],
+  M19: [special, kindAsked, kindAskedByPriorities],
+  M20: [special, '(ASMKeys.ResetSpecialRules, ResetTabSettings)', '(ASMKeys.ResetSpecialRules, OpenKindPresetsWindow)'],
+  M21: [special, '(ASMKeys.ResetKind, ResetAllSettings)', '(ASMKeys.ResetKind, ResetTabSettings)'],
+  // What there is to reset in the priorities.
+  M22: [kind, '!preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules', 'preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules'],
+  M23: [kind, '!preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules', '!preferenceSettings.Matches(globals.preferenceSettings, kind)'],
+  M24: [kind, 'Matches(globals.preferenceSettings, kind)', 'Matches(globals.preferenceSettings, null)'],
+  // What there is to reset in the kind: the asking of both tabs' «reset the whole kind» asks by it.
+  M25: [kind, 'IsPrioritiesCustomized(kind, globals) || specialRules.Customized', 'IsPrioritiesCustomized(kind, globals)'],
+};
+
+if (root && id === '--list') {
+  console.log(Object.keys(mutations).join(' '));
+  process.exit(0);
+}
+
+if (!root || !mutations[id]) {
+  console.error(`usage: node mutate-reset-confirm.js <worktree> <${Object.keys(mutations)[0]}..${Object.keys(mutations).at(-1)}> | --list`);
+  process.exit(2);
+}
+
+const [file, from, to] = mutations[id];
+const full = path.join(root, file);
+const text = fs.readFileSync(full, 'utf8');
+const found = from instanceof RegExp ? text.match(from)?.[0] : text.split(from).length - 1 === 1 ? from : null;
+
+if (!found) {
+  console.error(`${id}: ${from instanceof RegExp ? 'the pattern' : 'the line'} is not found exactly once in ${file}`);
+  process.exit(1);
+}
+
+fs.writeFileSync(full, text.replace(from, () => to));
+console.log(`${id}: ${path.basename(file)}: ${found.trim().slice(0, 90).replace(/\r?\n\s*/g, ' ')} -> ${to.trim() ? to.trim().slice(0, 70).replace(/\r?\n\s*/g, ' ') : '(removed)'}`);
