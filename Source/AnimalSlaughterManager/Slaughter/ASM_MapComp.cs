@@ -28,6 +28,13 @@ public class ASM_MapComp : MapComponent
     public bool dirty = true;
     public List<Pawn> markedForSlaughterPawns = [];
 
+    /// <summary>
+    /// The individually protected pawns as the saves before the protection became the game's kept them — in this map's component. Read from the
+    /// save (<see cref="ExposeData"/>), handed over to the game's protection once the map is loaded
+    /// (<see cref="FinalizeInit"/>); never written, and empty from the load on.
+    /// </summary>
+    private readonly LegacySavedProtection savedProtection = new();
+
     public ASM_MapComp(Map map) : base(map)
     {
     }
@@ -35,7 +42,9 @@ public class ASM_MapComp : MapComponent
     /// <summary>
     /// After the map is loaded: the settings learn their map — every line they write to the log names it, the line
     /// about a kind whose pregnant slaughter mode the load changes included — and the records of the save that only
-    /// repeat the vanilla pregnant flags are dropped (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>).
+    /// repeat the vanilla pregnant flags are dropped (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>); the
+    /// individual protection a save before the protection became the game's kept in this component goes to the game's
+    /// (<see cref="HandOverSavedProtection"/>).
     /// </summary>
     public override void FinalizeInit()
     {
@@ -43,6 +52,35 @@ public class ASM_MapComp : MapComponent
         settings.map = map;
         settings.HandDownMap();
         settings.pregnantSlaughter.DropVanillaCopies(map.autoSlaughterManager?.configs ?? []);
+        HandOverSavedProtection();
+    }
+
+    /// <summary>
+    /// The records of an old save become the game's protection: it is the animal's now, wherever the animal is. One
+    /// line of the log names the map and how many records went; nothing to hand over — no line. The records leave this
+    /// component for good, so a protection lifted elsewhere does not return when this map is loaded again. The game's
+    /// component is missing only outside the game (a table without one): the records then stay where they are.
+    /// </summary>
+    private void HandOverSavedProtection()
+    {
+        var protection = IndividualProtectionHelper.Protection;
+
+        if (protection == null)
+        {
+            return;
+        }
+
+        var saved = savedProtection.GetAll();
+
+        if (saved.Count == 0)
+        {
+            return;
+        }
+
+        protection.Adopt(saved);
+        LogHelper.Message(map, saved.Count == 1
+            ? "1 individually protected animal of this map's save records is carried over to the game's protection — it stays with the animal on any map now."
+            : $"{saved.Count} individually protected animals of this map's save records are carried over to the game's protection — it stays with the animals on any map now.");
     }
 
     /// <summary>
@@ -65,6 +103,7 @@ public class ASM_MapComp : MapComponent
         base.ExposeData();
         settings.map = map;
         settings.ExposeData();
+        savedProtection.ExposeData();
     }
 
     /// <summary>Rebuild the cached slaughter list (see <see cref="SlaughterListBuilder"/>).</summary>
