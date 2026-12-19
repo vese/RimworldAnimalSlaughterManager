@@ -24,7 +24,7 @@ public static class MapKindProblemsHelper
     /// The kinds with problems on the game's maps, into <paramref name="buffer"/> (cleared first — the alert reuses one
     /// buffer from ask to ask); returns how many lines there are. The current map comes first when it has problems —
     /// the player is on it —, then the other maps in the game's order; on a map the kinds go in the order of the map's
-    /// kind settings. The number of a kind's problems is its across the buckets (KindPrioritySettings.CountProblems),
+    /// kind settings. The number of a kind's problems is its number across the buckets (KindPrioritySettings.CountProblems),
     /// as the alert has always counted it. Nothing is allocated once the buffer has grown.
     /// </summary>
     public static int GetProblems(IReadOnlyList<Map> maps, Map? currentMap, List<MapKindProblems> buffer)
