@@ -124,6 +124,13 @@
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
