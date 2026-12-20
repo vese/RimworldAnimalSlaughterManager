@@ -129,6 +129,7 @@
 | `mutate-global-change` | `global-change-check` |
 | `mutate-browser` | `preset-browser-check` |
 | `mutate-pregnant` | `pregnant-flag-check` |
+| `mutate-menulabels` | `hediff-groups-check` |
 
 Запускатель сначала гоняет харнесс без мутаций (`Tools/baseline.sh`). Пойманная мутация — покрасневший харнесс
 (строка `FAIL` или `Unhandled`); харнесс, который не запустился (сбой восстановления, занятый файл), — `RUN FAILED`,
