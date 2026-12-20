@@ -19,7 +19,7 @@
 | `Presets/Models/V2/V2PriorityGeneRulePreset.cs` | файловая модель версии 2 правила, тип `Gene` |
 | `Presets/Models/V2/V2GeneConditionPreset.cs` | файловая модель версии 2 условия, тип `GeneCondition` |
 | `…/Rules/Gene/Validation/GeneRuleGroup.cs` | группа валидации: по генетической черте две полупрямые значений |
-| `Settings/KindSettings/SpecialSettings/Conditions/Gene/GeneCondition.cs` | условие особых списков: та же форма (генетическая черта, направление, порог, поле в строке — `SpecialListCondition.GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind`, `AfterLoad`, сейв |
+| `Settings/KindSettings/SpecialSettings/Conditions/Gene/GeneCondition.cs` | условие особых списков: та же форма (генетическая черта, направление, порог, поле в строке — `SpecialListCondition.GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind`, сейв и его пост-загрузочный проход порога в `ExposeData` |
 | `…/SpecialSettings/Conditions/Gene/GeneConditionOptionsSource.cs` | пункт меню условий «Генетическая черта...» и подменю генетических черт мода — свой код |
 | `…/SpecialSettings/Conditions/Gene/Presets/` | DTO `GeneConditionPreset` и конвертер версии 2 `V2GeneConditionConverter` |
 | `…/SpecialSettings/SpecialRules/GeneSpecialRulesSource.cs` | присутствие интеграции в особых списках вне условий: только уведомление «Animal Genetics не обнаружен» |

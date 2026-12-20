@@ -133,11 +133,16 @@ public sealed class GeneCondition : SpecialListCondition
         Scribe_Values.Look(ref above, "above", false);
         Scribe_Values.Look(ref threshold, "threshold", DefaultThreshold);
         Scribe_Defs.Look(ref gene, "gene");
-    }
 
-    // A threshold from a save — of another build, or edited by hand — beyond the field: the nearest bound; the pass is
-    // the list's (SpecialRulesSet<T>.ExposeData), as the game gives the condition none of its own.
-    public override void AfterLoad() => threshold = NormalizeThreshold(threshold);
+        // The game gives an object it read through Scribe_Deep a post-load pass of its own and calls its ExposeData in
+        // PostLoadInit — to this condition as to the genetic trait rule of the priority lists. A threshold from a save — of
+        // another build, or edited by hand — beyond the field comes to the nearest bound here; the pass may repeat, and the
+        // list's own pass may come before or after it: the bringing changes nothing once it is done.
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            threshold = NormalizeThreshold(threshold);
+        }
+    }
 
     private string GetGeneName() => gene == null ? ConditionConstants.MissingLabel : AgApi.GetGeneLabel(gene);
 }
