@@ -10,8 +10,9 @@ namespace ASM;
 /// <summary>
 /// The mod's own contribution to the special-rules lists: the rules that test a condition (ConditionSpecialRule).
 /// Their add entries come from every registered condition source (IConditionOptionsSource), and their rows are one
-/// drawing for every condition: the condition's label — in the color the condition gives it (LabelColor), the button
-/// replacing it and the rule's scope.
+/// drawing for every condition: the condition's label — in the color the condition gives it (LabelColor), with its
+/// tip — the line about the click and what the condition tells about itself; the button replacing it and the rule's
+/// scope.
 /// </summary>
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 {
@@ -166,7 +167,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         Text.WordWrap = wrap;
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(button, ASMKeys.CondToggleTip.Translate());
+        TooltipHandler.TipRegion(button, GetConditionTip(rule));
 
         if (notice != null)
         {
@@ -186,6 +187,17 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         GUI.color = color;
 
         return rect.width;
+    }
+
+    // The condition label's tip: the line about the click, then through a blank line what the condition tells about
+    // itself (SpecialListCondition.GetInfoTip); the line alone when the condition has nothing to tell. The line
+    // breaks of the whole tip are the game's own, as of the row's other tips.
+    private static string GetConditionTip(ConditionSpecialRule rule)
+    {
+        var click = ASMKeys.CondToggleTip.Translate().Resolve();
+        var info = rule.condition?.GetInfoTip()?.Replace("\r\n", "\n");
+
+        return info is { Length: > 0 } ? click + "\n\n" + info : click;
     }
 
     // The keep count field: a non-negative whole number.

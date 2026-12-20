@@ -89,7 +89,8 @@ const mutations = {
   M36: [engine, 'GetPreference(settings, kindSettings, bucket.Rules));', 'GetPreference(settings, kindSettings, bucket.Male ? RuleBucket.AdultMale : bucket.Adult ? RuleBucket.AdultFemale : RuleBucket.YoungFemale));'],
   M37: [engine, 'RuleBuckets.GetBucket(pawn.def, pawn) ?? RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)', 'RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)'],
   M38: [settings, 'KindSexHelper.IsSexless(kind) && RuleBuckets.IsSexless(bucket)', 'KindSexHelper.IsSexless(kind)'],
-  M39: [settings, 'GetBuckets(kind).Sum(bucket => ruleSets[bucket].ProblemCount)', 'ruleSets.Values.Sum(set => set.ProblemCount)'],
+// Moved with ASM-0065 (round 2 made the Sum a loop): the kind's problem count is taken over every bucket, not the kind's own.
+  M39: [settings, 'count += ruleSets[buckets[i]].ProblemCount;', 'count += ruleSets.Values.Sum(set => set.ProblemCount);'],
   M40: [settings, 'var messages = GetBuckets(animalDef)', 'var messages = everyKeys'],
   M41: [settings, 'kind == null ? everyKeys : ', 'kind == null ? keys : '],
   M42: [settings, 'everyKeys.Except(GetBuckets(kind))', 'everyKeys.Except(keys)'],
@@ -237,8 +238,9 @@ const mutations = {
   M127: [source, 'internal static bool HasSexControl(ThingDef? kind) => !KindSexHelper.IsSexless(kind);', 'internal static bool HasSexControl(ThingDef? kind) => true;'],
   // The writer of a direction puts the adults' one where the young one is kept.
   M128: [preferences, '            case RuleBucket.AdultSexless:\r\n                sexlessPref = p;', '            case RuleBucket.AdultSexless:\r\n                sexlessYoungPref = p;'],
-  // The mod's list stands in only by a setting of the mod's: a limit of a kind without sexes is left to the game's list.
-  M129: [engine, 'settings.AnyCustomization || mgr.configs.Any(HasSexlessLimits)', 'settings.AnyCustomization'],
+  // The mod's list stands in only by a setting of the mod's or a protected animal of the map: a limit of a kind without
+  // sexes is left to the game's list. (ASM-0067 moved the line here: an animal protected on the map stands in the middle.)
+  M129: [engine, 'settings.AnyCustomization || IndividualProtectionHelper.HasProtectedOnMap(mgr.map) || mgr.configs.Any(HasSexlessLimits)', 'settings.AnyCustomization || IndividualProtectionHelper.HasProtectedOnMap(mgr.map)'],
   // The young limit of such a kind does not count, nor the adults' one.
   M130: [engine, '(config.maxFemales != -1 || config.maxFemalesYoung != -1)', '(config.maxFemales != -1)'],
   M131: [engine, '(config.maxFemales != -1 || config.maxFemalesYoung != -1)', '(config.maxFemalesYoung != -1)'],

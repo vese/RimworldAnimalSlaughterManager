@@ -23,7 +23,11 @@ public sealed class TraitCondition : SpecialListCondition
 
     public override bool HasNullDef => trait == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(NameOf(trait));
+    public override string Label => (has ? ASMKeys.CondHasTrait : ASMKeys.CondNoTrait).Translate(NameOf(trait));
+
+    // The trait's description with what it gives — the tip the trait table shows over the trait's name; nothing
+    // to tell for a def that did not load.
+    public override string? GetInfoTip() => trait == null ? null : TraitDisplay.GetTip(trait);
 
     // The whole label — «has» or «missing» and the trait's name — takes the trait's color, green or red by benefit,
     // as the trait's name has it in the picker.
