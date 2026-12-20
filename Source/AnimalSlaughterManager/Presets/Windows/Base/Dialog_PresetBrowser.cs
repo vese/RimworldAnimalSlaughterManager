@@ -35,6 +35,10 @@ public abstract class Dialog_PresetBrowser : MapWindow
     // The presets of each offered scope as last read from the folders — by ReloadEntries, never by a frame.
     private readonly Dictionary<PresetScope, List<PresetEntry>> entries = [];
 
+    // The question of a Load this window asked and the player has not answered yet; null = none. It leaves with the
+    // window (PreClose).
+    private Dialog_MessageBox? loadQuestion;
+
     /// <summary>The target the presets apply to (a kind's or bucket's label): the argument the
     /// subclass's title key translates with and the name the no-slice message quotes.</summary>
     protected TaggedString targetLabel;
@@ -187,16 +191,37 @@ public abstract class Dialog_PresetBrowser : MapWindow
     {
         // The box of the game with «Load» and «No»; the last argument is Esc's own action — empty, so that Esc closes
         // the question as a refusal, as it closes the game's own confirmations.
-        Find.WindowStack.Add(new Dialog_MessageBox(GetConfirmLoadText(entry),
+        var question = new Dialog_MessageBox(GetConfirmLoadText(entry),
             ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry),
             ASMKeys.No.Translate(), null, null, false, null, delegate { })
-        { doCloseX = true });
+        { doCloseX = true };
+
+        // The question is the window's while it is up: it leaves with the window (PreClose).
+        loadQuestion = question;
+
+        Find.WindowStack.Add(question);
+    }
+
+    /// <summary>The question of a Load goes with the window, whichever way the window closes — the player left the map
+    /// (MapWindow), the kind's window closed, another preset window opened: its confirming would change a target the
+    /// player no longer sees. Without the close sound.</summary>
+    public override void PreClose()
+    {
+        base.PreClose();
+
+        loadQuestion?.Close(doCloseSound: false);
     }
 
     /// <summary>The confirmed load: applies the preset, reads the folders again and reports — «Preset loaded», or the
-    /// no-slice message when the preset had no usable slice for this target.</summary>
+    /// no-slice message when the preset had no usable slice for this target. A question that outlived the window
+    /// (the window is not on the stack) loads nothing: no target is left that the player sees.</summary>
     private void LoadEntry(PresetEntry entry)
     {
+        if (!IsOnStack())
+        {
+            return;
+        }
+
         if (ApplyAndReload(entry))
         {
             Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
@@ -205,6 +230,23 @@ public abstract class Dialog_PresetBrowser : MapWindow
         {
             Messages.Message(ASMKeys.PresetNoSlice.Translate(targetLabel), MessageTypeDefOf.RejectInput, false);
         }
+    }
+
+    /// <summary>Whether the window is still on the game's window stack — open; a closed window is not on it. The
+    /// stack is asked by its count and indexer, as the mod's windows walk it.</summary>
+    private bool IsOnStack()
+    {
+        var stack = Find.WindowStack;
+
+        for (var i = 0; i < stack.Count; i++)
+        {
+            if (stack[i] == this)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Deletes the preset and reads the folders again: its row leaves the list at once.</summary>
