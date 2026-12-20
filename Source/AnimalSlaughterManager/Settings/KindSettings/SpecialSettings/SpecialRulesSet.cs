@@ -153,14 +153,6 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
 #pragma warning restore CS0612, CS0618
-            // The game gives no post-load pass to a condition loaded inside its rule (Scribe_Deep leaves a loaded object
-            // alone from the loading phase on): the list hands it on — a condition mends what a save of another build
-            // brought (SpecialListCondition.AfterLoad).
-            foreach (var conditionRule in rules.OfType<ConditionSpecialRule>())
-            {
-                conditionRule.condition?.AfterLoad();
-            }
-
             FitScopes();
         }
     }

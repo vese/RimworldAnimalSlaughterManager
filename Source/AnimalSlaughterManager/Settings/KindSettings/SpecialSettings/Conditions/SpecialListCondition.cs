@@ -80,13 +80,6 @@ public abstract class SpecialListCondition : IExposable
     /// </summary>
     public virtual void DrawRowField(Rect rect) { }
 
-    /// <summary>
-    /// What the condition mends in itself once a save loaded it. The game gives no post-load pass to a condition loaded
-    /// inside its rule — Scribe_Deep leaves a loaded object alone from the loading phase on —, so the rule's list hands
-    /// it on (SpecialRulesSet&lt;T&gt;.ExposeData, PostLoadInit). Nothing by default.
-    /// </summary>
-    public virtual void AfterLoad() { }
-
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()
     {
