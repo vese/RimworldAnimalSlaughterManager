@@ -55,7 +55,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция
 | Пресеты: файл, окна, применение | `Specs/presets.md` | `Presets/`: `PresetRepository`, `PresetSerializer`, `Converters/`, `Windows/` |
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
-| Черты Animal Traits System | — | `Docs/AnimalTraitsSystem.md`, проект интеграции |
+| Черты Animal Traits System; их доля — измерение сигнала сортировки забоя | `Specs/slaughter-list.md` (сигналы) | `Docs/AnimalTraitsSystem.md`, проект интеграции |
 | Генетические черты Animal Genetics — правило приоритетов «{генетическая черта} ниже/выше {порог} %», сигналы сортировки забоя и такое же условие особых списков | `Specs/slaughter-list.md` (сигналы), `Specs/special-rules.md` (условие) | `Docs/AnimalGenetics.md`, проект интеграции |
 
 ## Сборка
