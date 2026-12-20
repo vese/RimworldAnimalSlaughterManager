@@ -42,6 +42,14 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// without a condition.</summary>
     public Color LabelColor => condition?.LabelColor ?? Color.white;
 
+    /// <summary>The width of the condition's own field in the rule's row — the condition's answer
+    /// (SpecialListCondition.GetRowFieldWidth); zero without a condition.</summary>
+    public float GetRowFieldWidth() => condition?.GetRowFieldWidth() ?? 0f;
+
+    /// <summary>Draws the condition's own field in the rectangle the row gives it
+    /// (SpecialListCondition.DrawRowField).</summary>
+    public void DrawRowField(Rect rect) => condition?.DrawRowField(rect);
+
     public bool Matches(Pawn? pawn) =>
         pawn != null
         && condition is { HasNullDef: false }
