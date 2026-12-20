@@ -225,7 +225,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     private void DrawRuleList(float x, float y, float listWidth, float listHeight,
         List<BasePriorityRule> list, ref ReorderableListState listState, RuleBucket bucket)
     {
-        var validation = settings.prioritySettings.Validate(bucket);
+        var validation = settings.prioritySettings.Validate(bucket, animalDef);
 
         ReorderableList.Draw(x, y, listWidth, listHeight, list.Count, listState,
             (from, to) => settings.prioritySettings.Move(bucket, from, to),

@@ -79,13 +79,26 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             : ruleSetsNames[bucket].Translate();
 
     /// <summary>Number of rules with validation problems, across the kind's buckets — every bucket with no kind given.</summary>
-    public int CountProblems(ThingDef? kind = null) => GetBuckets(kind).Sum(bucket => ruleSets[bucket].ProblemCount);
+    // A loop, not Sum: the alert on rule problems asks this for every kind of every map at each of its asks — a whole alert cycle
+    // and every frame of a hover — and a lambda would allocate its closure, delegate and enumerator each time.
+    public int CountProblems(ThingDef? kind = null)
+    {
+        var buckets = GetBuckets(kind);
+        var count = 0;
+
+        for (var i = 0; i < buckets.Count; i++)
+        {
+            count += ruleSets[buckets[i]].GetProblemCount(kind);
+        }
+
+        return count;
+    }
 
     /// <summary>The problem counts bucket by bucket, as the kind's window names the buckets; null without problems.</summary>
     public string? GetProblemsCountsMessage(ThingDef? animalDef = null)
     {
         var messages = GetBuckets(animalDef)
-            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].ProblemCount))
+            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].GetProblemCount(animalDef)))
             .Where(x => x.ProblemsCount > 0)
             .Select(x => $"{GetTitle(animalDef, x.Bucket)} ({x.ProblemsCount})")
             .ToList();
@@ -96,7 +109,9 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
     public bool HasRules => ruleSets.Values.Any(x => x.HasRules);
 
-    public List<List<string>> Validate(RuleBucket bucket) => ruleSets[bucket].Validate();
+    /// <param name="kind">The kind whose list it is — the rule groups whose closure depends on the kind's animals
+    /// get it; without a kind such a group closes by its kindless model.</param>
+    public List<List<string>> Validate(RuleBucket bucket, ThingDef? kind = null) => ruleSets[bucket].Validate(kind);
 
     public void Add(RuleBucket bucket, BasePriorityRule rule) => ruleSets[bucket].Add(rule);
 
