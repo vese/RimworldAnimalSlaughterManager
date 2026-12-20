@@ -108,6 +108,13 @@
   <ASM.Condition>Условие</ASM.Condition>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
+  <ASM.CondAddGene>Генетическая черта...</ASM.CondAddGene>
+  <ASM.CondGeneBelow>{0} ниже {1} %</ASM.CondGeneBelow>
+  <ASM.CondGeneAbove>{0} выше {1} %</ASM.CondGeneAbove>
+  <ASM.GeneThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneThresholdTip>
+  <ASM.GeneRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneRuleNeedsAg>
+  <ASM.GeneRuleGeneOff>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneRuleGeneOff>
+  <ASM.GeneRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneRuleNotGatherable>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
@@ -125,6 +132,8 @@
   <ASM.SettingConfirmGlobalChangeDesc>Вкладка «Общие» окна настроек вида. Изменение порядка забоя по возрасту там действует на все виды, которые следуют общим настройкам, поэтому мод спрашивает подтверждение. Снимите галочку, чтобы менять без предупреждения; галочка «Больше не показывать» в самом предупреждении снимает её сама.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingShowImpossibleItems>Показывать невозможные пункты</ASM.SettingShowImpossibleItems>
   <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в таблице выбора черт — черты, которых виду не даёт Animal Traits System. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
+  <ASM.SettingShowRuleProblemsAlert>Показывать оповещение о конфликтах в приоритетах забоя</ASM.SettingShowRuleProblemsAlert>
+  <ASM.SettingShowRuleProblemsAlertDesc>Оповещение на краю экрана, когда у вида есть дубликаты или противоречия в списках правил. Клик по нему открывает настройки вида с проблемами. Снимите галочку, чтобы оповещение не показывать; сообщение при закрытии окна настроек вида остаётся. По умолчанию включено.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
