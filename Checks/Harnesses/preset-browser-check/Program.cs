@@ -3,8 +3,9 @@
 // counter in place of the preset folders: they are read at opening and after a save, an overwrite, a delete or an apply; a
 // frame (Gather) reads nothing and only sorts and filters what was read. The browser's private steps are taken by name, like
 // the window classes of mapwindow-check. The row's Load is a step of the browser too (AskLoad): the question it opens is the
-// game's message box on the stand-in's window stack, driven as the player would — «No», Esc, the cross, then «Load». What
-// the row buttons and the name field call is drawn by EntryRow and SaveRow — the game.
+// game's message box on the stand-in's window stack, driven as the player would — «No», Esc, the cross, then «Load» —
+// and it leaves with the browser that asked it: the browser closed, the question is gone and its confirming applies
+// nothing. What the row buttons and the name field call is drawn by EntryRow and SaveRow — the game.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...] [-p:UnityStub=...]
 using System.Reflection;
 using ASM;
@@ -218,6 +219,28 @@ sliceless.Close();
 Check($"{LoadRule}: подтверждённый пресет без среза — вопрос закрыт, папки прочитаны снова, сообщение «нет среза»",
     (Find.WindowStack.Windows.Contains(sliceless), browser.Reads.Count - readsBefore, string.Join("|", Messages.Shown)),
     (false, 6, "ASM.PresetNoSlice[Target]"));
+
+// The question leaves with the window: with the window gone — the player left the map (MapWindow), the kind's window
+// closed, another preset window opened — its confirming would change a target the player no longer sees. The window is
+// closed as those do it (Close without the sound); the action of the confirming is taken before that, as a box the
+// game's stack kept would hold it, and run after — with another window on the stack, as a map switch leaves them.
+Messages.Shown.Clear();
+Press(allNewest);
+var outlived = GetQuestion("перед закрытием окна пресетов");
+var confirmingLater = outlived.buttonAAction;
+var appliedAtClose = browser.Applied.Count;
+var readsAtClose = browser.Reads.Count;
+browser.Close(doCloseSound: false);
+
+Check($"{LoadRule}: закрытие окна пресетов закрывает и его вопрос — без звука закрытия",
+    (Find.WindowStack.Windows.Contains(outlived), Find.WindowStack.Windows.Contains(browser),
+        Find.WindowStack.Removals.Count(removal => removal.Window == outlived && !removal.Sound)),
+    (false, false, 1));
+Find.WindowStack.Windows.Add(new Dialog_MessageBox("Another window"));
+confirmingLater?.Invoke();
+
+Check($"{LoadRule}: подтверждение вопроса, пережившего закрытие окна, ничего не применяет — пресет не применён, папки не перечитаны, сообщений нет",
+    (browser.Applied.Count == appliedAtClose, browser.Reads.Count == readsAtClose, Messages.Shown.Count), (true, true, 0));
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
