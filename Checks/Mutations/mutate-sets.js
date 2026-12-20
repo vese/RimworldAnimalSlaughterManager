@@ -53,8 +53,10 @@ const mutations = {
   M14: [pregnancy, 'new[] { closedPregnant, closedNotPregnant }', 'new[] { closedPregnant }'],
   // Bond: only «not bonded» does.
   M15: [bond, 'new[] { closedBonded, closedNotBonded }', 'new[] { closedNotBonded }'],
-  // Traits: a message about a redundant general rule leaves out the rules by one trait.
-  M16: [traits, 'MarkRedundant(addProblem, index, [axisCloser], GetAllClaimers())', 'MarkRedundant(addProblem, index, [axisCloser], axes.Values)']
+  // Traits: a message about a general rule made redundant by the rules above leaves out the rules by one trait. The
+  // line of a rule that repeats an axis is not taken: it runs for a rule with a twin only, and MarkRedundant tells of a
+  // twin by the duplicate message alone — that line changes no message.
+  M16: [traits, 'MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, InMatch, active)), GetAllClaimers())', 'MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, InMatch, active)), axes.Values)']
 };
 
 if (root && id === '--list') {
