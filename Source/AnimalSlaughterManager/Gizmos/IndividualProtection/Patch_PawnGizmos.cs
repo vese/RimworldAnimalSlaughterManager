@@ -39,7 +39,7 @@ public static class Patch_PawnGizmos
 
         var comp = __instance.Map.GetComponent<ASM_MapComp>();
         var def = __instance.def;
-        var isProtected = comp.settings.individualProtection.IsProtected(__instance);
+        var isProtected = IndividualProtectionHelper.IsProtected(__instance);
 
         __result = __result.Concat(
         [
@@ -48,8 +48,8 @@ public static class Patch_PawnGizmos
                 defaultLabel = (isProtected ? ASMKeys.Unprotect : ASMKeys.Protect).Translate(),
                 defaultDesc = ASMKeys.ProtectedDesc.Translate(),
                 icon = ProtectIcon,
-                isActive = () => comp.settings.individualProtection.IsProtected(__instance),
-                toggleAction = () => comp.settings.individualProtection.Toggle(__instance),
+                isActive = () => IndividualProtectionHelper.IsProtected(__instance),
+                toggleAction = () => IndividualProtectionHelper.Toggle(__instance),
             },
             new Command_Action
             {

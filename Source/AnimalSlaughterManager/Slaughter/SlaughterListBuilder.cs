@@ -33,14 +33,16 @@ public static class SlaughterListBuilder
         return GetProtectedPawns(pawns, settings, def, kindSettings).Count;
     }
 
-    /// <summary>Animals of this kind individually marked protected.</summary>
-    public static int CountIndividuallyProtected(List<Pawn> pawns, SlaughterSettings settings, ThingDef def)
+    /// <summary>Animals of this kind individually marked protected — the protection is the game's, not the map settings'.</summary>
+    public static int CountIndividuallyProtected(List<Pawn> pawns, ThingDef def)
     {
         int n = 0;
+        // The store is taken once: it is asked for every row of the manager's table, on every frame.
+        var protection = IndividualProtectionHelper.Protection;
 
         foreach (var pa in pawns)
         {
-            if (pa.def == def && settings.individualProtection.IsProtected(pa))
+            if (pa.def == def && (protection?.IsProtected(pa) ?? false))
             {
                 n++;
             }
@@ -49,12 +51,13 @@ public static class SlaughterListBuilder
         return n;
     }
 
-    /// <summary>Whether the mod's list stands in for the game's on a map: any setting of the mod's is set, or a
-    /// kind without sexes has a limit of its own. Such a limit is no setting of the mod's, but only the mod's list
+    /// <summary>Whether the mod's list stands in for the game's on a map: any setting of the mod's is set, an animal
+    /// of the map is individually protected (the protection is the game's, not a map's — IndividualProtectionHelper), or
+    /// a kind without sexes has a limit of its own. Such a limit is no setting of the mod's, but only the mod's list
     /// can work it — the game's takes the kind's animals under the total limit alone, for they are of no sex the
     /// game asks for.</summary>
     public static bool ReplacesGameList(SlaughterSettings settings, AutoSlaughterManager mgr) =>
-        settings.AnyCustomization || mgr.configs.Any(HasSexlessLimits);
+        settings.AnyCustomization || IndividualProtectionHelper.HasProtectedOnMap(mgr.map) || mgr.configs.Any(HasSexlessLimits);
 
     /// <summary>Whether a config of the game's is of a kind without sexes that has a limit of its own — the
     /// adults' or the young one; the two are kept in the fields of the females' limits. The total limit and the
@@ -94,7 +97,7 @@ public static class SlaughterListBuilder
         if (slaughterList.Count > 0)
         {
             log.Write($"{slaughterList.Count} of {pawns.Count} animals; protected: {protectedPawns.Count} by rules, " +
-                $"{pawns.Count(pawn => settings.individualProtection.IsProtected(pawn))} individually");
+                $"{pawns.Count(pawn => IndividualProtectionHelper.IsProtected(pawn))} individually");
         }
 
         return slaughterList;
@@ -231,7 +234,7 @@ public static class SlaughterListBuilder
 
         foreach (var pawn in pawns)
         {
-            if (pawn.def != config.animal || !CanAutoSlaughterNow(settings, pawn, protectedPawns) ||
+            if (pawn.def != config.animal || !CanAutoSlaughterNow(pawn, protectedPawns) ||
                 !config.allowSlaughterBonded && pawn.relations.GetDirectRelationsCount(PawnRelationDefOf.Bond) > 0)
             {
                 continue;
@@ -339,9 +342,9 @@ public static class SlaughterListBuilder
 
     // A pawn the pipeline may slaughter: passes vanilla's readiness check, is not individually
     // protected and was not picked by a protection rule.
-    private static bool CanAutoSlaughterNow(SlaughterSettings settings, Pawn pawn, HashSet<Pawn> protectedPawns) =>
+    private static bool CanAutoSlaughterNow(Pawn pawn, HashSet<Pawn> protectedPawns) =>
         AutoSlaughterManager.CanAutoSlaughterNow(pawn)
-        && !settings.individualProtection.IsProtected(pawn)
+        && !IndividualProtectionHelper.IsProtected(pawn)
         && !protectedPawns.Contains(pawn);
 
     // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
@@ -546,7 +549,7 @@ public static class SlaughterListBuilder
 
         foreach (var pawn in pawns)
         {
-            if (!slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && sources.Any(s => s.ShouldCull(pawn)))
+            if (!slaughterList.Contains(pawn) && CanAutoSlaughterNow(pawn, protectedPawns) && sources.Any(s => s.ShouldCull(pawn)))
             {
                 slaughterList.Add(pawn);
             }
@@ -572,7 +575,7 @@ public static class SlaughterListBuilder
 
             foreach (var pawn in pawns)
             {
-                if (pawn.def == def && !slaughterList.Contains(pawn) && CanAutoSlaughterNow(settings, pawn, protectedPawns) && rules.Any(r => r.Matches(pawn)))
+                if (pawn.def == def && !slaughterList.Contains(pawn) && CanAutoSlaughterNow(pawn, protectedPawns) && rules.Any(r => r.Matches(pawn)))
                 {
                     slaughterList.Add(pawn);
                 }
