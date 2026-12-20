@@ -6,13 +6,15 @@ namespace ASM;
 /// <summary>
 /// Tie-breaker signals of the bucket sort by the animal's genetic traits of Animal Genetics (Specs/slaughter-list.md,
 /// «Сигналы по генетическим чертам»): of the animals of one rank the one with the worse genetic traits is culled first.
-/// Every genetic trait the mod counts gives its deviation from the norm (100 %) in norms — from -1 to 1 —, the wildness
-/// the other way round (a larger value is the worse one); the signal is their mean. The contract carries whole counts,
-/// so the mean is counted in hundredths: a unit of the signal is 0.01 of the mean.
+/// Every genetic trait the mod counts gives its deviation from the norm (100 %) in norms — from -1 to 1 —; the wildness
+/// is counted by the value the mod itself counts it by (1 / the value: a larger value is the better one). The source's
+/// value is their mean, one dimension of the animal's signal, of the same range as the traits of Animal Traits System.
 /// </summary>
 public sealed class GeneSlaughterSignals : IPawnSlaughterSignals
 {
-    public (int Good, int Bad) GetSignals(Pawn pawn)
+    public string Name => "genetic traits";
+
+    public float GetSignals(Pawn pawn)
     {
         float sum = 0f;
         int count = 0;
@@ -32,15 +34,16 @@ public sealed class GeneSlaughterSignals : IPawnSlaughterSignals
             count++;
         }
 
+        // No genetic trait the mod counts for the animal: no data, the norm.
         float mean = count == 0 ? 0f : sum / count;
-        // A half is rounded away from zero, the same for both signs; the contract's unit is a hundredth of the mean.
-        int q = (int)Math.Round(mean * 100, MidpointRounding.AwayFromZero);
 
-        return (Math.Max(q, 0), Math.Max(-q, 0));
+        return mean;
     }
 
-    // The genetic trait's deviation from the norm in norms, cut to the range of the signal; of an inverted genetic
-    // trait (the wildness) the sign is turned: its larger value is the worse one.
+    // The genetic trait's deviation from the norm in norms, cut to the range of the signal. Of an inverted genetic trait
+    // (the wildness) the value is the one the mod itself counts by — 1 / max(значение, 0.1), as in its
+    // MarketValueCalculator —, so a larger value of the record is the better one; the deviation is taken from that value
+    // by the common rule.
     private static float GetDeviation(float value, bool inverted) =>
-        inverted ? Math.Max(-1f, Math.Min(1f, 1f - value)) : Math.Max(-1f, Math.Min(1f, value - 1f));
+        inverted ? Math.Max(-1f, Math.Min(1f, 1f / Math.Max(value, 0.1f) - 1f)) : Math.Max(-1f, Math.Min(1f, value - 1f));
 }

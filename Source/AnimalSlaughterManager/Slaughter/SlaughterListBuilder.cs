@@ -185,7 +185,7 @@ public static class SlaughterListBuilder
         var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
         // Precompute each pawn's rank and signals once, so the sorts don't re-walk the rules or
         // re-scan hediffs per comparison.
-        var signals = new Dictionary<Pawn, (int Good, int Bad, bool Sick)>();
+        var signals = new Dictionary<Pawn, (float Signal, string Parts, bool Sick)>();
         // The rule that matched the pawn first and the bucket's rule count — the rank is their ratio (GetRuleRank);
         // the count is zero and the rule negative when the bucket has no rules or none matched.
         var ranks = new Dictionary<Pawn, (int Rule, int RuleCount)>();
@@ -247,7 +247,7 @@ public static class SlaughterListBuilder
             // The rules of the animal's own bucket rank it; an animal without a bucket has none.
             var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Rules);
 
-            signals[pawn] = GetSignals(pawn, sources);
+            signals[pawn] = GetSignals(pawn, sources, log.Enabled);
             ranks[pawn] = GetRuleMatch(pawn, rules);
 
             // A pregnant animal of the females bucket follows the kind's PregnantSlaughterMode instead: Always — into
@@ -347,29 +347,61 @@ public static class SlaughterListBuilder
         && !IndividualProtectionHelper.IsProtected(pawn)
         && !protectedPawns.Contains(pawn);
 
-    // The pawn's slaughter tie-breaker signals: the (good, bad) counts summed over the
-    // registered sources, and whether it is sick (the vanilla criterion,
-    // HediffSet.AnyHediffMakesSickThought).
-    private static (int Good, int Bad, bool Sick) GetSignals(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> sources)
+    // The pawn's slaughter tie-breaker signal: the mean of the values of the registered sources (each from -1 to 1; a
+    // source without data or one that fails — 0; no sources — 0), and whether it is sick (the vanilla criterion,
+    // HediffSet.AnyHediffMakesSickThought). The smaller signal is culled first. With <paramref name="describe"/> the
+    // signal names every source's part of it, for the log of the cull choice; without it the animal carries no text.
+    private static (float Signal, string Parts, bool Sick) GetSignals(
+        Pawn pawn,
+        IReadOnlyList<IPawnSlaughterSignals> sources,
+        bool describe)
     {
-        int good = 0, bad = 0;
+        float sum = 0f;
+        var parts = describe ? new List<string>() : null;
 
         foreach (var source in sources)
         {
-            var (sourceGood, sourceBad) = source.GetSignals(pawn);
-            good += sourceGood;
-            bad += sourceBad;
+            var (value, name) = GetSourcePart(source, pawn);
+            sum += value;
+            parts?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}");
         }
 
-        return (good, bad, pawn.health?.hediffSet?.AnyHediffMakesSickThought == true);
+        float signal = sources.Count == 0 ? 0f : sum / sources.Count;
+
+        return (signal, parts == null ? "" : string.Join(", ", parts), pawn.health?.hediffSet?.AnyHediffMakesSickThought == true);
     }
+
+    // The source's part of the animal's signal: its value as the core counts it and the name the log line calls it by. A
+    // source that fails on the call — throws, or is built against the former contract — is no data: 0 under the name of
+    // its type, still one measurement of the mean, and the game's log gets a line per such type: a broken source does
+    // not break the slaughter list.
+    private static (float Value, string Name) GetSourcePart(IPawnSlaughterSignals source, Pawn pawn)
+    {
+        try
+        {
+            return (GetSourceValue(source.GetSignals(pawn)), source.Name);
+        }
+        catch (Exception exception)
+        {
+            var type = source.GetType();
+            string key = type.FullName ?? type.Name;
+            Log.ErrorOnce($"[ASM] The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());
+            return (0f, type.Name);
+        }
+    }
+
+    // The source's value as the core counts it: cut to the range of the signal; a value that is not a finite number
+    // (NaN, infinity — a damaged record of a foreign save) is no data, 0. The addition turns a negative zero into the
+    // plain one, so that the log line does not show «-0.00».
+    private static float GetSourceValue(float value) =>
+        float.IsNaN(value) || float.IsInfinity(value) ? 0f : Math.Max(-1f, Math.Min(1f, value)) + 0f;
 
     // Sort so index 0 is culled first: by the priority rank (top = keep, bottom = cull), then by
     // the signals, then by the age preference.
     private static void SortBucket(
         List<Pawn> pawns,
         Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
-        Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
+        Dictionary<Pawn, (float Signal, string Parts, bool Sick)> signals,
         SlaughterPreference preference)
     {
         pawns.Sort((a, b) =>
@@ -428,17 +460,10 @@ public static class SlaughterListBuilder
             : $"{GetRuleRank(rank).ToString("0.###", CultureInfo.InvariantCulture)} (rule {rank.Rule + 1} of {rank.RuleCount})";
     }
 
-    // Fewer good signals first, then more bad ones, then the sick ones.
-    private static int CompareSignals((int Good, int Bad, bool Sick) a, (int Good, int Bad, bool Sick) b)
+    // The smaller signal first — the worse animal, whatever its dimension says —, then the sick ones.
+    private static int CompareSignals((float Signal, string Parts, bool Sick) a, (float Signal, string Parts, bool Sick) b)
     {
-        int c = a.Good.CompareTo(b.Good);
-
-        if (c != 0)
-        {
-            return c;
-        }
-
-        c = b.Bad.CompareTo(a.Bad);
+        int c = a.Signal.CompareTo(b.Signal);
 
         return c != 0 ? c : b.Sick.CompareTo(a.Sick);
     }
@@ -511,7 +536,7 @@ public static class SlaughterListBuilder
         bool sexless,
         List<Pawn> byProgress,
         Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
-        Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
+        Dictionary<Pawn, (float Signal, string Parts, bool Sick)> signals,
         SlaughterSelectionLog log)
     {
         if (!log.Enabled)
@@ -527,12 +552,17 @@ public static class SlaughterListBuilder
             string outcome = i < removed ? (deferred.Contains(pawn) ? "deferred as pregnant" : "culled") : "kept";
             string detail = byProgress.Contains(pawn)
                 ? "pregnant, closest to birth first"
-                : $"rank {DescribeRank(ranks[pawn])}; signals: good {signals[pawn].Good}, bad {signals[pawn].Bad}, " +
-                    $"{(signals[pawn].Sick ? "sick" : "not sick")}; age {DescribeAge(pawn)}";
+                : $"rank {DescribeRank(ranks[pawn])}; signals: {DescribeSignals(signals[pawn])}; age {DescribeAge(pawn)}";
 
             log.AddLine($"{i + 1}. {name} — {detail}; {outcome}", 3);
         }
     }
+
+    // The animal's signal for its log line: the mean, then the part of every source by the source's name (nothing
+    // without sources), then whether it is sick.
+    private static string DescribeSignals((float Signal, string Parts, bool Sick) signals) =>
+        $"{signals.Signal.ToString("0.00", CultureInfo.InvariantCulture)}{(signals.Parts.Length == 0 ? "" : $" ({signals.Parts})")}, " +
+        $"{(signals.Sick ? "sick" : "not sick")}";
 
     // The biological age in years, as the last tie-breaker reads it.
     private static string DescribeAge(Pawn pawn) =>
