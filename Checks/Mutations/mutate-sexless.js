@@ -89,7 +89,8 @@ const mutations = {
   M36: [engine, 'GetPreference(settings, kindSettings, bucket.Rules));', 'GetPreference(settings, kindSettings, bucket.Male ? RuleBucket.AdultMale : bucket.Adult ? RuleBucket.AdultFemale : RuleBucket.YoungFemale));'],
   M37: [engine, 'RuleBuckets.GetBucket(pawn.def, pawn) ?? RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)', 'RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)'],
   M38: [settings, 'KindSexHelper.IsSexless(kind) && RuleBuckets.IsSexless(bucket)', 'KindSexHelper.IsSexless(kind)'],
-  M39: [settings, 'GetBuckets(kind).Sum(bucket => ruleSets[bucket].ProblemCount)', 'ruleSets.Values.Sum(set => set.ProblemCount)'],
+// Moved with ASM-0065 (round 2 made the Sum a loop): the kind's problem count is taken over every bucket, not the kind's own.
+  M39: [settings, 'count += ruleSets[buckets[i]].ProblemCount;', 'count += ruleSets.Values.Sum(set => set.ProblemCount);'],
   M40: [settings, 'var messages = GetBuckets(animalDef)', 'var messages = everyKeys'],
   M41: [settings, 'kind == null ? everyKeys : ', 'kind == null ? keys : '],
   M42: [settings, 'everyKeys.Except(GetBuckets(kind))', 'everyKeys.Except(keys)'],

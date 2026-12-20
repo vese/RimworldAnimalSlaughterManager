@@ -7,10 +7,15 @@ namespace ASM;
 /// <summary>One animal-kind row: the icon, the indicator-marked name, the count/limit cells,
 /// the pregnant-mode and bonded toggles, the two protection counts and the configure button. A kind
 /// without sexes has dashes for its male columns; a kind whose animals never get pregnant, for the
-/// pregnant ones.</summary>
+/// pregnant ones. Both toggles take a drag with the left button held: the rows it passes get the state
+/// the pressed row got by its press.</summary>
 internal static class SlaughterTableRow
 {
-    public static void Draw(Rect row, AutoSlaughterConfig config, ASM_MapComp comp, Map map, int index, ref int paintCol, ref bool paintValue)
+    // The columns a drag paints (paintCol; -1 — none): the bonded toggle and the pregnant toggle.
+    private const int BondedPaintCol = 1;
+    private const int PregnantPaintCol = 2;
+
+    public static void Draw(Rect row, AutoSlaughterConfig config, ASM_MapComp comp, Map map, int index, ref int paintCol, ref bool paintValue, ref PregnantSlaughterMode paintMode)
     {
         if (index % 2 == 1)
         {
@@ -112,16 +117,16 @@ internal static class SlaughterTableRow
         {
             var pregMode = comp.settings.pregnantSlaughter.Resolve(def, config.allowSlaughterPregnant);
             PregnantCountCol(row, SlaughterColumns.XPregC, preg, false, absent, def);
-            PregnantSlaughterModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map);
+            PregnantSlaughterModeButton(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, def, config, pregMode, comp, map, ref paintCol, ref paintMode);
         }
         else
         {
-            // Nothing to decide for a kind whose animals never get pregnant.
+            // Nothing to decide for a kind whose animals never get pregnant: the dash is no toggle, a press on it starts no drag.
             Dash(row, SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, ASMKeys.PregnancyImpossibleTip.Translate());
         }
 
         CurCol(row, SlaughterColumns.XBondC, bond, false, absent);
-        PaintToggle(row, SlaughterColumns.XBondT, 1, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
+        PaintToggle(row, SlaughterColumns.XBondT, BondedPaintCol, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
         CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountProtectedByRules(map.mapPawns.SpawnedColonyAnimals, comp.settings, def), absent);
         CountCol(row, SlaughterColumns.XProtI, SlaughterListBuilder.CountIndividuallyProtected(map.mapPawns.SpawnedColonyAnimals, def), absent);
 
@@ -319,12 +324,38 @@ internal static class SlaughterTableRow
 
     // Three-state pregnant toggle centered in the whole "Беременные" column. All three states
     // use the same white 24px treatment (shape distinguishes them): X = Never, pause = Defer,
-    // check = Always.
-    private static void PregnantSlaughterModeButton(Rect row, float groupX, float groupW, ThingDef def, AutoSlaughterConfig config, PregnantSlaughterMode mode, ASM_MapComp comp, Map map)
+    // check = Always. A press with the left button turns the kind one step of the cycle at once and
+    // starts a drag, as the bonded toggle does: while the button is held, every row's toggle the
+    // cursor passes takes the mode this row got by that press — one mode for them all, not a step of
+    // each row's own cycle —; a row already in it is left alone. The drag ends with the button.
+    private static void PregnantSlaughterModeButton(Rect row, float groupX, float groupW, ThingDef def, AutoSlaughterConfig config, PregnantSlaughterMode mode, ASM_MapComp comp, Map map, ref int paintCol, ref PregnantSlaughterMode paintMode)
     {
         const float iconS = 24f;
         Rect b = new Rect(row.x + groupX + (groupW - iconS) / 2f, row.y + (row.height - iconS) / 2f, iconS, iconS);
         TooltipHandler.TipRegion(b, PregnantSlaughterModeTip(mode));
+
+        if (Mouse.IsOver(b))
+        {
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+            {
+                // The press is used here, before the button below can take it: the left button clicks on its press.
+                paintCol = PregnantPaintCol;
+                paintMode = PregnantSlaughterToggleHelper.GetNext(mode);
+                PregnantSlaughterToggleHelper.Set(comp.settings.pregnantSlaughter, config, def, paintMode);
+                NotifyChanged(map);
+                Event.current.Use();
+            }
+            else if (Event.current.type == EventType.MouseDrag && paintCol == PregnantPaintCol)
+            {
+                var target = PregnantSlaughterToggleHelper.GetPaintTarget(mode, paintMode);
+
+                if (target.HasValue)
+                {
+                    PregnantSlaughterToggleHelper.Set(comp.settings.pregnantSlaughter, config, def, target.Value);
+                    NotifyChanged(map);
+                }
+            }
+        }
 
         if (mode == PregnantSlaughterMode.Always)
         {
@@ -339,11 +370,17 @@ internal static class SlaughterTableRow
             Widgets.CheckboxDraw(b.x, b.y, false, false, iconS);
         }
 
+        // Before the button: the button may use the event, and the drag ends with this release wherever the cursor is.
+        if (Event.current.type == EventType.MouseUp)
+        {
+            paintCol = -1;
+        }
+
+        // The button keeps its hover sound and its click for the other mouse buttons; the left one is taken above.
         if (Widgets.ButtonInvisible(b))
         {
-            var next = mode == PregnantSlaughterMode.Never ? PregnantSlaughterMode.Defer : mode == PregnantSlaughterMode.Defer ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never;
-            comp.settings.pregnantSlaughter.Set(def, next);
-            config.allowSlaughterPregnant = next == PregnantSlaughterMode.Always;
+            var next = PregnantSlaughterToggleHelper.GetNext(mode);
+            PregnantSlaughterToggleHelper.Set(comp.settings.pregnantSlaughter, config, def, next);
             NotifyChanged(map);
         }
     }
