@@ -66,6 +66,10 @@
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
+  <ASM.CondHasTrait>Есть черта: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>Нет черты: {0}</ASM.CondNoTrait>
+  <ASM.CondHasDisease>Есть болезнь: {0}</ASM.CondHasDisease>
+  <ASM.CondNoDisease>Нет болезни: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Обучено: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
@@ -109,6 +113,10 @@
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
   <ASM.ValidationExhausts>Это правило закрывает последнюю комбинацию — все правила ниже никогда не сработают</ASM.ValidationExhausts>
   <ASM.ValidationRuleRef>«{0}» (№ {1})</ASM.ValidationRuleRef>
+  <ASM.ValidationSetRef>«{0}»</ASM.ValidationSetRef>
+  <ASM.ValidationSetsClosedAbove>Множества, закрытые правилами выше: {0}</ASM.ValidationSetsClosedAbove>
+  <ASM.ValidationSetsCloses>Множество, закрываемое этим правилом: {0}</ASM.ValidationSetsCloses>
+  <ASM.ValidationSetsClosesNone>Множество, закрываемое этим правилом: ничего</ASM.ValidationSetsClosesNone>
   <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условия вверху, забиваются последними, внизу — первыми. Оставшиеся сортируются по возрасту из настроек выше.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
@@ -124,6 +132,13 @@
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>

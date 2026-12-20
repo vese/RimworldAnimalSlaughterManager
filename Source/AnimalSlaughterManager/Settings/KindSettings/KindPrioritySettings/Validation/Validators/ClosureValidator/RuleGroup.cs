@@ -38,18 +38,58 @@ public abstract class RuleGroup<TSelf> : IRuleGroup where TSelf : RuleGroup<TSel
     protected IEnumerable<(int index, BasePriorityRule rule)> GetOrderedRules() =>
         rules.Values.SelectMany(list => list).OrderBy(entry => entry.index);
 
-    /// <summary>Marks the rule redundant, naming the rules that together close its states — each by the caption of
-    /// its row and its number; every claim is a rule of this group.</summary>
-    protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers)
+    /// <summary>Marks the rule redundant, naming the rules that together close its states — each of the
+    /// <paramref name="closers"/> by the caption of its row and its number. The message then tells of the group's
+    /// sets (<see cref="GetSetsInfo"/>): those closed by the rules above, and that this rule closes none.</summary>
+    protected void MarkRedundant(Action<int, string> addProblem, int index, IEnumerable<int> closers, IEnumerable<int> closersByNow)
     {
+        // A rule that has a twin in the group, above or below it, is told of by the duplicate message alone.
+        if (HasTwin(index))
+        {
+            return;
+        }
+
         var names = closers.Distinct().OrderBy(n => n).Select(n => RuleNamingHelper.GetNameWithNumber(rulesByIndex[n], n));
-        addProblem(index, ASMKeys.ValidationRedundant.Translate(string.Join(", ", names)));
+        string headline = ASMKeys.ValidationRedundant.Translate(string.Join(", ", names));
+
+        addProblem(index, headline + GetSetsInfo(index, closersByNow, closes: false));
     }
 
-    protected static void MarkExhausts(Action<int, string> addProblem, int index)
+    /// <summary>Marks the rule exhausting: it has closed the last open state. The message names no rule; it tells of
+    /// the group's sets — those the rules above closed and the one this rule does. <paramref name="closersByNow"/>
+    /// are the rules that have closed a state by now, this one among them once it has claimed.</summary>
+    protected void MarkExhausts(Action<int, string> addProblem, int index, IEnumerable<int> closersByNow)
     {
-        addProblem(index, ASMKeys.ValidationExhausts.Translate());
+        string headline = ASMKeys.ValidationExhausts.Translate();
+
+        addProblem(index, headline + GetSetsInfo(index, closersByNow, closes: true));
     }
+
+    /// <summary>
+    /// The group's sets as a message tells of them, on the lines after its own (Specs/validation-rules.md, «Множества в
+    /// сообщении о закрытии»): the sets the rules above closed — one per rule among <paramref name="closersByNow"/>,
+    /// the rules that have closed a state by now (every claim is a rule of this group; this rule is among them once
+    /// it has claimed and is left out here) — and, with <paramref name="closes"/>, the one the rule closes. A set is
+    /// named by <see cref="RuleNamingHelper.GetSetName"/>.
+    /// </summary>
+    private string GetSetsInfo(int index, IEnumerable<int> closersByNow, bool closes)
+    {
+        string GetSetsLine(IEnumerable<int> rules) => string.Join(", ", rules.Distinct().OrderBy(i => i).Select(i => RuleNamingHelper.GetSetName(rulesByIndex[i])));
+
+        // The arguments are made before the key is taken: a key goes straight to Translate — the assembly is read for
+        // keys carried elsewhere untranslated.
+        var closed = GetSetsLine(closersByNow.Where(i => i != index));
+        var ownSet = GetSetsLine([index]);
+        string above = ASMKeys.ValidationSetsClosedAbove.Translate(closed);
+        string own = closes ? ASMKeys.ValidationSetsCloses.Translate(ownSet) : ASMKeys.ValidationSetsClosesNone.Translate();
+
+        return "\n" + above + "\n" + own;
+    }
+
+    /// <summary>Whether another rule of the group is the rule's duplicate — asked of one, as the duplicate validator
+    /// asks of a pair.</summary>
+    private bool HasTwin(int index) =>
+        rulesByIndex.Any(entry => entry.Key != index && entry.Value.IsDuplicate(rulesByIndex[index]));
 
     /// <summary>Whether the rule that closed a state still counts: it must exist and, with
     /// <paramref name="active"/> set, be in it.</summary>
