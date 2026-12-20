@@ -47,6 +47,36 @@ public class Dialog_KindSlaughterSettings : MapWindow
         currentTab = tabs.First();
     }
 
+    /// <summary>The kind whose settings the window shows.</summary>
+    public ThingDef GetAnimalDef() => animalDef;
+
+    /// <summary>The settings the window was opened with — the map's when the alert or the manager opens it.</summary>
+    public ISettingsProvider GetSettingsProvider() => settingsProvider;
+
+    /// <summary>
+    /// True while the window is being closed by the click on the alert of the priority conflicts — not by the player:
+    /// the report of <see cref="PreClose"/> is skipped then. The mark lives only as long as that closing.
+    /// </summary>
+    private bool IsClosedByAlertClick { get; set; }
+
+    /// <summary>
+    /// Closes the window as the click on the alert does: the alert opens the settings of another kind, and this
+    /// window goes for the new one to take its place. Not the player's closing — without the report.
+    /// </summary>
+    public void CloseByAlertClick()
+    {
+        IsClosedByAlertClick = true;
+
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            IsClosedByAlertClick = false;
+        }
+    }
+
     public override void PreClose()
     {
         base.PreClose();
@@ -77,8 +107,9 @@ public class Dialog_KindSlaughterSettings : MapWindow
         }
 
         // The report is for the player who closes the window; when the window closes because its map was left
-        // (MapWindow), there is nothing to report on the map the player came to.
-        if (IsClosedByMapChange)
+        // (MapWindow), there is nothing to report on the map the player came to, and when it closes because the
+        // alert's click opened the settings of another kind, the click is no closing of the player's.
+        if (IsClosedByMapChange || IsClosedByAlertClick)
         {
             return;
         }
