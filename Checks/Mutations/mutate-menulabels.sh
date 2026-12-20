@@ -6,13 +6,28 @@
 #   bash Checks/Mutations/mutate-menulabels.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's files are
 # backed up and restored (on an interrupt too); the assemblies are rebuilt from the files at the end.
-# The last line is `mutate-menulabels <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
-# MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
-# assemblies are not rebuilt (the last build failed).
+# The last line is `mutate-menulabels <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - a wrong
+# argument (no worktree, a folder that is not a tree of the mod, a version other than 1.6 or 1.7, no such harness folder — all known
+# before the machine lock and any build), the table or MUTATIONS names no mutation, a file of the list or a stand-in is missing
+# (known before the first mutation); 3 - the tree is not as it was before the run (a failed restore): the backup folder is kept
+# and its path is printed — the files are put back from it by hand; 4 - the tree is restored, but its assemblies are not rebuilt
+# (the last build failed). The backup folder is removed only after a restore confirmed file by file.
 # A table that named no mutations is a stop (`mutate-menulabels: STOP <version> …`, exit code 2), not a passed set.
 set -u
-W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
 T="$(cd "$(dirname "$0")/.." && pwd)"
+usage() { echo "usage: bash Checks/Mutations/mutate-menulabels.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]"; }
+# The arguments are checked before the machine lock and any build: a wrong one is the usage, the reason and exit code 2.
+[ $# -ge 1 ] && [ -n "$1" ] || { usage; echo "mutate-menulabels: STOP the worktree is not given"; exit 2; }
+[ -d "$1" ] && [ -f "$1/AnimalSlaughterManager.sln" ] || { usage; echo "mutate-menulabels: STOP $1 is not a folder of the mod's tree: there is no AnimalSlaughterManager.sln in it"; exit 2; }
+A="${2:-1.6}"
+case "$A" in
+  1.6|1.7) ;;
+  *) usage; echo "mutate-menulabels: STOP the version is \"$A\", expected 1.6 or 1.7"; exit 2 ;;
+esac
+if [ $# -ge 3 ]; then
+  [ -d "$T/Harnesses/$3" ] || { usage; echo "mutate-menulabels: STOP there is no harness folder \"$3\" in Harnesses/"; exit 2; }
+fi
+W="$(cygpath -m "$(cd "$1" && pwd)")"
 . "$T/env.sh"
 solo "$0" "$@" || exit 2; H="${3:-hediff-groups-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
@@ -42,7 +57,23 @@ done
 B="$(mktemp -d)"
 for i in "${!FILES[@]}"; do cp "${FILES[$i]}" "$B/$i.src"; done
 restore() { for i in "${!FILES[@]}"; do cp "$B/$i.src" "${FILES[$i]}"; done; }
-trap 'restore; rm -rf "$B"' EXIT
+# keep=1 — the run found the tree not as it was before it (exit code 3).
+keep=0
+# The trap runs on every exit, an interrupt too. The backup folder goes away only after a restore that is confirmed here file
+# by file and that the run did not report as failed: a copy that did not return leaves a mutant in the tree and in its
+# assemblies, and the backup is then the one copy of the source that is left.
+finish() {
+  restore
+  same=1
+  for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" || same=0; done
+  if [ "$keep" -eq 1 ] || [ "$same" -eq 0 ]; then
+    echo "the backup of the worktree's files is kept in $B: the run did not confirm that the tree is as it was before it — put the files back from it by hand"
+    for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" || echo "  $B/$i.src -> ${FILES[$i]}"; done
+  else
+    rm -rf "$B"
+  fi
+}
+trap finish EXIT
 
 # The content of every file of Source and Languages of the worktree (without bin and obj): taken before the first mutation and
 # compared after the restore. A copy that did not return leaves a mutant in the tree and in its assemblies.
@@ -101,7 +132,7 @@ restore
 same=0
 for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" && same=$((same + 1)); done
 echo "restored: $same of ${#FILES[@]} files as they were"
-[ "$same" -eq "${#FILES[@]}" ] || { echo "restore: STOP — the tree is not as it was before the run"; exit 3; }
+[ "$same" -eq "${#FILES[@]}" ] || { echo "restore: STOP — the tree is not as it was before the run"; keep=1; exit 3; }
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"
 if diff -q "$B/before.sha" "$B/after.sha" > /dev/null; then
@@ -110,6 +141,7 @@ else
   echo "RESTORE MISMATCH: the tree is not as it was before the run"
   diff "$B/before.sha" "$B/after.sha" | grep '^[<>]' | cut -c1-200 | head -20
   echo "mutate-menulabels $A: caught $caught, not caught $survived (STOP: the tree is not as it was before the run)"
+  keep=1
   exit 3
 fi
 if ! dotnet build AnimalSlaughterManager.sln -c Release --no-incremental > "$B/build.log" 2>&1; then
