@@ -305,6 +305,7 @@ flowchart TB
 
     subgraph AL["Alerts/"]
         ACP["Alert_PriorityRuleProblems"]
+        MKH["MapKindProblemsHelper<br/>перечень «карта — вид — число проблем»<br/>по картам игры и текст оповещения"]
     end
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
@@ -323,7 +324,7 @@ flowchart TB
     MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    ACP -->|"клик: первый проблемный вид"| KD
+    ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
@@ -355,7 +356,8 @@ flowchart TB
     PTH -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
     DLG -->|"флажок «Беременные»: вид без записи,<br/>последнее изменение после записи"| PS
     TBL --> SLB
-    ACP -.->|"CountProblems"| KPR
+    ACP -->|"GetProblems: карты игры,<br/>текущая карта первой; GetExplanationLines; IsMapView"| MKH
+    MKH -->|"CountProblems"| KPR
     T1 --> KPR
     T3 --> GPS
     IFS -.->|"реализует"| ASEC
