@@ -38,9 +38,10 @@ public abstract class SpecialListCondition : IExposable
     public abstract bool Matches(Pawn? pawn);
 
     /// <summary>
-    /// A notice for the rule's row when the condition cannot work for the kind's animals as they can be in this game;
-    /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and keeps
-    /// matching.
+    /// A notice for the rule's row about the kind; null when there is nothing to notice. A notice, not a validation
+    /// problem: the rule stays in the list and keeps matching. Two cases, two texts: the condition cannot work for the
+    /// kind's animals as they can be in this game, or every animal of the kind meets it — «without» a trait the kind
+    /// is never given, a training level of a kind the game can't train.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 

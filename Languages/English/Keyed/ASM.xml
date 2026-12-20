@@ -176,9 +176,12 @@
   <ASM.TraitApplicable>Applies</ASM.TraitApplicable>
   <ASM.TraitNotApplicable>Doesn't apply</ASM.TraitNotApplicable>
   <ASM.TraitNotApplicableTip>This trait does not occur among animals of this kind: it is limited to other kinds or excluded for this one in the ATS settings.</ASM.TraitNotApplicableTip>
+  <ASM.TraitCoversAllTip>This trait does not occur among animals of this kind: the rule holds for every animal of this kind.</ASM.TraitCoversAllTip>
   <ASM.TraitSetNotApplicableTip>Animals of this kind carry no trait of this set.</ASM.TraitSetNotApplicableTip>
+  <ASM.TraitSetCoversAllTip>Animals of this kind carry no trait of this set: the rule holds for every animal of this kind.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Animals of this kind cannot be trained in this skill.</ASM.TrainingNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Animals of this kind cannot be trained in any skill.</ASM.TrainingSetNotApplicableTip>
+  <ASM.TrainingSetCoversAllTip>Animals of this kind cannot be trained in any skill: the rule holds for every animal of this kind.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
   <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>
