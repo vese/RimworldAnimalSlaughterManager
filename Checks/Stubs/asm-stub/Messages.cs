@@ -89,5 +89,6 @@ namespace RimWorld
     {
         public static Verse.MessageTypeDef NegativeEvent = new();
         public static Verse.MessageTypeDef TaskCompletion = new();
+        public static Verse.MessageTypeDef RejectInput = new();
     }
 }

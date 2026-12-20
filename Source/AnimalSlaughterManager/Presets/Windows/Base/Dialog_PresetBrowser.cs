@@ -53,7 +53,7 @@ public abstract class Dialog_PresetBrowser : MapWindow
     protected virtual string PresetsFolder => PresetRepository.GetScopeFolder(OfferedScopes.Max());
 
     private EntryRowController RowController =>
-        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, ApplyAndReload, OverwriteEntry, DeleteEntry,
+        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, AskLoad, OverwriteEntry, DeleteEntry,
             targetLabel, MarkColumnWidth);
 
     private const float MarkColumnMinWidth = 80f;
@@ -127,6 +127,10 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>The delete-confirmation message for the entry.</summary>
     protected virtual string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDelete.Translate(), entry.name);
 
+    /// <summary>The load-confirmation message for the entry: names the preset and what its confirming replaces.</summary>
+    protected virtual TaggedString GetConfirmLoadText(PresetEntry entry) =>
+        ASMKeys.ConfirmLoadPreset.Translate(entry.name, ASMKeys.LoadTargetKind.Translate(targetLabel));
+
     public override void DoWindowContents(Rect inRect)
     {
         var font = Text.Font;
@@ -173,6 +177,34 @@ public abstract class Dialog_PresetBrowser : MapWindow
         ReloadEntries();
 
         return applied;
+    }
+
+    /// <summary>The row's Load, as the row's other questions (overwrite, delete): asks first — the game's message box
+    /// with «Load» and «No» — and only the confirming loads the preset. A refusal — «No», Esc, the cross — changes
+    /// nothing: the preset is not applied, the folders are not read again, nothing is reported. Enter does nothing,
+    /// as the game's decision boxes without an action of their own.</summary>
+    private void AskLoad(PresetEntry entry)
+    {
+        // The box of the game with «Load» and «No»; the last argument is Esc's own action — empty, so that Esc closes
+        // the question as a refusal, as it closes the game's own confirmations.
+        Find.WindowStack.Add(new Dialog_MessageBox(GetConfirmLoadText(entry),
+            ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry),
+            ASMKeys.No.Translate(), null, null, false, null, delegate { })
+        { doCloseX = true });
+    }
+
+    /// <summary>The confirmed load: applies the preset, reads the folders again and reports — «Preset loaded», or the
+    /// no-slice message when the preset had no usable slice for this target.</summary>
+    private void LoadEntry(PresetEntry entry)
+    {
+        if (ApplyAndReload(entry))
+        {
+            Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
+        }
+        else
+        {
+            Messages.Message(ASMKeys.PresetNoSlice.Translate(targetLabel), MessageTypeDefOf.RejectInput, false);
+        }
     }
 
     /// <summary>Deletes the preset and reads the folders again: its row leaves the list at once.</summary>
