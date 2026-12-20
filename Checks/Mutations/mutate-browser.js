@@ -47,7 +47,7 @@ const mutations = {
   // The question carries another text — the delete one.
   M14: [browser, 'GetConfirmLoadText(entry),', 'GetConfirmDeleteText(entry),'],
   // «No» loads the preset.
-  M15: [browser, refusing, 'ASMKeys.No.Translate(), LoadEntry, null, false, null, delegate { })'],
+  M15: [browser, refusing, 'ASMKeys.No.Translate(), () => LoadEntry(entry), null, false, null, delegate { })'],
   // Esc loads the preset.
   M16: [browser, refusing, 'ASMKeys.No.Translate(), null, null, false, null, () => LoadEntry(entry))'],
   // «No» reads the folders again.
