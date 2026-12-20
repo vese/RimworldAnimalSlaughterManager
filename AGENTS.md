@@ -15,7 +15,7 @@
 
 Схемы фич по проектам (Mermaid; рёбра — ссылки на типы, вычисленные по коду) — `Docs/Features.md`:
 проекты мода, точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич,
-интеграция ATS. При переносе типа между фичами — править и схему.
+интеграции ATS и Animal Genetics. При переносе типа между фичами — править и схему.
 
 Что куда пишется, чтобы справка не росла: поведение — в спеку, не сюда; сверенное у игры или чужого мода — одной строкой в `Docs/RimworldApi.md` или `Docs/AnimalTraitsSystem.md`; новый слой или правило устройства — в `Docs/Architecture.md`; новая фича — строка в «Карте фич». Где какой тип лежит, здесь не перечисляют — в карте только точка входа.
 
@@ -42,7 +42,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция
 | Фича | Спека | Код |
 |---|---|---|
 | Список забоя: подмена ванильного списка, корзины и лимиты, порядок выбора, вид без пола в движке, лог выбора | `Specs/slaughter-list.md` | `Slaughter/`: `SlaughterListBuilder`, `CullBucket`, `ASM_MapComp` |
-| Правила приоритетов вида: списки правил, возраст вида, правила по тренировке, хедиффам, беременности, чертам и генам Animal Genetics | `Specs/kind-settings.md` | `Settings/KindSettings/KindPrioritySettings/`: `KindPrioritySettings`, `Rules/`, `Common/RuleBucket` |
+| Правила приоритетов вида: списки правил, возраст вида, правила по тренировке, хедиффам, беременности, чертам и генетическим чертам Animal Genetics | `Specs/kind-settings.md` | `Settings/KindSettings/KindPrioritySettings/`: `KindPrioritySettings`, `Rules/`, `Common/RuleBucket` |
 | Спец-правила вида (защита, обязательный забой) и условия особых списков | `Specs/special-rules.md` | `Settings/KindSettings/SpecialSettings/`: `SpecialRulesSet`, `Rules/ConditionSpecialRule`, `Conditions/SpecialListCondition` |
 | Валидация списков правил | `Specs/validation-rules.md` | `KindPrioritySettings/Validation/`, `Alerts/` |
 | Окно настроек вида: вкладки «Приоритеты», «Особые правила», «Общие» | `Specs/kind-settings.md` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/` |
@@ -55,7 +55,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
 | Черты Animal Traits System | — | `Docs/AnimalTraitsSystem.md`, проект интеграции |
-| Гены Animal Genetics — правило приоритетов «{ген} ниже/выше {порог} %» | — | `Docs/AnimalGenetics.md`, проект интеграции |
+| Генетические черты Animal Genetics — правило приоритетов «{генетическая черта} ниже/выше {порог} %» | — | `Docs/AnimalGenetics.md`, проект интеграции |
 
 ## Сборка
 

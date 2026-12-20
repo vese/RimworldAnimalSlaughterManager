@@ -8,15 +8,15 @@
 
 ## Сборка
 
-Мод — два SDK-style `.csproj`, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono): `AnimalSlaughterManager` (весь мод: движок, настройки, окна, точки входа и контракты интеграций) и `Integrations.AnimalTraitsSystem` (отдельная DLL, ссылается на мод). API — через NuGet **`Krafs.Rimworld.Ref` 1.6.*`** (reference-only) и **`Lib.Harmony`** (только компиляция; библиотека уже в игре, отдельный мод Harmony не нужен).
+Мод — три SDK-style `.csproj`, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono): `AnimalSlaughterManager` (весь мод: движок, настройки, окна, точки входа и контракты интеграций), `Integrations.AnimalTraitsSystem` и `Integrations.AnimalGenetics` (каждая интеграция — отдельная DLL, ссылается на мод). API — через NuGet **`Krafs.Rimworld.Ref` 1.6.*`** (reference-only) и **`Lib.Harmony`** (только компиляция; библиотека уже в игре, отдельный мод Harmony не нужен).
 
 ```bash
-dotnet build AnimalSlaughterManager.sln -c Release     # 2 DLL → 1.6/Assemblies/
+dotnet build AnimalSlaughterManager.sln -c Release     # 3 DLL → 1.6/Assemblies/ — мод и две интеграции
 ```
 
 Собранные DLL коммитятся (в `.gitignore` исключены `bin/`, `obj/`, `*.pdb`, `*.xml`). **Перед коммитом — собрать.**
 
-Компиляция идёт против `Krafs.Rimworld.Ref` — игра для неё не нужна. Для интеграции ATS нужен ещё сам мод ATS: проект компилируется против его `AnimalTraits.dll` (путь — `ATS_MOD_DIR` в `.env`, переменная окружения `ATS_MOD_DIR` или `-p:AtsModDir=<папка>`; в поставку мода эта DLL не попадает). Без неё собирается только проект мода.
+Компиляция идёт против `Krafs.Rimworld.Ref` — игра для неё не нужна. Для интеграций нужны сами интегрируемые моды: проект ATS компилируется против его `AnimalTraits.dll` (путь — `ATS_MOD_DIR` в `.env`, переменная окружения `ATS_MOD_DIR` или `-p:AtsModDir=<папка>`), проект Animal Genetics — против его `AnimalGenetics.dll` (`AG_MOD_DIR` теми же тремя способами); в поставку мода эти DLL не попадают. Без папки такого мода собирается только проект мода.
 
 Проверки мода — в `Checks/`: статика, харнессы вне игры над собранными DLL и прогон сценариев в игре через RimBridgeServer (состав и запуск — `Checks/README.md`). Внешний вид окон и таблиц проверяется в игре вручную.
 
@@ -45,7 +45,7 @@ dotnet build AnimalSlaughterManager.sln -c Release     # 2 DLL → 1.6/Assemblie
 ## Совместимость
 
 - **Animal Traits System** (опционально) — поддержка черт животных. Без ATS мод работает, раздел черт недоступен; правила, ссылающиеся на черты, при этом удаляются при загрузке сейва.
-- **Animal Genetics (Continued)** (опционально) — правило приоритетов забоя «{ген} ниже/выше {порог} %» по генам животных (здоровье, урон, скорость, выносливость, мясо, кожа, дикость, молоко/шерсть), порог — от 0 до 200 %. Без мода мод работает, пункта «Ген...» в меню нет; правила по статам самого Animal Genetics при этом удаляются при загрузке сейва, правила по ванильным статам остаются и никого не отбирают. Подробности — `Docs/AnimalGenetics.md`.
+- **Animal Genetics (Continued)** (опционально) — правило приоритетов забоя «{генетическая черта} ниже/выше {порог} %» по генетическим чертам животных (здоровье, урон, скорость, выносливость, мясо, кожа, дикость, молоко/шерсть), порог — от 0 до 200 %. Без мода мод работает, пункта «Генетическая черта...» в меню нет; правила по статам самого Animal Genetics при этом удаляются при загрузке сейва, правила по ванильным статам остаются и никого не отбирают. Подробности — `Docs/AnimalGenetics.md`.
 - **Harmony** — уже встроен в RimWorld 1.6; в сборке мода `Lib.Harmony` участвует только на этапе компиляции, отдельный мод Harmony не требуется.
 - DLC (Royalty, Ideology, Biotech, Anomaly, Odyssey) — загружается после DLC, но работает и без них.
 
@@ -53,7 +53,7 @@ dotnet build AnimalSlaughterManager.sln -c Release     # 2 DLL → 1.6/Assemblie
 
 ```
 About/About.xml               — метаданные мода (описание, зависимости)
-1.6/Assemblies/*.dll          — скомпилированные DLL (мод, ATS-интеграция)
+1.6/Assemblies/*.dll          — скомпилированные DLL (мод, интеграции ATS и Animal Genetics)
 Defs/                         — PawnColumnDef (колонка защиты)
 Patches/                      — XML-патч: колонка защиты в таблице животных
 Languages/{English,Russian}/  — переводы
@@ -65,24 +65,26 @@ Source/AnimalSlaughterManager/                  — мод по фичам: Slau
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — интеграция с ATS (отдельный проект,
                                                  ссылается на мод; как сделать такую же для другого
                                                  мода — Docs/Integrations.md)
+Source/AnimalSlaughterManager.Integrations.AnimalGenetics/    — интеграция с Animal Genetics (отдельный проект,
+                                                 ссылается на мод; Docs/AnimalGenetics.md)
 AnimalSlaughterManager.sln    — solution для IDE
 Docs/Features.md              — схемы фич по проектам (Mermaid)
 AGENTS.md / Docs/ / Specs/    — справка для агента, доки, спеки
 .env.example                  — пути машины: папка мода в игре (DEST для CopyToGame.bat), декомпиляции,
-                                 папка мода ATS; сам .env в .gitignore
+                                 папки модов ATS и Animal Genetics; сам .env в .gitignore
 CopyToGame.bat                — копирование мода в папку DEST из .env без сборки, запуск игры
 BuildAndCopyToGame.bat        — сборка решения, затем CopyToGame.bat
 ```
 
 Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): проекты мода и их связи с RimWorld,
-точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич мода, интеграция ATS.
+точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич мода, интеграции ATS и Animal Genetics.
 
 ## Файлы для Steam Workshop
 
 Для публикации мода в Steam Workshop нужны:
 
 1. **About/About.xml** — описание, автор, packageId, совместимые версии. ✓ Готово.
-2. **1.6/Assemblies/*.dll** — скомпилированные DLL (мод, ATS-интеграция). ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
+2. **1.6/Assemblies/*.dll** — скомпилированные DLL (мод, интеграции ATS и Animal Genetics). ✓ Готово (Harmony уже в игре, отдельная поставка не нужна).
 3. **About/Preview.png** (опционально) — превью мода в списке модов (640×360): иконка мода, название и целые окна менеджера и приоритетов на размытом кадре колонии. ✓ Готово.
 4. **Иконка мода** — `modIconPath` в `About/About.xml` → `Textures/UI/Icons/ASM_ModIcon_932daf.png` (128×128; исходник — `ASM_ModIcon_932daf.svg` рядом). ✓ Готово.
 5. **Превью и скриншоты** — для страницы мастерской: постер 1920×1080 (EN и RU; JPG до 1 МБ для слота превью) и по восемь скриншотов 1920×1080 на язык (менеджер забоя, приоритеты, особые правила, пикер черт, пресеты вида и колонии, гизмо животного, вкладка «Животные»). ✓ Сделаны, лежат в папке `Workshop/` (в репозиторий не добавлены — большой бинарный вес). **Осталось загрузить через Steam.**

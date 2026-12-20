@@ -14,11 +14,13 @@
 [Мод: поток забоя](#мод-поток-забоя) · [Мод: настройки](#мод-настройки) ·
 [Мод: пресеты](#мод-пресеты) · [Мод: окна](#мод-окна) ·
 [Мод: зависимости фич](#мод-зависимости-фич) ·
-[Интеграция ATS](#интеграция-animal-traits-system)
+[Интеграция ATS](#интеграция-animal-traits-system) ·
+[Интеграция Animal Genetics](#интеграция-animal-genetics) ·
+[Интеграция Animal Genetics](#интеграция-animal-genetics)
 
 ## Проекты мода
 
-На выходе две DLL в `1.6/Assemblies/`: сам мод и интеграция ATS.
+На выходе три DLL в `1.6/Assemblies/`: сам мод и две интеграции — ATS и Animal Genetics.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -27,11 +29,16 @@ flowchart LR
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
     RW["RimWorld 1.6<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
+    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов"]
+    AGM["Animal Genetics<br/>чужой мод"]:::vanilla
 
     ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
     MOD -.->|"резолвит реализации<br/>в ServiceRegistry"| ATS
     MOD -->|"Harmony-патчи"| RW
     ATS -->|"ссылается на сборку ATS на сборке;<br/>типы ATS — только при активном ATS"| ATSM
+    AG -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
+    MOD -.->|"резолвит реализации<br/>в ServiceRegistry"| AG
+    AG -->|"ссылается на сборку Animal Genetics на сборке;<br/>типы AG — только при активном моду"| AGM
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
@@ -501,4 +508,41 @@ flowchart TB
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
+```
+
+## Интеграция Animal Genetics
+
+Как и интеграция ATS, сама ничего в сейве не хранит: её правила лежат в списках мода, а статы генетических черт
+берутся у чужого мода напрямую — проект ссылается на сборку Animal Genetics, но её типы встречаются только в `AgApi/`
+(пять методов с `NoInlining`, вызываемые при активном моду). Конвертер файловой формы регистрируется безусловно —
+пресет читается и без мода; источник пунктов меню — только при активном моду. Состав — в README проекта,
+сверенное у мода и устройство правила — в `Docs/AnimalGenetics.md`.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart TB
+    AGM["Animal Genetics (мод mlie.animalgenetics)"]:::vanilla
+
+    subgraph A["Integrations.AnimalGenetics"]
+        ACC["AgApi/<br/>AgApi"]:::entry
+        REGA["AnimalGeneticsRegistration"]:::entry
+
+        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Gene/"]
+            TROS["GeneRuleOptionsSource"]
+            TR["GenePriorityRule<br/>Presets/: PriorityGeneRulePreset<br/>V2PriorityGeneRuleConverter"]
+            TGR["Validation/GeneRuleGroup"]
+        end
+
+        subgraph AFP["Presets/Models/V2/"]
+            TPR["V2PriorityGeneRulePreset<br/>файловый тип Gene"]
+        end
+    end
+
+    REGA -->|"регистрирует конвертер — безусловно"| TPR
+    REGA -->|"регистрирует источник пунктов — только при активном моду"| TROS
+    TROS -->|"подменю генетических черт"| TR
+    TGR -->|"правила одной черты"| TR
+    TPR -->|"файловая форма ↔ DTO"| TR
+    TR -->|"значение черты, подпись, собираемый вид"| ACC
+    ACC -->|"типы Animal Genetics — только при активном моду"| AGM
 ```
