@@ -333,6 +333,20 @@ if (appliesToAnimalMethod is not null)
     string LevelLine(string language) => XDocument.Load(Path.Combine(Meta("AsmDir"), "..", "..", "Languages", language, "Keyed", "ASM.xml")).Descendants("ASM.CondTrainingPartial").Single().Value;
     Check("the level «trained partly, not fully» is named so in both languages, apart from «trained» and from «trained, partially or fully»",
         LevelLine("Russian") + " | " + LevelLine("English"), "Обучено частично, но не полностью | Trained partially, but not fully");
+
+    // The option that adds the rule is named by the common name of what the rule checks — the release's text of its key,
+    // left as it is: no level is named in it (ASM-0027, round 4); its text is read the same way.
+    string GetOptionLine(string language, string key = "ASM.CondTrainingLevel") => XDocument.Load(Path.Combine(Meta("AsmDir"), "..", "..", "Languages", language, "Keyed", "ASM.xml")).Descendants(key).Single().Value;
+    Check("the option of the training-level rule is named by its common name in both languages, no level named in it — the spec rule «Названия пунктов общих правил»",
+        GetOptionLine("Russian") + " | " + GetOptionLine("English"), "Уровень обучения | Training level");
+
+    // The five general options of the hediff and trait rules are named by what the rule checks, in the plural — «Болезни»,
+    // «Раны»… (ASM-0027, round 5: the owner's remark in the issue — not «any …», which read as one of the variants; round 7:
+    // 19.12.2026 «Наличие …» / «… present» replaced at the owner's request); the texts of their keys are read the same way.
+    var generalKeys = new[] { "ASM.CondGeneralAnyDisease", "ASM.CondGeneralAnyInjury", "ASM.CondGeneralAnyLastingInjury", "ASM.CondGeneralAnyImplant", "ASM.CondGeneralAnyTrait" };
+    Check("the five general options of the hediff and trait rules are named by what the rule checks, in the plural, in both languages — no «any» and no «presence» left in them",
+        string.Join(" | ", generalKeys.Select(key => GetOptionLine("Russian", key) + " / " + GetOptionLine("English", key))),
+        "Болезни / Diseases | Раны / Healing injuries | Травмы / Lasting injuries | Импланты / Implants | Черты / Traits");
 }
 
 // The tree under test, for the check that reads its language files.
@@ -666,14 +680,16 @@ if (showImpossibleItems is not null && visibleRowsMethod is not null)
     Check("the search does not find a hidden trait", TableRows(cow, "leader"), "");
     Check("…and finds a shown one", TableRows(cow, "plain"), "AnimalTrait_Plain");
 
-    // The trait items of both menus with the box unticked, for the kind without a trait.
+    // The trait items of both menus with the box unticked, for the kind without a trait. The general item is named by
+    // its general name — ASM.CondGeneralAnyTrait (ASM-0027; the release named it by its «there is» variant,
+    // ASM.CondTraitHas).
     var traitRuleMenu = new List<FloatMenuOption>();
     new TraitRuleOptionsSource().AddRuleOptions(traitRuleMenu, RuleBucket.AdultMale, noTraits, _ => { });
     var traitConditionMenu = new List<FloatMenuOption>();
     new TraitConditionOptionsSource().AddConditionOptions(traitConditionMenu, noTraits, _ => { });
     Check("the trait items of both menus stay with the box unticked — for a kind without a trait too",
         string.Join(", ", traitRuleMenu.Select(option => option.Label)) + " | " + string.Join(", ", traitConditionMenu.Select(option => option.Label)),
-        "ASM.CondAddTrait, ASM.CondTraitHas | ASM.CondAddTrait, ASM.CondTraitHas");
+        "ASM.CondAddTrait, ASM.CondGeneralAnyTrait | ASM.CondAddTrait, ASM.CondGeneralAnyTrait");
 
     ASMMod.Settings = modSettings;
 }

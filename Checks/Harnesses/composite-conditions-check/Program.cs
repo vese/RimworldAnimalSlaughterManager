@@ -255,8 +255,10 @@ var added = new List<IEnumerable<ISpecialRule>>();
 Find.WindowStack.Windows.Clear();
 source.AddRuleOptions(options, SpecialListKind.ForceCull, animalDef, added.Add);
 Console.WriteLine("  " + string.Join(" | ", options.Select(option => option.Label)));
-Check("the add menu ends with the composite entry, after the conditions", $"{options.Count}: {options[0].Label} … {options[^2].Label}, {options[^1].Label}", "15: ASM.CondPregnantHas … ASM.CondTraitHas, ASM.CompositeAdd");
-Check("the conditions stand in the order their sources registered, «injured» and «maimed» among them", string.Join(" | ", options.Take(10).Select(option => option.Label)), "ASM.CondPregnantHas | ASM.CondBondHas | ASM.CondAddDisease | ASM.CondDiseaseAnyHas | ASM.CondAddInjury | ASM.CondInjuryAnyHas | ASM.CondInjuryLastingHas | ASM.CondAddImplant | ASM.CondImplantAnyHas | ASM.CondAddEffect");
+// The options of the general conditions are named by the common name of what the condition checks since ASM-0027, as the add menus' are.
+Check("the add menu ends with the composite entry, after the conditions", $"{options.Count}: {options[0].Label} … {options[^2].Label}, {options[^1].Label}", $"15: {ASMKeys.CondGeneralPregnancy} … {ASMKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
+Check("the conditions stand in the order their sources registered, «injured» and «maimed» among them", string.Join(" | ", options.Take(10).Select(option => option.Label)),
+    $"{ASMKeys.CondGeneralPregnancy} | {ASMKeys.CondGeneralBond} | {ASMKeys.CondAddDisease} | {ASMKeys.CondGeneralAnyDisease} | {ASMKeys.CondAddInjury} | {ASMKeys.CondGeneralAnyInjury} | {ASMKeys.CondGeneralAnyLastingInjury} | {ASMKeys.CondAddImplant} | {ASMKeys.CondGeneralAnyImplant} | {ASMKeys.CondAddEffect}");
 options[^1].action();
 var dialog = Find.WindowStack.Windows.OfType<Dialog_CompositeCondition>().Single();
 Check("the editor opens; the list gets nothing until there is a condition", added.Count, 0);
@@ -280,7 +282,7 @@ string Choose(string label)
 
 version = SettingsChangeTracker.Version;
 Call(dialog, "OpenConditionMenu", root);
-Check("a condition off the root's menu", Choose("ASM.CondInjuryAnyHas"), "all[any:has:Injury]");
+Check("a condition off the root's menu", Choose($"{ASMKeys.CondGeneralAnyInjury}"), "all[any:has:Injury]");
 Check("an added condition is a change told", SettingsChangeTracker.Version - version, 1);
 Check("with the first condition the rule joins the list — once", $"{added.Count}: {string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial))}", "1: cull[all[any:has:Injury] Both/Any]");
 Check("the rule holds the very composite being edited", (added.SelectMany(rules => rules).Single() as ConditionCullRule)!.condition == root, true);
@@ -296,7 +298,7 @@ version = SettingsChangeTracker.Version;
 Call(dialog, "AddGroup", root);
 var group = (CompositeCondition)root.conditions[^1];
 Check("a group takes the other mode than its parent, its menu opens at once, and the group is a change told", $"{Show(root)} / {Find.WindowStack.Windows.OfType<FloatMenu>().Count()} / {SettingsChangeTracker.Version - version}", "all[any:has:Injury, hediff:has:PegLeg, any[]] / 1 / 1");
-Check("the group's first condition", Choose(ASMKeys.CondBondHas), "all[any:has:Injury, hediff:has:PegLeg, any[BondCondition]]");
+Check("the group's first condition", Choose($"{ASMKeys.CondGeneralBond}"), "all[any:has:Injury, hediff:has:PegLeg, any[BondCondition]]");
 
 version = SettingsChangeTracker.Version;
 root.conditions.RemoveAt(0);
@@ -329,7 +331,7 @@ var held = new ConditionProtectRule { condition = Group(CompositeMode.All, Any(H
 var editing = new Dialog_CompositeCondition((CompositeCondition)held.condition, animalDef, onEdited: () => held.FitScope());
 var editingRoot = RootOf(editing);
 Call(editing, "OpenConditionMenu", editingRoot);
-LastMenu().Options.Single(option => option.Label == "ASM.CondPregnantHas").action();
+LastMenu().Options.Single(option => option.Label == $"{ASMKeys.CondGeneralPregnancy}").action();
 Check("a pregnancy added narrows the rule to what the composite takes now", ShowSpecial(held), "protect[all[any:has:Injury, hediff:has:Cut, pregnant:has] keep=2 Adult/Female]");
 editingRoot.conditions.RemoveAt(2);
 Call(editing, "Removed");
@@ -356,13 +358,13 @@ Console.WriteLine("the replace button's menu");
 var rule = new ConditionProtectRule { condition = Has(cut), keepCount = 2 };
 var replaced = new List<IEnumerable<ISpecialRule>>();
 typeof(ConditionSpecialRulesSource).GetMethod("OpenReplaceMenu", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [rule, animalDef, (Action<IEnumerable<ISpecialRule>>)replaced.Add]);
-Check("it ends with the composite entry too", $"{LastMenu().Options.Count}: {LastMenu().Options[^2].Label}, {LastMenu().Options[^1].Label}", "15: ASM.CondTraitHas, ASM.CompositeAdd");
+Check("it ends with the composite entry too", $"{LastMenu().Options.Count}: {LastMenu().Options[^2].Label}, {LastMenu().Options[^1].Label}", $"15: {ASMKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
 LastMenu().Options[^1].action();
 var replacing = Find.WindowStack.Windows.OfType<Dialog_CompositeCondition>().Last();
 var replacingRoot = RootOf(replacing);
 Check("it opens the editor, and the rule keeps its condition until there is a new one", $"{Show(replacingRoot)} / {replaced.Count}", "all[] / 0");
 Call(replacing, "OpenConditionMenu", replacingRoot);
-LastMenu().Options.Single(option => option.Label == "ASM.CondInjuryAnyHas").action();
+LastMenu().Options.Single(option => option.Label == $"{ASMKeys.CondGeneralAnyInjury}").action();
 Check("with the editor's first condition the composite takes the rule's place", string.Join(", ", replaced.SelectMany(rules => rules).Select(ShowSpecial)), "protect[all[any:has:Injury] keep=2 Both/Any]");
 CheckNoErrors("without an error in the log");
 
