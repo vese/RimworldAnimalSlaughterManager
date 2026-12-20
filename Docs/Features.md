@@ -52,6 +52,7 @@ flowchart LR
         PW["Slaughter/Patches/Patch_Window<br/>Patch_AutoSlaughter_Window<br/>Dialog_AutoSlaughter.DoWindowContents"]
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
+        DBG["Settings/IndividualProtection/<br/>IndividualProtectionDebugActions<br/>отладочное действие «ASM / Log individual protection»"]:::entry
     end
 
     subgraph RW["RimWorld"]
@@ -101,12 +102,14 @@ flowchart TB
     subgraph IN["Входы Build"]
         P0["животные карты<br/>MapPawns.SpawnedColonyAnimals"]
         P1["ванильные AutoSlaughterConfig видов<br/>лимиты · allowSlaughterPregnant · allowSlaughterBonded"]:::vanilla
-        SS["SlaughterSettings — все настройки карты<br/>индивидуальная защита исключает животное из кандидатов<br/>состав — на схеме «Настройки»"]
+        SS["SlaughterSettings — все настройки карты<br/>состав — на схеме «Настройки»"]
+        IPSF["IndividualProtectionHelper — защита игры (ASM_GameComp)<br/>исключает животное из кандидатов · HasProtectedOnMap —<br/>есть ли на карте защищённое животное (подмена списка)"]
     end
 
     P0 --> B
     P1 --> B
     SS --> B
+    IPSF --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
     KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
@@ -127,7 +130,9 @@ flowchart TB
     subgraph ST["Settings/"]
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
-        IP["IndividualProtectionSettings<br/>protectedPawnIDs"]
+        IP["IndividualProtectionStore — хранилище защиты игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
+        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
+        IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>Protection · IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, таблица менеджера, гизмо и колонка"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
@@ -140,9 +145,17 @@ flowchart TB
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
+        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
     end
 
-    SS --> GS & IP & PS & KS
+    subgraph LEG["Legacy/"]
+        LSP["IndividualProtection/<br/>LegacySavedProtection — protectedPawnIDs карт<br/>сейвов до переноса: только читает"]
+    end
+
+    SS --> GS & PS & KS
+    GC --> IP
+    IPH -.->|"читает и пишет"| IP
+    LSP -.->|"записи карты уходят в хранилище<br/>при загрузке карты (ASM_MapComp.FinalizeInit)"| IP
     PFH -.->|"флажок вида изменился —<br/>запись следует за ним<br/>(FollowVanilla, через Notify_ConfigChanged)"| PS
     KS --> KP & KPR & SR
     SR --- SRC & SRCN
@@ -158,7 +171,7 @@ flowchart TB
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
-        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
+        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
@@ -170,7 +183,7 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
-        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
+        V4["RuleNamingHelper<br/>имя правила и множества в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
@@ -191,9 +204,11 @@ flowchart TB
     A3 -.->|"условия в меню «добавить»"| SRCN
     A4 -.->|"уведомление без ATS"| SR
     KPR -->|"какие корзины показывает виду"| KSS
+    RT -->|"пункты подменю умений:<br/>показывать ли серые"| IIH
+    SRCN -->|"TrainingConditionOptionsSource:<br/>пункты подменю умений"| IIH
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
-    RP -->|"пометка условия; пункта меню нет и пресет отсеивает,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
+    RP -->|"пометка условия; пункта меню нет, пресет и вставка буфера отсеивают,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
@@ -271,7 +286,8 @@ flowchart TB
 ## Мод: окна
 
 Фичи `AnimalsTab/` (кнопка, колонка, менеджер, окно вида) и `Gizmos/`. Спеки —
-`Specs/slaughter-manager-window.md`, `Specs/kind-settings.md` и `Specs/hidden-elements.md`.
+`Specs/slaughter-manager-window.md`, `Specs/kind-settings.md`, `Specs/hidden-elements.md` и `Specs/impossible-items.md`
+(чекбокс окна настроек мода; сам помощник — в схеме «Мод: настройки»).
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -301,6 +317,7 @@ flowchart TB
 
     subgraph AL["Alerts/"]
         ACP["Alert_PriorityRuleProblems"]
+        MKH["MapKindProblemsHelper<br/>перечень «карта — вид — число проблем»<br/>по картам игры и текст оповещения"]
     end
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
@@ -319,15 +336,16 @@ flowchart TB
     MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    ACP -->|"клик: первый проблемный вид"| KD
+    ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
         CFG["ванильные AutoSlaughterConfig<br/>лимиты → Notify_ConfigChanged;<br/>allowSlaughterBonded · allowSlaughterPregnant — без уведомления"]:::vanilla
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
-        IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
+        IPS["IndividualProtectionHelper →<br/>IndividualProtectionStore<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
+        PTH["PregnantSlaughterToggleHelper<br/>переключатель беременных строки:<br/>клик и протягивание"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
@@ -344,11 +362,14 @@ flowchart TB
     CSR -->|"область пола — только «Любой»<br/>у вида без пола"| KSX
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
+    TBL -->|"нажатие и ведение над значком:<br/>шаг цикла, режим пройденной строки"| PTH
     TBL --> PS
-    TBL -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
+    PTH -->|"Set: запись вида"| PS
+    PTH -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
     DLG -->|"флажок «Беременные»: вид без записи,<br/>последнее изменение после записи"| PS
     TBL --> SLB
-    ACP -.->|"CountProblems"| KPR
+    ACP -->|"GetProblems: карты игры,<br/>текущая карта первой; GetExplanationLines; IsMapView"| MKH
+    MKH -->|"CountProblems"| KPR
     T1 --> KPR
     T3 --> GPS
     IFS -.->|"реализует"| ASEC
@@ -473,9 +494,11 @@ flowchart TB
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
         C8["MapWindow<br/>Ui/ — окно настроек карты"]
+        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов"]
     end
 
     TBL -->|"наследует"| C8
+    TBL -->|"какие строки показывает"| C10
 
     TROS & TRDS -.->|"реализуют"| C1
     TR & TGR -.->|"наследуют"| C2
