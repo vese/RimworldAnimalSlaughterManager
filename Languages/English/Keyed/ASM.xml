@@ -66,6 +66,10 @@
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
+  <ASM.CondHasTrait>Has trait: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>No trait: {0}</ASM.CondNoTrait>
+  <ASM.CondHasDisease>Has disease: {0}</ASM.CondHasDisease>
+  <ASM.CondNoDisease>No disease: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Trained: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
