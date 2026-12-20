@@ -65,6 +65,27 @@ public abstract class SpecialListCondition : IExposable
     /// </summary>
     public virtual string? ScopeTip => null;
 
+    /// <summary>
+    /// The width of the condition's own field in the rule's row — a number the condition keeps and the player edits
+    /// in the row itself; zero when the condition has none. The row asks the condition before its label is laid out:
+    /// the field stands right of the label, the label takes what is left of it.
+    /// </summary>
+    public virtual float GetRowFieldWidth() => 0f;
+
+    /// <summary>
+    /// Draws the condition's own field in the rectangle the row gives it — <see cref="GetRowFieldWidth"/> wide and as
+    /// high as the row's button. The mod knows nothing of the number: the condition draws its field and takes the
+    /// input itself. Drawn on every redraw of the row.
+    /// </summary>
+    public virtual void DrawRowField(Rect rect) { }
+
+    /// <summary>
+    /// What the condition mends in itself once a save loaded it. The game gives no post-load pass to a condition loaded
+    /// inside its rule — Scribe_Deep leaves a loaded object alone from the loading phase on —, so the rule's list hands
+    /// it on (SpecialRulesSet&lt;T&gt;.ExposeData, PostLoadInit). Nothing by default.
+    /// </summary>
+    public virtual void AfterLoad() { }
+
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()
     {

@@ -115,6 +115,8 @@
   <ASM.GeneRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneRuleNeedsAg>
   <ASM.GeneRuleGeneOff>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneRuleGeneOff>
   <ASM.GeneRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneRuleNotGatherable>
+  <ASM.GeneConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneConditionNeedsAg>
+  <ASM.AGNotDetected>Animal Genetics not detected — genetic trait conditions are unavailable.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
