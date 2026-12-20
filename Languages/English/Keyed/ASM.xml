@@ -134,6 +134,8 @@
   <ASM.SettingConfirmGlobalChangeDesc>The "General" tab of a kind's settings window. A change of the age-based slaughter order there reaches every kind that follows the general settings, so the mod asks first. Untick to change without the warning; the warning's own "Don't show this again" box unticks this one.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingShowImpossibleItems>Show impossible items</ASM.SettingShowImpossibleItems>
   <ASM.SettingShowImpossibleItemsDesc>Menu items and trait table rows that animals of this kind cannot have: in the "Training..." submenu, the skills the game does not train this kind in (gray there); in the trait table, the traits Animal Traits System does not give it. Untick to keep both to what suits the kind. The notices on the rules and conditions already in the lists stay.</ASM.SettingShowImpossibleItemsDesc>
+  <ASM.SettingShowRuleProblemsAlert>Show the slaughter priority conflicts alert</ASM.SettingShowRuleProblemsAlert>
+  <ASM.SettingShowRuleProblemsAlertDesc>The alert at the edge of the screen when a kind has duplicates or contradictions in its rule lists; clicking it opens the settings of a kind with problems. Untick to hide the alert; the message on closing a kind's settings window stays either way. On by default.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
