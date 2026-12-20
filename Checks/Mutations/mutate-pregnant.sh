@@ -23,6 +23,7 @@ FILES=(
   "$C/Slaughter/ASM_MapComp.cs"
   "$C/Slaughter/Patches/Patch_Notify.cs"
   "$C/Settings/SlaughterSettings.cs"
+  "$C/Settings/PregnantSlaughter/PregnantSlaughterToggleHelper.cs"
 )
 caught=0
 survived=0

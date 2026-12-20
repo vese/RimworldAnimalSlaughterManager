@@ -1,7 +1,7 @@
 // Breaks one line of the pregnant flag against the vanilla window on purpose: a harness that stays green on a broken
 // build is no check. The caller backs the files up and restores them. A mutation is a literal found once in its file,
 // or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-pregnant.js <worktree> <M1..M14> | --list
+//   node mutate-pregnant.js <worktree> <M1..M20> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -12,6 +12,7 @@ const helper = `${S}/Settings/PregnantSlaughter/PregnantFlagHelper.cs`;
 const comp = `${S}/Slaughter/ASM_MapComp.cs`;
 const notify = `${S}/Slaughter/Patches/Patch_Notify.cs`;
 const rootSettings = `${S}/Settings/SlaughterSettings.cs`;
+const toggleHelper = `${S}/Settings/PregnantSlaughter/PregnantSlaughterToggleHelper.cs`;
 
 const mutations = {
   // Resolve: the record is the mode whatever the flag says — the vanilla checkbox after the table's choice changes nothing.
@@ -42,6 +43,20 @@ const mutations = {
   M13: [settings, /LogHelper\.Message\(map, equal == 1\r?\n[^\r\n]*\r?\n[^\r\n]*\);/, '_ = equal;'],
   // HandDownMap: the map is not given to the pregnant slaughter settings — the lines of the load name no map.
   M14: [rootSettings, 'pregnantSlaughter.map = map;', ''],
+  // GetNext: Defer goes straight to Never — Always is skipped by the click.
+  M15: [toggleHelper, 'PregnantSlaughterMode.Defer => PregnantSlaughterMode.Always,', 'PregnantSlaughterMode.Defer => PregnantSlaughterMode.Never,'],
+  // GetPaintTarget: a passed row takes a step of its own cycle instead of the pressed row's mode.
+  M16: [toggleHelper, 'rowMode == paintMode ? null : paintMode', 'rowMode == paintMode ? null : GetNext(rowMode)'],
+  // GetPaintTarget: a row already in the painted mode is written again, and the manager is told of it.
+  M17: [toggleHelper, 'rowMode == paintMode ? null : paintMode', 'paintMode'],
+  // Set: the vanilla flag is not written with the mode — Defer and Never leave it on, Always off.
+  M18: [toggleHelper, 'config.allowSlaughterPregnant = mode == PregnantSlaughterMode.Always;', ''],
+  // Set: the kind's record is not written — only the flag.
+  M19: [toggleHelper, 'settings.Set(kind, mode);', '_ = settings;'],
+  // FinalizeInit: the load of a map adopts the flags as records again, as the version with the gravship bug did — a new
+  // map gets a record per kind before the ship brings its flags (ASM-0062, «Посадка гравикорабля»).
+  M20: [comp, 'settings.pregnantSlaughter.DropVanillaCopies(map.autoSlaughterManager?.configs ?? []);',
+    'foreach (var config in map.autoSlaughterManager?.configs ?? [])\r\n        {\r\n            if (config?.animal != null)\r\n            {\r\n                settings.pregnantSlaughter.pregnantModes[config.animal] = config.allowSlaughterPregnant ? PregnantSlaughterMode.Always : PregnantSlaughterMode.Never;\r\n            }\r\n        }'],
 };
 
 if (root && id === '--list') {
