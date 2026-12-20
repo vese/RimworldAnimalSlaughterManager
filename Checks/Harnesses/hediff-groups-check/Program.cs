@@ -120,7 +120,9 @@ HediffAnyCondition AnyCond(HediffAnyConditionKind kind, bool has = true) => new(
 // The label a condition by the hediff shows it under: the condition's own, without the «has» around it.
 string LabelOfCondition(HediffDef? hediff) => new HediffCondition { hediff = hediff }.Label["ASM.CondHas[".Length..^1];
 
-// The list's validation: per rule (1-based) its problems, "-" when it has none.
+// The list's validation: per rule (1-based) its problems, "-" when it has none. The first line of a message alone —
+// its headline: a closure message tells of the group's sets on the lines after it, and those are checked whole by
+// closed-sets-check.
 string Problems(params BasePriorityRule[] rules)
 {
     var settings = new KindPrioritySettings();
@@ -130,7 +132,7 @@ string Problems(params BasePriorityRule[] rules)
         settings.Add(true, true, rule);
     }
 
-    return string.Join(" | ", settings.Validate(true, true).Select((problems, index) => $"{index + 1}:" + (problems is { Count: > 0 } ? string.Join(",", problems.Distinct()) : "-")));
+    return string.Join(" | ", settings.Validate(true, true).Select((problems, index) => $"{index + 1}:" + (problems is { Count: > 0 } ? string.Join(",", problems.Distinct().Select(message => message.Split('\n')[0])) : "-")));
 }
 
 // The rule as a message names it: the caption of its row and its 1-based number. No language data outside the game,
@@ -186,20 +188,87 @@ string Labels(IEnumerable<FloatMenuOption> options) => string.Join(", ", options
 
 void Click(List<FloatMenuOption> menu, string label) => menu.Single(option => option.Label == label).action();
 
-const string HediffOptions = "ASM.CondAddDisease, ASM.CondDiseaseAnyHas, ASM.CondAddInjury, ASM.CondInjuryAnyHas, ASM.CondInjuryLastingHas, ASM.CondAddImplant, ASM.CondImplantAnyHas, ASM.CondAddEffect";
-const string OthersBefore = "ASM.CondPregnantHas, ASM.CondBondHas, ";
-const string OthersAfter = ", ASM.CondAddTraining, ASM.CondTrainingLevel, ASM.CondAddTrait, ASM.CondTraitHas";
+// The label of an option of a general rule — one with a «has» and a «has not» variant — under the stand-in's
+// translation, which gives the key for the text: the key of the common name of what the rule checks (ASM-0027). The
+// keys are written as they are, not through ASMKeys: so the harness builds against a build without them and names
+// the options that are wrong there. The names are the conditions' too — the two menus read alike.
+const string PregnancyName = "ASM.CondGeneralPregnancy";
+const string BondName = "ASM.CondGeneralBond";
+const string AnyDiseaseName = "ASM.CondGeneralAnyDisease";
+const string AnyInjuryName = "ASM.CondGeneralAnyInjury";
+const string AnyLastingInjuryName = "ASM.CondGeneralAnyLastingInjury";
+const string AnyImplantName = "ASM.CondGeneralAnyImplant";
+const string AnyTraitName = "ASM.CondGeneralAnyTrait";
+
+string HediffOptions = string.Join(", ", ASMKeys.CondAddDisease, AnyDiseaseName, ASMKeys.CondAddInjury,
+    AnyInjuryName, AnyLastingInjuryName, ASMKeys.CondAddImplant,
+    AnyImplantName, ASMKeys.CondAddEffect);
+string OthersBefore = $"{PregnancyName}, {BondName}, ";
+string OthersAfter = $", {ASMKeys.CondAddTraining}, {ASMKeys.CondTrainingLevel}, {ASMKeys.CondAddTrait}, {AnyTraitName}";
 
 Console.WriteLine("the add menu");
 var menu = OpenMenu(false);
 Check("the adult female bucket: every source's options, the hediff ones in the middle", Labels(menu), OthersBefore + HediffOptions + OthersAfter);
-Check("the adult male bucket has no pregnancy option", Labels(OpenMenu()), OthersBefore.Replace("ASM.CondPregnantHas, ", "") + HediffOptions + OthersAfter);
-Check("a young bucket is the same", Labels(OpenMenu(true, false)), Labels(menu).Replace("ASM.CondPregnantHas, ", ""));
+Check("the adult male bucket has no pregnancy option", Labels(OpenMenu()), OthersBefore.Replace($"{PregnancyName}, ", "") + HediffOptions + OthersAfter);
+Check("a young bucket is the same", Labels(OpenMenu(true, false)), Labels(menu).Replace($"{PregnancyName}, ", ""));
 
-Click(menu, ASMKeys.CondDiseaseAnyHas);
-Click(menu, ASMKeys.CondInjuryAnyHas);
-Click(menu, ASMKeys.CondInjuryLastingHas);
-Click(menu, ASMKeys.CondImplantAnyHas);
+Console.WriteLine("the names of the general rules' options — the spec rule «Названия пунктов общих правил» (ASM-0027)");
+// A general option — of a rule by no concrete hediff, trainable or trait — is named by the common name of what the
+// rule checks, neither by a variant nor by both: a variant alone hides the other one, the two together are a list.
+// What the option does is apart: it adds the «has» variant, one click on the row's label makes it «has not».
+string GetNamesByVariants(List<FloatMenuOption> options, string label)
+{
+    list.Clear(false, true);
+    Click(options, label);
+    var added = list.Get(false, true).Single().Label;
+    list.ChangeVariant(RuleBuckets.GetBucket(false, true), 0);
+    var clicked = list.Get(false, true).Single().Label;
+    list.Clear(false, true);
+
+    return $"{added} / {clicked}";
+}
+
+// The fault of a general option's name: it is one of the rule's two variants, or it names both of them.
+string NameFault(string label, string hasKey, string missingKey) =>
+    label == hasKey || label == missingKey ? "a variant" : label.Contains(hasKey) && label.Contains(missingKey) ? "both variants named" : "none";
+
+// The general rules of both families, by the keys of their two variants and of the common name of their option: the
+// same seven in the priority lists and in the special lists.
+var general = new[]
+{
+    ("pregnancy", ASMKeys.CondPregnantHas, ASMKeys.CondPregnantMissing, PregnancyName),
+    ("bond", ASMKeys.CondBondHas, ASMKeys.CondBondMissing, BondName),
+    ("any disease", ASMKeys.CondDiseaseAnyHas, ASMKeys.CondDiseaseAnyMissing, AnyDiseaseName),
+    ("any injury", ASMKeys.CondInjuryAnyHas, ASMKeys.CondInjuryAnyMissing, AnyInjuryName),
+    ("any lasting injury", ASMKeys.CondInjuryLastingHas, ASMKeys.CondInjuryLastingMissing, AnyLastingInjuryName),
+    ("any implant", ASMKeys.CondImplantAnyHas, ASMKeys.CondImplantAnyMissing, AnyImplantName),
+    ("any trait", ASMKeys.CondTraitHas, ASMKeys.CondTraitMissing, AnyTraitName)
+};
+
+foreach (var (rule, hasKey, missingKey, nameKey) in general)
+{
+    var option = menu.FirstOrDefault(candidate => candidate.Label == nameKey);
+    var byVariants = menu.Where(candidate => candidate.Label.ToString().Contains(hasKey) || candidate.Label.ToString().Contains(missingKey))
+        .Select(candidate => candidate.Label.ToString()).ToArray();
+
+    Check($"«{rule}»: the option is named by the common name of what the rule checks — neither a variant nor both; it adds the «has» variant, one click on the row's label makes it «has not»",
+        option is null
+            ? $"no option named «{nameKey}»; named by the rule's variants: {(byVariants.Length == 0 ? "none" : string.Join("; ", byVariants))}"
+            : $"{option.Label} | fault: {NameFault(option.Label, hasKey, missingKey)} | {GetNamesByVariants(menu, nameKey)}",
+        $"{nameKey} | fault: none | {hasKey} / {missingKey}");
+}
+
+Check("«training level»: the option is named by its common name, not by the one level it adds — the rule it adds is «untrained»",
+    $"{menu.Single(option => option.Label == ASMKeys.CondTrainingLevel).Label} | the rule added: {GetNamesByVariants(menu, ASMKeys.CondTrainingLevel).Split(" / ")[0]}",
+    $"{ASMKeys.CondTrainingLevel} | the rule added: {ASMKeys.CondTrainingNone}");
+Check("the options of the concrete rules keep their names", string.Join(", ", menu.Where(option => option.Label.ToString().StartsWith("ASM.CondAdd")).Select(option => option.Label)),
+    "ASM.CondAddDisease, ASM.CondAddInjury, ASM.CondAddImplant, ASM.CondAddEffect, ASM.CondAddTraining, ASM.CondAddTrait");
+list.Clear(false, true);
+
+Click(menu, AnyDiseaseName);
+Click(menu, AnyInjuryName);
+Click(menu, AnyLastingInjuryName);
+Click(menu, AnyImplantName);
 Check("«sick», «injured», «maimed» and «with an implant» add the rules by any of the kind", string.Join(", ", list.Get(false, true).Select(Show)), "sick, any:has:Injury, any:has:LastingInjury, any:has:Implant");
 list.Clear(false, true);
 
@@ -243,7 +312,7 @@ Check("no hediff: the placeholder", LabelOf(null), "?");
 Check("the rule's label says «has»", Has(psychic).Label, "ASM.CondHas[Psychic burn (PsychicInjury)]");
 Check("and «has not»", HasNot(psychic).Label, "ASM.CondMissing[Psychic burn (PsychicInjury)]");
 Check("a rule without its def shows the placeholder", new HediffPriorityRule().Label, "ASM.CondHas[?]");
-Check("the disease rule's label comes through the same way", new DiseasePriorityRule { disease = animalFlu }.Label, "ASM.CondHas[Flu (Animal_Flu)]");
+Check("the disease rule's label names it a disease", new DiseasePriorityRule { disease = animalFlu }.Label, "ASM.CondHasDisease[Flu (Animal_Flu)]");
 Check("«injured»", Any(HediffAnyKind.Injury).Label, "ASM.CondInjuryAnyHas");
 Check("«not injured»", Any(HediffAnyKind.Injury, false).Label, "ASM.CondInjuryAnyMissing");
 Check("«with an implant»", Any(HediffAnyKind.Implant).Label, "ASM.CondImplantAnyHas");
@@ -309,9 +378,10 @@ Check("«has it not» above «not injured»: an animal with a scar of the hediff
 Check("«has it not» and «maimed» above «not injured»: without injuries, or with a scar — taken by one of them", Problems(HasNot(cut), Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.LastingInjury), 2)}]");
 Check("«maimed» alone above «not injured»: an animal without injuries at all is left to the lower rule", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
 Check("«has it not» and «injured» above «not maimed»", Problems(HasNot(cut), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.Injury), 2)}]");
-Check("the same injury twice: a duplicate, and the second one redundant as well", Problems(Has(cut), Has(cut)), $"1:ASM.ValidationDuplicate[{Ref(Has(cut), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(cut), 1)}],ASM.ValidationRedundant[{Ref(Has(cut), 1)}]");
-Check("«injured» twice: a duplicate, and the second one redundant as well", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury), 1)}]");
-Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
+// A duplicate carries the duplicate message alone: the closure does not mark it redundant as well (the spec's «Дубликат»).
+Check("the same injury twice: a duplicate — the duplicate message alone, no redundant one", Problems(Has(cut), Has(cut)), $"1:ASM.ValidationDuplicate[{Ref(Has(cut), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(cut), 1)}]");
+Check("«injured» twice: a duplicate — the duplicate message alone, no redundant one", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 1)}]");
+Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
 Check("«not injured» and «injured»: every animal is one or the other — the list is closed", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:ASM.ValidationExhausts");
 Check("«has it not», «not injured» and «injured»: the last one closes the list", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:- | 3:ASM.ValidationExhausts");
 Check("«has it not», «not injured», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), $"1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury, false), 2)}, {Ref(Any(HediffAnyKind.Injury), 3)}]");
@@ -368,13 +438,13 @@ Console.WriteLine("rule names in messages");
 // own books, so each is asked: pregnancy, bond, training and traits here, the hediff kinds above.
 Check("the name: the caption of the rule's row and its number in the list", Ref(Any(HediffAnyKind.Injury), 1), "ASM.ValidationRuleRef[ASM.CondInjuryAnyHas, 1]");
 Check("the number is the rule's own: the third rule is named with three", Ref(HasNot(cut), 3), "ASM.ValidationRuleRef[ASM.CondMissing[Cut (Cut)], 3]");
-Check("pregnancy: the same rule twice — each names the other: the captions are alike, the numbers differ",
+Check("pregnancy: the same rule twice — each names the other, and no redundant message: the captions are alike, the numbers differ",
     Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule()),
-    $"1:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new PregnancyPriorityRule(), 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 1)}]");
 Check("pregnancy: «pregnant» and «not pregnant» — the last closes the list and names no rule", Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule { has = false }), "1:- | 2:ASM.ValidationExhausts");
-Check("bond: the same rule twice — each names the other",
+Check("bond: the same rule twice — each names the other, and no redundant message",
     Problems(new BondPriorityRule(), new BondPriorityRule()),
-    $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new BondPriorityRule(), 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}]");
 Check("bond: «not bonded» and «bonded» — the last closes the list", Problems(new BondPriorityRule { has = false }, new BondPriorityRule()), "1:- | 2:ASM.ValidationExhausts");
 Check("training: «trained, partially or fully» above «trained partially» — the lower is redundant, the upper is named",
     Problems(new TrainingGeneralPriorityRule(), new TrainingGeneralPriorityRule { type = TrainingGeneralType.Partial }),
@@ -382,9 +452,9 @@ Check("training: «trained, partially or fully» above «trained partially» —
 Check("traits: «has any trait» above «has a positive one» — the lower is redundant, the upper is named",
     Problems(new TraitGeneralPriorityRule(), new TraitGeneralPriorityRule { type = TraitType.Positive }),
     $"1:- | 2:ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule(), 1)}]");
-Check("traits: the same rule twice — each names the other",
+Check("traits: the same rule twice — each names the other, and no redundant message",
     Problems(new TraitGeneralPriorityRule { type = TraitType.Negative }, new TraitGeneralPriorityRule { type = TraitType.Negative }),
-    $"1:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 2)}] | 2:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}],ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 2)}] | 2:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}]");
 CheckNoErrors("without an error in the log");
 Console.WriteLine("the V2 file form");
 string Tidy(string xml) => Regex.Replace(xml.Replace(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"", "").Replace(" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"", "").Replace("<?xml version=\"1.0\" encoding=\"utf-16\"?>", ""), @"\r?\n\s*", "");
@@ -463,7 +533,8 @@ CheckNoErrors("without an error in the log");
 
 Console.WriteLine("the special lists' add menu: the hediff conditions");
 // The conditions' options stand where the priority lists' hediff options do — after the diseases, before the training.
-const string HediffConditions = "ASM.CondAddInjury, ASM.CondInjuryAnyHas, ASM.CondInjuryLastingHas, ASM.CondAddImplant, ASM.CondImplantAnyHas, ASM.CondAddEffect";
+string HediffConditions = string.Join(", ", ASMKeys.CondAddInjury, AnyInjuryName, AnyLastingInjuryName,
+    ASMKeys.CondAddImplant, AnyImplantName, ASMKeys.CondAddEffect);
 
 // From PR #60 on, the menu ends with the composite entry: the build has the composite condition then. What the entry
 // does is checked by composite-conditions-check.
@@ -479,14 +550,14 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     Find.WindowStack.Windows.Clear();
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
     Check($"the {name} list's menu holds every condition source's options, the hediff ones after the diseases", Labels(options),
-        OthersBefore + "ASM.CondAddDisease, ASM.CondDiseaseAnyHas, " + HediffConditions + OthersAfter + compositeEntry);
+        OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + OthersAfter + compositeEntry);
 
-    Click(options, ASMKeys.CondInjuryAnyHas);
+    Click(options, AnyInjuryName);
     Check($"«injured» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),
         specialList == SpecialListKind.Protect ? "protect[any:has:Injury keep=1 Both/Any]" : "cull[any:has:Injury Both/Any]");
     added.Clear();
 
-    Click(options, ASMKeys.CondInjuryLastingHas);
+    Click(options, AnyLastingInjuryName);
     Check($"«maimed» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),
         specialList == SpecialListKind.Protect ? "protect[any:has:LastingInjury keep=1 Both/Any]" : "cull[any:has:LastingInjury Both/Any]");
     added.Clear();
@@ -502,6 +573,43 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     Check($"an effect of the submenu brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),
         specialList == SpecialListKind.Protect ? "protect[hediff:has:Tipsy keep=1 Both/Any]" : "cull[hediff:has:Tipsy Both/Any]");
 }
+
+Console.WriteLine("the names of the general conditions' options — the spec rule «Названия пунктов общих условий» (ASM-0027)");
+// The same for a general condition of the special lists: the common name is the rule's, the two menus read alike.
+var namedAdded = new List<IEnumerable<ISpecialRule>>();
+var namedOptions = new List<FloatMenuOption>();
+source.AddRuleOptions(namedOptions, SpecialListKind.ForceCull, animalDef, namedAdded.Add);
+
+string GetConditionNamesByVariants(string label)
+{
+    namedAdded.Clear();
+    namedOptions.Single(option => option.Label == label).action();
+    var condition = namedAdded.SelectMany(rules => rules).Cast<ConditionSpecialRule>().Single().condition!;
+    var asAdded = condition.Label;
+    condition.ChangeVariant();
+
+    return $"{asAdded} / {condition.Label}";
+}
+
+foreach (var (rule, hasKey, missingKey, nameKey) in general)
+{
+    var option = namedOptions.FirstOrDefault(candidate => candidate.Label == nameKey);
+    var byVariants = namedOptions.Where(candidate => candidate.Label.ToString().Contains(hasKey) || candidate.Label.ToString().Contains(missingKey))
+        .Select(candidate => candidate.Label.ToString()).ToArray();
+
+    Check($"«{rule}»: the option is named by the common name of what the condition checks — neither a variant nor both; it adds the «has» variant, one click on the row's label makes it «has not»",
+        option is null
+            ? $"no option named «{nameKey}»; named by the condition's variants: {(byVariants.Length == 0 ? "none" : string.Join("; ", byVariants))}"
+            : $"{option.Label} | fault: {NameFault(option.Label, hasKey, missingKey)} | {GetConditionNamesByVariants(nameKey)}",
+        $"{nameKey} | fault: none | {hasKey} / {missingKey}");
+}
+
+Check("«training level»: the option is named by its common name, not by the one level it adds — the condition it adds is «untrained»",
+    $"{namedOptions.Single(option => option.Label == ASMKeys.CondTrainingLevel).Label} | the condition added: {GetConditionNamesByVariants(ASMKeys.CondTrainingLevel).Split(" / ")[0]}",
+    $"{ASMKeys.CondTrainingLevel} | the condition added: {ASMKeys.CondTrainingNone}");
+Check("the options of the concrete conditions keep their names", string.Join(", ", namedOptions.Where(option => option.Label.ToString().StartsWith("ASM.CondAdd")).Select(option => option.Label)),
+    "ASM.CondAddDisease, ASM.CondAddInjury, ASM.CondAddImplant, ASM.CondAddEffect, ASM.CondAddTraining, ASM.CondAddTrait");
+Check("the conditions' options are named as the rules' are", Labels(namedOptions), Labels(menu) + compositeEntry);
 
 var specialOptions = new List<FloatMenuOption>();
 source.AddRuleOptions(specialOptions, SpecialListKind.ForceCull, animalDef, _ => { });
@@ -743,7 +851,18 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
         kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = woundsAndScars ? HediffAnyKind.Injury : HediffAnyKind.Implant });
     }
 
-    string ByTheValidator(BasePriorityRule[] rules) => string.Join(", ", Problems(rules).Split(" | ").Select(entry => entry.Contains("ValidationRedundant") ? "R" : entry.Contains("ValidationExhausts") ? "E" : "-"));
+    // «R» — never the first to take an animal: redundant; «E» exhausting; «D» — a rule with a twin: it carries the
+    // duplicate message alone, not marked redundant whether or not it fires, so the enumeration expects nothing of it.
+    string ByTheValidator(BasePriorityRule[] rules) => string.Join(", ", Problems(rules).Split(" | ").Select(entry => entry.Contains("ValidationRedundant") ? "R" : entry.Contains("ValidationExhausts") ? "E" : entry.Contains("ValidationDuplicate") ? "D" : "-"));
+
+    // The same marks, «D» of the validator standing for either mark of the enumeration.
+    bool IsSameMarking(string byTheValidator, string byTheAnimals)
+    {
+        var validator = byTheValidator.Split(", ");
+        var animals = byTheAnimals.Split(", ");
+
+        return validator.Length == animals.Length && validator.Zip(animals, (mine, theirs) => mine == "D" || mine == theirs).All(same => same);
+    }
 
     string ByTheAnimals(BasePriorityRule[] rules)
     {
@@ -774,7 +893,7 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
         lists++;
         var byTheAnimals = ByTheAnimals(rules);
 
-        if (ByTheValidator(rules) != byTheAnimals)
+        if (!IsSameMarking(ByTheValidator(rules), byTheAnimals))
         {
             differences++;
             Console.WriteLine($"  differs: [{string.Join("; ", rules.Select(Show))}] — the validator says {ByTheValidator(rules)}, the animals {byTheAnimals}");

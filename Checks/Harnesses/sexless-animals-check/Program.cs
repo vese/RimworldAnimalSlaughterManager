@@ -471,11 +471,11 @@ List<FloatMenuOption> Menu(ThingDef kind, RuleBucket bucket)
 
 string ShowMenu(List<FloatMenuOption> options) => string.Join(", ", options.Select(option => $"{option.GetType().Name}: {option.Label}"));
 
-Check("the adult females' list of a kind that can get pregnant: the option", ShowMenu(Menu(cow, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondPregnantHas");
+Check("the adult females' list of a kind that can get pregnant: the option", ShowMenu(Menu(cow, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondGeneralPregnancy");
 Check("of a kind without a sex: no entry at all, gray or plain", ShowMenu(Menu(lumen, RuleBucket.AdultSexless)), "");
 Check("nor in the females' list of it", ShowMenu(Menu(lumen, RuleBucket.AdultFemale)), "");
 Check("of a kind with sexes but no stage to breed at: no entry either", ShowMenu(Menu(insect, RuleBucket.AdultFemale)), "");
-Check("no kind: the option", ShowMenu(Menu(null!, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondPregnantHas");
+Check("no kind: the option", ShowMenu(Menu(null!, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondGeneralPregnancy");
 Check("the young lists and the males' do not offer it", ShowMenu(Menu(cow, RuleBucket.YoungFemale)) + "|" + ShowMenu(Menu(cow, RuleBucket.AdultMale)) + "|" + ShowMenu(Menu(cow, RuleBucket.YoungMale)), "||");
 Menu(cow, RuleBucket.AdultFemale)[0].action!.Invoke();
 Check("the option adds the rule", $"{added.Count} {added[0].GetType().Name} {((PregnancyPriorityRule)added[0]).has}", "1 PregnancyPriorityRule True");
@@ -490,7 +490,7 @@ List<FloatMenuOption> Opened(ThingDef kind, RuleBucket bucket)
 }
 
 settings = new SlaughterSettings();
-Check("the adult females' list of a kind that can get pregnant offers the rule", ShowMenu(Opened(cow, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondPregnantHas");
+Check("the adult females' list of a kind that can get pregnant offers the rule", ShowMenu(Opened(cow, RuleBucket.AdultFemale)), "FloatMenuOption: ASM.CondGeneralPregnancy");
 Check("the adults-without-sex list of a kind without a sex does not", ShowMenu(Opened(lumen, RuleBucket.AdultSexless)), "");
 Check("nor its females' list", ShowMenu(Opened(lumen, RuleBucket.AdultFemale)), "");
 Check("the young-without-sex list does not", ShowMenu(Opened(lumen, RuleBucket.YoungSexless)), "");
@@ -541,12 +541,12 @@ Check("a kind with sexes but no stage to breed at: no entry either", ShowMenu(no
 Check("nothing came through those menus", chosen is null, true);
 var plainMenu = new List<FloatMenuOption>();
 new PregnancyConditionOptionsSource().AddConditionOptions(plainMenu, cow, condition => chosen = condition);
-Check("a kind that can get pregnant: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondPregnantHas");
+Check("a kind that can get pregnant: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondGeneralPregnancy");
 plainMenu[0].action!.Invoke();
 Check("the option adds the condition", $"{chosen!.GetType().Name} {chosen.Label}", "PregnancyCondition ASM.CondPregnantHas");
 plainMenu.Clear();
 new PregnancyConditionOptionsSource().AddConditionOptions(plainMenu, null!, condition => { });
-Check("no kind: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondPregnantHas");
+Check("no kind: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondGeneralPregnancy");
 
 Console.WriteLine("the pregnancy condition's notice of a kind");
 Check("«pregnant» cannot be: the notice", new PregnancyCondition().GetKindWarning(lumen), PregnancyImpossibleTip);
@@ -628,6 +628,12 @@ lists.FromPreset(WithPregnancy(), RuleBucket.YoungFemale, cow);
 Check("in the young females' list of a kind that can get pregnant: the bond alone", Names(lists.Get(RuleBucket.YoungFemale)), "BondPriorityRule");
 lists.FromPreset(WithPregnancy(), RuleBucket.AdultMale);
 Check("in the adult males' list without a kind: the bond alone", Names(lists.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+// A list preset of the one rule that does not belong here alone leaves the list empty: the list is replaced all the
+// same — the outcome a paste of such a buffer shares.
+lists.FromPreset([new PregnancyRulePreset { Has = true }], RuleBucket.AdultMale, cow);
+Check("a list preset of the pregnancy rule alone in the adult males' list of a kind that can get pregnant: the list is empty", lists.Get(RuleBucket.AdultMale).Count, 0);
+lists.FromPreset([new PregnancyRulePreset { Has = true }], RuleBucket.AdultMale);
+Check("in the adult males' list without a kind: empty too", lists.Get(RuleBucket.AdultMale).Count, 0);
 // The rule's own answer about the six buckets, in the settings' order — what the menu and a preset both ask.
 string Belongs(BasePriorityRule rule) => string.Join(" ", KindPrioritySettings.GetBuckets(null).Select(bucket => rule.IsSuitableFor(bucket) ? 1 : 0));
 Check("the pregnancy rule belongs in the adult females' list alone", Belongs(new PregnancyPriorityRule { has = false }), "0 0 1 0 0 0");
@@ -658,6 +664,32 @@ Check("to a kind without a sex: the bond alone", Names(pasted.Get(RuleBucket.Adu
 Check("the copy itself is not touched", copied.Count, 3);
 pasted.Paste(RuleBucket.AdultFemale, copied);
 Check("no kind: every rule", Names(pasted.Get(RuleBucket.AdultFemale)), everyRule);
+// The same copy pasted into a list the pregnancy rule does not belong in (ASM-0060): left out there by the rule's
+// own answer about the bucket — the answer the menu and a preset are given —, whatever the kind and without one;
+// the bond rule, which belongs in every list, comes as a copy.
+pasted.Paste(RuleBucket.AdultMale, copied, cow);
+Check("pasted to the adult males' list of a kind that can get pregnant: the bond alone", Names(pasted.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+pasted.Paste(RuleBucket.YoungFemale, copied, cow);
+Check("…to the young females' list of a kind that can get pregnant: the bond alone", Names(pasted.Get(RuleBucket.YoungFemale)), "BondPriorityRule");
+pasted.Paste(RuleBucket.AdultMale, copied, insect);
+Check("…to the adult males' list of a kind with sexes but no stage to breed at: the bond alone", Names(pasted.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+pasted.Paste(RuleBucket.YoungSexless, copied, lumen);
+Check("…to the young sexless list of a kind without a sex: the bond alone", Names(pasted.Get(RuleBucket.YoungSexless)), "BondPriorityRule");
+pasted.Paste(RuleBucket.AdultMale, copied);
+Check("…to the adult males' list without a kind: the bond alone", Names(pasted.Get(RuleBucket.AdultMale)), "BondPriorityRule");
+pasted.Paste(RuleBucket.YoungFemale, copied);
+Check("…to the young females' list without a kind: the bond alone", Names(pasted.Get(RuleBucket.YoungFemale)), "BondPriorityRule");
+Check("as a copy, not the very rule", ReferenceEquals(pasted.Get(RuleBucket.YoungFemale)[0], copied[0]), false);
+Check("the other lists are not touched by a paste into one", Names(pasted.Get(RuleBucket.AdultFemale)), everyRule);
+// A buffer nothing of which belongs in the list: the paste replaces the list all the same — with nothing. The
+// list had a rule of its own before it; the buffer is not emptied by the paste, so the button stays as it was.
+var pregnancyAlone = new List<BasePriorityRule> { new PregnancyPriorityRule { has = true } };
+Check("the adult males' list has a rule of its own before the paste", pasted.Get(RuleBucket.AdultMale).Count, 1);
+pasted.Paste(RuleBucket.AdultMale, pregnancyAlone, cow);
+Check("a buffer of the pregnancy rule alone pasted to the adult males' list of a kind that can get pregnant leaves the list empty", pasted.Get(RuleBucket.AdultMale).Count, 0);
+Check("the buffer of one rule is not touched by the paste", pregnancyAlone.Count, 1);
+pasted.Paste(RuleBucket.AdultMale, pregnancyAlone);
+Check("…without a kind: the list is empty too", pasted.Get(RuleBucket.AdultMale).Count, 0);
 // The list window's own apply: its browser reads the file and hands the list to the settings — asked of the browser
 // as the game's window, with a list file written the way the mod writes them. The file form needs the converters the
 // game registers at startup: the registrations are run as the game would run them.

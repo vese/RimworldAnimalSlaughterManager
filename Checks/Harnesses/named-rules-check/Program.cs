@@ -48,10 +48,11 @@ void Judge(string name, bool ok, string fact)
 }
 
 // The rules a redundancy message names, by their numbers. No language data outside the game: the stand-in's Translate
-// gives the key with its argument in brackets, and the argument is the named rules, comma-separated.
+// gives the key with its argument in brackets, and the argument is the named rules, comma-separated. The named rules
+// stand on the message's first line: the lines after it tell of the group's sets (closed-sets-check checks those).
 int[] Numbers(string message)
 {
-    var found = Regex.Match(message, @"^ASM\.ValidationRedundant\[(.*)\]$");
+    var found = Regex.Match(message, @"^ASM\.ValidationRedundant\[(.*)\](?:\n|$)");
 
     if (!found.Success)
     {
@@ -368,7 +369,10 @@ List<List<string>> Whole(BasePriorityRule[] rules)
     return settings.Validate(true, true);
 }
 
-(bool[] redundant, bool[] exhausts) Flags(List<List<string>> problems)
+// The validator's marks. With <paramref name="rules"/>: the later rule of a duplicate pair never fires — the duplicate
+// message it carries stands for the redundant one, which the closure no longer gives it (the spec's «Дубликат»); the
+// earlier one carries the message too, and fires.
+(bool[] redundant, bool[] exhausts) Flags(List<List<string>> problems, BasePriorityRule[]? rules = null)
 {
     var redundant = new bool[problems.Count];
     var exhausts = new bool[problems.Count];
@@ -384,6 +388,10 @@ List<List<string>> Whole(BasePriorityRule[] rules)
             else if (message.StartsWith(ASMKeys.ValidationExhausts))
             {
                 exhausts[i] = true;
+            }
+            else if (message.StartsWith(ASMKeys.ValidationDuplicate) && rules is not null && rules.Take(i).Any(rule => rule.IsDuplicate(rules[i])))
+            {
+                redundant[i] = true;
             }
         }
     }
@@ -506,7 +514,7 @@ void Scan(World world, string part, IEnumerable<BasePriorityRule[]> lists)
     {
         count++;
         var problems = Whole(rules);
-        var (redundant, exhausts) = Flags(problems);
+        var (redundant, exhausts) = Flags(problems, rules);
         var (trueRedundant, trueExhausts) = Truth(rules, world.Animals);
         var differs = false;
 
@@ -514,7 +522,9 @@ void Scan(World world, string part, IEnumerable<BasePriorityRule[]> lists)
         {
             if (!world.Outside(rules[i]))
             {
-                var fault = Fault(redundant[i], exhausts[i], trueRedundant[i], trueExhausts[i]);
+                // A rule with a twin carries the duplicate message alone, marked redundant or not: the enumeration expects nothing more of it.
+                var twin = problems[i]?.Any(message => message.StartsWith(ASMKeys.ValidationDuplicate)) == true;
+                var fault = twin && !exhausts[i] ? null : Fault(redundant[i], exhausts[i], trueRedundant[i], trueExhausts[i]);
 
                 if (fault != null)
                 {

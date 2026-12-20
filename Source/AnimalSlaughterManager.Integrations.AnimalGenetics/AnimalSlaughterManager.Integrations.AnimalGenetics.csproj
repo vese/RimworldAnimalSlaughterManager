@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RimWorld 1.7 mods target .NET 10. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>AnimalSlaughterManager.Integrations.AnimalGenetics</AssemblyName>
+    <RootNamespace>ASM</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+
+    <OutputPath>..\..\1.7\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <DebugType>none</DebugType>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    <!-- The build would otherwise leave a deps.json beside the DLL. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <!-- The integration calls Animal Genetics's own types, so it needs the mod's assembly to compile. Where it is:
+       the AgModDir property, else the AG_MOD_DIR environment variable, else the AG_MOD_DIR line of the repo's .env. -->
+  <PropertyGroup>
+    <EnvFile>$(MSBuildThisFileDirectory)..\..\.env</EnvFile>
+    <AgModDir Condition="'$(AgModDir)' == ''">$(AG_MOD_DIR)</AgModDir>
+    <AgModDir Condition="'$(AgModDir)' == '' and Exists('$(EnvFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(EnvFile)')), 'AG_MOD_DIR=([^\r\n]*)').Groups[1].Value)</AgModDir>
+    <AnimalGeneticsAssembly>$(AgModDir)\1.7\Assemblies\AnimalGenetics.dll</AnimalGeneticsAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The mod is referenced at compile time only: its DLL is the mod's own, never shipped with the integration. -->
+    <ProjectReference Include="..\AnimalSlaughterManager\AnimalSlaughterManager.csproj" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckAnimalGeneticsAssembly" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AnimalGeneticsAssembly)')" Text="Animal Genetics's AnimalGenetics.dll is not found at '$(AnimalGeneticsAssembly)'. The integration compiles against it: set AG_MOD_DIR in .env (see .env.example), or pass -p:AgModDir=&lt;Animal Genetics mod folder&gt;. Without Animal Genetics only the mod itself builds: dotnet build Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj" />
+  </Target>
+
+  <!-- Animal Genetics's DLL is given to the compiler after the references are resolved, not as a Reference item: the
+       mod's 1.6 build is made against .NET Framework 4.8, and the resolver drops a reference made against a newer
+       framework than this project's (MSB3274) — a warning the build must not have. RimWorld loads the player's copy
+       and the integration binds to it by name; nothing of the mod is copied to the output. -->
+  <Target Name="AddAnimalGeneticsReference" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Include="$(AnimalGeneticsAssembly)" />
+    </ItemGroup>
+  </Target>
+
+</Project>
