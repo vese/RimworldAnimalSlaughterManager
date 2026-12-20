@@ -15,7 +15,7 @@
 
 Схемы фич по проектам (Mermaid; рёбра — ссылки на типы, вычисленные по коду) — `Docs/Features.md`:
 проекты мода, точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич,
-интеграция ATS. При переносе типа между фичами — править и схему.
+интеграции ATS и Animal Genetics. При переносе типа между фичами — править и схему.
 
 Что куда пишется, чтобы справка не росла: поведение — в спеку, не сюда; сверенное у игры или чужого мода — одной строкой в `Docs/RimworldApi.md` или `Docs/AnimalTraitsSystem.md`; новый слой или правило устройства — в `Docs/Architecture.md`; новая фича — строка в «Карте фич». Где какой тип лежит, здесь не перечисляют — в карте только точка входа.
 
@@ -23,7 +23,7 @@
 
 ```
 About/, Defs/, Patches/      метаданные мода; колонка индивидуальной защиты: def и её вставка в таблицу «Животные»
-1.6/Assemblies/              DLL 1.6 (мод, интеграция ATS)
+1.6/Assemblies/              DLL 1.6 (мод, интеграции ATS и Animal Genetics)
 Languages/                   переводы (English, Russian)
 Textures/                    иконки: UI/Icons/ASM_<имя>_932daf
 Docs/, Specs/                справка (этот файл — индекс), схемы фич, спеки поведения
@@ -31,6 +31,8 @@ Checks/                      автоматические проверки — �
 Source/AnimalSlaughterManager/                                  мод, один проект; фичи — в «Карте фич»
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/  интеграция ATS: отдельный проект и DLL,
                                                               ссылается на мод (не наоборот); состав — в её README
+Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция Animal Genetics: отдельный проект и DLL,
+                                                              ссылается на мод (не наоборот); Docs/AnimalGenetics.md
 ```
 
 ## Карта фич
@@ -40,7 +42,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/  интеграц
 | Фича | Спека | Код |
 |---|---|---|
 | Список забоя: подмена ванильного списка, корзины и лимиты, порядок выбора, вид без пола в движке, лог выбора | `Specs/slaughter-list.md` | `Slaughter/`: `SlaughterListBuilder`, `CullBucket`, `ASM_MapComp` |
-| Правила приоритетов вида: списки правил, возраст вида, правила по тренировке, хедиффам, беременности, чертам | `Specs/kind-settings.md` | `Settings/KindSettings/KindPrioritySettings/`: `KindPrioritySettings`, `Rules/`, `Common/RuleBucket` |
+| Правила приоритетов вида: списки правил, возраст вида, правила по тренировке, хедиффам, беременности, чертам и генетическим чертам Animal Genetics | `Specs/kind-settings.md` | `Settings/KindSettings/KindPrioritySettings/`: `KindPrioritySettings`, `Rules/`, `Common/RuleBucket` |
 | Спец-правила вида (защита, обязательный забой) и условия особых списков | `Specs/special-rules.md` | `Settings/KindSettings/SpecialSettings/`: `SpecialRulesSet`, `Rules/ConditionSpecialRule`, `Conditions/SpecialListCondition` |
 | Валидация списков правил | `Specs/validation-rules.md` | `KindPrioritySettings/Validation/`, `Alerts/` |
 | Окно настроек вида: вкладки «Приоритеты», «Особые правила», «Общие» | `Specs/kind-settings.md` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/` |
@@ -53,16 +55,17 @@ Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/  интеграц
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
 | Черты Animal Traits System | — | `Docs/AnimalTraitsSystem.md`, проект интеграции |
+| Генетические черты Animal Genetics — правило приоритетов «{генетическая черта} ниже/выше {порог} %» | — | `Docs/AnimalGenetics.md`, проект интеграции |
 
 ## Сборка
 
-Мод — два SDK-style .csproj, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono), ссылается на API через NuGet **`Krafs.Rimworld.Ref` 1.6.\*** (reference-only, игра для сборки не нужна) и **`Lib.Harmony` 2.\*** (только компиляция; сама библиотека уже в игре).
+Мод — три SDK-style .csproj, `net472` (RimWorld 1.6 = Unity 2022.3 / Mono), ссылается на API через NuGet **`Krafs.Rimworld.Ref` 1.6.\*** (reference-only, игра для сборки не нужна) и **`Lib.Harmony` 2.\*** (только компиляция; сама библиотека уже в игре).
 
 ```bash
-dotnet build AnimalSlaughterManager.sln -c Release   # две DLL в 1.6/Assemblies/: мод и интеграция ATS (мод ни на что не ссылается, поэтому одного его проекта мало)
+dotnet build AnimalSlaughterManager.sln -c Release   # три DLL в 1.6/Assemblies/: мод и две интеграции — ATS и Animal Genetics (мод ни на что не ссылается, поэтому одного его проекта мало)
 ```
 
-Интеграция компилируется против `AnimalTraits.dll` самого ATS (`ATS_MOD_DIR`); без неё решение не собирается — только проект мода `Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj`. Сборка мода от ATS не зависит.
+Интеграции компилируются против `AnimalTraits.dll` самого ATS (`ATS_MOD_DIR`) и `AnimalGenetics.dll` самого Animal Genetics (`AG_MOD_DIR`); без них решение не собирается — только проект мода `Source/AnimalSlaughterManager/AnimalSlaughterManager.csproj`. Сборка мода от них не зависит.
 
 Собранные DLL коммитятся (в `.gitignore` исключены только `**/bin`, `**/obj`, `**/Assemblies/*.pdb|*.xml`). **Перед коммитом — собрать.**
 
