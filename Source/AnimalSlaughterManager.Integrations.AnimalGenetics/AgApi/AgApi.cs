@@ -9,10 +9,10 @@ namespace ASM;
 
 /// <summary>
 /// The integration's calls to Animal Genetics (AG, <c>mlie.animalgenetics</c>): whether it is running, the stats it
-/// makes genes of, a gene's name, an animal's value of a gene and whether a kind is gatherable. The integration
+/// makes genetic traits of, a genetic trait's name, an animal's value of a genetic trait and whether a kind is gatherable. The integration
 /// references AG's assembly, so the rest of it must stay free of AG's types: they live only in the methods at the
 /// end, asked only with AG active.
-/// A gene is a <see cref="StatDef"/> of AG's <c>Constants.AffectedStats</c>; its value is a share of the norm — 1.0
+/// A genetic trait is a <see cref="StatDef"/> of AG's <c>Constants.AffectedStats</c>; its value is a share of the norm — 1.0
 /// is 100 %.
 /// </summary>
 public static class AgApi
@@ -22,20 +22,20 @@ public static class AgApi
     /// <summary>Whether Animal Genetics is among the running mods.</summary>
     public static bool IsActive => ModsConfig.IsActive(PackageId);
 
-    /// <summary>The stats Animal Genetics makes genes of, in its own order — the wildness only while its own
+    /// <summary>The stats Animal Genetics makes genetic traits of, in its own order — the wildness only while its own
     /// setting has it on; empty without the mod.</summary>
     public static IReadOnlyList<StatDef> GetGenes() => IsActive ? GetGenesCore() : Array.Empty<StatDef>();
 
-    /// <summary>Whether Animal Genetics counts the gene now: it is among its genes — the wildness leaves them
+    /// <summary>Whether Animal Genetics counts the genetic trait now: it is among its genetic traits — the wildness leaves them
     /// when its own setting is off.</summary>
     public static bool IsGeneTracked(StatDef? gene) => gene != null && GetGenes().Contains(gene);
 
-    /// <summary>A gene's name as Animal Genetics itself names it — by the mod's own translations.</summary>
+    /// <summary>A genetic trait's name as Animal Genetics itself names it — by the mod's own translations.</summary>
     public static string GetGeneLabel(StatDef gene) => IsActive ? GetGeneLabelCore(gene) : gene.LabelCap.ToString();
 
     /// <summary>
-    /// The animal's value of the gene. False when there is nothing to read: the mod is off, does not count the
-    /// gene — or the record holds no finite number (a spoiled record of a foreign save) — a rule by it matches
+    /// The animal's value of the genetic trait. False when there is nothing to read: the mod is off, does not count the
+    /// genetic trait — or the record holds no finite number (a spoiled record of a foreign save) — a rule by it matches
     /// no animal, in neither direction.
     /// </summary>
     public static bool TryGetGeneValue(Pawn pawn, StatDef? gene, out float value)
@@ -53,7 +53,7 @@ public static class AgApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] reading the gene {gene.defName} failed: {ex}");
+            Log.Error($"[ASM] reading the genetic trait {gene.defName} failed: {ex}");
             value = 1f;
             return false;
         }
@@ -67,11 +67,11 @@ public static class AgApi
         return true;
     }
 
-    /// <summary>Whether Animal Genetics gives its yield gene to animals of the kind: it does when the kind has
+    /// <summary>Whether Animal Genetics gives its yield genetic trait to animals of the kind: it does when the kind has
     /// one of the comps the mod gathers from.</summary>
     public static bool IsGatherable(ThingDef kind) => IsActive && IsGatherableCore(kind);
 
-    /// <summary>Whether the stat is the yield gene of Animal Genetics — the one gene asked of the kind.</summary>
+    /// <summary>Whether the stat is the yield genetic trait of Animal Genetics — the one genetic trait asked of the kind.</summary>
     public static bool IsYieldGene(StatDef? gene) => gene != null && IsActive && IsYieldGeneCore(gene);
 
     // Animal Genetics's types appear only in these methods, asked only with the mod active: the rest of the
@@ -83,7 +83,7 @@ public static class AgApi
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static string GetGeneLabelCore(StatDef gene) => AnimalGenetics.Constants.GetLabel(gene);
 
-    // The mod's own reader: the wildness of a humanlike is the norm, an animal's gene is its record — 1.0 without one.
+    // The mod's own reader: the wildness of a humanlike is the norm, an animal's genetic trait is its record — 1.0 without one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static float GetGeneValueCore(Pawn pawn, StatDef gene) => AnimalGenetics.Genes.GetGene(pawn, gene);
 
