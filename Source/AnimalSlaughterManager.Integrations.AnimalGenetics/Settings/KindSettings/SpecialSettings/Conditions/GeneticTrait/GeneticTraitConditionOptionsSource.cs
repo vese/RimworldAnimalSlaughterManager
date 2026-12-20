@@ -14,27 +14,27 @@ namespace ASM;
 /// itself answers for the kind (SpecialListCondition.WorksForKind), so a preset applied to the kind leaves out the same
 /// rule the menu does not offer.
 /// </summary>
-public sealed class GeneConditionOptionsSource : IConditionOptionsSource
+public sealed class GeneticTraitConditionOptionsSource : IConditionOptionsSource
 {
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        var offered = AgApi.GetGenes().Where(gene => new GeneCondition { gene = gene }.WorksForKind(animalDef)).ToList();
+        var offered = AgApi.GetGeneticTraits().Where(geneticTrait => new GeneticTraitCondition { geneticTrait = geneticTrait }.WorksForKind(animalDef)).ToList();
 
         if (offered.Count == 0)
         {
             return;
         }
 
-        options.Add(new FloatMenuOption(ASMKeys.CondAddGene.Translate(), () => OpenGeneMenu(offered, addCondition)));
+        options.Add(new FloatMenuOption(ASMKeys.CondAddGeneticTrait.Translate(), () => OpenGeneticTraitMenu(offered, addCondition)));
     }
 
     // Every option is named as the mod names the genetic trait — without the direction and the threshold;
     // the condition a chosen one adds is the «{genetic trait} below 100 %» variant.
-    private static void OpenGeneMenu(List<StatDef> genes, Action<SpecialListCondition> addCondition)
+    private static void OpenGeneticTraitMenu(List<StatDef> geneticTraits, Action<SpecialListCondition> addCondition)
     {
-        var options = genes.Select(gene => new FloatMenuOption(
-            AgApi.GetGeneLabel(gene),
-            () => addCondition(new GeneCondition { gene = gene }))).ToList();
+        var options = geneticTraits.Select(geneticTrait => new FloatMenuOption(
+            AgApi.GetGeneticTraitLabel(geneticTrait),
+            () => addCondition(new GeneticTraitCondition { geneticTrait = geneticTrait }))).ToList();
 
         Find.WindowStack.Add(new FloatMenu(options));
     }
