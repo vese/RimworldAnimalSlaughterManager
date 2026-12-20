@@ -332,6 +332,8 @@ flowchart TB
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     SET -.->|"hideVanillaSlaughterButton"| BTN
     T3 -.->|"confirmGlobalChange"| SET
+    SET -.->|"showRuleProblemsAlert"| ACP
+    ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
     KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
