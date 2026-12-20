@@ -44,9 +44,10 @@ public abstract class BasePriorityRule : IExposable
     public virtual bool IsDuplicate(BasePriorityRule other) => false;
 
     /// <summary>
-    /// A notice for the rule's row when the rule cannot work for the kind's animals as they can be in this game;
-    /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and
-    /// keeps matching. Asked on every redraw of the row.
+    /// A notice for the rule's row about the kind; null when there is nothing to notice. A notice, not a validation
+    /// problem: the rule stays in the list and keeps matching. Asked on every redraw of the row. Two cases, two texts:
+    /// the rule cannot work for the kind's animals as they can be in this game, or every animal of the kind meets it —
+    /// «without» a trait the kind is never given, a training level of a kind the game can't train.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
