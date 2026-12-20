@@ -1,6 +1,6 @@
 namespace ASM;
 
-/// <summary>The V2 file conversion of the gene priority rule.</summary>
+/// <summary>The V2 file conversion of the genetic trait priority rule.</summary>
 public class V2PriorityGeneRuleConverter : V2PriorityRuleConverter<PriorityGeneRulePreset, V2PriorityGeneRulePreset>
 {
     protected override V2PriorityGeneRulePreset ToFileModel(PriorityGeneRulePreset dto) => new() { Above = dto.Above, Threshold = dto.Threshold, Gene = dto.Gene };

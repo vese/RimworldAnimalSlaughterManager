@@ -104,13 +104,13 @@
   <ASM.Condition>Условие</ASM.Condition>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
-  <ASM.CondAddGene>Ген...</ASM.CondAddGene>
+  <ASM.CondAddGene>Генетическая черта...</ASM.CondAddGene>
   <ASM.CondGeneBelow>{0} ниже {1} %</ASM.CondGeneBelow>
   <ASM.CondGeneAbove>{0} выше {1} %</ASM.CondGeneAbove>
-  <ASM.GeneThresholdTip>Порог в процентах; 100 % — ген без отклонения</ASM.GeneThresholdTip>
+  <ASM.GeneThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneThresholdTip>
   <ASM.GeneRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneRuleNeedsAg>
-  <ASM.GeneRuleGeneOff>Animal Genetics не учитывает этот ген в текущих настройках</ASM.GeneRuleGeneOff>
-  <ASM.GeneRuleNotGatherable>Animal Genetics даёт этот ген только собираемым животным — молока, шерсти, яиц</ASM.GeneRuleNotGatherable>
+  <ASM.GeneRuleGeneOff>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneRuleGeneOff>
+  <ASM.GeneRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneRuleNotGatherable>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>

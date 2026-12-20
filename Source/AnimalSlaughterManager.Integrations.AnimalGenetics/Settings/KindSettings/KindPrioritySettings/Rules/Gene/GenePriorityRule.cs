@@ -8,8 +8,8 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The rule of an Animal Genetics gene: the animal whose value of the gene is below or above the threshold — a
-/// share of the norm, 100 % being the gene without a deviation. One gene; the direction is switched by a click
+/// The rule of an Animal Genetics genetic trait: the animal whose value of the genetic trait is below or above the threshold — a
+/// share of the norm, 100 % being the genetic trait without a deviation. One genetic trait; the direction is switched by a click
 /// on the label, the threshold is edited in the field of the row. A value exactly at the threshold is neither
 /// below nor above it.
 /// </summary>
@@ -18,11 +18,11 @@ public class GenePriorityRule : BasePriorityRule
     /// <summary>The threshold field takes whole percents, from this lowest …</summary>
     public const int MinThresholdPercent = 0;
 
-    /// <summary>… to this highest one: twice the norm. Animal Genetics caps no gene, and its values cluster
+    /// <summary>… to this highest one: twice the norm. Animal Genetics caps no genetic trait, and its values cluster
     /// around the norm.</summary>
     public const int MaxThresholdPercent = 200;
 
-    /// <summary>The norm — the threshold of a new rule: the value of an animal the mod gave no gene.</summary>
+    /// <summary>The norm — the threshold of a new rule: the value of an animal the mod gave no genetic trait.</summary>
     public const float DefaultThreshold = 1f;
 
     /// <summary>The width of the threshold field in the row: three digits and the margins of the field.</summary>
@@ -74,7 +74,7 @@ public class GenePriorityRule : BasePriorityRule
 
     public override bool Matches(Pawn? p)
     {
-        // Without a value to read — the mod is off or does not count the gene — the rule matches no animal.
+        // Without a value to read — the mod is off or does not count the genetic trait — the rule matches no animal.
         if (p == null || !AgApi.TryGetGeneValue(p, gene, out var value))
         {
             return false;
@@ -104,7 +104,7 @@ public class GenePriorityRule : BasePriorityRule
         return AgApi.IsActive ? ASMKeys.GeneRuleGeneOff.Translate() : ASMKeys.GeneRuleNeedsAg.Translate();
     }
 
-    // The yield gene is given to gatherable animals alone; such a rule is neither offered to the other kinds
+    // The yield genetic trait is given to gatherable animals alone; such a rule is neither offered to the other kinds
     // nor brought to them by a preset.
     public override bool WorksForKind(ThingDef? animalDef) =>
         animalDef == null || !AgApi.IsYieldGene(gene) || AgApi.IsGatherable(animalDef);

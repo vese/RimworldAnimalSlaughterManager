@@ -5,13 +5,13 @@ using System.Linq;
 namespace ASM;
 
 /// <summary>
-/// Gene axis (Specs/validation-rules.md, «Спека 11»): per gene two half-lines of values — «below the threshold»
+/// Genetic trait axis (Specs/validation-rules.md, «Спека 11»): per genetic trait two half-lines of values — «below the threshold»
 /// and «above it»; a value exactly at a threshold is in neither. A rule claims the half-line of its direction
-/// from its own threshold. Rules of different genes are independent: a gene's claims close nothing of another's.
+/// from its own threshold. Rules of different genetic traits are independent: a genetic trait's claims close nothing of another's.
 /// </summary>
 public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
 {
-    // What the rules above have claimed of a gene: the index of the rule that claimed «below» and of the one
+    // What the rules above have claimed of a genetic trait: the index of the rule that claimed «below» and of the one
     // that claimed «above»; null while unclaimed.
     private sealed class Claim
     {
@@ -20,7 +20,7 @@ public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
         public int? Above;
     }
 
-    private readonly Dictionary<string, Claim> claims = new(); // defName of the gene → what is claimed
+    private readonly Dictionary<string, Claim> claims = new(); // defName of the genetic trait → what is claimed
 
     protected override void AcceptData(BasePriorityRule rule)
     {

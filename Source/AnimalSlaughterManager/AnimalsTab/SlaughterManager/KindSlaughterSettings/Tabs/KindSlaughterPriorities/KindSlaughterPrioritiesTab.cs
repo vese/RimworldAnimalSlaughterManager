@@ -279,7 +279,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 
         var labelWidth = groupLeft - UIConstants.GapX - left;
 
-        // The rule's own field — the threshold of a gene rule — stands left of the icons; the label takes what is left.
+        // The rule's own field — the threshold of a genetic trait rule — stands left of the icons; the label takes what is left.
         var fieldWidth = rule.GetRowFieldWidth();
 
         if (fieldWidth > 0f)
