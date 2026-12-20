@@ -4,7 +4,8 @@ namespace ASM;
 
 /// <summary>
 /// Mod settings, serialized to the mod's config: the verbose-logging toggle, the hidden vanilla button, the
-/// asking before a global age direction changes and the showing of the items a kind can't use.
+/// asking before a global age direction changes, the showing of the items a kind can't use and the signals in
+/// the slaughter order.
 /// </summary>
 public class ASMSettings : ModSettings
 {
@@ -24,12 +25,19 @@ public class ASMSettings : ModSettings
     /// (<c>ImpossibleItemsHelper</c>).</summary>
     public bool showImpossibleItems = true;
 
+    /// <summary>Whether the signals — the good and the bad trait counts and the sickness — take their place in the
+    /// order the animals of one rank by the priority rules are culled in (<c>SlaughterListBuilder.SortBucket</c>):
+    /// rank, the next rules matched, the signals, the age. Off, the age follows the rules at once; the signals are
+    /// still computed and shown in the verbose log (<c>Specs/slaughter-list.md</c>).</summary>
+    public bool useSlaughterSignals = true;
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref enableLogging, "enableLogging", false);
         Scribe_Values.Look(ref hideVanillaSlaughterButton, "hideVanillaSlaughterButton", false);
         Scribe_Values.Look(ref confirmGlobalChange, "confirmGlobalChange", true);
         Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);
+        Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
         base.ExposeData();
     }
 }

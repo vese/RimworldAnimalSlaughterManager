@@ -117,7 +117,7 @@
   <ASM.ValidationSetsClosedAbove>Sets closed by the rules above: {0}</ASM.ValidationSetsClosedAbove>
   <ASM.ValidationSetsCloses>Set closed by this rule: {0}</ASM.ValidationSetsCloses>
   <ASM.ValidationSetsClosesNone>Set closed by this rule: nothing</ASM.ValidationSetsClosesNone>
-  <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Remaining animals are sorted by age from the settings above.</ASM.PriorityHelp>
+  <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Animals matching one and the same condition are ordered by the other conditions they match, top to bottom (the animal matching the higher one is kept longer), then by good and bad traits and by sickness — while the mod setting keeps them in — and by age from the settings above.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Slaughter priority conflicts</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Hide the vanilla auto-slaughter window button</ASM.SettingHideVanillaSlaughterButton>
   <ASM.SettingHideVanillaSlaughterButtonDesc>The button above the animal list. It opens the vanilla window of auto-slaughter limits, and the slaughter manager sets the same limits. With the button hidden, the manager's button takes its place.</ASM.SettingHideVanillaSlaughterButtonDesc>
@@ -127,6 +127,8 @@
   <ASM.SettingShowImpossibleItemsDesc>Menu items and trait table rows that animals of this kind cannot have: in the "Training..." submenu, the skills the game does not train this kind in (gray there); in the trait table, the traits Animal Traits System does not give it. Untick to keep both to what suits the kind. The notices on the rules and conditions already in the lists stay.</ASM.SettingShowImpossibleItemsDesc>
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
+  <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
+  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules rank equal are ordered by their signals: fewer good traits are culled first, then more bad ones, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System. On by default.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
