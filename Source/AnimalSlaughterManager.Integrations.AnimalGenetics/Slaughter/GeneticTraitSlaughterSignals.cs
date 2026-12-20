@@ -10,7 +10,7 @@ namespace ASM;
 /// is counted by the value the mod itself counts it by (1 / the value: a larger value is the better one). The source's
 /// value is their mean, one dimension of the animal's signal, of the same range as the traits of Animal Traits System.
 /// </summary>
-public sealed class GeneSlaughterSignals : IPawnSlaughterSignals
+public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
 {
     public string Name => "genetic traits";
 
@@ -21,16 +21,16 @@ public sealed class GeneSlaughterSignals : IPawnSlaughterSignals
 
         // Every genetic trait the mod counts for the animal now; the yield one has no meaning for a kind with nothing
         // to gather — the same list the mod's own mean goes by.
-        foreach (var gene in AgApi.GetGenes())
+        foreach (var geneticTrait in AgApi.GetGeneticTraits())
         {
-            if (AgApi.IsYieldGene(gene) && (pawn.def == null || !AgApi.IsGatherable(pawn.def)))
+            if (AgApi.IsYieldGeneticTrait(geneticTrait) && (pawn.def == null || !AgApi.IsGatherable(pawn.def)))
             {
                 continue;
             }
 
             // An unreadable value — no finite number in the record — is the norm: no deviation.
-            float value = AgApi.TryGetGeneValue(pawn, gene, out var read) ? read : 1f;
-            sum += GetDeviation(value, AgApi.IsGeneInverted(gene));
+            float value = AgApi.TryGetGeneticTraitValue(pawn, geneticTrait, out var read) ? read : 1f;
+            sum += GetDeviation(value, AgApi.IsGeneticTraitInverted(geneticTrait));
             count++;
         }
 

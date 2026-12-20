@@ -108,14 +108,14 @@
   <ASM.Condition>Условие</ASM.Condition>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
-  <ASM.CondAddGene>Генетическая черта...</ASM.CondAddGene>
-  <ASM.CondGeneBelow>{0} ниже {1} %</ASM.CondGeneBelow>
-  <ASM.CondGeneAbove>{0} выше {1} %</ASM.CondGeneAbove>
-  <ASM.GeneThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneThresholdTip>
-  <ASM.GeneRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneRuleNeedsAg>
-  <ASM.GeneRuleGeneOff>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneRuleGeneOff>
-  <ASM.GeneRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneRuleNotGatherable>
-  <ASM.GeneConditionNeedsAg>Условию нужен активный мод Animal Genetics</ASM.GeneConditionNeedsAg>
+  <ASM.CondAddGeneticTrait>Генетическая черта...</ASM.CondAddGeneticTrait>
+  <ASM.CondGeneticTraitBelow>{0} ниже {1} %</ASM.CondGeneticTraitBelow>
+  <ASM.CondGeneticTraitAbove>{0} выше {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.GeneticTraitThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneticTraitThresholdTip>
+  <ASM.GeneticTraitRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneticTraitRuleNeedsAg>
+  <ASM.GeneticTraitRuleUntracked>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneticTraitRuleUntracked>
+  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneticTraitRuleNotGatherable>
+  <ASM.GeneticTraitConditionNeedsAg>Условию нужен активный мод Animal Genetics</ASM.GeneticTraitConditionNeedsAg>
   <ASM.AGNotDetected>Animal Genetics не обнаружен — условия по генетическим чертам недоступны.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>

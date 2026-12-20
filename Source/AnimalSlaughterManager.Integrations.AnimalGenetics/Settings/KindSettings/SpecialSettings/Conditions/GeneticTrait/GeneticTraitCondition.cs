@@ -14,7 +14,7 @@ namespace ASM;
 /// A condition of the special lists' own: it shares no code with the genetic trait rule of the priority lists — the
 /// two keep their own labels, matching, direction switch and submenus — and reaches the mod through AgApi alone.
 /// </summary>
-public sealed class GeneCondition : SpecialListCondition
+public sealed class GeneticTraitCondition : SpecialListCondition
 {
     /// <summary>The threshold field takes whole percents, from this lowest …</summary>
     public const int MinThresholdPercent = 0;
@@ -35,29 +35,29 @@ public sealed class GeneCondition : SpecialListCondition
     /// <summary>The threshold as a share of the norm: 1.0 is 100 %.</summary>
     public float threshold = DefaultThreshold;
 
-    public StatDef? gene;
+    public StatDef? geneticTrait;
 
-    public GeneCondition()
+    public GeneticTraitCondition()
     {
     }
 
-    public GeneCondition(GeneConditionPreset preset)
+    public GeneticTraitCondition(GeneticTraitConditionPreset preset)
     {
         above = preset.Above;
         threshold = NormalizeThreshold(preset.Threshold);
-        gene = preset.Gene == null ? null : (StatDef?)GenDefDatabase.GetDef(typeof(StatDef), preset.Gene, false);
+        geneticTrait = preset.GeneticTrait == null ? null : (StatDef?)GenDefDatabase.GetDef(typeof(StatDef), preset.GeneticTrait, false);
     }
 
-    public override bool HasNullDef => gene == null;
+    public override bool HasNullDef => geneticTrait == null;
 
     public override string Label =>
-        (above ? ASMKeys.CondGeneAbove : ASMKeys.CondGeneBelow).Translate(GetGeneName(), GetThresholdPercent().ToString());
+        (above ? ASMKeys.CondGeneticTraitAbove : ASMKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
 
     public override bool Matches(Pawn? pawn)
     {
         // Without a value to read — the mod is off or does not count the genetic trait — the condition matches no
         // animal, in neither direction.
-        if (pawn == null || !AgApi.TryGetGeneValue(pawn, gene, out var value))
+        if (pawn == null || !AgApi.TryGetGeneticTraitValue(pawn, geneticTrait, out var value))
         {
             return false;
         }
@@ -68,34 +68,34 @@ public sealed class GeneCondition : SpecialListCondition
     // A notice, not a validation problem: the rule stays in the list and keeps matching (nothing).
     public override string? GetKindWarning(ThingDef animalDef)
     {
-        if (gene == null)
+        if (geneticTrait == null)
         {
             return null;
         }
 
-        if (AgApi.IsYieldGene(gene) && animalDef != null && !AgApi.IsGatherable(animalDef))
+        if (AgApi.IsYieldGeneticTrait(geneticTrait) && animalDef != null && !AgApi.IsGatherable(animalDef))
         {
-            return ASMKeys.GeneRuleNotGatherable.Translate();
+            return ASMKeys.GeneticTraitRuleNotGatherable.Translate();
         }
 
-        if (AgApi.IsGeneTracked(gene))
+        if (AgApi.IsGeneticTraitTracked(geneticTrait))
         {
             return null;
         }
 
-        return AgApi.IsActive ? ASMKeys.GeneRuleGeneOff.Translate() : ASMKeys.GeneConditionNeedsAg.Translate();
+        return AgApi.IsActive ? ASMKeys.GeneticTraitRuleUntracked.Translate() : ASMKeys.GeneticTraitConditionNeedsAg.Translate();
     }
 
     // The yield genetic trait is given to gatherable animals alone: such a condition is neither offered to the other
     // kinds nor brought to them by a preset; a rule already in a list, from a save, stays with its notice.
     public override bool WorksForKind(ThingDef? animalDef) =>
-        animalDef == null || !AgApi.IsYieldGene(gene) || AgApi.IsGatherable(animalDef);
+        animalDef == null || !AgApi.IsYieldGeneticTrait(geneticTrait) || AgApi.IsGatherable(animalDef);
 
     public override float GetRowFieldWidth() => RowFieldWidth;
 
     public override void DrawRowField(Rect rect)
     {
-        TooltipHandler.TipRegion(rect, ASMKeys.GeneThresholdTip.Translate());
+        TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
         ApplyThresholdText(Widgets.TextField(rect, GetThresholdPercent().ToString()));
     }
 
@@ -124,15 +124,15 @@ public sealed class GeneCondition : SpecialListCondition
 
     protected override void ChangeVariantInternal() => above = !above;
 
-    public override SpecialListCondition Clone() => new GeneCondition { above = above, threshold = threshold, gene = gene };
+    public override SpecialListCondition Clone() => new GeneticTraitCondition { above = above, threshold = threshold, geneticTrait = geneticTrait };
 
-    public override SpecialListConditionPreset ToPreset() => new GeneConditionPreset { Above = above, Threshold = threshold, Gene = gene?.defName };
+    public override SpecialListConditionPreset ToPreset() => new GeneticTraitConditionPreset { Above = above, Threshold = threshold, GeneticTrait = geneticTrait?.defName };
 
     public override void ExposeData()
     {
         Scribe_Values.Look(ref above, "above", false);
         Scribe_Values.Look(ref threshold, "threshold", DefaultThreshold);
-        Scribe_Defs.Look(ref gene, "gene");
+        Scribe_Defs.Look(ref geneticTrait, "geneticTrait");
 
         // The game gives an object it read through Scribe_Deep a post-load pass of its own and calls its ExposeData in
         // PostLoadInit — to this condition as to the genetic trait rule of the priority lists. A threshold from a save — of
@@ -144,5 +144,5 @@ public sealed class GeneCondition : SpecialListCondition
         }
     }
 
-    private string GetGeneName() => gene == null ? ConditionConstants.MissingLabel : AgApi.GetGeneLabel(gene);
+    private string GetGeneticTraitName() => geneticTrait == null ? ConditionConstants.MissingLabel : AgApi.GetGeneticTraitLabel(geneticTrait);
 }

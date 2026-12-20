@@ -9,7 +9,7 @@ namespace ASM;
 /// and «above it»; a value exactly at a threshold is in neither. A rule claims the half-line of its direction
 /// from its own threshold. Rules of different genetic traits are independent: a genetic trait's claims close nothing of another's.
 /// </summary>
-public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
+public sealed class GeneticTraitRuleGroup : RuleGroup<GeneticTraitRuleGroup>
 {
     // What the rules above have claimed of a genetic trait: the index of the rule that claimed «below» and of the one
     // that claimed «above»; null while unclaimed.
@@ -24,17 +24,17 @@ public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
 
     protected override void AcceptData(BasePriorityRule rule)
     {
-        if (rule is GenePriorityRule { gene: not null } geneRule && !claims.ContainsKey(geneRule.gene.defName))
+        if (rule is GeneticTraitPriorityRule { geneticTrait: not null } geneticTraitRule && !claims.ContainsKey(geneticTraitRule.geneticTrait.defName))
         {
-            claims[geneRule.gene.defName] = new Claim();
+            claims[geneticTraitRule.geneticTrait.defName] = new Claim();
         }
     }
 
     public override void ValidateClosure(Action<int, string> addProblem)
     {
         // The claimer's threshold is asked of the claimer rule itself.
-        var rules = Rules[typeof(GenePriorityRule)];
-        var byIndex = rules.ToDictionary(entry => entry.index, entry => (GenePriorityRule)entry.rule);
+        var rules = Rules[typeof(GeneticTraitPriorityRule)];
+        var byIndex = rules.ToDictionary(entry => entry.index, entry => (GeneticTraitPriorityRule)entry.rule);
 
         // Both half-lines are claimed and leave no value between the thresholds: below A closes everything
         // under A, above B everything over B — together everything when A is above B.
@@ -43,7 +43,7 @@ public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
 
         // The half-line the `holder` rule claimed holds the whole half-line of `current`: one direction, and
         // a threshold that is not narrower — «below» not higher, «above» not lower.
-        static bool IsInsideHolder(GenePriorityRule current, GenePriorityRule holder) =>
+        static bool IsInsideHolder(GeneticTraitPriorityRule current, GeneticTraitPriorityRule holder) =>
             current.above == holder.above &&
             (current.above ? holder.threshold <= current.threshold : holder.threshold >= current.threshold);
 
@@ -53,12 +53,12 @@ public sealed class GeneRuleGroup : RuleGroup<GeneRuleGroup>
 
         foreach (var (index, rule) in GetOrderedRules())
         {
-            if (rule is not GenePriorityRule { gene: not null } current)
+            if (rule is not GeneticTraitPriorityRule { geneticTrait: not null } current)
             {
                 continue;
             }
 
-            var claim = claims[current.gene.defName];
+            var claim = claims[current.geneticTrait.defName];
             var same = current.above ? claim.Above : claim.Below;
             bool full = IsFull(claim);
             var holder = same is int claimed && IsInsideHolder(current, byIndex[claimed]) ? claimed : (int?)null;
