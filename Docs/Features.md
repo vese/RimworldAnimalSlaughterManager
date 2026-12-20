@@ -159,7 +159,7 @@ flowchart TB
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
-        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие»;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
+        OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
@@ -171,7 +171,7 @@ flowchart TB
         V0["HediffSetRuleGroup<br/>закрытие хедиффов одного вида"]
         V1["DuplicateValidator"]
         V3["SetClosureValidator<br/>IRuleGroup · RuleGroup"]:::contract
-        V4["RuleNamingHelper<br/>имя правила в сообщении валидации"]
+        V4["RuleNamingHelper<br/>имя правила и множества в сообщении валидации"]
     end
 
     KPR -->|"Validate"| CTX
@@ -305,6 +305,7 @@ flowchart TB
 
     subgraph AL["Alerts/"]
         ACP["Alert_PriorityRuleProblems"]
+        MKH["MapKindProblemsHelper<br/>перечень «карта — вид — число проблем»<br/>по картам игры и текст оповещения"]
     end
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
@@ -323,7 +324,7 @@ flowchart TB
     MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    ACP -->|"клик: первый проблемный вид"| KD
+    ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
@@ -332,6 +333,7 @@ flowchart TB
         DLG["Dialog_AutoSlaughter<br/>ванильное окно «Управление забоем»"]:::vanilla
         IPS["IndividualProtectionSettings<br/>«Защитить от забоя»"]
         PS["PregnantSlaughterSettings<br/>режим беременных"]
+        PTH["PregnantSlaughterToggleHelper<br/>переключатель беременных строки:<br/>клик и протягивание"]
         SLB["SlaughterListBuilder<br/>CountProtectedByRules<br/>CountIndividuallyProtected"]
         KPR["KindPrioritySettings<br/>KindPreferenceSettings"]
         GPS["GlobalPreferenceSettings<br/>и все KindPreferenceSettings"]
@@ -348,11 +350,14 @@ flowchart TB
     CSR -->|"область пола — только «Любой»<br/>у вида без пола"| KSX
     COL -->|"галочка"| IPS
     GZP -->|"«Защитить от забоя»"| IPS
+    TBL -->|"нажатие и ведение над значком:<br/>шаг цикла, режим пройденной строки"| PTH
     TBL --> PS
-    TBL -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
+    PTH -->|"Set: запись вида"| PS
+    PTH -->|"режим Always / Never / Defer<br/>пишет allowSlaughterPregnant"| CFG
     DLG -->|"флажок «Беременные»: вид без записи,<br/>последнее изменение после записи"| PS
     TBL --> SLB
-    ACP -.->|"CountProblems"| KPR
+    ACP -->|"GetProblems: карты игры,<br/>текущая карта первой; GetExplanationLines; IsMapView"| MKH
+    MKH -->|"CountProblems"| KPR
     T1 --> KPR
     T3 --> GPS
     IFS -.->|"реализует"| ASEC

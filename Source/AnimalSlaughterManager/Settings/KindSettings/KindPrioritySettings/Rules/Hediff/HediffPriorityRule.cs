@@ -17,6 +17,9 @@ public class HediffPriorityRule : BasePriorityRule
 
     public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(HediffDisplay.GetLabel(hediff));
 
+    // The hediff's description as the game gives it; nothing to tell for a def that did not load or has none.
+    public override string? GetInfoTip() => hediff?.Description is { Length: > 0 } description ? description : null;
+
     public override BasePriorityRule Clone() => new HediffPriorityRule() { has = has, hediff = hediff };
 
     public override BasePriorityRulePreset ToPreset() => new HediffRulePreset { Has = has, Hediff = hediff?.defName };

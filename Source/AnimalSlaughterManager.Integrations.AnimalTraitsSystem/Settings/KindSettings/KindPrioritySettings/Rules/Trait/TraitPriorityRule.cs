@@ -13,7 +13,11 @@ public class TraitPriorityRule : BasePriorityRule
 
     public override bool HasNullDef => trait == null;
 
-    public override string Label => (has ? ASMKeys.CondHas : ASMKeys.CondMissing).Translate(DefName(trait));
+    public override string Label => (has ? ASMKeys.CondHasTrait : ASMKeys.CondNoTrait).Translate(DefName(trait));
+
+    // The trait's description with what it gives — the tip the trait table shows over the trait's name; nothing
+    // to tell for a def that did not load.
+    public override string? GetInfoTip() => trait == null ? null : TraitDisplay.GetTip(trait);
 
     public override BasePriorityRule Clone() => new TraitPriorityRule() { has = has, trait = trait };
 
