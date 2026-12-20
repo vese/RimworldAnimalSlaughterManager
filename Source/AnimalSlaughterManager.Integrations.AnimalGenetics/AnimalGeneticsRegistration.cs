@@ -4,8 +4,9 @@ namespace ASM;
 
 /// <summary>
 /// Self-registration of the Animal Genetics integration: the converter of the file form of the genetic trait rule
-/// registers unconditionally, the rule's options source — the «Genetic trait...» item of the add-rule menu — only with
-/// Animal Genetics active. The core resolves them through the registry contracts only.
+/// registers unconditionally; the rule's options source — the «Genetic trait...» item of the add-rule menu — and the
+/// source of the slaughter signals by the genetic traits — only with Animal Genetics active. The core resolves them
+/// through the registry contracts only.
 /// </summary>
 [StaticConstructorOnStartup]
 public static class AnimalGeneticsRegistration
@@ -23,5 +24,6 @@ public static class AnimalGeneticsRegistration
         }
 
         ServiceRegistry.Add<IRuleOptionsSource>(new GeneRuleOptionsSource());
+        ServiceRegistry.Add<IPawnSlaughterSignals>(new GeneSlaughterSignals());
     }
 }
