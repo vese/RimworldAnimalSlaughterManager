@@ -8,6 +8,9 @@
     <!-- The mod's assembly under test and the stand-in for the game's assembly. -->
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+    <!-- Referenced by path, not as a project: a target framework passed to this harness must not reach the stand-in.
+         UnityStubReal is the game's own UnityStubs.dll, which the 1.7 assemblies take Unity's types from. -->
+    <UnityStub Condition="'$(UnityStub)' == ''">..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</UnityStub>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
@@ -15,6 +18,12 @@
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameStub)</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+      <HintPath>$(UnityStub)</HintPath>
+    </Reference>
+    <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
+      <HintPath>$(UnityStubReal)</HintPath>
     </Reference>
   </ItemGroup>
 </Project>
