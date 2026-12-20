@@ -110,6 +110,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
             return false;
         }
 
+        // Every claim is one rule's — a claimed state is never claimed again —, so the claimers are the sets a message tells of.
         IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(axes.Values);
 
         foreach (var (index, rule) in GetOrderedRules())
@@ -122,7 +123,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (axes.TryGetValue(axis, out var axisCloser))
                         {
-                            MarkRedundant(addProblem, index, [axisCloser]);
+                            MarkRedundant(addProblem, index, [axisCloser], GetAllClaimers());
                             continue;
                         }
 
@@ -130,7 +131,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (!HasUncoveredState(null, null, InMatch))
                         {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, InMatch, active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(null, null, InMatch, active)), GetAllClaimers());
                             continue;
                         }
 
@@ -138,7 +139,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (!HasUncoveredState(null, null, null))
                         {
-                            MarkExhausts(addProblem, index);
+                            MarkExhausts(addProblem, index, GetAllClaimers());
                         }
 
                         break;
@@ -157,7 +158,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (flags.TryGetValue(def, out var flagCloser))
                         {
-                            MarkRedundant(addProblem, index, [flagCloser]);
+                            MarkRedundant(addProblem, index, [flagCloser], GetAllClaimers());
                             continue;
                         }
 
@@ -166,7 +167,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (!HasUncoveredState(required, forbidden, null))
                         {
-                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(required, forbidden, null, active)));
+                            MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => !HasUncoveredState(required, forbidden, null, active)), GetAllClaimers());
                             continue;
                         }
 
@@ -174,7 +175,7 @@ public sealed class AnimalTraitSet : RuleGroup<AnimalTraitSet>
 
                         if (!HasUncoveredState(null, null, null))
                         {
-                            MarkExhausts(addProblem, index);
+                            MarkExhausts(addProblem, index, GetAllClaimers());
                         }
 
                         break;
