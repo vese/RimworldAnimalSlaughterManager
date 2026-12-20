@@ -29,7 +29,7 @@ flowchart LR
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
     RW["RimWorld 1.6<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
-    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов"]
+    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов<br/>и в условиях особых списков"]
     AGM["Animal Genetics<br/>чужой мод"]:::vanilla
 
     ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
@@ -530,9 +530,11 @@ flowchart TB
 
 Как и интеграция ATS, сама ничего в сейве не хранит: её правила лежат в списках мода, а статы генетических черт
 берутся у чужого мода напрямую — проект ссылается на сборку Animal Genetics, но её типы встречаются только в `AgApi/`
-(шесть методов с `NoInlining`, вызываемые при активном моду). Конвертер файловой формы регистрируется безусловно —
-пресет читается и без мода; источник пунктов меню и источник сигналов забоя — только при активном моду. Состав — в README проекта,
-сверенное у мода и устройство правила — в `Docs/AnimalGenetics.md`.
+(шесть методов с `NoInlining`, вызываемые при активном моду). Конвертеры файловой формы правила приоритетов и условия
+особых списков и источник особых списков регистрируются безусловно — пресет читается и без мода, вкладка объясняет
+себя уведомлением; источники пунктов меню и источник сигналов забоя — только при активном моду. Правило и условие —
+независимые семейства: свои классы на каждом слое, общий только `AgApi`. Состав — в README проекта,
+сверенное у мода, устройство правила, сигналов и условия — в `Docs/AnimalGenetics.md`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -549,22 +551,35 @@ flowchart TB
             TGR["Validation/GeneRuleGroup"]
         end
 
+        subgraph ASC["Settings/KindSettings/SpecialSettings/"]
+            GCOS["Conditions/Gene/:<br/>GeneConditionOptionsSource"]
+            GC["Conditions/Gene/:<br/>GeneCondition<br/>Presets/: GeneConditionPreset<br/>V2GeneConditionConverter"]
+            GSRS["SpecialRules/GeneSpecialRulesSource"]
+        end
+
         subgraph AFP["Presets/Models/V2/"]
             TPR["V2PriorityGeneRulePreset<br/>файловый тип Gene"]
+            TPC["V2GeneConditionPreset<br/>файловый тип GeneCondition"]
         end
 
         GSS["Slaughter/<br/>GeneSlaughterSignals"]
     end
 
-    REGA -->|"регистрирует конвертер — безусловно"| TPR
-    REGA -->|"регистрирует источник пунктов — только при активном моду"| TROS
+    REGA -->|"регистрирует конвертеры — безусловно"| TPR
+    REGA -->|"регистрирует источник особых списков — безусловно"| GSRS
     REGA -.->|"регистрирует источник сигналов забоя — только при активном моду"| GSS
     GSS -.->|"реализует"| GPS["IPawnSlaughterSignals<br/>Slaughter/Interfaces/"]:::contract
+    REGA -->|"регистрирует источники пунктов — только при активном моду"| TROS
+    REGA -->|"только при активном моду"| GCOS
     TROS -->|"подменю генетических черт"| TR
+    GCOS -->|"подменю генетических черт — свой код"| GC
     TGR -->|"правила одной черты"| TR
     TPR -->|"файловая форма ↔ DTO"| TR
+    REGA -->|"регистрирует конвертер условия — безусловно"| TPC
+    TPC -->|"файловая форма ↔ DTO"| GC
     TR -->|"значение черты, подпись, собираемый вид"| ACC
     GSS -->|"значение черты, зеркальная ли черта, собираемый вид"| ACC
+    GC -->|"значение черты, подпись, собираемый вид"| ACC
     ACC -->|"типы Animal Genetics — только при активном моду"| AGM
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;

@@ -40,6 +40,8 @@ public static class ASMKeys
     public const string GeneRuleNeedsAg = "ASM.GeneRuleNeedsAg";
     public const string GeneRuleGeneOff = "ASM.GeneRuleGeneOff";
     public const string GeneRuleNotGatherable = "ASM.GeneRuleNotGatherable";
+    public const string GeneConditionNeedsAg = "ASM.GeneConditionNeedsAg";
+    public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
