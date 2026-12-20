@@ -115,6 +115,8 @@
   <ASM.GeneRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneRuleNeedsAg>
   <ASM.GeneRuleGeneOff>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneRuleGeneOff>
   <ASM.GeneRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneRuleNotGatherable>
+  <ASM.GeneConditionNeedsAg>Условию нужен активный мод Animal Genetics</ASM.GeneConditionNeedsAg>
+  <ASM.AGNotDetected>Animal Genetics не обнаружен — условия по генетическим чертам недоступны.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>

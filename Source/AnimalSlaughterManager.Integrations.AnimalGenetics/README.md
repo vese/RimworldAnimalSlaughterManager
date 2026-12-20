@@ -1,20 +1,27 @@
 # Интеграция Animal Genetics
 
-Отдельный проект мода Animal Slaughter Manager: правило приоритетов забоя по генетической черте Animal Genetics (Continued) — «{генетическая черта} ниже/выше {порог} %». Как делается интеграция — `Docs/Integrations.md`; сверенное у мода и устройство правила — `Docs/AnimalGenetics.md`; поведение — `Specs/kind-settings.md`, `Specs/validation-rules.md`, `Specs/presets.md`, `Specs/save-compatibility.md`, `Specs/integrations.md`.
+Отдельный проект мода Animal Slaughter Manager: правило приоритетов забоя по генетической черте Animal Genetics (Continued) — «{генетическая черта} ниже/выше {порог} %» — и такое же условие особых списков вида («Защита от забоя», «Принудительный забой»). Как делается интеграция — `Docs/Integrations.md`; сверенное у мода, устройство правила и условия — `Docs/AnimalGenetics.md`; поведение — `Specs/kind-settings.md`, `Specs/validation-rules.md`, `Specs/special-rules.md`, `Specs/presets.md`, `Specs/save-compatibility.md`, `Specs/integrations.md`.
 
 Проект ссылается на мод (`AnimalSlaughterManager.csproj`, только на компиляции) и на сборку `AnimalGenetics.dll` самого мода (путь — `AG_MOD_DIR` из `.env`; в поставку не копируется — RimWorld грузит копию игрока). Мод на проект не ссылается. Код один для 1.6 и 1.7, различия — только в `.csproj`.
+
+Правило приоритетов и условие — правила независимых семейств: у каждого свои классы на каждом слое, общего кода между ними нет, мод оба спрашивают только через `AgApi`.
 
 ## Состав
 
 | Папка или файл | Что в нём |
 |---|---|
 | `AgApi/AgApi.cs` | обёртка вызовов к Animal Genetics: активен ли мод, генетические черты мода (`Constants.AffectedStats`), их подписи (`Constants.GetLabel`), значение генетической черты животного (`Genes.GetGene`), собираемый ли вид (`GatherableTypes`). Типы мода — только в пяти методах с `NoInlining` в конце файла, их спрашивают лишь при активном моду |
-| `AnimalGeneticsRegistration.cs` | регистрация (`[StaticConstructorOnStartup]`): конвертер файловой формы — безусловно, источник пунктов меню — только при активном `mlie.animalgenetics` |
-| `Settings/KindSettings/KindPrioritySettings/Rules/Gene/GenePriorityRule.cs` | правило: генетическая черта, направление «ниже»/«выше» (клик по подписи), порог — доля нормы, поле в строке (`GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind` (GatherYield — собираемым), сейв |
-| `…/Rules/Gene/GeneRuleOptionsSource.cs` | пункт меню «Генетическая черта...» и подменю генетических черт мода |
+| `AnimalGeneticsRegistration.cs` | регистрация (`[StaticConstructorOnStartup]`): конвертеры файловой формы правила и условия и источник особых списков — безусловно, источники пунктов меню правила и условия — только при активном `mlie.animalgenetics` |
+| `Settings/KindSettings/KindPrioritySettings/Rules/Gene/GenePriorityRule.cs` | правило приоритетов: генетическая черта, направление «ниже»/«выше» (клик по подписи), порог — доля нормы, поле в строке (`GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind` (GatherYield — собираемым), сейв |
+| `…/Rules/Gene/GeneRuleOptionsSource.cs` | пункт меню правил «Генетическая черта...» и подменю генетических черт мода |
 | `…/Rules/Gene/Presets/` | DTO `PriorityGeneRulePreset` и конвертер версии 2 `V2PriorityGeneRuleConverter` |
-| `Presets/Models/V2/V2PriorityGeneRulePreset.cs` | файловая модель версии 2, тип `Gene` |
+| `Presets/Models/V2/V2PriorityGeneRulePreset.cs` | файловая модель версии 2 правила, тип `Gene` |
+| `Presets/Models/V2/V2GeneConditionPreset.cs` | файловая модель версии 2 условия, тип `GeneCondition` |
 | `…/Rules/Gene/Validation/GeneRuleGroup.cs` | группа валидации: по генетической черте две полупрямые значений |
+| `Settings/KindSettings/SpecialSettings/Conditions/Gene/GeneCondition.cs` | условие особых списков: та же форма (генетическая черта, направление, порог, поле в строке — `SpecialListCondition.GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind`, `AfterLoad`, сейв |
+| `…/SpecialSettings/Conditions/Gene/GeneConditionOptionsSource.cs` | пункт меню условий «Генетическая черта...» и подменю генетических черт мода — свой код |
+| `…/SpecialSettings/Conditions/Gene/Presets/` | DTO `GeneConditionPreset` и конвертер версии 2 `V2GeneConditionConverter` |
+| `…/SpecialSettings/SpecialRules/GeneSpecialRulesSource.cs` | присутствие интеграции в особых списках вне условий: только уведомление «Animal Genetics не обнаружен» |
 
 ## Сборка
 
@@ -22,4 +29,4 @@
 
 ## Проверка вне игры
 
-Харнесс `gene-rule-check` набора проверок — на настоящих сборках мода и этой интеграции со стабами игры и Animal Genetics (`ag-stub`, `ag-stub17`): меню и подменю, строка и порог, совпадение, генетическая черта без данных, загрузка без мода, сейв, пресет, группа валидации. Прогон в игре — `node Checks/run-game-check.mjs --ag` (смоук-сценарий знает параметр `ag`).
+Харнессы набора проверок — на настоящих сборках мода и этой интеграции со стабами игры и Animal Genetics (`ag-stub`, `ag-stub17`). `gene-rule-check` — правило приоритетов: меню и подменю, строка и порог, совпадение, генетическая черта без данных, загрузка без мода, сейв, пресет, группа валидации. `gene-condition-check` — условие особых списков: меню и подменю, совпадение ниже и выше порога, выбор защищённых и обязательный забой на животных с заданными значениями, пометки, загрузка без мода, сейв, пресет и файловая форма; независимость семейств с его классами — `condition-scope-check`. Прогон в игре — `node Checks/run-game-check.mjs --ag` (смоук-сценарий знает параметр `ag`).

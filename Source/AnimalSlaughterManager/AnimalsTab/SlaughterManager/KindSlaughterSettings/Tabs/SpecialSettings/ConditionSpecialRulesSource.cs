@@ -11,8 +11,8 @@ namespace ASM;
 /// The mod's own contribution to the special-rules lists: the rules that test a condition (ConditionSpecialRule).
 /// Their add entries come from every registered condition source (IConditionOptionsSource), and their rows are one
 /// drawing for every condition: the condition's label — in the color the condition gives it (LabelColor), with its
-/// tip — the line about the click and what the condition tells about itself; the button replacing it and the rule's
-/// scope.
+/// tip — the line about the click and what the condition tells about itself; the condition's own field, when it asks
+/// for one (SpecialListCondition.GetRowFieldWidth); the button replacing it and the rule's scope.
 /// </summary>
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 {
@@ -136,15 +136,24 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var notice = rule.GetKindWarning(animalDef);
-        var right = rect.xMax - ReplaceWidth;
+        var left = rect.xMax - ReplaceWidth;
 
         if (notice != null)
         {
-            right -= NoticeWidth;
+            left -= NoticeWidth;
+        }
+
+        // The condition's own field — the threshold of a genetic trait condition — stands right of its label: the label
+        // gives up its width and a gap.
+        var fieldWidth = rule.GetRowFieldWidth();
+
+        if (fieldWidth > 0f)
+        {
+            left -= fieldWidth + UIConstants.GapX;
         }
 
         var iconTop = rect.y + (rect.height - UIConstants.IconSize) / 2f;
-        var button = new Rect(rect.x, rect.y, right - rect.x, rect.height);
+        var button = new Rect(rect.x, rect.y, left - rect.x, rect.height);
 
         Widgets.DrawHighlightIfMouseover(button);
 
@@ -169,9 +178,19 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         TooltipHandler.TipRegion(button, GetConditionTip(rule));
 
+        // The field the condition asked for, as high as the label's button; without one the notice stands where the label ends.
+        var fieldEnd = button.xMax;
+
+        if (fieldWidth > 0f)
+        {
+            var fieldRect = new Rect(button.xMax + UIConstants.GapX, rect.y, fieldWidth, rect.height);
+            rule.DrawRowField(fieldRect);
+            fieldEnd = fieldRect.xMax;
+        }
+
         if (notice != null)
         {
-            var noticeRect = new Rect(button.xMax + UIConstants.GapX, iconTop, UIConstants.IconSize, UIConstants.IconSize);
+            var noticeRect = new Rect(fieldEnd + UIConstants.GapX, iconTop, UIConstants.IconSize, UIConstants.IconSize);
             GUI.DrawTexture(noticeRect, UIIcons.Warning);
             TooltipHandler.TipRegion(noticeRect, notice);
         }
