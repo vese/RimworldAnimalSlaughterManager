@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -16,6 +17,14 @@ public abstract class BasePriorityRule : IExposable
     public abstract BasePriorityRulePreset ToPreset();
 
     public abstract string Label { get; }
+
+    /// <summary>
+    /// The color the rule's row draws the label in. White — the row's own color — unless the rule's kind knows its
+    /// own: a rule of one Animal Traits System trait gives the trait's color, as the trait's name has it in the
+    /// trait picker. The mod draws the label with it and knows nothing of what stands behind the color.
+    /// </summary>
+    public virtual Color LabelColor => Color.white;
+
     public abstract BasePriorityRule Clone();
     public abstract void ExposeData();
 
@@ -40,6 +49,13 @@ public abstract class BasePriorityRule : IExposable
     /// keeps matching. Asked on every redraw of the row.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
+
+    /// <summary>
+    /// What the rule can tell about itself for the tip over its label: a rule about one hediff tells the hediff's
+    /// description — a trait's, with what it gives; null when the rule has nothing to tell beyond its label.
+    /// Asked on every redraw of the row.
+    /// </summary>
+    public virtual string? GetInfoTip() => null;
 
     /// <summary>
     /// False when no animal of the kind can ever be what the rule tests for, by the game's own rules — the

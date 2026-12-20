@@ -66,6 +66,10 @@
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
+  <ASM.CondHasTrait>Has trait: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>No trait: {0}</ASM.CondNoTrait>
+  <ASM.CondHasDisease>Has disease: {0}</ASM.CondHasDisease>
+  <ASM.CondNoDisease>No disease: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Trained: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
@@ -109,6 +113,10 @@
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
   <ASM.ValidationExhausts>This rule closes the last open combination — the rules of the same group below it can never fire</ASM.ValidationExhausts>
   <ASM.ValidationRuleRef>"{0}" (#{1})</ASM.ValidationRuleRef>
+  <ASM.ValidationSetRef>"{0}"</ASM.ValidationSetRef>
+  <ASM.ValidationSetsClosedAbove>Sets closed by the rules above: {0}</ASM.ValidationSetsClosedAbove>
+  <ASM.ValidationSetsCloses>Set closed by this rule: {0}</ASM.ValidationSetsCloses>
+  <ASM.ValidationSetsClosesNone>Set closed by this rule: nothing</ASM.ValidationSetsClosesNone>
   <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Remaining animals are sorted by age from the settings above.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Slaughter priority conflicts</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Hide the vanilla auto-slaughter window button</ASM.SettingHideVanillaSlaughterButton>
@@ -124,6 +132,13 @@
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
   <ASM.CondAddImplant>Implant...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
+  <ASM.CondGeneralPregnancy>Pregnancy</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralBond>Bond</ASM.CondGeneralBond>
+  <ASM.CondGeneralAnyDisease>Diseases</ASM.CondGeneralAnyDisease>
+  <ASM.CondGeneralAnyInjury>Healing injuries</ASM.CondGeneralAnyInjury>
+  <ASM.CondGeneralAnyLastingInjury>Lasting injuries</ASM.CondGeneralAnyLastingInjury>
+  <ASM.CondGeneralAnyImplant>Implants</ASM.CondGeneralAnyImplant>
+  <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings.</ASM.GeneralTabHelp>

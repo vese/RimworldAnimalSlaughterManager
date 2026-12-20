@@ -57,8 +57,21 @@ namespace Verse
         // the mod's one itself.
         public List<MapComponent> components = new();
 
-        // Vanilla's lookup: the first component of the asked type, null when the map has none.
-        public T? GetComponent<T>() where T : class => components.OfType<T>().FirstOrDefault();
+        // Vanilla's lookup: the first component of the asked type, null when the map has none — the game's own loop
+        // (Map.GetComponent<T>, Verse/Map.cs:1205), not OfType().FirstOrDefault(): the stand-in must not allocate where the
+        // game does not (alert-maps-check counts the bytes of a repeated ask of the alert's list).
+        public T? GetComponent<T>() where T : class
+        {
+            for (var i = 0; i < components.Count; i++)
+            {
+                if (components[i] is T result)
+                {
+                    return result;
+                }
+            }
+
+            return null;
+        }
     }
 
     public abstract class MapComponent : IExposable

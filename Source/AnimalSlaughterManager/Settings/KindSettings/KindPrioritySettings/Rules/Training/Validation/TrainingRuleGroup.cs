@@ -75,6 +75,9 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
         // The rules walked so far, in list order: the candidates the message of a redundant rule names.
         var above = new List<(int index, BasePriorityRule rule)>();
 
+        // The rules that have taken an animal first, in list order — the rules that have closed a state by now.
+        var closers = new List<int>();
+
         foreach (var (index, rule) in GetOrderedRules())
         {
             var mine = Enumerable.Range(0, full + 1).Where(state => IsMatchedBy(rule, state, skills, full)).ToArray();
@@ -93,7 +96,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
                 // The candidates are every rule above that matches an animal of the redundant one's, not the first taker
                 // of each alone: a rule above the first taker may cover the animal as well, and be the one rule enough.
                 var claimers = above.Where(entry => mine.Any(state => IsMatchedBy(entry.rule, state, skills, full))).Select(entry => entry.index);
-                MarkRedundant(addProblem, index, GetNeededClaimers(claimers, active => mine.All(state => above.Any(entry => active.Contains(entry.index) && IsMatchedBy(entry.rule, state, skills, full)))));
+                MarkRedundant(addProblem, index, GetNeededClaimers(claimers, active => mine.All(state => above.Any(entry => active.Contains(entry.index) && IsMatchedBy(entry.rule, state, skills, full)))), closers);
                 above.Add((index, rule));
                 continue;
             }
@@ -106,9 +109,11 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
                 }
             }
 
+            closers.Add(index);
+
             if (takerOf.All(taker => taker >= 0))
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, closers);
             }
 
             above.Add((index, rule));
@@ -173,13 +178,17 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
 
         IEnumerable<int> GetAllClaimers() => has.Values.Concat(notHas.Values).Concat(statuses.Values.SelectMany(takers => takers));
 
+        // The rules that have closed a state by now — the sets a message tells of: by their flag, or as the first taker
+        // of a block. A later rule that matches a closed block took nothing of it.
+        IEnumerable<int> GetClosers() => has.Values.Concat(notHas.Values).Concat(statuses.Values.Select(takers => takers[0]));
+
         // All the blocks the rule matches are closed: it is redundant. Otherwise it closes its own — and is the one
         // to close the last when no block is left.
         void Take(int index, Status[] blocks, Action close)
         {
             if (blocks.All(s => IsCovered(s)))
             {
-                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => blocks.All(s => IsCovered(s, active))));
+                MarkRedundant(addProblem, index, GetNeededClaimers(GetAllClaimers(), active => blocks.All(s => IsCovered(s, active))), GetClosers());
                 return;
             }
 
@@ -187,7 +196,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
 
             if (AllStatuses.All(s => IsCovered(s)))
             {
-                MarkExhausts(addProblem, index);
+                MarkExhausts(addProblem, index, GetClosers());
             }
         }
 
@@ -202,7 +211,7 @@ public sealed class TrainingRuleGroup : RuleGroup<TrainingRuleGroup>, IKindRuleG
 
                         if (flags.TryGetValue(def, out var flagCloser))
                         {
-                            MarkRedundant(addProblem, index, [flagCloser]);
+                            MarkRedundant(addProblem, index, [flagCloser], GetClosers());
                             break;
                         }
 
