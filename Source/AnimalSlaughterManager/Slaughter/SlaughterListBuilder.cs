@@ -183,12 +183,15 @@ public static class SlaughterListBuilder
         SlaughterSelectionLog log)
     {
         var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
-        // Precompute each pawn's rank and signals once, so the sorts don't re-walk the rules or
+        // Precompute each pawn's rule matches and signals once, so the sorts don't re-walk the rules or
         // re-scan hediffs per comparison.
         var signals = new Dictionary<Pawn, (int Good, int Bad, bool Sick)>();
-        // The rule that matched the pawn first and the bucket's rule count — the rank is their ratio (GetRuleRank);
-        // the count is zero and the rule negative when the bucket has no rules or none matched.
-        var ranks = new Dictionary<Pawn, (int Rule, int RuleCount)>();
+        // The bucket's rules the pawn matches, in the list's order, and the bucket's rule count: the rank is the
+        // first of them over the count (GetRuleRank), the next ones order the animals of one rank behind it
+        // (CompareNextMatches); no matches and the count zero when the bucket has no rules.
+        var ranks = new Dictionary<Pawn, (int[] Rules, int RuleCount)>();
+        // The signals take their place in the order while the mod's setting keeps them on.
+        bool useSignals = IsSignalOrderOn();
         var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         // A kind without sexes has its animals in the two not-male buckets, of Gender.None: they take the females'
@@ -248,7 +251,7 @@ public static class SlaughterListBuilder
             var rules = bucket == null ? null : kindSettings?.prioritySettings.Get(bucket.Rules);
 
             signals[pawn] = GetSignals(pawn, sources);
-            ranks[pawn] = GetRuleMatch(pawn, rules);
+            ranks[pawn] = GetRuleMatches(pawn, rules);
 
             // A pregnant animal of the females bucket follows the kind's PregnantSlaughterMode instead: Always — into
             // the pregnant list, appended to the bucket after its sort (culled last);
@@ -278,7 +281,7 @@ public static class SlaughterListBuilder
         // shows the others' too.
         foreach (var bucket in buckets)
         {
-            SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Rules));
+            SortBucket(bucket.Pawns, ranks, signals, GetPreference(settings, kindSettings, bucket.Rules), useSignals);
         }
 
         if (pregnantSlaughterMode == PregnantSlaughterMode.Always)
@@ -316,12 +319,12 @@ public static class SlaughterListBuilder
             LogAnimals(bucket.Pawns, (slaughterList.Count - added) + deferred.Count, deferred, null, false, pregnantFemales, ranks, signals, log);
         }
 
-        // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then the
-        // signals, then oldest first regardless of the preference.
+        // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then by
+        // the next rules it matches there, then the signals, then oldest first regardless of the preference.
         if (config.maxTotal != -1)
         {
             var total = remaining.ToList();
-            SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst);
+            SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst, useSignals);
             // Every animal the protection rules keep counts, in a bucket or out of one.
             int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);
             added = slaughterList.Count;
@@ -364,13 +367,18 @@ public static class SlaughterListBuilder
         return (good, bad, pawn.health?.hediffSet?.AnyHediffMakesSickThought == true);
     }
 
-    // Sort so index 0 is culled first: by the priority rank (top = keep, bottom = cull), then by
-    // the signals, then by the age preference.
+    // Whether the signals order the animals behind the rules: the mod's setting, on where there are no settings
+    // of the mod — as ImpossibleItemsHelper.IsSettingOn reads its own.
+    private static bool IsSignalOrderOn() => ASMMod.Settings?.useSlaughterSignals ?? true;
+
+    // Sort so index 0 is culled first: by the priority rank (top = keep, bottom = cull), then by the other rules
+    // the animal matches, then by the signals while they are in use, then by the age preference.
     private static void SortBucket(
         List<Pawn> pawns,
-        Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
+        Dictionary<Pawn, (int[] Rules, int RuleCount)> ranks,
         Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
-        SlaughterPreference preference)
+        SlaughterPreference preference,
+        bool useSignals)
     {
         pawns.Sort((a, b) =>
         {
@@ -383,49 +391,100 @@ public static class SlaughterListBuilder
                 return c;
             }
 
-            c = CompareSignals(signals[a], signals[b]);
+            c = CompareNextMatches(ranks[a], ranks[b]);
 
-            return c != 0 ? c : CompareAge(a, b, preference);
+            if (c != 0)
+            {
+                return c;
+            }
+
+            if (useSignals)
+            {
+                c = CompareSignals(signals[a], signals[b]);
+
+                if (c != 0)
+                {
+                    return c;
+                }
+            }
+
+            return CompareAge(a, b, preference);
         });
     }
 
     // The animal's priority as a cull rank: 0 is the top rule, 1 an animal matching no rule (or a bucket without
     // rules) — the least prioritized. Relative to the list's length, so animals from buckets with rule lists of
     // different lengths are comparable.
-    private static float GetRuleRank((int Rule, int RuleCount) rank) =>
-        rank.Rule < 0 ? 1f : (float)rank.Rule / rank.RuleCount;
+    private static float GetRuleRank((int[] Rules, int RuleCount) rank) =>
+        rank.Rules.Length == 0 ? 1f : (float)rank.Rules[0] / rank.RuleCount;
 
-    // The bucket rule the animal matches first, and how many rules the bucket has: the rule is negative when none
-    // matches or the bucket has none.
-    private static (int Rule, int RuleCount) GetRuleMatch(Pawn pawn, List<BasePriorityRule>? rules)
+    // The bucket's rules the animal matches, in the list's order, and how many rules the bucket has: no matches
+    // when none matches or the bucket has none.
+    private static (int[] Rules, int RuleCount) GetRuleMatches(Pawn pawn, List<BasePriorityRule>? rules)
     {
         if (rules == null)
         {
-            return (-1, 0);
+            return ([], 0);
         }
+
+        var matches = new List<int>();
 
         for (int i = 0; i < rules.Count; i++)
         {
             if (rules[i].Matches(pawn))
             {
-                return (i, rules.Count);
+                matches.Add(i);
             }
         }
 
-        return (-1, rules.Count);
+        return (matches.ToArray(), rules.Count);
     }
 
-    // The rank as the log shows it: its value and the rule behind it, the top rule numbered first.
-    private static string DescribeRank((int Rule, int RuleCount) rank)
+    // The animals of one rank by the rules they match behind the first: one rule after another from the top of the
+    // list, the animal matching the higher one is culled later. An animal with no rule left goes before the one
+    // that still matches one. Every rule counts by its place relative to its list, as the rank does, so animals
+    // from buckets with rule lists of different lengths are comparable.
+    private static int CompareNextMatches((int[] Rules, int RuleCount) a, (int[] Rules, int RuleCount) b)
+    {
+        int count = Math.Max(a.Rules.Length, b.Rules.Length);
+
+        for (int k = 1; k < count; k++)
+        {
+            int c = GetMatchPlace(b, k).CompareTo(GetMatchPlace(a, k));
+
+            if (c != 0)
+            {
+                return c;
+            }
+        }
+
+        return 0;
+    }
+
+    // The place of the animal's k-th matched rule relative to its list; 1 when it has no such rule — behind
+    // every rule there is.
+    private static float GetMatchPlace((int[] Rules, int RuleCount) rank, int k) =>
+        k < rank.Rules.Length ? (float)rank.Rules[k] / rank.RuleCount : 1f;
+
+    // The rank as the log shows it: its value and the rule behind it, the top rule numbered first, then the other
+    // rules the animal matches, numbered the same way.
+    private static string DescribeRank((int[] Rules, int RuleCount) rank)
     {
         if (rank.RuleCount == 0)
         {
             return "1 (no rules)";
         }
 
-        return rank.Rule < 0
-            ? "1 (no rule)"
-            : $"{GetRuleRank(rank).ToString("0.###", CultureInfo.InvariantCulture)} (rule {rank.Rule + 1} of {rank.RuleCount})";
+        if (rank.Rules.Length == 0)
+        {
+            return "1 (no rule)";
+        }
+
+        string first = $"{GetRuleRank(rank).ToString("0.###", CultureInfo.InvariantCulture)} (rule {rank.Rules[0] + 1} of {rank.RuleCount})";
+
+        return rank.Rules.Length == 1
+            ? first
+            : $"{first}, also {(rank.Rules.Length == 2 ? "rule" : "rules")} {string.Join(", ", rank.Rules.Skip(1).Select(rule => rule + 1))}";
     }
 
     // Fewer good signals first, then more bad ones, then the sick ones.
@@ -510,7 +569,7 @@ public static class SlaughterListBuilder
         CullBucket[]? buckets,
         bool sexless,
         List<Pawn> byProgress,
-        Dictionary<Pawn, (int Rule, int RuleCount)> ranks,
+        Dictionary<Pawn, (int[] Rules, int RuleCount)> ranks,
         Dictionary<Pawn, (int Good, int Bad, bool Sick)> signals,
         SlaughterSelectionLog log)
     {
