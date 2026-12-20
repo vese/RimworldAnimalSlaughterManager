@@ -33,6 +33,13 @@ public static class ASMKeys
     public const string CondAddInjury = "ASM.CondAddInjury";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
+    public const string CondAddGene = "ASM.CondAddGene";
+    public const string CondGeneBelow = "ASM.CondGeneBelow";
+    public const string CondGeneAbove = "ASM.CondGeneAbove";
+    public const string GeneThresholdTip = "ASM.GeneThresholdTip";
+    public const string GeneRuleNeedsAg = "ASM.GeneRuleNeedsAg";
+    public const string GeneRuleGeneOff = "ASM.GeneRuleGeneOff";
+    public const string GeneRuleNotGatherable = "ASM.GeneRuleNotGatherable";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
@@ -178,6 +185,8 @@ public static class ASMKeys
     public const string SettingConfirmGlobalChangeDesc = "ASM.SettingConfirmGlobalChangeDesc";
     public const string SettingShowImpossibleItems = "ASM.SettingShowImpossibleItems";
     public const string SettingShowImpossibleItemsDesc = "ASM.SettingShowImpossibleItemsDesc";
+    public const string SettingShowRuleProblemsAlert = "ASM.SettingShowRuleProblemsAlert";
+    public const string SettingShowRuleProblemsAlertDesc = "ASM.SettingShowRuleProblemsAlertDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";

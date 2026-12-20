@@ -24,12 +24,18 @@ public class ASMSettings : ModSettings
     /// (<c>ImpossibleItemsHelper</c>).</summary>
     public bool showImpossibleItems = true;
 
+    /// <summary>Whether the alert of the conflicts in the slaughter priorities is shown at the edge of the screen.
+    /// Off, the alert is not shown; the message on closing a kind's settings window stays — it is for the player who
+    /// opens the window.</summary>
+    public bool showRuleProblemsAlert = true;
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref enableLogging, "enableLogging", false);
         Scribe_Values.Look(ref hideVanillaSlaughterButton, "hideVanillaSlaughterButton", false);
         Scribe_Values.Look(ref confirmGlobalChange, "confirmGlobalChange", true);
         Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);
+        Scribe_Values.Look(ref showRuleProblemsAlert, "showRuleProblemsAlert", true);
         base.ExposeData();
     }
 }

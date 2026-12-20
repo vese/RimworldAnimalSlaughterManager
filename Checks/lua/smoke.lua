@@ -1,7 +1,7 @@
 -- smoke.lua - the mod on a fresh debug map (the map is not saved): the mod is loaded, exposes its settings, and the map
 -- stands with it, paused.
---   node Checks/run-game-check.mjs [--ats] [--extra-mods <id,id>]                 the default run: 11 checks (12 with --extra-mods)
---   node Checks/run-game-check.mjs --scenario smoke.lua --param ticks=<N>        the optional path, N ticks: 13 checks
+--   node Checks/run-game-check.mjs [--ats] [--ag] [--extra-mods <id,id>]     the default run: 12 checks (13 with --extra-mods)
+--   node Checks/run-game-check.mjs --scenario smoke.lua --param ticks=<N>        the optional path, N ticks: 14 checks
 --   with --ats every scenario gets ats=true; --param goes after --scenario only
 -- What it checks:
 --   1. the debug game is playable and paused, the storyteller is off;
@@ -17,6 +17,8 @@
 -- run asks for no tick (ticks is 0): the bridge advances the map by frames, a tick a frame, and gives up after its own limit
 -- (18.12.2026: 60 requested, 3 in 11.2 s, status timedout), so N is 1 or 2 on this machine and the default run does not
 -- depend on it. Without the parameter the run proves that the map with the mod stands paused, not that it goes.
+--   With --ag the same is checked for Animal Genetics (Mlie.AnimalGenetics): with the flag it is among the active mods and
+--   loaded in this session; without the flag it is not among them. With --ats every scenario gets ats=true, with --ag ag=true.
 -- What it does not check: the job of the animal (the answer of get_pawn_details holds no current job, only the queue
 -- jobQueue, empty for a spawned animal), the slaughter engine (its settings live in the map, and the bridge sets none) and
 -- the windows (the bridge of 1.7 draws no frames on this machine). The switch values are those of the game's own settings
@@ -34,6 +36,7 @@ local checks = 0
 local failures = 0
 local ticks = params.ticks or 0 -- the optional path (--param ticks=<N>, a number); the default run asks for no tick
 local wantAts = params.ats == true
+local wantAg = params.ag == true -- Animal Genetics beside the mod (--ag of the runner)
 local extraMods = params.extraMods or nil -- the mods of --extra-mods, absent without the flag
 
 -- @phase start
@@ -86,6 +89,7 @@ end
 local mods = rb.call("rimworld/list_mods", { includeInactive = false })
 local asm = nil
 local ats = nil
+local ag = nil
 local bridge = nil
 local stranger = "none"
 for i, m in ipairs(mods.result.mods) do
@@ -109,6 +113,10 @@ for i, m in ipairs(mods.result.mods) do
     if id == "luved.animaltraits" or shown == "luved.animaltraits" then
         known = true
         ats = m
+    end
+    if id == "mlie.animalgenetics" or shown == "mlie.animalgenetics" or id == "Mlie.AnimalGenetics" or shown == "Mlie.AnimalGenetics" then
+        known = true
+        ag = m
     end
     if extraMods ~= nil then
         for j, extra in ipairs(extraMods) do
@@ -202,6 +210,27 @@ else
     else
         failures = failures + 1
         rb.print("FAIL test mods: --ats is off, but Animal Traits System is among the active mods")
+    end
+end
+checks = checks + 1
+if wantAg then
+    if ag ~= nil then
+        if ag.loadedInSession == true then
+            rb.print("ok test mods: Animal Genetics loaded beside the mod")
+        else
+            failures = failures + 1
+            rb.print("FAIL test mods: Animal Genetics is not loaded in this session")
+        end
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: --ag is on, but Animal Genetics is not among the active mods")
+    end
+else
+    if ag == nil then
+        rb.print("ok test mods: no Animal Genetics, as without --ag")
+    else
+        failures = failures + 1
+        rb.print("FAIL test mods: --ag is off, but Animal Genetics is among the active mods")
     end
 end
 
