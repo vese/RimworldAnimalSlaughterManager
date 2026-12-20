@@ -5,16 +5,13 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The mod's root per-map settings: the per-kind settings, individual protection, the pregnant slaughter and the global
-/// settings. Exposed inline by ASM_MapComp — every child stays a direct child of the comp node, the save format of
-/// main.
+/// The mod's root per-map settings: the per-kind settings, the pregnant slaughter and the global settings. Exposed
+/// inline by ASM_MapComp — every child stays a direct child of the comp node, the save format of main. The individual
+/// protection is not among them: it is the animal's, kept by the game (ASM_GameComp), wherever the animal goes.
 /// </summary>
 public class SlaughterSettings : ISettingsProvider
 {
     public Dictionary<ThingDef, KindSettings> kindSettings = [];
-
-    /// <summary>Individually protected pawns.</summary>
-    public IndividualProtectionSettings individualProtection = new();
 
     /// <summary>The per-kind pregnant-slaughter modes.</summary>
     public PregnantSlaughterSettings pregnantSlaughter = new();
@@ -36,7 +33,8 @@ public class SlaughterSettings : ISettingsProvider
     public Dictionary<ThingDef, KindSettings> AllKindSettings => kindSettings;
 
     // The global preferences count too: a kind without settings of its own follows them.
-    public bool AnyCustomization => individualProtection.Any || globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
+    // An individually protected animal on the map is not a setting of the map's: SlaughterListBuilder.ReplacesGameList asks the game's protection itself.
+    public bool AnyCustomization => globalSettings.preferenceSettings.Customized || kindSettings.Values.Any(k => k.Customized) || pregnantSlaughter.Any;
 
     // True if this kind has its own preferences or priority rules, differing from the global defaults — the
     // preferences by the kind's buckets alone, the two of a kind without sexes among them.
@@ -125,7 +123,6 @@ public class SlaughterSettings : ISettingsProvider
     public void ExposeData()
     {
         Scribe_Collections.Look(ref kindSettings, "kindSettings", LookMode.Def, LookMode.Deep);
-        individualProtection.ExposeData();
         pregnantSlaughter.ExposeData();
         globalSettings.ExposeData();
 
