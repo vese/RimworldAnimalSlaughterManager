@@ -348,7 +348,7 @@ public static class SlaughterListBuilder
         && !protectedPawns.Contains(pawn);
 
     // The pawn's slaughter tie-breaker signal: the mean of the values of the registered sources (each from -1 to 1; a
-    // source without data — 0; no sources — 0), and whether it is sick (the vanilla criterion,
+    // source without data or one that fails — 0; no sources — 0), and whether it is sick (the vanilla criterion,
     // HediffSet.AnyHediffMakesSickThought). The smaller signal is culled first. With <paramref name="describe"/> the
     // signal names every source's part of it, for the log of the cull choice; without it the animal carries no text.
     private static (float Signal, string Parts, bool Sick) GetSignals(
@@ -361,14 +361,33 @@ public static class SlaughterListBuilder
 
         foreach (var source in sources)
         {
-            float value = GetSourceValue(source.GetSignals(pawn));
+            var (value, name) = GetSourcePart(source, pawn);
             sum += value;
-            parts?.Add($"{source.Name} {value.ToString("0.00", CultureInfo.InvariantCulture)}");
+            parts?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}");
         }
 
         float signal = sources.Count == 0 ? 0f : sum / sources.Count;
 
         return (signal, parts == null ? "" : string.Join(", ", parts), pawn.health?.hediffSet?.AnyHediffMakesSickThought == true);
+    }
+
+    // The source's part of the animal's signal: its value as the core counts it and the name the log line calls it by. A
+    // source that fails on the call — throws, or is built against the former contract — is no data: 0 under the name of
+    // its type, still one measurement of the mean, and the game's log gets a line per such type: a broken source does
+    // not break the slaughter list.
+    private static (float Value, string Name) GetSourcePart(IPawnSlaughterSignals source, Pawn pawn)
+    {
+        try
+        {
+            return (GetSourceValue(source.GetSignals(pawn)), source.Name);
+        }
+        catch (Exception exception)
+        {
+            var type = source.GetType();
+            string key = type.FullName ?? type.Name;
+            Log.ErrorOnce($"[ASM] The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());
+            return (0f, type.Name);
+        }
     }
 
     // The source's value as the core counts it: cut to the range of the signal; a value that is not a finite number
