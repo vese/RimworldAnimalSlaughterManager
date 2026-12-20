@@ -30,6 +30,10 @@ public static class AgApi
     /// when its own setting is off.</summary>
     public static bool IsGeneTracked(StatDef? gene) => gene != null && GetGenes().Contains(gene);
 
+    /// <summary>Whether Animal Genetics counts the genetic trait the other way round — its larger value is the worse
+    /// one (the wildness): the mod keeps such genetic traits in its own <c>InvertedStats</c>. False without the mod.</summary>
+    public static bool IsGeneInverted(StatDef? gene) => gene != null && IsActive && IsGeneInvertedCore(gene);
+
     /// <summary>A genetic trait's name as Animal Genetics itself names it — by the mod's own translations.</summary>
     public static string GetGeneLabel(StatDef gene) => IsActive ? GetGeneLabelCore(gene) : gene.LabelCap.ToString();
 
@@ -86,6 +90,9 @@ public static class AgApi
     // The mod's own reader: the wildness of a humanlike is the norm, an animal's genetic trait is its record — 1.0 without one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static float GetGeneValueCore(Pawn pawn, StatDef gene) => AnimalGenetics.Genes.GetGene(pawn, gene);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsGeneInvertedCore(StatDef gene) => AnimalGenetics.Constants.InvertedStats.Contains(gene);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool IsGatherableCore(ThingDef kind) =>

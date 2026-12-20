@@ -16,7 +16,7 @@
 | `IRuleDefsSource` | `Settings/KindSettings/KindPrioritySettings/Rules/` | подменю хедиффов в меню добавления правил (травмы, импланты, эффекты) | def'ы, у которых уже есть своё правило (у интеграции — черты её мода, у мода — беременность); подменю их не предлагает — перечни соединяются |
 | `IConditionOptionsSource` | `Settings/KindSettings/SpecialSettings/Conditions/` | меню добавления особых правил (вкладка «Особые правила») | свои виды условий: опции меню и своё условие (наследник `SpecialListCondition`) |
 | `IConditionDefsSource` | `Settings/KindSettings/SpecialSettings/Conditions/` | подменю хедиффов в меню добавления особых правил (травмы, импланты, эффекты) | def'ы, у которых уже есть своё условие (у интеграции — черты её мода, у мода — беременность); подменю их не предлагает — перечни соединяются |
-| `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя (тай-брейкер после ранга правил) | сигналы животного (good/bad); суммы по источникам складываются |
+| `IPawnSlaughterSignals` | `Slaughter/Interfaces/` | сортировка корзин забоя (тай-брейкер после ранга правил) | сигналы животного (good/bad); суммы по источникам складываются. Реализуют: интеграция ATS — `TraitSlaughterSignals` (число хороших и плохих черт), интеграция Animal Genetics — `GeneSlaughterSignals` (среднее отклонение генетических черт в сотых; `Docs/AnimalGenetics.md`, «Сигналы сортировки забоя») |
 | `IExternalForceCullSource` | `Slaughter/Interfaces/` | проход обязательного забоя после лимитов | решение чужого мода (его UI); гейт всего прохода |
 | `ISpecialRulesSource` | `AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/Interfaces/` | вкладка «Особые правила» окна вида (два списка — защита и обязательный забой) | пункты меню «добавить», заголовки колонок и строки своих правил для вида окна; без мода — уведомление ниже списков; у мода есть собственный источник — правила по условию |
 | `ILegacyConditionConverter` | `Legacy/KindSettings/` | чтение v1 сейвов/пресетов | условия v1 → правила интеграции |
@@ -29,7 +29,7 @@
 возвращают пустоту, отдельных проверок у потребителей нет.
 
 Кто что реализует у ATS — на схеме в [`Features.md`](Features.md), раздел «Интеграция Animal
-Traits System»; там же видно, где фичи мода потребляют контракты.
+Traits System», у Animal Genetics — там же, раздел «Интеграция Animal Genetics»; там же видно, где фичи мода потребляют контракты.
 
 ## Свои правила и элементы списков
 
