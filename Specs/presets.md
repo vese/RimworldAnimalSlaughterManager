@@ -83,6 +83,13 @@ Rule: SpecialList
   And применение пресета другого списка к этому списку невозможно
 ```
 
+```gherkin
+Rule: Правило по генетической черте в пресете
+  Given список содержит правило по генетической черте Animal Genetics
+  Then в файле версии 2 оно записано типом Gene: генетическая черта (defName стата), направление и порог — доля нормы (1.0 — 100 %, в поле строки те же 100 %)
+  And читается назад тем же правилом; порог вне диапазона 0–2 приводится к его границе, не числом — к норме
+```
+
 ### Спека 3: что показывает окно
 
 ```gherkin
@@ -209,6 +216,8 @@ Rule: Правило, которого виду не бывает
   Then такие записи пропускаются, остальные применяются — пресет всех видов отсеивает в срезе каждого вида
   But без вида ничего не отсеивается: правилу не у кого спросить (BasePriorityRule.WorksForKind без вида
     отвечает «может»)
+  And то же — правило по генетической черте Animal Genetics GatherYield виду, животные которого не дают молока, шерсти и яиц
+    (Docs/AnimalGenetics.md)
 ```
 
 ```gherkin
@@ -333,7 +342,7 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, Gene, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
   TraitCondition, TraitGeneralCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
@@ -368,6 +377,9 @@ Rule: Файл main и вид без пола
 Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
 
 - `preset-check` — «Свой скоуп», «Срез более широкого».
+- `gene-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
+  «Отсутствующие def'ы» (стат Animal Genetics без неё) и «Правило, которого виду не бывает» (GatherYield
+  виду без собираемых компоновок): `KindPrioritySettings.FromPreset`.
 - `preset-browser-check` — «Чтение папок пресетов» (кроме открытия окна и подключения кнопок — они в игре).
 - `mapwindow-check` — «Окно пресетов закрывается вместе с окном настроек вида» (кроме звука и ухода окон с
   экрана — они в игре).

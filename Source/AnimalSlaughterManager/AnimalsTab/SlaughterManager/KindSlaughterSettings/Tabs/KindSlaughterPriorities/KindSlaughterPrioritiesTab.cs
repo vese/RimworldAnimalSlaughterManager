@@ -225,7 +225,7 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     private void DrawRuleList(float x, float y, float listWidth, float listHeight,
         List<BasePriorityRule> list, ref ReorderableListState listState, RuleBucket bucket)
     {
-        var validation = settings.prioritySettings.Validate(bucket);
+        var validation = settings.prioritySettings.Validate(bucket, animalDef);
 
         ReorderableList.Draw(x, y, listWidth, listHeight, list.Count, listState,
             (from, to) => settings.prioritySettings.Move(bucket, from, to),
@@ -278,6 +278,16 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         left += UIConstants.GapX;
 
         var labelWidth = groupLeft - UIConstants.GapX - left;
+
+        // The rule's own field — the threshold of a genetic trait rule — stands left of the icons; the label takes what is left.
+        var fieldWidth = rule.GetRowFieldWidth();
+
+        if (fieldWidth > 0f)
+        {
+            var fieldRect = new Rect(groupLeft - UIConstants.GapX - fieldWidth, top + (row.height - UIConstants.ButtonHeight) / 2f, fieldWidth, UIConstants.ButtonHeight);
+            rule.DrawRowField(fieldRect);
+            labelWidth = fieldRect.x - UIConstants.GapX - left;
+        }
 
         Text.Anchor = TextAnchor.MiddleLeft;
         GUI.color = Color.white;

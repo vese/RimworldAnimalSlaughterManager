@@ -88,7 +88,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
         for (var i = 0; i < buckets.Count; i++)
         {
-            count += ruleSets[buckets[i]].ProblemCount;
+            count += ruleSets[buckets[i]].GetProblemCount(kind);
         }
 
         return count;
@@ -98,7 +98,7 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     public string? GetProblemsCountsMessage(ThingDef? animalDef = null)
     {
         var messages = GetBuckets(animalDef)
-            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].ProblemCount))
+            .Select(bucket => (Bucket: bucket, ProblemsCount: ruleSets[bucket].GetProblemCount(animalDef)))
             .Where(x => x.ProblemsCount > 0)
             .Select(x => $"{GetTitle(animalDef, x.Bucket)} ({x.ProblemsCount})")
             .ToList();
@@ -109,7 +109,9 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
 
     public bool HasRules => ruleSets.Values.Any(x => x.HasRules);
 
-    public List<List<string>> Validate(RuleBucket bucket) => ruleSets[bucket].Validate();
+    /// <param name="kind">The kind whose list it is — the rule groups whose closure depends on the kind's animals
+    /// get it; without a kind such a group closes by its kindless model.</param>
+    public List<List<string>> Validate(RuleBucket bucket, ThingDef? kind = null) => ruleSets[bucket].Validate(kind);
 
     public void Add(RuleBucket bucket, BasePriorityRule rule) => ruleSets[bucket].Add(rule);
 
