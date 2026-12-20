@@ -153,7 +153,6 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
 #pragma warning restore CS0612, CS0618
-
             FitScopes();
         }
     }
