@@ -6,7 +6,8 @@ namespace ASM;
 /// Self-registration of the Animal Genetics integration: the converters of the file form of the genetic trait rule
 /// and of the genetic trait condition of the special lists, and the special-rules source that explains the missing
 /// mod, register unconditionally; the options sources — the «Genetic trait...» items of the add-rule and
-/// add-condition menus — only with Animal Genetics active. The core resolves them through the registry contracts only.
+/// add-condition menus — and the source of the slaughter signals by the genetic traits — only with Animal Genetics
+/// active. The core resolves them through the registry contracts only.
 /// </summary>
 [StaticConstructorOnStartup]
 public static class AnimalGeneticsRegistration
@@ -30,6 +31,7 @@ public static class AnimalGeneticsRegistration
         }
 
         ServiceRegistry.Add<IRuleOptionsSource>(new GeneRuleOptionsSource());
+        ServiceRegistry.Add<IPawnSlaughterSignals>(new GeneSlaughterSignals());
         ServiceRegistry.Add<IConditionOptionsSource>(new GeneConditionOptionsSource());
     }
 }

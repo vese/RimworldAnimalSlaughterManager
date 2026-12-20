@@ -187,6 +187,8 @@ public static class ASMKeys
     public const string SettingConfirmGlobalChangeDesc = "ASM.SettingConfirmGlobalChangeDesc";
     public const string SettingShowImpossibleItems = "ASM.SettingShowImpossibleItems";
     public const string SettingShowImpossibleItemsDesc = "ASM.SettingShowImpossibleItemsDesc";
+    public const string SettingShowRuleProblemsAlert = "ASM.SettingShowRuleProblemsAlert";
+    public const string SettingShowRuleProblemsAlertDesc = "ASM.SettingShowRuleProblemsAlertDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string Settings = "ASM.Settings";
@@ -214,8 +216,12 @@ public static class ASMKeys
     public const string TraitNotApplicable = "ASM.TraitNotApplicable";
     public const string TraitNotApplicableTip = "ASM.TraitNotApplicableTip";
     public const string TraitSetNotApplicableTip = "ASM.TraitSetNotApplicableTip";
+    // The same icon for the rule «without» what the kind is never given: such a rule holds for every animal of the kind.
+    public const string TraitCoversAllTip = "ASM.TraitCoversAllTip";
+    public const string TraitSetCoversAllTip = "ASM.TraitSetCoversAllTip";
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
+    public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string Young = "ASM.Young";

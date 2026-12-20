@@ -378,9 +378,10 @@ Check("«has it not» above «not injured»: an animal with a scar of the hediff
 Check("«has it not» and «maimed» above «not injured»: without injuries, or with a scar — taken by one of them", Problems(HasNot(cut), Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.LastingInjury), 2)}]");
 Check("«maimed» alone above «not injured»: an animal without injuries at all is left to the lower rule", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
 Check("«has it not» and «injured» above «not maimed»", Problems(HasNot(cut), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury, false)), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(HasNot(cut), 1)}, {Ref(Any(HediffAnyKind.Injury), 2)}]");
-Check("the same injury twice: a duplicate, and the second one redundant as well", Problems(Has(cut), Has(cut)), $"1:ASM.ValidationDuplicate[{Ref(Has(cut), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(cut), 1)}],ASM.ValidationRedundant[{Ref(Has(cut), 1)}]");
-Check("«injured» twice: a duplicate, and the second one redundant as well", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury), 1)}]");
-Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 1)}],ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
+// A duplicate carries the duplicate message alone: the closure does not mark it redundant as well (the spec's «Дубликат»).
+Check("the same injury twice: a duplicate — the duplicate message alone, no redundant one", Problems(Has(cut), Has(cut)), $"1:ASM.ValidationDuplicate[{Ref(Has(cut), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Has(cut), 1)}]");
+Check("«injured» twice: a duplicate — the duplicate message alone, no redundant one", Problems(Any(HediffAnyKind.Injury), Any(HediffAnyKind.Injury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.Injury), 1)}]");
+Check("«maimed» twice: the same", Problems(Any(HediffAnyKind.LastingInjury), Any(HediffAnyKind.LastingInjury)), $"1:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Any(HediffAnyKind.LastingInjury), 1)}]");
 Check("«not injured» and «injured»: every animal is one or the other — the list is closed", Problems(Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:ASM.ValidationExhausts");
 Check("«has it not», «not injured» and «injured»: the last one closes the list", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury)), "1:- | 2:- | 3:ASM.ValidationExhausts");
 Check("«has it not», «not injured», «injured» and «maimed»: the third closes the list, the fourth has no animal left", Problems(HasNot(cut), Any(HediffAnyKind.Injury, false), Any(HediffAnyKind.Injury), Any(HediffAnyKind.LastingInjury)), $"1:- | 2:- | 3:ASM.ValidationExhausts | 4:ASM.ValidationRedundant[{Ref(Any(HediffAnyKind.Injury, false), 2)}, {Ref(Any(HediffAnyKind.Injury), 3)}]");
@@ -437,13 +438,13 @@ Console.WriteLine("rule names in messages");
 // own books, so each is asked: pregnancy, bond, training and traits here, the hediff kinds above.
 Check("the name: the caption of the rule's row and its number in the list", Ref(Any(HediffAnyKind.Injury), 1), "ASM.ValidationRuleRef[ASM.CondInjuryAnyHas, 1]");
 Check("the number is the rule's own: the third rule is named with three", Ref(HasNot(cut), 3), "ASM.ValidationRuleRef[ASM.CondMissing[Cut (Cut)], 3]");
-Check("pregnancy: the same rule twice — each names the other: the captions are alike, the numbers differ",
+Check("pregnancy: the same rule twice — each names the other, and no redundant message: the captions are alike, the numbers differ",
     Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule()),
-    $"1:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new PregnancyPriorityRule(), 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new PregnancyPriorityRule(), 1)}]");
 Check("pregnancy: «pregnant» and «not pregnant» — the last closes the list and names no rule", Problems(new PregnancyPriorityRule(), new PregnancyPriorityRule { has = false }), "1:- | 2:ASM.ValidationExhausts");
-Check("bond: the same rule twice — each names the other",
+Check("bond: the same rule twice — each names the other, and no redundant message",
     Problems(new BondPriorityRule(), new BondPriorityRule()),
-    $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}],ASM.ValidationRedundant[{Ref(new BondPriorityRule(), 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}]");
 Check("bond: «not bonded» and «bonded» — the last closes the list", Problems(new BondPriorityRule { has = false }, new BondPriorityRule()), "1:- | 2:ASM.ValidationExhausts");
 Check("training: «trained, partially or fully» above «trained partially» — the lower is redundant, the upper is named",
     Problems(new TrainingGeneralPriorityRule(), new TrainingGeneralPriorityRule { type = TrainingGeneralType.Partial }),
@@ -451,9 +452,9 @@ Check("training: «trained, partially or fully» above «trained partially» —
 Check("traits: «has any trait» above «has a positive one» — the lower is redundant, the upper is named",
     Problems(new TraitGeneralPriorityRule(), new TraitGeneralPriorityRule { type = TraitType.Positive }),
     $"1:- | 2:ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule(), 1)}]");
-Check("traits: the same rule twice — each names the other",
+Check("traits: the same rule twice — each names the other, and no redundant message",
     Problems(new TraitGeneralPriorityRule { type = TraitType.Negative }, new TraitGeneralPriorityRule { type = TraitType.Negative }),
-    $"1:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 2)}] | 2:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}],ASM.ValidationRedundant[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}]");
+    $"1:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 2)}] | 2:ASM.ValidationDuplicate[{Ref(new TraitGeneralPriorityRule { type = TraitType.Negative }, 1)}]");
 CheckNoErrors("without an error in the log");
 Console.WriteLine("the V2 file form");
 string Tidy(string xml) => Regex.Replace(xml.Replace(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"", "").Replace(" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"", "").Replace("<?xml version=\"1.0\" encoding=\"utf-16\"?>", ""), @"\r?\n\s*", "");
@@ -850,7 +851,18 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
         kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = woundsAndScars ? HediffAnyKind.Injury : HediffAnyKind.Implant });
     }
 
-    string ByTheValidator(BasePriorityRule[] rules) => string.Join(", ", Problems(rules).Split(" | ").Select(entry => entry.Contains("ValidationRedundant") ? "R" : entry.Contains("ValidationExhausts") ? "E" : "-"));
+    // «R» — never the first to take an animal: redundant; «E» exhausting; «D» — a rule with a twin: it carries the
+    // duplicate message alone, not marked redundant whether or not it fires, so the enumeration expects nothing of it.
+    string ByTheValidator(BasePriorityRule[] rules) => string.Join(", ", Problems(rules).Split(" | ").Select(entry => entry.Contains("ValidationRedundant") ? "R" : entry.Contains("ValidationExhausts") ? "E" : entry.Contains("ValidationDuplicate") ? "D" : "-"));
+
+    // The same marks, «D» of the validator standing for either mark of the enumeration.
+    bool IsSameMarking(string byTheValidator, string byTheAnimals)
+    {
+        var validator = byTheValidator.Split(", ");
+        var animals = byTheAnimals.Split(", ");
+
+        return validator.Length == animals.Length && validator.Zip(animals, (mine, theirs) => mine == "D" || mine == theirs).All(same => same);
+    }
 
     string ByTheAnimals(BasePriorityRule[] rules)
     {
@@ -881,7 +893,7 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
         lists++;
         var byTheAnimals = ByTheAnimals(rules);
 
-        if (ByTheValidator(rules) != byTheAnimals)
+        if (!IsSameMarking(ByTheValidator(rules), byTheAnimals))
         {
             differences++;
             Console.WriteLine($"  differs: [{string.Join("; ", rules.Select(Show))}] — the validator says {ByTheValidator(rules)}, the animals {byTheAnimals}");
