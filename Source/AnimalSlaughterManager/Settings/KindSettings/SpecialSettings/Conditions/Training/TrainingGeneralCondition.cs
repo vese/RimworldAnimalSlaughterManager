@@ -39,9 +39,10 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
         _ => throw new NotImplementedException(),
     };
 
-    // A kind the game trains in no skill: «not trained» holds for every animal of it, and the notice says so; the
-    // other three levels hold for none — «fully trained» too: it counts the skills the kind's trainability names,
-    // and such an animal never learns them.
+    // A kind the game trains in no skill: «not trained» and «fully trained» hold for every animal of it — there is
+    // nothing to learn — and the notice says so; the two levels between them hold for no animal, and the notice is about
+    // the kind. Of one animal «fully trained» asks the game itself (AllTrained) — the levels hold for the same animals
+    // as those of the priority lists' rule of the same name; each family keeps its own code.
     public override string? GetKindWarning(ThingDef animalDef)
     {
         if (TrainingApplicabilityHelper.IsTrainableKind(animalDef))
@@ -49,7 +50,7 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
             return null;
         }
 
-        return (type == TrainingGeneralType.None ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip).Translate().Resolve();
+        return (type is TrainingGeneralType.None or TrainingGeneralType.Full ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip).Translate().Resolve();
     }
 
     protected override void ChangeVariantInternal() => type = type switch
@@ -87,35 +88,29 @@ public sealed class TrainingGeneralCondition : SpecialListCondition
         return false;
     }
 
+    // Whether the animal has learned every skill the game lets it be trained in — asked of the game about the animal
+    // itself (TrainingApplicabilityHelper.IsApplicableToPawn), by its own trainability and size, as the rule of the
+    // priority lists of the same name asks. A skill the game does not offer the animal is never learned, so counting it
+    // would keep "fully trained" from ever matching; an animal the game trains in no skill has nothing left to learn,
+    // and is fully trained. Nor is a skill counted that the game never reports as learned, whatever wrote it to the
+    // animal (Pawn_TrainingTracker.HasLearned).
     private static bool AllTrained(Pawn? pawn)
     {
         var tracker = pawn?.training;
-        if (tracker == null)
+
+        if (tracker == null || pawn?.def == null)
         {
             return false;
         }
-        var trainability = pawn?.RaceProps?.trainability;
-        if (trainability == null || trainability == TrainabilityDefOf.None)
-        {
-            return false;
-        }
-        var any = false;
+
         foreach (var td in TrainableUtility.TrainableDefsInListOrder)
         {
-            if (td.requiredTrainability == null)
-            {
-                continue;
-            }
-            if (td.requiredTrainability.intelligenceOrder > trainability.intelligenceOrder)
-            {
-                continue;
-            }
-            any = true;
-            if (!tracker.HasLearned(td))
+            if (TrainingApplicabilityHelper.IsApplicableToPawn(td, pawn) && !tracker.HasLearned(td))
             {
                 return false;
             }
         }
-        return any;
+
+        return true;
     }
 }
