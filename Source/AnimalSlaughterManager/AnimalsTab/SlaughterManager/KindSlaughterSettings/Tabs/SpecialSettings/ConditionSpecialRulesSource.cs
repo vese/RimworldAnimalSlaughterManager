@@ -131,8 +131,9 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
     }
 
-    // The condition as a label button — a click switches the condition's variant — the notice icon when the
-    // condition cannot work for the kind, and the button replacing the condition. Returns the width drawn.
+    // The condition as a label button — a click switches the condition's variant — the notice icon when the condition
+    // cannot work for the kind or every animal of the kind meets it (the text says which), and the button replacing the
+    // condition. Returns the width drawn.
     private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var notice = rule.GetKindWarning(animalDef);

@@ -44,11 +44,18 @@ public class TrainingGeneralPriorityRule : BasePriorityRule
         _ => throw new NotImplementedException(),
     };
 
-    // A kind the game trains in no skill has nothing left to learn: "fully trained" matches every animal of it, so
-    // that level has nothing to warn about. The notice is about the kind; of one animal «fully trained» asks the game
-    // itself (AllTrained).
-    public override string? GetKindWarning(ThingDef animalDef) =>
-        type == TrainingGeneralType.Full || TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve();
+    // A kind the game trains in no skill: «not trained» and «fully trained» match every animal of it — there is
+    // nothing to learn — and the notice says so; the two levels between them match no animal, and the notice is about
+    // the kind. Of one animal «fully trained» asks the game itself (AllTrained).
+    public override string? GetKindWarning(ThingDef animalDef)
+    {
+        if (TrainingApplicabilityHelper.IsTrainableKind(animalDef))
+        {
+            return null;
+        }
+
+        return (type is TrainingGeneralType.None or TrainingGeneralType.Full ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip).Translate().Resolve();
+    }
 
     public override void ExposeData()
     {

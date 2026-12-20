@@ -50,8 +50,9 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
         && condition.Matches(pawn);
 
     /// <summary>
-    /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
-    /// game; null when there is nothing to notice — the condition's own notice (SpecialListCondition.GetKindWarning).
+    /// The notice for the rule's row about the kind; null when there is nothing to notice — the condition's own notice
+    /// (SpecialListCondition.GetKindWarning): the condition cannot work for the kind's animals as they can be in this
+    /// game, or every animal of the kind meets it; the texts differ.
     /// A scope the kind's animals cannot be in is no notice: the rule takes one they can (FitScope).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);

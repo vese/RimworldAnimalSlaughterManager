@@ -62,8 +62,12 @@ public sealed class TraitGeneralCondition : SpecialListCondition
         _ => throw new NotImplementedException(),
     };
 
+    // The notice is about the kind, and its icon is one for both variants: «with» a set the kind has no trait of
+    // matches no animal of the kind, «without» such a set matches every one of them — the texts differ.
     public override string? GetKindWarning(ThingDef animalDef) =>
-        TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef) ? null : ASMKeys.TraitSetNotApplicableTip.Translate().Resolve();
+        TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef)
+            ? null
+            : (has ? ASMKeys.TraitSetNotApplicableTip : ASMKeys.TraitSetCoversAllTip).Translate().Resolve();
 
     // «Has / missing», then the trait type; once both have made a full round — the inheritability.
     protected override void ChangeVariantInternal()
