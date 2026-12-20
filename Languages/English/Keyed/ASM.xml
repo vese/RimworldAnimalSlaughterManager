@@ -32,6 +32,10 @@
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
+  <ASM.LoadTargetKind>The settings of {0}</ASM.LoadTargetKind>
+  <ASM.LoadTargetPriorities>The priorities of bucket '{0}'</ASM.LoadTargetPriorities>
+  <ASM.LoadTargetSpecialList>The rules of {0} in the list '{1}'</ASM.LoadTargetSpecialList>
+  <ASM.LoadTargetAll>The slaughter settings of all kinds</ASM.LoadTargetAll>
   <ASM.DeletePreset>Delete</ASM.DeletePreset>
   <ASM.NoPresets>No saved presets</ASM.NoPresets>
   <ASM.PresetSaved>Saved preset: {0}</ASM.PresetSaved>
@@ -40,6 +44,7 @@
   <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all of its animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Don't show this again</ASM.ConfirmGlobalChangeDontShowAgain>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
+  <ASM.ConfirmLoadPreset>Load preset '{0}'? {1} will be replaced by this preset.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Sex</ASM.GenderScope>
   <ASM.GenderAny>Any</ASM.GenderAny>

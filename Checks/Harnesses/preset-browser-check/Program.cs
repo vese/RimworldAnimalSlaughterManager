@@ -1,8 +1,10 @@
-// The rule «Чтение папок пресетов» of Specs/presets.md — on the real mod assembly outside the game; the game's and
-// Unity's assemblies are stand-ins. A browser of the harness reads its scopes through a counter in place of the preset
-// folders: they are read at opening and after a save, an overwrite, a delete or an apply; a frame (Gather) reads
-// nothing and only sorts and filters what was read. The browser's private steps are taken by name, like the window
-// classes of mapwindow-check. What the row buttons and the name field call is drawn by EntryRow and SaveRow — the game.
+// The rules «Чтение папок пресетов» and «Подтверждение загрузки пресета» of Specs/presets.md — on the real mod assembly
+// outside the game; the game's and Unity's assemblies are stand-ins. A browser of the harness reads its scopes through a
+// counter in place of the preset folders: they are read at opening and after a save, an overwrite, a delete or an apply; a
+// frame (Gather) reads nothing and only sorts and filters what was read. The browser's private steps are taken by name, like
+// the window classes of mapwindow-check. The row's Load is a step of the browser too (AskLoad): the question it opens is the
+// game's message box on the stand-in's window stack, driven as the player would — «No», Esc, the cross, then «Load». What
+// the row buttons and the name field call is drawn by EntryRow and SaveRow — the game.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...] [-p:UnityStub=...]
 using System.Reflection;
 using ASM;
@@ -35,9 +37,10 @@ var saveAndReload = browserType.GetMethod("SaveAndReload", Private);
 var overwriteEntry = browserType.GetMethod("OverwriteEntry", Private);
 var deleteEntry = browserType.GetMethod("DeleteEntry", Private);
 var applyAndReload = browserType.GetMethod("ApplyAndReload", Private);
+var askLoad = browserType.GetMethod("AskLoad", Private);
 var filterBuffer = browserType.GetField("filterBuffer", Private);
 var scopesState = browserType.GetField("scopesState", Private);
-var missing = new[] { "ReloadEntries", "Gather", "SaveAndReload", "OverwriteEntry", "DeleteEntry", "ApplyAndReload", "filterBuffer", "scopesState" }
+var missing = new[] { "ReloadEntries", "Gather", "SaveAndReload", "OverwriteEntry", "DeleteEntry", "ApplyAndReload", "AskLoad", "filterBuffer", "scopesState" }
     .Where(name => browserType.GetMember(name, Private).Length == 0).ToList();
 
 if (missing.Count > 0)
@@ -122,6 +125,100 @@ var applied = (bool)applyAndReload!.Invoke(browser, [allNewest])!;
 Check($"{Rule}: после применения папки читаются снова — применён пресет, ответ применения сохранён",
     (string.Join(", ", browser.Applied), applied, browser.Reads.Count), ("All newest", true, 15));
 
+// ---- «Подтверждение загрузки пресета»: the row's Load is a step of the browser too — it asks first.
+const string LoadRule = "Подтверждение загрузки пресета";
+var noSlice = CountingBrowser.Entry("NoSlice", 21, PresetScope.All);
+var appliedBefore = browser.Applied.Count;
+var readsBefore = browser.Reads.Count;
+Messages.Shown.Clear();
+
+// The browser is open; its question goes on top of it. The press of the row's Load — the step EntryRow calls.
+Find.WindowStack.Windows.Add(browser);
+
+// The question on the stack — what the refusals act on.
+Dialog_MessageBox? box = null;
+
+void Press(PresetEntry entry) => askLoad!.Invoke(browser, [entry]);
+
+// The question as the player gets it after the step: the game's one message box, on top of the open browser.
+Dialog_MessageBox GetQuestion(string step)
+{
+    var windows = Find.WindowStack.Windows.ToList();
+    var questions = windows.OfType<Dialog_MessageBox>().ToList();
+    var top = questions.LastOrDefault();
+
+    Check($"{LoadRule}: {step} — вопрос открыт: одно окно вопроса игры поверх окна пресетов",
+        (questions.Count, windows.Count, windows.Count > 0 && windows[0] == browser, top != null && windows[^1] == top), (1, 2, true, true));
+
+    return top ?? throw new InvalidOperationException($"{LoadRule}: {step} — the press opened no question");
+}
+
+// Nothing is done but the asking: the presets applied, the reads and the messages are as before the press.
+void Untouched(string name)
+{
+    Check($"{LoadRule}: {name}: пресет не применён, папки не перечитаны, сообщений нет",
+        (browser.Applied.Count == appliedBefore, browser.Reads.Count == readsBefore, Messages.Shown.Count), (true, true, 0));
+}
+
+// A refusal as the player gives it — the button, Esc, the cross: the game runs the action of the refusal's own, if
+// any, and closes the box.
+void Refuse(string how, Action<Dialog_MessageBox> refusal)
+{
+    refusal(box!);
+
+    Check($"{LoadRule}: отказ — {how}: вопрос закрыт, пресет не применён, папки не перечитаны, сообщений нет",
+        (Find.WindowStack.Windows.Contains(box!), browser.Applied.Count == appliedBefore, browser.Reads.Count == readsBefore, Messages.Shown.Count),
+        (false, true, true, 0));
+}
+
+Press(allNewest);
+box = GetQuestion("нажатие «Загрузить» строки");
+
+Untouched("нажатие «Загрузить»");
+Check($"{LoadRule}: кнопки вопроса — «Загрузить» и «Нет»; «Нет» без действия своего; крестик закрывает; Esc — отказ с пустым действием; Enter без действия",
+    $"{box!.buttonAText}|{box.buttonBText}|{box.buttonBAction == null}|{box.doCloseX}|{box.cancelAction != null}|{box.acceptAction == null}",
+    "ASM.LoadPreset|ASM.No|True|True|True|True");
+Check($"{LoadRule}: текст вопроса называет пресет и цель окна — настройки вида", box.text.ToString(),
+    "ASM.ConfirmLoadPreset[All newest, ASM.LoadTargetKind[Target]]");
+
+// Every press asks — after each refusal too.
+Refuse("кнопка «Нет»", b => { b.buttonBAction?.Invoke(); b.Close(); });
+Press(allNewest);
+box = GetQuestion("снова нажата «Загрузить» — после отказа «Нет»");
+Refuse("Esc", b => { b.cancelAction?.Invoke(); b.Close(); });
+Press(allNewest);
+box = GetQuestion("снова нажата «Загрузить» — после отказа Esc");
+Refuse("крестик", b => b.Close());
+
+// Nothing to replace is no reason not to ask: the question comes at every press, as the row's other questions.
+browser.Data = false;
+Press(allNewest);
+box = GetQuestion("нажата «Загрузить», когда заменять нечего");
+Refuse("кнопка «Нет» и тогда", b => { b.buttonBAction?.Invoke(); b.Close(); });
+browser.Data = true;
+
+// The confirming: «Load» in the question loads as the row's Load did before the asking.
+Press(allNewest);
+var confirmed = GetQuestion("перед подтверждением");
+confirmed.buttonAAction?.Invoke();
+confirmed.Close();
+
+Check($"{LoadRule}: «Загрузить» в вопросе закрывает его, применяет пресет один раз, читает папки снова и сообщает «Пресет загружен»",
+    (Find.WindowStack.Windows.Contains(confirmed), string.Join(", ", browser.Applied), browser.Reads.Count - readsBefore, string.Join("|", Messages.Shown)),
+    (false, "All newest, All newest", 3, "ASM.PresetLoaded"));
+
+// A preset without a usable slice for the target is asked like any other; the confirming reports that — the rule
+// «Нет среза» — and reads the folders again, as the load without the question did.
+Messages.Shown.Clear();
+Press(noSlice);
+var sliceless = GetQuestion("пресет без среза для цели");
+sliceless.buttonAAction?.Invoke();
+sliceless.Close();
+
+Check($"{LoadRule}: подтверждённый пресет без среза — вопрос закрыт, папки прочитаны снова, сообщение «нет среза»",
+    (Find.WindowStack.Windows.Contains(sliceless), browser.Reads.Count - readsBefore, string.Join("|", Messages.Shown)),
+    (false, 6, "ASM.PresetNoSlice[Target]"));
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
 
@@ -142,9 +239,17 @@ sealed class CountingBrowser : Dialog_PresetBrowser
     // What the folders hold now, by scope.
     public readonly Dictionary<PresetScope, List<PresetEntry>> Folders = Scopes.ToDictionary(scope => scope, _ => new List<PresetEntry>());
 
+    // Whether the target has data worth replacing — the harness sets it: the Load is asked all the same.
+    public bool Data { get; set; } = true;
+
+    public CountingBrowser()
+    {
+        targetLabel = "Target";
+    }
+
     protected override IEnumerable<PresetScope> OfferedScopes => Scopes;
 
-    protected override bool HasData => true;
+    protected override bool HasData => Data;
 
     // Saving writes the file: the preset of that name is replaced, as a file is.
     protected override void Save(string name)
@@ -158,7 +263,7 @@ sealed class CountingBrowser : Dialog_PresetBrowser
     {
         Applied.Add(entry.name);
 
-        return true;
+        return entry.name != "NoSlice";
     }
 
     protected override bool CanApply(PresetEntry entry) => entry.name != "NoSlice";
