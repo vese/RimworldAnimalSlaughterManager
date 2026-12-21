@@ -48,7 +48,7 @@
   `Pregnancy/` — `PregnancyCondition`, `Disease/` — `DiseaseCondition` и `DiseaseAnyCondition`,
   `Hediff/` — `HediffCondition` и `HediffAnyCondition`, `Training/` — `TrainingCondition` и
   `TrainingGeneralCondition`; у ATS — `TraitCondition`,
-  `TraitGeneralCondition`; у Animal Genetics — `GeneCondition`) со своей моделью для пресетов (`SpecialListConditionPreset` в
+  `TraitGeneralCondition`; у Animal Genetics — `GeneticTraitCondition`) со своей моделью для пресетов (`SpecialListConditionPreset` в
   `SpecialSettings/Presets/` и `<вид>ConditionPreset` рядом с условием), своей файловой моделью V2
   (`V2<вид>ConditionPreset`, `Presets/Models/V2/`) и своим конвертером (`V2<вид>ConditionConverter`).
   Новое правило приоритетов условием само не становится — вид условия приносят таким же набором классов.
