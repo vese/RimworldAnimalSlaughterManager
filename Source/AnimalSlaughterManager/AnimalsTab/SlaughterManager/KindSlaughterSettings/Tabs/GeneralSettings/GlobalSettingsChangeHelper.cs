@@ -41,26 +41,39 @@ public static class GlobalSettingsChangeHelper
 
     /// <summary>
     /// The kinds of the settings by whether the change of the bucket's direction reaches them — what the asking
-    /// shows (Dialog_ConfirmGlobalChange). The reached are the ones Apply writes the direction to: of the followers,
-    /// the kinds that have the bucket. The others are every other kind of the settings: a follower without the bucket
-    /// and a kind with a direction of its own. Both come from the same followers as the change itself — read before
-    /// the global moves —, in one order: by the kind's def name, the same in every language.
+    /// shows (Dialog_ConfirmGlobalChange). The reached are the ones the change comes to: of the followers, the kinds
+    /// that have the bucket — and so does a kind of the map without settings of its own, by the spec's rule of a
+    /// kind without its own settings: it follows the globals as long as its window has not been opened, so the lists
+    /// name it, while its settings are not made. The others are every other kind: a follower without the bucket, a
+    /// kind with a direction of its own and a kind without settings that has no such bucket. Both come from the same
+    /// followers as the change itself — read before the global moves —, in one order: by the kind's def name, the
+    /// same in every language.
     /// </summary>
-    public static (List<ThingDef> Reached, List<ThingDef> NotReached) GetKindsByReaching(Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, List<ThingDef> followers)
+    public static (List<ThingDef> Reached, List<ThingDef> NotReached) GetKindsByReaching(Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, List<ThingDef> followers, List<ThingDef> kindsWithoutSettings)
     {
-        var reached = followers.Where(def => HasBucket(def, bucket)).ToList();
-        var notReached = kindSettings.Keys.Where(def => !reached.Contains(def));
+        var withBucket = followers.Concat(kindsWithoutSettings).Where(def => HasBucket(def, bucket)).ToList();
+        var notReached = kindSettings.Keys.Concat(kindsWithoutSettings).Where(def => !withBucket.Contains(def));
 
-        return (GetOrdered(reached), GetOrdered(notReached));
+        return (GetOrdered(withBucket), GetOrdered(notReached));
     }
+
+    /// <summary>
+    /// The kinds on the map that have no settings of their own yet: the manager's table works with the spawned
+    /// colony animals, and a kind whose window was never opened follows the globals (the spec's rule of a kind
+    /// without its own settings). Only read: the settings of such a kind are not made here — the asking changes nothing
+    /// until it is confirmed, and the change writes to a kind's settings only when they exist.
+    /// </summary>
+    private static List<ThingDef> GetKindsWithoutSettings(Dictionary<ThingDef, KindSettings> kindSettings, Map? map) =>
+        map == null ? [] : [.. map.mapPawns.SpawnedColonyAnimals.Select(pawn => pawn.def).Where(def => !kindSettings.ContainsKey(def)).Distinct()];
 
     private static List<ThingDef> GetOrdered(IEnumerable<ThingDef> kinds) => [.. kinds.OrderBy(def => def.defName, StringComparer.Ordinal)];
 
     /// <summary>
     /// Changes the global direction of the bucket: nothing when it is that already; asked first while the mod
-    /// setting asks, at once otherwise.
+    /// setting asks, at once otherwise. The map is the one whose kinds the asking names — null names the kinds of
+    /// the settings alone.
     /// </summary>
-    public static void Change(GlobalSettings settings, Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, SlaughterPreference value)
+    public static void Change(GlobalSettings settings, Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, SlaughterPreference value, Map? map = null)
     {
         if (settings.preferenceSettings.Get(bucket) == value)
         {
@@ -73,7 +86,8 @@ public static class GlobalSettingsChangeHelper
 
         if (ASMMod.Settings.confirmGlobalChange)
         {
-            Find.WindowStack.Add(new Dialog_ConfirmGlobalChange(ASMKeys.ConfirmGlobalChange.Translate(KindPrioritySettings.GetTitle(null, bucket)), GetKindsByReaching(kindSettings, bucket, followers), apply));
+            var unrecorded = GetKindsWithoutSettings(kindSettings, map);
+            Find.WindowStack.Add(new Dialog_ConfirmGlobalChange(ASMKeys.ConfirmGlobalChange.Translate(KindPrioritySettings.GetTitle(null, bucket)), GetKindsByReaching(kindSettings, bucket, followers, unrecorded), apply));
             return;
         }
 
