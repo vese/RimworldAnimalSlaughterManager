@@ -5,8 +5,16 @@
 // a bar will be, the view has to be longer by the strip, and the view is the area itself unless the last row needs
 // scrolling. The tables are run twice: with the air of the slaughter table under its last row (2 px) and of the
 // trait table (4 px). The game's, Unity's and ATS's assemblies are stand-ins.
+// Then the limit column of the slaughter manager's table, of the same spec: the field takes digits only —
+// ASM.DigitsOnlyTextHelper.GetDigitsOnly keeps the ten ASCII digits of a text and drops the rest, from the keyboard or
+// pasted; and SlaughterTableRow.MaxCol, which draws the field and cannot be called here, stores into its buffer and
+// parses only what the helper returned — read from the built method's code, not from the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using ASM;
 using UnityEngine;
@@ -315,6 +323,224 @@ Check("the first attempt is wrong at least in every random table with both scrol
 Check($"the second attempt is wrong only where it spends a scrollbar on the air alone ({secondOther} others)", secondOther == 0);
 
 }
+
+Console.WriteLine("Лимит — ванильный: the limit field takes digits only — DigitsOnlyTextHelper.GetDigitsOnly");
+var texts = new (string Name, string? Text, string Expected)[]
+{
+    ("digits only pass as they are", "0123456789", "0123456789"),
+    ("zeros in front stay: the field keeps what was typed", "007", "007"),
+    ("nothing", "", ""),
+    ("null", null, ""),
+    ("letters", "abcXYZ", ""),
+    ("signs", "-+.,;:", ""),
+    ("spaces, tabs and line breaks", " \t1 2\n", "12"),
+    ("a pasted text with letters, signs and spaces keeps its digits", "12 abc, 3;5", "1235"),
+    ("a minus before the number is dropped", "-7", "7"),
+    ("the digits of other scripts are dropped: int.TryParse does not take them", "\u0661\u0662\u0663\u0967\u0968\uFF11\uFF12", ""),
+};
+
+foreach (var (name, text, expected) in texts)
+{
+    string got = DigitsOnlyTextHelper.GetDigitsOnly(text);
+    Check($"Лимит — ванильный: {name}: «{got}»{(got == expected ? "" : $", expected «{expected}»")}", got == expected);
+}
+
+const string alphabet = "0123456789abcXYZ -+.,\t\u0661\u0967\uFF11\u0301\u200B";
+var dice = new System.Random(20261221);
+int mixed = 0;
+int wrong = 0;
+
+for (int i = 0; i < 2000; i++)
+{
+    var chars = new char[dice.Next(0, 13)];
+
+    for (int k = 0; k < chars.Length; k++)
+    {
+        chars[k] = alphabet[dice.Next(alphabet.Length)];
+    }
+
+    string text = new string(chars);
+    string kept = string.Concat(text.Where(c => c >= '0' && c <= '9'));
+
+    if (kept.Length != text.Length)
+    {
+        mixed++;
+    }
+
+    if (DigitsOnlyTextHelper.GetDigitsOnly(text) != kept)
+    {
+        wrong++;
+    }
+}
+
+Check($"Лимит — ванильный: 2000 random texts keep exactly their ten ASCII digits ({mixed} with other characters, {wrong} wrong)", wrong == 0 && mixed > 1000);
+
+Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol stores and parses only what the helper returned — read from the built method: it draws a window and is not called");
+var byCode = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)(f.GetValue(null) ?? default(OpCode))).ToDictionary(op => unchecked((ushort)op.Value));
+using var pe = new PEReader(File.OpenRead(typeof(ScrollViewLayout).Assembly.Location));
+var metadata = pe.GetMetadataReader();
+
+// The member a call's token names: «Type.Method».
+string GetMemberName(int token)
+{
+    var handle = MetadataTokens.EntityHandle(token);
+
+    if (handle.Kind == HandleKind.MethodSpecification)
+    {
+        handle = metadata.GetMethodSpecification((MethodSpecificationHandle)handle).Method;
+    }
+
+    if (handle.Kind == HandleKind.MethodDefinition)
+    {
+        var definition = metadata.GetMethodDefinition((MethodDefinitionHandle)handle);
+
+        return $"{metadata.GetString(metadata.GetTypeDefinition(definition.GetDeclaringType()).Name)}.{metadata.GetString(definition.Name)}";
+    }
+
+    if (handle.Kind == HandleKind.MemberReference)
+    {
+        var reference = metadata.GetMemberReference((MemberReferenceHandle)handle);
+        var parent = reference.Parent;
+        string owner = parent.Kind == HandleKind.TypeReference ? metadata.GetString(metadata.GetTypeReference((TypeReferenceHandle)parent).Name)
+            : parent.Kind == HandleKind.TypeDefinition ? metadata.GetString(metadata.GetTypeDefinition((TypeDefinitionHandle)parent).Name)
+            : "?";
+
+        return $"{owner}.{metadata.GetString(reference.Name)}";
+    }
+
+    return "?";
+}
+
+// The instructions of one method of the mod's assembly: where each starts, its opcode and its operand — a call's
+// token, a local's number. A switch has no place in these methods and is not read.
+List<(int Offset, OpCode Op, int Operand)> GetMethodCode(string type, string method)
+{
+    foreach (var handle in metadata.MethodDefinitions)
+    {
+        var definition = metadata.GetMethodDefinition(handle);
+
+        if (definition.RelativeVirtualAddress == 0
+            || metadata.GetString(metadata.GetTypeDefinition(definition.GetDeclaringType()).Name) != type
+            || metadata.GetString(definition.Name) != method)
+        {
+            continue;
+        }
+
+        byte[] il = pe.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes()!;
+        var code = new List<(int Offset, OpCode Op, int Operand)>();
+
+        for (int i = 0; i < il.Length;)
+        {
+            int offset = i;
+            ushort value = il[i++];
+
+            if (value == 0xFE)
+            {
+                value = (ushort)(0xFE00 | il[i++]);
+            }
+
+            var op = byCode[value];
+            int operand = 0;
+
+            switch (op.OperandType)
+            {
+                case OperandType.InlineNone:
+                    break;
+                case OperandType.ShortInlineBrTarget:
+                    operand = i + 1 + (sbyte)il[i];
+                    i += 1;
+                    break;
+                case OperandType.ShortInlineI:
+                case OperandType.ShortInlineVar:
+                    operand = il[i];
+                    i += 1;
+                    break;
+                case OperandType.InlineVar:
+                    operand = BitConverter.ToUInt16(il, i);
+                    i += 2;
+                    break;
+                case OperandType.InlineBrTarget:
+                    operand = i + 4 + BitConverter.ToInt32(il, i);
+                    i += 4;
+                    break;
+                case OperandType.InlineI:
+                case OperandType.ShortInlineR:
+                    i += 4;
+                    break;
+                case OperandType.InlineI8:
+                case OperandType.InlineR:
+                    i += 8;
+                    break;
+                default:
+                    operand = BitConverter.ToInt32(il, i);
+                    i += 4;
+                    break;
+            }
+
+            code.Add((offset, op, operand));
+        }
+
+        return code;
+    }
+
+    return [];
+}
+
+// The local an instruction stores to or loads; -1 when it is neither.
+int GetLocalNumber((int Offset, OpCode Op, int Operand) instruction)
+{
+    var op = instruction.Op;
+
+    if (op == OpCodes.Stloc_0 || op == OpCodes.Ldloc_0)
+    {
+        return 0;
+    }
+
+    if (op == OpCodes.Stloc_1 || op == OpCodes.Ldloc_1)
+    {
+        return 1;
+    }
+
+    if (op == OpCodes.Stloc_2 || op == OpCodes.Ldloc_2)
+    {
+        return 2;
+    }
+
+    if (op == OpCodes.Stloc_3 || op == OpCodes.Ldloc_3)
+    {
+        return 3;
+    }
+
+    return op == OpCodes.Stloc || op == OpCodes.Stloc_S || op == OpCodes.Ldloc || op == OpCodes.Ldloc_S || op == OpCodes.Ldloca || op == OpCodes.Ldloca_S ? instruction.Operand : -1;
+}
+
+bool IsStore(OpCode op) => op == OpCodes.Stloc || op == OpCodes.Stloc_S || op == OpCodes.Stloc_0 || op == OpCodes.Stloc_1 || op == OpCodes.Stloc_2 || op == OpCodes.Stloc_3;
+bool IsAddressOfLocal(OpCode op) => op == OpCodes.Ldloca || op == OpCodes.Ldloca_S;
+
+var maxCol = GetMethodCode("SlaughterTableRow", "MaxCol");
+var calls = maxCol.Select((instruction, index) => (Index: index, instruction))
+    .Where(c => c.instruction.Op == OpCodes.Call || c.instruction.Op == OpCodes.Callvirt)
+    .Select(c => (c.Index, c.instruction.Op, Name: GetMemberName(c.instruction.Operand))).ToList();
+int GetCallCount(string name) => calls.Count(c => c.Name == name);
+int GetCallIndex(string name) => calls.FindIndex(c => c.Name == name);
+
+int field = GetCallIndex("Widgets.TextField");
+int helper = GetCallIndex("DigitsOnlyTextHelper.GetDigitsOnly");
+int parse = GetCallIndex("Int32.TryParse");
+// The helper's result goes to a local right after the call, and that local is what the buffer and int.TryParse get.
+int afterHelper = helper >= 0 ? calls[helper].Index + 1 : -1;
+int stored = afterHelper >= 0 && afterHelper < maxCol.Count && IsStore(maxCol[afterHelper].Op) ? GetLocalNumber(maxCol[afterHelper]) : -1;
+var bufferWrites = Enumerable.Range(0, maxCol.Count).Where(i => maxCol[i].Op == OpCodes.Stind_Ref).ToList();
+// The buffer is written null when the limit is lifted and the helper's result otherwise — never the text of the field.
+bool bufferOk = stored >= 0 && bufferWrites.All(i => i > 0 && (maxCol[i - 1].Op == OpCodes.Ldnull || GetLocalNumber(maxCol[i - 1]) == stored)) && bufferWrites.Any(i => GetLocalNumber(maxCol[i - 1]) == stored);
+int beforeParse = parse >= 0 ? calls[parse].Index : -1;
+bool parseOk = stored >= 0 && GetCallCount("Int32.TryParse") == 1 && beforeParse >= 2 && GetLocalNumber(maxCol[beforeParse - 2]) == stored && IsAddressOfLocal(maxCol[beforeParse - 1].Op);
+
+Check($"Лимит — ванильный: MaxCol reads its field once ({GetCallCount("Widgets.TextField")} Verse.Widgets.TextField)", field >= 0 && GetCallCount("Widgets.TextField") == 1);
+Check($"Лимит — ванильный: MaxCol passes the text of its field through DigitsOnlyTextHelper.GetDigitsOnly once, after the field ({GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly")})", helper > field && GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly") == 1);
+Check("Лимит — ванильный: MaxCol stores what the helper returned", stored >= 0);
+Check($"Лимит — ванильный: MaxCol writes into its buffer only what the helper returned ({bufferWrites.Count} writes)", bufferOk);
+Check($"Лимит — ванильный: MaxCol parses only what the helper returned ({GetCallCount("Int32.TryParse")} Int32.TryParse)", parseOk);
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
