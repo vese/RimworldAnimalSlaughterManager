@@ -99,7 +99,7 @@ flowchart TB
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
         S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигналы IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>следующие совпавшие правила → сигнал — среднее значений IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
@@ -545,24 +545,24 @@ flowchart TB
         ACC["AgApi/<br/>AgApi"]:::entry
         REGA["AnimalGeneticsRegistration"]:::entry
 
-        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Gene/"]
-            TROS["GeneRuleOptionsSource"]
-            TR["GenePriorityRule<br/>Presets/: PriorityGeneRulePreset<br/>V2PriorityGeneRuleConverter"]
-            TGR["Validation/GeneRuleGroup"]
+        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/GeneticTrait/"]
+            TROS["GeneticTraitRuleOptionsSource"]
+            TR["GeneticTraitPriorityRule<br/>Presets/: PriorityGeneticTraitRulePreset<br/>V2PriorityGeneticTraitRuleConverter"]
+            TGR["Validation/GeneticTraitRuleGroup"]
         end
 
         subgraph ASC["Settings/KindSettings/SpecialSettings/"]
-            GCOS["Conditions/Gene/:<br/>GeneConditionOptionsSource"]
-            GC["Conditions/Gene/:<br/>GeneCondition<br/>Presets/: GeneConditionPreset<br/>V2GeneConditionConverter"]
-            GSRS["SpecialRules/GeneSpecialRulesSource"]
+            GCOS["Conditions/GeneticTrait/:<br/>GeneticTraitConditionOptionsSource"]
+            GC["Conditions/GeneticTrait/:<br/>GeneticTraitCondition<br/>Presets/: GeneticTraitConditionPreset<br/>V2GeneticTraitConditionConverter"]
+            GSRS["SpecialRules/GeneticTraitSpecialRulesSource"]
         end
 
         subgraph AFP["Presets/Models/V2/"]
-            TPR["V2PriorityGeneRulePreset<br/>файловый тип Gene"]
-            TPC["V2GeneConditionPreset<br/>файловый тип GeneCondition"]
+            TPR["V2PriorityGeneticTraitRulePreset<br/>файловый тип GeneticTrait"]
+            TPC["V2GeneticTraitConditionPreset<br/>файловый тип GeneticTraitCondition"]
         end
 
-        GSS["Slaughter/<br/>GeneSlaughterSignals"]
+        GSS["Slaughter/<br/>GeneticTraitSlaughterSignals"]
     end
 
     REGA -->|"регистрирует конвертеры — безусловно"| TPR

@@ -63,7 +63,8 @@
 - **`Presets/Models/V2/`** — файловые V2-модели правил и условий: замороженный формат (как
   `Presets/Models/V2/` в моде). После релиза не меняются; если меняется DTO — правится конвертер
   правила или условия.
-- **`Slaughter/`** — `TraitSlaughterSignals` (хорошие/плохие черты — тай-брейкер сортировки),
+- **`Slaughter/`** — `TraitSlaughterSignals` (доля хороших черт животного, от −1 до 1, — измерение сигнала
+  сортировки забоя; `Specs/slaughter-list.md`, «Значение черт Animal Traits System»),
   `AtsExternalForceCullSource` (решения самого ATS из его интерфейса).
 - **`AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/`** — окна выбора черт:
   `Dialog_TraitPicker` (пикер черт); открывается из окна настроек вида и знает его вид — таблица
