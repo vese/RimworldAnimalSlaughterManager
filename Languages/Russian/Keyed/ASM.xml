@@ -202,6 +202,7 @@
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
+  <ASM.ResetModSettings>Сброс настроек мода</ASM.ResetModSettings>
   <ASM.KindPresets>Пресеты для вида...</ASM.KindPresets>
   <ASM.TraitListPresets>Пресеты...</ASM.TraitListPresets>
   <ASM.PresetTitleAll>Пресеты настроек забоя</ASM.PresetTitleAll>
@@ -222,6 +223,7 @@
   <ASM.ConfirmResetPriorities>Сбросить приоритеты вида «{0}»? Порядок забоя по возрасту во всех группах вернётся к общему, списки условий опустеют.</ASM.ConfirmResetPriorities>
   <ASM.ConfirmResetSpecialRules>Сбросить особые правила вида «{0}»? Списки «Защита от забоя» и «Принудительный забой» опустеют.</ASM.ConfirmResetSpecialRules>
   <ASM.ConfirmResetKind>Сбросить настройки вида «{0}»? Порядок забоя по возрасту вернётся к общему, списки условий и особые правила опустеют.</ASM.ConfirmResetKind>
+  <ASM.ConfirmResetModSettings>Сбросить настройки мода? Все настройки вернутся к значениям по умолчанию: кнопка ванильного окна автозабоя, невозможные пункты и оповещение о конфликтах в приоритетах забоя снова будут показываться, изменение общих настроек снова будет спрашиваться, сигналы снова будут учитываться при составлении списка забоя, подробное логирование выключится.</ASM.ConfirmResetModSettings>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
