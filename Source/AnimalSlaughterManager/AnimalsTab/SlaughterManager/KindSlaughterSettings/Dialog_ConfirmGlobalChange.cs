@@ -69,10 +69,10 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
         set => answer.dontShowAgain = value;
     }
 
-    /// <summary>The kinds the confirming writes the direction to — the first list, as the asking shows it.</summary>
+    /// <summary>The kinds the change reaches — the first list, as the asking shows it; the kinds without settings of their own among them take it through the globals, not from the confirming.</summary>
     public IReadOnlyList<ThingDef> GetReachedKinds() => answer.kinds.Reached;
 
-    /// <summary>Every other kind of the settings — the second list, as the asking shows it.</summary>
+    /// <summary>The kinds the change does not reach — the second list, as the asking shows it.</summary>
     public IReadOnlyList<ThingDef> GetNotReachedKinds() => answer.kinds.NotReached;
 
     /// <summary>
@@ -97,11 +97,17 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// from the top of the rect down to them —, and the lists take the room under the text down to the row, a gap
     /// on either side. Neither is drawn in a shorter rect: the box's buttons are tied to the low edge of the rect and
     /// would rise together with the text, the row under them.
+    /// The lists are drawn in the small font they were measured in, whatever font the box leaves after its text — in
+    /// 1.7 the small one, which the box does not give back —; the font is returned as it was found, as in the
+    /// constructor.
     /// </summary>
     public override void DoWindowContents(Rect inRect)
     {
         base.DoWindowContents(inRect);
+        var font = Text.Font;
+        Text.Font = GameFont.Small;
         DrawLists(new Rect(inRect.x, inRect.y + answer.textHeight + ListsGap, inRect.width, GetBoxRowTop(inRect) - inRect.y - answer.textHeight - 2f * ListsGap));
+        Text.Font = font;
         Widgets.CheckboxLabeled(new Rect(inRect.x, GetBoxRowTop(inRect), inRect.width, BoxRowHeight), ASMKeys.ConfirmGlobalChangeDontShowAgain.Translate(), ref answer.dontShowAgain);
     }
 
@@ -121,7 +127,9 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
 
     /// <summary>
     /// One list in the view: its title with the number of the kinds, then a line per kind — or the one line of an
-    /// empty list. Returns the low edge of what was drawn.
+    /// empty list. A kind's line is the kind's label in one line: the game's label with an ellipsis, which cuts a
+    /// name too long for the line instead of wrapping it over the next kind, as the lines are measured one line
+    /// each. Returns the low edge of what was drawn.
     /// </summary>
     private float DrawList(Rect view, float y, TaggedString title, List<ThingDef> kinds)
     {
@@ -137,7 +145,7 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
 
         foreach (var kind in kinds)
         {
-            Widgets.Label(line, kind.LabelCap.ToString());
+            Widgets.LabelEllipses(line, kind.LabelCap.ToString());
             line.y += lineHeight;
         }
 

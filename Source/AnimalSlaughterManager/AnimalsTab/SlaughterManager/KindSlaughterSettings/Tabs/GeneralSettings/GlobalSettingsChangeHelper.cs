@@ -58,10 +58,12 @@ public static class GlobalSettingsChangeHelper
     }
 
     /// <summary>
-    /// The kinds on the map that have no settings of their own yet: the manager's table works with the spawned
-    /// colony animals, and a kind whose window was never opened follows the globals (the spec's rule of a kind
-    /// without its own settings). Only read: the settings of such a kind are not made here — the asking changes nothing
-    /// until it is confirmed, and the change writes to a kind's settings only when they exist.
+    /// The kinds on the map that have no settings of their own yet: the spawned colony animals of the map — the
+    /// animals of the player's faction on it. The manager's table is not the source: it has a row for every tameable
+    /// kind of the game, and a kind without settings and without an animal on the map is in neither list, though the
+    /// change reaches it through the globals. A kind whose window was never opened follows the globals (the spec's
+    /// rule of a kind without its own settings). Only read: the settings of such a kind are not made here — the
+    /// asking changes nothing until it is confirmed, and the change writes to a kind's settings only when they exist.
     /// </summary>
     private static List<ThingDef> GetKindsWithoutSettings(Dictionary<ThingDef, KindSettings> kindSettings, Map? map) =>
         map == null ? [] : [.. map.mapPawns.SpawnedColonyAnimals.Select(pawn => pawn.def).Where(def => !kindSettings.ContainsKey(def)).Distinct()];
