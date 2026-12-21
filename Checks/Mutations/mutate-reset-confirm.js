@@ -1,7 +1,7 @@
 // Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
 // green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
 // once in its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-reset-confirm.js <worktree> <M1..M45> | --list
+//   node mutate-reset-confirm.js <worktree> <M1..M46> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -82,6 +82,16 @@ const mutations = {
   M43: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        true || hideVanillaSlaughterButton'],
   M44: [modSettings, /\r?\n {8}\|\| !useSlaughterSignals;/, ';'],
   M45: [modSettings, /\r?\n {8}\|\| !confirmGlobalChange/, ''],
+  // The order of the frame (the self-check's finding, 22.12.2026): the asking button drawn above the checkboxes as well —
+  // the same block once more before the boxes, so the click is made by it as before: where the button stands in the frame
+  // is seen by the frame checks of the harness alone.
+  M46: [modEntry, / {8}list\.Begin\(inRect\);\r?\n/, `        list.Begin(inRect);
+        if (list.ButtonText(ASMKeys.ResetModSettings.Translate()))
+        {
+            ResetConfirmationHelper.Ask(Settings.HasSomethingToReset(), ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);
+        }
+
+`],
 };
 
 if (root && id === '--list') {
