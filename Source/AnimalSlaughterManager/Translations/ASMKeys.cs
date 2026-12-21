@@ -33,14 +33,14 @@ public static class ASMKeys
     public const string CondAddInjury = "ASM.CondAddInjury";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
-    public const string CondAddGene = "ASM.CondAddGene";
-    public const string CondGeneBelow = "ASM.CondGeneBelow";
-    public const string CondGeneAbove = "ASM.CondGeneAbove";
-    public const string GeneThresholdTip = "ASM.GeneThresholdTip";
-    public const string GeneRuleNeedsAg = "ASM.GeneRuleNeedsAg";
-    public const string GeneRuleGeneOff = "ASM.GeneRuleGeneOff";
-    public const string GeneRuleNotGatherable = "ASM.GeneRuleNotGatherable";
-    public const string GeneConditionNeedsAg = "ASM.GeneConditionNeedsAg";
+    public const string CondAddGeneticTrait = "ASM.CondAddGeneticTrait";
+    public const string CondGeneticTraitBelow = "ASM.CondGeneticTraitBelow";
+    public const string CondGeneticTraitAbove = "ASM.CondGeneticTraitAbove";
+    public const string GeneticTraitThresholdTip = "ASM.GeneticTraitThresholdTip";
+    public const string GeneticTraitRuleNeedsAg = "ASM.GeneticTraitRuleNeedsAg";
+    public const string GeneticTraitRuleUntracked = "ASM.GeneticTraitRuleUntracked";
+    public const string GeneticTraitRuleNotGatherable = "ASM.GeneticTraitRuleNotGatherable";
+    public const string GeneticTraitConditionNeedsAg = "ASM.GeneticTraitConditionNeedsAg";
     public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";

@@ -17,21 +17,21 @@ public static class AnimalGeneticsRegistration
         // Unconditional: the rule type lives in this assembly, so a save of main still loads its genetic trait rules with
         // Animal Genetics off (the core prunes the rules whose stat the mod defined), and a preset's genetic trait rules
         // convert whatever the mod's state.
-        RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityGeneRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityGeneticTraitRuleConverter());
 
         // Unconditional, the same way: the condition type lives in this assembly too — a save loads its special rules by
         // genetic traits with the mod off (the core prunes the rules whose stat the mod defined), a preset's special rules
         // convert whatever the mod's state —, and the source of the special-rules lists stays to show its notice.
-        RuleConverters.Add<IV2ConditionConverter>(new V2GeneConditionConverter());
-        ServiceRegistry.Add<ISpecialRulesSource>(new GeneSpecialRulesSource());
+        RuleConverters.Add<IV2ConditionConverter>(new V2GeneticTraitConditionConverter());
+        ServiceRegistry.Add<ISpecialRulesSource>(new GeneticTraitSpecialRulesSource());
 
         if (!ModsConfig.IsActive(AgApi.PackageId))
         {
             return;
         }
 
-        ServiceRegistry.Add<IRuleOptionsSource>(new GeneRuleOptionsSource());
-        ServiceRegistry.Add<IPawnSlaughterSignals>(new GeneSlaughterSignals());
-        ServiceRegistry.Add<IConditionOptionsSource>(new GeneConditionOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new GeneticTraitRuleOptionsSource());
+        ServiceRegistry.Add<IPawnSlaughterSignals>(new GeneticTraitSlaughterSignals());
+        ServiceRegistry.Add<IConditionOptionsSource>(new GeneticTraitConditionOptionsSource());
     }
 }
