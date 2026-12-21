@@ -588,6 +588,21 @@ string GetSettingsFile()
     return string.Join(",", (ASMMod.Settings.Written ?? []).Keys.Order(StringComparer.Ordinal));
 }
 
+// The frame as the stand-ins recorded it: everything it drew, in its order, and the states of its boxes.
+string GetFrame() => string.Join(" | ", Listing_Standard.Drawn);
+string GetBoxes() => string.Join("/", Listing_Standard.Boxes.Select(box => box.Ticked ? "on" : "off"));
+
+// The frame as the window is to draw it: the six checkboxes in the order of the window, then the reset button under them.
+var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {Button}";
+
+NewSettings();
+Draw();
+Same("the frame: six checkboxes, then one button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
+ChangeAll();
+Draw();
+Same("…the same frame with every setting changed", GetFrame(), expectedFrame);
+Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetValues(ASMMod.Settings));
+
 Console.WriteLine("the settings at their defaults: nothing to reset — no asking, nothing changes");
 NewSettings();
 Fresh();
@@ -627,6 +642,8 @@ Click(Button);
 Confirm(Asking("«Сброс настроек мода» a third time", ofMod: true));
 Count("the confirming button closes the asking", Find.WindowStack.Windows.Count, 0);
 Same("…and every setting is at its default — what a fresh settings has", GetValues(ASMMod.Settings), defaults);
+Draw();
+Same("…and the next frame shows every box at its default", GetBoxes(), defaults);
 Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
 Same("…the file the game writes on closing holds no setting — a value equal to its default is not written", GetSettingsFile(), "");
 Check("…the settings of the kinds and the globals are not touched", World() == world, true);
