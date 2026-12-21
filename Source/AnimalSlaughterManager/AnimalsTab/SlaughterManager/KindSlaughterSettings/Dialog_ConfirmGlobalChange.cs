@@ -84,7 +84,9 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// <summary>
     /// The window of the game's box, as wide as the game makes it and as tall as the text, the lists and the row of
     /// the box take — but leaving the screen's margins above and below itself: then the lists keep what is left of
-    /// the room. (The window's own two margins are counted outside the lists: hence the screen's four.)
+    /// the room, as long as that is three lines (ListsLeastLines); on a screen with less room than that the three
+    /// lines win and the window goes over the margins. (The window's own two margins are counted outside the lists:
+    /// hence the screen's four.)
     /// </summary>
     public override Vector2 InitialSize => new(BoxWidth, 2f * Margin + answer.textHeight + 2f * ListsGap + Mathf.Max(ListsLeastLines * lineHeight, Mathf.Min(answer.ListsHeight, UI.screenHeight - 4f * Margin - answer.textHeight - 2f * ListsGap - BoxRowGap - BoxRowHeight - ButtonHeight)) + BoxRowGap + BoxRowHeight + ButtonHeight);
 

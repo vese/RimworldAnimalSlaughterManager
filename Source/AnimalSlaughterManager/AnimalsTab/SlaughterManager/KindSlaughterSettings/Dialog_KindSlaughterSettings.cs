@@ -37,7 +37,8 @@ public class Dialog_KindSlaughterSettings : MapWindow
         tabs =
         [
             new KindSlaughterPrioritiesTab(animalDef, settings),
-            new GeneralSettingsTab(this.settingsProvider.AllKindSettings, this.settingsProvider.GlobalSettings)
+            // The map of the window: the asking about a change of the globals names the kinds of this map without settings of their own too.
+            new GeneralSettingsTab(this.settingsProvider.AllKindSettings, this.settingsProvider.GlobalSettings, Map)
         ];
 
         if (ServiceRegistry.GetServices<ISpecialRulesSource>().Count > 0)
