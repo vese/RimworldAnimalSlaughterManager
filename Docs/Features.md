@@ -312,7 +312,7 @@ flowchart TB
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab · GlobalSettingsChangeHelper"]
-        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
+        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + списки видов + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
         RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
