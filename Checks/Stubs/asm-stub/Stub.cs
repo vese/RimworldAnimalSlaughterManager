@@ -99,6 +99,8 @@ namespace Verse
         public string? defName;
         public List<DefModExtension>? modExtensions;
         public string? label;
+        // Vanilla's description of the def; HediffDef.Description gives it back.
+        public string? description;
 
         public virtual string Label => label ?? defName ?? "";
 
@@ -137,6 +139,11 @@ namespace Verse
         public bool countsAsAddedPartOrImplant;
         // The class a hediff of the def is made of; vanilla's is Hediff itself.
         public Type? hediffClass;
+        // Vanilla's stages of the hediff with what they add to stats and capacities.
+        public List<HediffStage>? stages;
+
+        // Vanilla's: descriptionShort when the def has one, otherwise description (the stand-in holds the one field).
+        public string? Description => description;
     }
 
     // Vanilla's classes of hediffs, as far as the mod reads them: a hediff, one with comps — the injury, the missing
@@ -224,6 +231,13 @@ namespace Verse
         public static implicit operator TaggedString(string text) => new TaggedString(text);
 
         public static implicit operator string(TaggedString tagged) => tagged.RawText;
+
+        // Vanilla's three: a tagged string joined with another one or with a string stays tagged.
+        public static TaggedString operator +(TaggedString t1, TaggedString t2) => new(t1.RawText + t2.RawText);
+
+        public static TaggedString operator +(string t1, TaggedString t2) => new(t1 + t2.RawText);
+
+        public static TaggedString operator +(TaggedString t1, string t2) => new(t1.RawText + t2);
 
         public string Resolve() => RawText;
 
