@@ -1,4 +1,4 @@
-// The vanilla flag of the pregnant against the mod's table, run on the real mod assembly outside the game. Four rules of
+// The vanilla flag of the pregnant against the mod's table, run on the real mod assembly outside the game. Five rules of
 // Specs/pregnant-slaughter.md. «Отступление к ванили»: a kind without a choice made in the table takes its mode from
 // the vanilla flag — at any time, after any number of loads; the load of a map makes no choice of the flag. «Последнее
 // изменение»: a choice in the table and the vanilla checkbox write the flag together, and the one changed last is the
@@ -6,15 +6,22 @@
 // version that adopted the flags at every load brought are dropped when the map is loaded — a kind whose mode this
 // changes is named in a line of the log with its map, the records equal to their flags in one line —; a Defer stays a
 // choice, and only what stayed counts for whether the mod's list stands in for the game's. «Переключатель меняет
-// список»: the vanilla checkbox makes the mod's list stale.
+// список»: the vanilla checkbox makes the mod's list stale. «Посадка гравикорабля» (ASM-0062): a gravship lands — the
+// map's manager gets the list of configs the ship took off with and the game tells it the configs changed —; a kind
+// without a record takes the brought flag and gets none, a record the brought flag disagrees with follows it, a Defer
+// the brought flag leaves off stays, the list is made stale, and nothing of the mod's is set on a new map.
 // The game's assembly is a stand-in (asm-stub). The Harmony patches themselves run in the game alone; their steps are
 // played by hand, as the decompiled source of the window goes (1.7; the members are the same in the ref assembly of
-// 1.6): the checkbox of a row (Dialog_AutoSlaughter.DoAnimalRow) writes the kind's flag and recounts the window's
+// 1.6) and as the gravship landing goes (1.7, GravshipPlacementUtility.PlaceGravshipInMap): the checkbox of a row (Dialog_AutoSlaughter.DoAnimalRow) writes the kind's flag and recounts the window's
 // columns — it does not tell the manager; the mod's patch of the window asks its helper (PregnantFlagHelper) whether a
 // flag changed and tells the manager when one did; what the game runs after the manager's Notify_ConfigChanged is called
 // as it is (Patch_AutoSlaughter_Notify.Notify_ConfigChanged.Postfix); the list is built by the engine as the component
 // builds it (the component's own rebuild wants the mod's entry, which the stand-in has no base of). The helper is taken
 // by its name: the build before the fix has none, and its run shows the engine as it was — red.
+// The toggle of a row of the table (ASM-0094, Specs/slaughter-manager-window.md): one click is one step of the cycle
+// («Беременные»), the drag it starts gives every row it passes the pressed row's mode («Протягивание беременных»), and
+// both write the row as the table does — the record and the vanilla flag together («Переключатель мода пишет ванильный
+// флаг»). The mouse events are the game's; their steps are played here through the toggle's helper, by its name too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
@@ -26,6 +33,12 @@ var mod = typeof(PregnantSlaughterSettings).Assembly;
 var helper = mod.GetType("ASM.PregnantFlagHelper");
 var getFlags = helper?.GetMethod("GetFlags", BindingFlags.Public | BindingFlags.Static);
 var hasChange = helper?.GetMethod("HasChange", BindingFlags.Public | BindingFlags.Static);
+// The toggle of the table's row: one click's step of the cycle, whether a passed row is written and with what, and
+// the write of a row. Taken by its name: the build before the drag has none, and its run is red.
+var toggle = mod.GetType("ASM.PregnantSlaughterToggleHelper");
+var getNext = toggle?.GetMethod("GetNext", BindingFlags.Public | BindingFlags.Static);
+var getPaintTarget = toggle?.GetMethod("GetPaintTarget", BindingFlags.Public | BindingFlags.Static);
+var setMode = toggle?.GetMethod("Set", BindingFlags.Public | BindingFlags.Static);
 
 var failures = 0;
 var checks = 0;
@@ -133,6 +146,17 @@ string EqualLine(Map map, int count) => LogHelper.GetLine(map, count == 1
 
 // What the game runs after the manager's Notify_ConfigChanged (Patch_Notify).
 void Answered(AutoSlaughterManager manager) => Patch_AutoSlaughter_Notify.Notify_ConfigChanged.Postfix(manager);
+
+// A gravship lands (GravshipPlacementUtility.PlaceGravshipInMap, decompiled 1.7): the map's manager gets the list of
+// configs the ship took off with — the very list, the game keeps a reference — and the game tells the manager the
+// configs changed; what runs after that is the patch's answer. A new map is initialized before the ship is placed in
+// it, so the landing comes after FinalizeInit, which ReadMap plays.
+void Lands(AutoSlaughterManager manager, List<AutoSlaughterConfig> shipConfigs)
+{
+    manager.configs = shipConfigs;
+    manager.Notify_ConfigChanged();
+    Answered(manager);
+}
 
 // The end of a frame of the vanilla window (Patch_AutoSlaughter_Window.Postfix): the patch asks its helper whether a
 // flag is not what the snapshot has and tells the manager when one is; only then does the game run the manager's answer.
@@ -335,6 +359,181 @@ Check("old save | a kind whose mode the load changes is named in the log: the ma
 Check("old save | the modes follow the flags",
     $"{stale.Resolve(cow, staleCow.allowSlaughterPregnant)} {stale.Resolve(mare, staleMare.allowSlaughterPregnant)}", "Always Always");
 Check("old save | a kind that never had its own choice gets none from the checkbox", staleComp.settings.AnyCustomization, false);
+
+// The toggle of a row (SlaughterTableRow.PregnantSlaughterModeButton) as its mouse events go, played through the helper:
+// a press with the left button turns the kind one step of the cycle and writes the row at once; the drag it starts
+// writes the rows the cursor passes while the button is held — only those not standing in the painted mode.
+PregnantSlaughterMode? pressed = null;   // the mode the pressed row got: what its drag paints with
+var toldBefore = mgr.Changes;
+
+// A press of the left button on the toggle of the kind's row.
+string Press(AutoSlaughterConfig config, ThingDef kind)
+{
+    if (getNext is null || setMode is null)
+    {
+        return "no helper";
+    }
+
+    pressed = (PregnantSlaughterMode)getNext.Invoke(null, [pregnant.Resolve(kind, config.allowSlaughterPregnant)])!;
+    setMode.Invoke(null, [pregnant, config, kind, pressed]);
+    mgr.Notify_ConfigChanged();
+    Answered(mgr);
+    return pressed.ToString()!;
+}
+
+// The cursor passes the toggle of the kind's row while the button is held.
+string Pass(AutoSlaughterConfig config, ThingDef kind)
+{
+    if (getPaintTarget is null || setMode is null || pressed is null)
+    {
+        return "no helper";
+    }
+
+    var target = (PregnantSlaughterMode?)getPaintTarget.Invoke(null, [pregnant.Resolve(kind, config.allowSlaughterPregnant), pressed]);
+
+    if (target is { } mode)
+    {
+        setMode.Invoke(null, [pregnant, config, kind, mode]);
+        mgr.Notify_ConfigChanged();
+        Answered(mgr);
+    }
+
+    return target?.ToString() ?? "not written";
+}
+
+Console.WriteLine("Rule: Беременные — one click on the toggle is one step of the cycle, written as the table writes");
+// The cow stands without a choice, its vanilla flag off.
+pregnant.pregnantModes.Clear();
+cowConfig.allowSlaughterPregnant = false;
+comp.dirty = false;
+Check("click | Never, pressed: one step — Defer", Press(cowConfig, cow), "Defer");
+Check("click | the pressed row is written at once: its record", Record(pregnant, cow), PregnantSlaughterMode.Defer);
+Check("click | Defer writes the vanilla flag off", cowConfig.allowSlaughterPregnant, false);
+Check("click | the manager is told of the pressed row once", mgr.Changes - toldBefore, 1);
+Check("list | the mod's list is told stale by the toggle's write", comp.dirty, true);
+toldBefore = mgr.Changes;
+Check("click | Defer, pressed: Always", Press(cowConfig, cow), "Always");
+Check("click | Always writes the vanilla flag on", cowConfig.allowSlaughterPregnant, true);
+Check("click | Always, pressed: Never", Press(cowConfig, cow), "Never");
+Check("click | Never writes the vanilla flag off", cowConfig.allowSlaughterPregnant, false);
+Check("click | Never, pressed again: Defer — the cycle is closed", Press(cowConfig, cow), "Defer");
+
+Console.WriteLine("Rule: Протягивание беременных — the drag gives every row it passes the pressed row's mode, not a step of each row's own cycle");
+// The cow was just pressed from Never and got Defer; the button is still held. The hen follows its vanilla flag, on —
+// Always; the mare's own choice is Always.
+henConfig.allowSlaughterPregnant = true;
+var mareConfig = Config(mare);
+mgr.configs.Add(mareConfig);
+pregnant.Set(mare, PregnantSlaughterMode.Always);
+mareConfig.allowSlaughterPregnant = true;
+toldBefore = mgr.Changes;
+Check("drag | the hen in Always is passed: the pressed row's Defer — its own step would be Never", Pass(henConfig, hen), "Defer");
+Check("drag | the hen's record", Record(pregnant, hen), PregnantSlaughterMode.Defer);
+Check("drag | the hen's vanilla flag is written off", henConfig.allowSlaughterPregnant, false);
+Check("drag | the mare in Always is passed: the same Defer", Pass(mareConfig, mare), "Defer");
+Check("drag | the mare's record", Record(pregnant, mare), PregnantSlaughterMode.Defer);
+Check("drag | the manager is told of the two rows written", mgr.Changes - toldBefore, 2);
+toldBefore = mgr.Changes;
+Check("drag | the pressed row, already in Defer, is passed again: not written", Pass(cowConfig, cow), "not written");
+Check("drag | the hen, already in Defer, is passed again: not written", Pass(henConfig, hen), "not written");
+Check("drag | the manager is told of no row that stood in the mode", mgr.Changes - toldBefore, 0);
+
+Console.WriteLine("the drag goes back up: the hen's toggle is pressed — Defer turns Always; the rows passed take Always");
+// The cow is put back to Never: its own step would be Defer, not the pressed row's Always; the mare — to Always, the painted mode.
+pregnant.Set(cow, PregnantSlaughterMode.Never);
+cowConfig.allowSlaughterPregnant = false;
+pregnant.Set(mare, PregnantSlaughterMode.Always);
+mareConfig.allowSlaughterPregnant = true;
+toldBefore = mgr.Changes;
+Check("click | the hen in Defer, pressed: Always", Press(henConfig, hen), "Always");
+Check("drag | the cow in Never is passed: the pressed row's Always — its own step would be Defer", Pass(cowConfig, cow), "Always");
+Check("drag | the cow's vanilla flag is written on", cowConfig.allowSlaughterPregnant, true);
+Check("drag | the mare, already in Always, is passed: not written", Pass(mareConfig, mare), "not written");
+Check("drag | the manager is told of the pressed row and of the one row written", mgr.Changes - toldBefore, 2);
+
+Console.WriteLine("Rule: Посадка гравикорабля — the ship lands on a new map");
+// A new map is generated and initialized before the ship is placed in it: its manager's configs are the new map's own
+// — every flag off —, and the load made no record (Отступление к ванили). The ship took off from a map where the cows'
+// pregnant were allowed — the vanilla checkbox or the table's Always, which writes the flag on — and the hens' not;
+// its cows are two to keep.
+var newCow = Config(cow);
+var newHen = Config(hen);
+var (newMap, newMgr, newComp) = ReadMap(game, [newCow, newHen]);
+var newSettings = newComp.settings;
+var fresh = newSettings.pregnantSlaughter;
+Check("landing | the new map before the ship: every flag off, no record", $"{newCow.allowSlaughterPregnant} {newHen.allowSlaughterPregnant} | {Records(fresh)}", "False False | ");
+
+var ship = new List<AutoSlaughterConfig> { Config(cow, females: KeepTwo, pregnant: true), Config(hen) };
+told = newMgr.Changes;
+newComp.dirty = false;
+Lands(newMgr, ship);
+Check("landing | the manager's configs are the ship's list — the very list", ReferenceEquals(newMgr.configs, ship), true);
+Check("landing | the game told the manager once", newMgr.Changes - told, 1);
+Check("landing | no record, the brought flag on: Always — the table shows what the vanilla window does", fresh.Resolve(cow, ship[0].allowSlaughterPregnant), PregnantSlaughterMode.Always);
+Check("landing | no record, the brought flag off: Never", fresh.Resolve(hen, ship[1].allowSlaughterPregnant), PregnantSlaughterMode.Never);
+Check("landing | the landing makes no record: the brought flags hold the modes", Records(fresh), "");
+Check("list | the brought flag on: the pregnant cow counts — one cow is over the limit", List(newMgr, newSettings, newMap), "F5");
+Check("list | the landing told the mod's list stale", newComp.dirty, true);
+Check("landing | nothing of the mod's is set on the new map: the game's list stands", newSettings.AnyCustomization, false);
+Check("landing | the mod's list does not stand in for the game's", SlaughterListBuilder.ReplacesGameList(newSettings, newMgr), false);
+
+Console.WriteLine("the ship's list is the game's: a kind the map has a record of is not in it, and an empty list");
+TableToggle(newMgr, newSettings, hen, ship[1], PregnantSlaughterMode.Defer);
+Lands(newMgr, [Config(cow, females: KeepTwo, pregnant: true)]);
+Check("landing | a kind the ship's list lacks: its record stays — there is no brought flag to disagree with", Records(fresh), "Hen=Defer");
+Check("list | and the engine's list is built on the list that came", List(newMgr, newSettings, newMap), "F5");
+Lands(newMgr, []);
+Check("landing | an empty list: no error, the records stay", Records(fresh), "Hen=Defer");
+Check("list | an empty list: no limits — nobody is chosen", List(newMgr, newSettings, newMap), "");
+
+Console.WriteLine("Rule: Посадка гравикорабля — the ship lands on a second colony: a map that was, with the player's choices on it");
+// The colony was saved with its kinds' modes as the table left them; the load dropped the Always and Never that only
+// repeat its own flags and kept the player's two Defers (Старые сейвы).
+var homeCow = Config(cow);
+var homeHen = Config(hen);
+var homeMare = Config(mare);
+var (homeMap, homeMgr, homeComp) = ReadMap(game, [homeCow, homeHen, homeMare], new PregnantSlaughterSettings
+{
+    pregnantModes = new()
+    {
+        [cow] = PregnantSlaughterMode.Never,
+        [hen] = PregnantSlaughterMode.Defer,
+        [mare] = PregnantSlaughterMode.Defer
+    }
+});
+var home = homeComp.settings;
+var colony = home.pregnantSlaughter;
+Check("landing | the colony before the ship: its own records — the player's two Defers", Records(colony), "Hen=Defer Mare=Defer");
+
+// The ship brings the cows' and the hens' flag on and the horses' off; its cows are two to keep.
+var ship2 = new List<AutoSlaughterConfig> { Config(cow, females: KeepTwo, pregnant: true), Config(hen, pregnant: true), Config(mare) };
+told = homeMgr.Changes;
+homeComp.dirty = false;
+Lands(homeMgr, ship2);
+Check("landing | the manager's configs are the ship's list", ReferenceEquals(homeMgr.configs, ship2), true);
+Check("landing | the game told the manager once", homeMgr.Changes - told, 1);
+Check("landing | a Defer the brought flag disagrees with follows it: the hens' — Always", Record(colony, hen), PregnantSlaughterMode.Always);
+Check("landing | a Defer the brought flag agrees with stays: the horses'", Record(colony, mare), PregnantSlaughterMode.Defer);
+Check("landing | a kind without a record takes the brought flag: the cows — Always", colony.Resolve(cow, ship2[0].allowSlaughterPregnant), PregnantSlaughterMode.Always);
+Check("landing | and gets no record", Record(colony, cow), null);
+Check("list | the landing told the mod's list stale", homeComp.dirty, true);
+Check("list | the brought flag on: the pregnant cow is culled here too — one over the limit", List(homeMgr, home, homeMap), "F5");
+
+Console.WriteLine("the player's own choice in the table against what the ship brings");
+TableToggle(homeMgr, home, cow, ship2[0], PregnantSlaughterMode.Never);
+Check("landing | the table's choice before the ship: Never, the flag off", $"{Record(colony, cow)} {ship2[0].allowSlaughterPregnant}", "Never False");
+// The ship comes again from a map where the cows' pregnant are allowed and the hens' not.
+var againCow = Config(cow, females: KeepTwo, pregnant: true);
+var againHen = Config(hen);
+var againMare = Config(mare);
+Lands(homeMgr, [againCow, againHen, againMare]);
+Check("landing | a record the brought flag disagrees with follows it: the cows' Never — Always", Record(colony, cow), PregnantSlaughterMode.Always);
+Check("landing | the hens' Always of the last landing, the brought flag off now: Never", Record(colony, hen), PregnantSlaughterMode.Never);
+Check("landing | the horses' Defer stays — the brought flag is off", Record(colony, mare), PregnantSlaughterMode.Defer);
+Check("landing | the table shows the brought state: the cows — Always, the hens — Never, the horses — Defer",
+    $"{colony.Resolve(cow, againCow.allowSlaughterPregnant)} {colony.Resolve(hen, againHen.allowSlaughterPregnant)} {colony.Resolve(mare, againMare.allowSlaughterPregnant)}",
+    "Always Never Defer");
+Check("list | the pregnant cow is culled", List(homeMgr, home, homeMap), "F5");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;

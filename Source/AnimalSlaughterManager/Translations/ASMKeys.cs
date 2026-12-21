@@ -33,6 +33,15 @@ public static class ASMKeys
     public const string CondAddInjury = "ASM.CondAddInjury";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
+    public const string CondAddGeneticTrait = "ASM.CondAddGeneticTrait";
+    public const string CondGeneticTraitBelow = "ASM.CondGeneticTraitBelow";
+    public const string CondGeneticTraitAbove = "ASM.CondGeneticTraitAbove";
+    public const string GeneticTraitThresholdTip = "ASM.GeneticTraitThresholdTip";
+    public const string GeneticTraitRuleNeedsAg = "ASM.GeneticTraitRuleNeedsAg";
+    public const string GeneticTraitRuleUntracked = "ASM.GeneticTraitRuleUntracked";
+    public const string GeneticTraitRuleNotGatherable = "ASM.GeneticTraitRuleNotGatherable";
+    public const string GeneticTraitConditionNeedsAg = "ASM.GeneticTraitConditionNeedsAg";
+    public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
@@ -178,6 +187,8 @@ public static class ASMKeys
     public const string SettingConfirmGlobalChangeDesc = "ASM.SettingConfirmGlobalChangeDesc";
     public const string SettingShowImpossibleItems = "ASM.SettingShowImpossibleItems";
     public const string SettingShowImpossibleItemsDesc = "ASM.SettingShowImpossibleItemsDesc";
+    public const string SettingShowRuleProblemsAlert = "ASM.SettingShowRuleProblemsAlert";
+    public const string SettingShowRuleProblemsAlertDesc = "ASM.SettingShowRuleProblemsAlertDesc";
     public const string SettingUseSlaughterSignals = "ASM.SettingUseSlaughterSignals";
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
     public const string SettingLogging = "ASM.SettingLogging";
@@ -207,8 +218,12 @@ public static class ASMKeys
     public const string TraitNotApplicable = "ASM.TraitNotApplicable";
     public const string TraitNotApplicableTip = "ASM.TraitNotApplicableTip";
     public const string TraitSetNotApplicableTip = "ASM.TraitSetNotApplicableTip";
+    // The same icon for the rule «without» what the kind is never given: such a rule holds for every animal of the kind.
+    public const string TraitCoversAllTip = "ASM.TraitCoversAllTip";
+    public const string TraitSetCoversAllTip = "ASM.TraitSetCoversAllTip";
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
+    public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string Young = "ASM.Young";

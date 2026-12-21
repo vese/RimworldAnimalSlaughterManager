@@ -44,9 +44,10 @@ public abstract class BasePriorityRule : IExposable
     public virtual bool IsDuplicate(BasePriorityRule other) => false;
 
     /// <summary>
-    /// A notice for the rule's row when the rule cannot work for the kind's animals as they can be in this game;
-    /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and
-    /// keeps matching. Asked on every redraw of the row.
+    /// A notice for the rule's row about the kind; null when there is nothing to notice. A notice, not a validation
+    /// problem: the rule stays in the list and keeps matching. Asked on every redraw of the row. Two cases, two texts:
+    /// the rule cannot work for the kind's animals as they can be in this game, or every animal of the kind meets it —
+    /// «without» a trait the kind is never given, a training level of a kind the game can't train.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
@@ -74,6 +75,20 @@ public abstract class BasePriorityRule : IExposable
     /// asked apart (<see cref="WorksForKind"/>).
     /// </summary>
     public virtual bool IsSuitableFor(RuleBucket bucket) => true;
+
+    /// <summary>
+    /// The width of the rule's own field in its row — a number the rule keeps and the player edits in the row
+    /// itself; zero when the rule has none. The row asks the rule before it is laid out: the field stands left
+    /// of the row's icons, the label takes what is left of the row.
+    /// </summary>
+    public virtual float GetRowFieldWidth() => 0f;
+
+    /// <summary>
+    /// Draws the rule's own field in the rectangle the row gives it — <see cref="GetRowFieldWidth"/> wide and as
+    /// high as the row's button. The mod knows nothing of the number: the rule draws its field and takes the
+    /// input itself. Drawn on every redraw of the row.
+    /// </summary>
+    public virtual void DrawRowField(Rect rect) { }
 
     public void ChangeVariant()
     {

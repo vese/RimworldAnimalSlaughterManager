@@ -21,10 +21,12 @@ bash "$checks/build-stubs.sh" "$v" || exit 2
 unity="$(cygpath -m "$REPO_ROOT")"
 [ "$v" = 1.7 ] && unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")"
 
-DEFAULT="composite-conditions-check training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check mapwindow-check rule-row-tips-check mapcomp-lifetime-check named-rules-check columnlayout-check map-log-check reset-confirm-check global-change-check preset-browser-check pregnant-flag-check trait-pairs-check rank-log-check alert-maps-check"
+DEFAULT="composite-conditions-check training-applicability-check hediff-groups-check special-conditions-check save-roundtrip applicability-check marks-check preset-check scrolllayout-check sexless-animals-check condition-scope-check mapwindow-check rule-row-tips-check mapcomp-lifetime-check named-rules-check columnlayout-check map-log-check reset-confirm-check global-change-check preset-browser-check pregnant-flag-check trait-pairs-check rank-log-check alert-maps-check closed-sets-check training-kind-closure-check"
 # The set of the external kit plus two of the tree: trait-pairs-check (the kit runs it by name alone) and rank-log-check.
 # preset-browser-check and pregnant-flag-check came with the kit patches of ASM-0058 and ASM-0061 (18.12.2026),
 # alert-maps-check — with the kit patch of ASM-0065 (19.12.2026).
+# closed-sets-check — with the kit patch of ASM-0028 (19.12.2026): the sets a closure message tells of.
+# training-kind-closure-check — with the kit patch of ASM-0070 (20.12.2026): the training closure that knows the kind's skills.
 # rank-log-check loads the mod assembly from the folder given on its command line (one build serves both sides of a
 # before and an after): the loop hands it the assemblies folder of the version after the other arguments.
 # Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing.

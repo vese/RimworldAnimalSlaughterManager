@@ -11,7 +11,9 @@ namespace ASM;
 /// <summary>
 /// Persistent alert shown when any kind has duplicate or contradictory rules in its per-bucket priority lists — on any
 /// map of the game: the slaughter goes on all the maps at once. The list behind it is MapKindProblemsHelper's. Clicking
-/// goes to the map of the list's first line and opens the first problem kind's settings window there.
+/// goes to the map of the line the click is at — the first of the list, or, with a kind's settings window open, the
+/// line after that kind's, the list being a ring — and opens that kind's settings window there. The mod's setting
+/// hides the alert at the edge of the screen.
 /// </summary>
 public class Alert_PriorityRuleProblems : Alert
 {
@@ -25,9 +27,11 @@ public class Alert_PriorityRuleProblems : Alert
 
     public override AlertReport GetReport()
     {
-        // Not on a map — no maps are left in the game, or the world view (the current map stays behind it, but the player looks
-        // at the planet): the alert is not shown, as without a map it never was.
-        if (!MapKindProblemsHelper.IsMapView(WorldRendererUtility.WorldSelected, Find.CurrentMap))
+        // The setting hides the alert only: the report on closing a kind's window is for the player who opens the
+        // window, and stays. Not on a map — no maps are left in the game, or the world view (the current map stays
+        // behind it, but the player looks at the planet): the alert is not shown, as without a map it never was.
+        if (!ASMMod.Settings.showRuleProblemsAlert
+            || !MapKindProblemsHelper.IsMapView(WorldRendererUtility.WorldSelected, Find.CurrentMap))
         {
             return AlertReport.Inactive;
         }
@@ -47,36 +51,70 @@ public class Alert_PriorityRuleProblems : Alert
         return sb.ToString();
     }
 
-    protected override void OnClick()
+    protected override void OnClick() => OpenNextProblemKind(problems);
+
+    /// <summary>
+    /// The whole of what the click does (<see cref="OnClick"/>); the checks kit calls it instead of the click, which
+    /// only the game can take. Not on a map — as in the report: the click of the frame in which the world has just
+    /// been shown does nothing. With the settings window of a kind open — whichever way it was opened —, that window
+    /// is closed by the click, not by the player, and without its report (<see cref="Dialog_KindSlaughterSettings.CloseByAlertClick"/>):
+    /// the game itself closes the windows of the type being added (<c>WindowStack.Add</c>), the same way — through
+    /// <c>TryRemove</c>, with the close sound —, only with the report. Then the click goes to the map of the line
+    /// chosen (<see cref="MapKindProblemsHelper.GetNextProblem"/>), as the game does for a jump to another map, and
+    /// opens that kind's settings window there. The list is asked anew, not taken from the last report: that one may
+    /// be a whole alert cycle old.
+    /// </summary>
+    public static void OpenNextProblemKind(List<MapKindProblems> problems)
     {
-        // Asked anew, not taken from the last report: that one may be a whole alert cycle old, and its first line's map
-        // may have left the game since — the game would not make it current. Not on a map — as in the report: the click of the
-        // frame in which the world has just been shown does nothing.
         if (!MapKindProblemsHelper.IsMapView(WorldRendererUtility.WorldSelected, Find.CurrentMap))
         {
             return;
         }
 
-        MapKindProblemsHelper.GetProblems(Current.Game.Maps, Find.CurrentMap, problems);
+        var stack = Find.WindowStack;
+        Dialog_KindSlaughterSettings? open = null;
+
+        // From the top: the kind's window the player sees.
+        for (var i = stack.Count - 1; i >= 0; i--)
+        {
+            if (stack[i] is Dialog_KindSlaughterSettings kindWindow)
+            {
+                open = kindWindow;
+                break;
+            }
+        }
+
+        var currentMap = Find.CurrentMap;
+
+        // All the maps in the game's order: the order the ring goes round, whatever map is current.
+        MapKindProblemsHelper.GetProblems(Current.Game.Maps, null, problems);
 
         if (problems.Count == 0)
         {
             return;
         }
 
-        var first = problems[0];
+        var next = MapKindProblemsHelper.GetNextProblem(problems, currentMap, open?.GetSettingsProvider(), open?.GetAnimalDef());
+
+        for (var i = stack.Count - 1; i >= 0; i--)
+        {
+            if (stack[i] is Dialog_KindSlaughterSettings kindWindow)
+            {
+                kindWindow.CloseByAlertClick();
+            }
+        }
 
         // The game's own switch — what CameraJumper does for a jump to another map: the assignment, then the sound the
         // game plays for a switch of a map made by the player. The main tab that is open stays open — the game reopens it
         // for the new map (MapInterface.Notify_SwitchedMap); the windows of the mod bound to the former map follow on the
         // next frame (MapWindow). The window opened below is made after the switch, so it is bound to the map it is opened on.
-        if (first.Map != Find.CurrentMap)
+        if (next.Map != currentMap)
         {
-            Current.Game.CurrentMap = first.Map;
+            Current.Game.CurrentMap = next.Map;
             SoundDefOf.MapSelected.PlayOneShotOnCamera();
         }
 
-        Find.WindowStack.Add(new Dialog_KindSlaughterSettings(first.Settings, first.Kind));
+        stack.Add(new Dialog_KindSlaughterSettings(next.Settings, next.Kind));
     }
 
     // The name function as a field, not a method group at the call: the compiler nests a class of its own in this one
