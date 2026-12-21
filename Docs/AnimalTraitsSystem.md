@@ -19,6 +19,7 @@ ATS (`packageId = luved.animaltraits`), Steam-Workshop ID 3652630316. Исход
 ## Забой
 
 - **Свои патчи ATS на авто-забой**: `CanAutoSlaughterNow` (не трогать «щадимых» ATS) и `AnimalsToSlaughter` (досыпает животных с cull-чертами). Наш патч того же геттера подменяет список целиком, поэтому решения ATS переносит в наш список контракт `IExternalForceCullSource`.
+- **Сигналы сортировки забоя**: `TraitSlaughterSignals` (`Slaughter/`) — реализация `IPawnSlaughterSignals` (`Docs/Integrations.md`): доля хороших черт животного, (хорошие − плохие) / все его черты, — от −1 (одни плохие: режется первым) до 1 (одни хорошие: последним), без черт — 0; хорошая или плохая — флаг `isBad` определения черты. С активным Animal Genetics сигнал животного — среднее двух измерений (`Docs/AnimalGenetics.md`, «Сигналы сортировки забоя»). Спека — `Specs/slaughter-list.md`, «Значение черт Animal Traits System» и «Сигнал животного».
 
 ## Без ATS
 

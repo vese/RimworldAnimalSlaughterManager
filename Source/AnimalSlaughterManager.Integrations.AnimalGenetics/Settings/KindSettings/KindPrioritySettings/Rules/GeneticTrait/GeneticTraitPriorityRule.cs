@@ -13,7 +13,7 @@ namespace ASM;
 /// on the label, the threshold is edited in the field of the row. A value exactly at the threshold is neither
 /// below nor above it.
 /// </summary>
-public class GenePriorityRule : BasePriorityRule
+public class GeneticTraitPriorityRule : BasePriorityRule
 {
     /// <summary>The threshold field takes whole percents, from this lowest …</summary>
     public const int MinThresholdPercent = 0;
@@ -34,48 +34,48 @@ public class GenePriorityRule : BasePriorityRule
     /// <summary>The threshold as a share of the norm: 1.0 is 100 %.</summary>
     public float threshold = DefaultThreshold;
 
-    public StatDef? gene;
+    public StatDef? geneticTrait;
 
-    public override bool HasNullDef => gene == null;
+    public override bool HasNullDef => geneticTrait == null;
 
     public override string Label =>
-        (above ? ASMKeys.CondGeneAbove : ASMKeys.CondGeneBelow).Translate(GetGeneName(), GetThresholdPercent().ToString());
+        (above ? ASMKeys.CondGeneticTraitAbove : ASMKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
 
-    public override BasePriorityRule Clone() => new GenePriorityRule { above = above, threshold = threshold, gene = gene };
+    public override BasePriorityRule Clone() => new GeneticTraitPriorityRule { above = above, threshold = threshold, geneticTrait = geneticTrait };
 
-    public override BasePriorityRulePreset ToPreset() => new PriorityGeneRulePreset { Above = above, Threshold = threshold, Gene = gene?.defName };
+    public override BasePriorityRulePreset ToPreset() => new PriorityGeneticTraitRulePreset { Above = above, Threshold = threshold, GeneticTrait = geneticTrait?.defName };
 
-    public GenePriorityRule()
+    public GeneticTraitPriorityRule()
     {
     }
 
-    public GenePriorityRule(PriorityGeneRulePreset preset)
+    public GeneticTraitPriorityRule(PriorityGeneticTraitRulePreset preset)
     {
         above = preset.Above;
         threshold = NormalizeThreshold(preset.Threshold);
-        gene = preset.Gene == null ? null : (StatDef?)GenDefDatabase.GetDef(typeof(StatDef), preset.Gene, false);
+        geneticTrait = preset.GeneticTrait == null ? null : (StatDef?)GenDefDatabase.GetDef(typeof(StatDef), preset.GeneticTrait, false);
     }
 
-    private static readonly Type[] geneSetTypes = [typeof(GeneRuleGroup)];
+    private static readonly Type[] geneticTraitSetTypes = [typeof(GeneticTraitRuleGroup)];
 
-    public override IEnumerable<Type> RuleGroupTypes => geneSetTypes;
+    public override IEnumerable<Type> RuleGroupTypes => geneticTraitSetTypes;
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 
     public override bool IsDuplicate(BasePriorityRule other) =>
-        other is GenePriorityRule rule &&
-        gene?.defName == rule.gene?.defName &&
+        other is GeneticTraitPriorityRule rule &&
+        geneticTrait?.defName == rule.geneticTrait?.defName &&
         above == rule.above &&
         threshold == rule.threshold;
 
     protected override void ChangeVariantInternal() => above = !above;
 
-    private string GetGeneName() => gene == null ? RulesConstants.MissingLabel : AgApi.GetGeneLabel(gene);
+    private string GetGeneticTraitName() => geneticTrait == null ? RulesConstants.MissingLabel : AgApi.GetGeneticTraitLabel(geneticTrait);
 
     public override bool Matches(Pawn? p)
     {
         // Without a value to read — the mod is off or does not count the genetic trait — the rule matches no animal.
-        if (p == null || !AgApi.TryGetGeneValue(p, gene, out var value))
+        if (p == null || !AgApi.TryGetGeneticTraitValue(p, geneticTrait, out var value))
         {
             return false;
         }
@@ -86,34 +86,34 @@ public class GenePriorityRule : BasePriorityRule
     // A notice, not a validation problem: the rule stays in the list and keeps matching (nothing).
     public override string? GetKindWarning(ThingDef animalDef)
     {
-        if (gene == null)
+        if (geneticTrait == null)
         {
             return null;
         }
 
-        if (AgApi.IsYieldGene(gene) && animalDef != null && !AgApi.IsGatherable(animalDef))
+        if (AgApi.IsYieldGeneticTrait(geneticTrait) && animalDef != null && !AgApi.IsGatherable(animalDef))
         {
-            return ASMKeys.GeneRuleNotGatherable.Translate();
+            return ASMKeys.GeneticTraitRuleNotGatherable.Translate();
         }
 
-        if (AgApi.IsGeneTracked(gene))
+        if (AgApi.IsGeneticTraitTracked(geneticTrait))
         {
             return null;
         }
 
-        return AgApi.IsActive ? ASMKeys.GeneRuleGeneOff.Translate() : ASMKeys.GeneRuleNeedsAg.Translate();
+        return AgApi.IsActive ? ASMKeys.GeneticTraitRuleUntracked.Translate() : ASMKeys.GeneticTraitRuleNeedsAg.Translate();
     }
 
     // The yield genetic trait is given to gatherable animals alone; such a rule is neither offered to the other kinds
     // nor brought to them by a preset.
     public override bool WorksForKind(ThingDef? animalDef) =>
-        animalDef == null || !AgApi.IsYieldGene(gene) || AgApi.IsGatherable(animalDef);
+        animalDef == null || !AgApi.IsYieldGeneticTrait(geneticTrait) || AgApi.IsGatherable(animalDef);
 
     public override float GetRowFieldWidth() => RowFieldWidth;
 
     public override void DrawRowField(Rect rect)
     {
-        TooltipHandler.TipRegion(rect, ASMKeys.GeneThresholdTip.Translate());
+        TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
         ApplyThresholdText(Widgets.TextField(rect, GetThresholdPercent().ToString()));
     }
 
@@ -144,7 +144,7 @@ public class GenePriorityRule : BasePriorityRule
     {
         Scribe_Values.Look(ref above, "above", false);
         Scribe_Values.Look(ref threshold, "threshold", DefaultThreshold);
-        Scribe_Defs.Look(ref gene, "gene");
+        Scribe_Defs.Look(ref geneticTrait, "geneticTrait");
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

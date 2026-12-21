@@ -12,17 +12,17 @@
 |---|---|
 | `AgApi/AgApi.cs` | обёртка вызовов к Animal Genetics: активен ли мод, генетические черты мода (`Constants.AffectedStats`), их подписи (`Constants.GetLabel`), значение генетической черты животного (`Genes.GetGene`), зеркальная ли черта (`Constants.InvertedStats`), собираемый ли вид (`GatherableTypes`). Типы мода — только в шести методах с `NoInlining` в конце файла, их спрашивают лишь при активном моду |
 | `AnimalGeneticsRegistration.cs` | регистрация (`[StaticConstructorOnStartup]`): конвертеры файловой формы правила и условия и источник особых списков — безусловно, источники пунктов меню правила и условия и источник сигналов забоя — только при активном `mlie.animalgenetics` |
-| `Slaughter/GeneSlaughterSignals.cs` | источник сигналов сортировки забоя (`IPawnSlaughterSignals`): по каждой генетической черте — отклонение от нормы от −1 до 1 (дикость зеркально), сигнал животного — среднее в сотых; тай-брейкер корзины при равном ранге правил |
-| `Settings/KindSettings/KindPrioritySettings/Rules/Gene/GenePriorityRule.cs` | правило приоритетов: генетическая черта, направление «ниже»/«выше» (клик по подписи), порог — доля нормы, поле в строке (`GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind` (GatherYield — собираемым), сейв |
-| `…/Rules/Gene/GeneRuleOptionsSource.cs` | пункт меню правил «Генетическая черта...» и подменю генетических черт мода |
-| `…/Rules/Gene/Presets/` | DTO `PriorityGeneRulePreset` и конвертер версии 2 `V2PriorityGeneRuleConverter` |
-| `Presets/Models/V2/V2PriorityGeneRulePreset.cs` | файловая модель версии 2 правила, тип `Gene` |
-| `Presets/Models/V2/V2GeneConditionPreset.cs` | файловая модель версии 2 условия, тип `GeneCondition` |
-| `…/Rules/Gene/Validation/GeneRuleGroup.cs` | группа валидации: по генетической черте две полупрямые значений |
-| `Settings/KindSettings/SpecialSettings/Conditions/Gene/GeneCondition.cs` | условие особых списков: та же форма (генетическая черта, направление, порог, поле в строке — `SpecialListCondition.GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind`, сейв и его пост-загрузочный проход порога в `ExposeData` |
-| `…/SpecialSettings/Conditions/Gene/GeneConditionOptionsSource.cs` | пункт меню условий «Генетическая черта...» и подменю генетических черт мода — свой код |
-| `…/SpecialSettings/Conditions/Gene/Presets/` | DTO `GeneConditionPreset` и конвертер версии 2 `V2GeneConditionConverter` |
-| `…/SpecialSettings/SpecialRules/GeneSpecialRulesSource.cs` | присутствие интеграции в особых списках вне условий: только уведомление «Animal Genetics не обнаружен» |
+| `Slaughter/GeneticTraitSlaughterSignals.cs` | источник сигналов сортировки забоя (`IPawnSlaughterSignals`): по каждой генетической черте — отклонение от нормы от −1 до 1 (дикость — значением самого мода, `1 / max(значение, 0,1)`), значение источника — их среднее от −1 до 1; одно измерение сигнала животного (среднее значений источников) — тай-брейкер корзины при равном ранге правил |
+| `Settings/KindSettings/KindPrioritySettings/Rules/GeneticTrait/GeneticTraitPriorityRule.cs` | правило приоритетов: генетическая черта, направление «ниже»/«выше» (клик по подписи), порог — доля нормы, поле в строке (`GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind` (GatherYield — собираемым), сейв |
+| `…/Rules/GeneticTrait/GeneticTraitRuleOptionsSource.cs` | пункт меню правил «Генетическая черта...» и подменю генетических черт мода |
+| `…/Rules/GeneticTrait/Presets/` | DTO `PriorityGeneticTraitRulePreset` и конвертер версии 2 `V2PriorityGeneticTraitRuleConverter` |
+| `Presets/Models/V2/V2PriorityGeneticTraitRulePreset.cs` | файловая модель версии 2 правила, тип `GeneticTrait` |
+| `Presets/Models/V2/V2GeneticTraitConditionPreset.cs` | файловая модель версии 2 условия, тип `GeneticTraitCondition` |
+| `…/Rules/GeneticTrait/Validation/GeneticTraitRuleGroup.cs` | группа валидации: по генетической черте две полупрямые значений |
+| `Settings/KindSettings/SpecialSettings/Conditions/GeneticTrait/GeneticTraitCondition.cs` | условие особых списков: та же форма (генетическая черта, направление, порог, поле в строке — `SpecialListCondition.GetRowFieldWidth` / `DrawRowField`), совпадение, пометка о виде, `WorksForKind`, сейв и его пост-загрузочный проход порога в `ExposeData` |
+| `…/SpecialSettings/Conditions/GeneticTrait/GeneticTraitConditionOptionsSource.cs` | пункт меню условий «Генетическая черта...» и подменю генетических черт мода — свой код |
+| `…/SpecialSettings/Conditions/GeneticTrait/Presets/` | DTO `GeneticTraitConditionPreset` и конвертер версии 2 `V2GeneticTraitConditionConverter` |
+| `…/SpecialSettings/SpecialRules/GeneticTraitSpecialRulesSource.cs` | присутствие интеграции в особых списках вне условий: только уведомление «Animal Genetics не обнаружен» |
 
 ## Сборка
 
@@ -30,4 +30,4 @@
 
 ## Проверка вне игры
 
-Харнессы набора проверок — на настоящих сборках мода и этой интеграции со стабами игры и Animal Genetics (`ag-stub`, `ag-stub17`). `gene-rule-check` — правило приоритетов: меню и подменю, строка и порог, совпадение, генетическая черта без данных, загрузка без мода, сейв, пресет, группа валидации. `gene-signals-check` — источник сигналов: отклонение каждой генетической черты на границах, среднее, квантование, регистрация и порядок корзины при равных рангах (`SlaughterListBuilder.SortBucket`). `gene-condition-check` — условие особых списков: меню и подменю, совпадение ниже и выше порога, выбор защищённых и обязательный забой на животных с заданными значениями, пометки, загрузка без мода, сейв, пресет и файловая форма; независимость семейств с его классами — `condition-scope-check`. Прогон в игре — `node Checks/run-game-check.mjs --ag` (смоук-сценарий знает параметр `ag`).
+Харнессы набора проверок — на настоящих сборках мода и этой интеграции со стабами игры и Animal Genetics (`ag-stub`, `ag-stub17`). `genetic-trait-rule-check` — правило приоритетов: меню и подменю, строка и порог, совпадение, генетическая черта без данных, загрузка без мода, сейв, пресет, группа валидации. Харнесс `genetic-trait-signals-check` того же набора — источники сигналов (генетические черты и черты Animal Traits System) и сигнал ядра: отклонение каждой генетической черты на границах (дикость — по значению самого мода), среднее без квантования, доля черт, среднее ядра и источник, упавший при вызове, регистрация и порядок корзины при равных рангах (`SlaughterListBuilder.SortBucket`). `genetic-trait-condition-check` — условие особых списков: меню и подменю, совпадение ниже и выше порога, выбор защищённых и обязательный забой на животных с заданными значениями, пометки, загрузка без мода, сейв, пресет и файловая форма; независимость семейств с его классами — `condition-scope-check`. Прогон в игре — `node Checks/run-game-check.mjs --ag` (смоук-сценарий знает параметр `ag`).

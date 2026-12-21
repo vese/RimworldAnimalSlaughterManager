@@ -163,7 +163,8 @@ string? Check(BasePriorityRule[] rules, bool verbose)
         matched += mine;
         // A rule about a trait that is not one of ATS's is no state of the group: the closure says nothing of it.
         var ofAts = rules[i] is not TraitPriorityRule { trait: not null } s || AtsApi.IsAnimalTraitDef(s.trait);
-        var redundant = mine == 0 && ofAts;
+        // A rule with a twin carries the duplicate message alone, marked redundant or not: the enumeration expects nothing of it.
+        var redundant = mine == 0 && ofAts && !rules.Where((_, j) => j != i).Any(rule => rule.IsDuplicate(rules[i]));
         var exhausts = mine > 0 && matched == sets;
 
         if (redundant != gotRedundant[i])

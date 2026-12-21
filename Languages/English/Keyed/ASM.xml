@@ -113,14 +113,14 @@
   <ASM.Condition>Condition</ASM.Condition>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
-  <ASM.CondAddGene>Genetic trait...</ASM.CondAddGene>
-  <ASM.CondGeneBelow>{0} below {1} %</ASM.CondGeneBelow>
-  <ASM.CondGeneAbove>{0} above {1} %</ASM.CondGeneAbove>
-  <ASM.GeneThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneThresholdTip>
-  <ASM.GeneRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneRuleNeedsAg>
-  <ASM.GeneRuleGeneOff>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneRuleGeneOff>
-  <ASM.GeneRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneRuleNotGatherable>
-  <ASM.GeneConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneConditionNeedsAg>
+  <ASM.CondAddGeneticTrait>Genetic trait...</ASM.CondAddGeneticTrait>
+  <ASM.CondGeneticTraitBelow>{0} below {1} %</ASM.CondGeneticTraitBelow>
+  <ASM.CondGeneticTraitAbove>{0} above {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.GeneticTraitThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneticTraitThresholdTip>
+  <ASM.GeneticTraitRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneticTraitRuleNeedsAg>
+  <ASM.GeneticTraitRuleUntracked>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneticTraitRuleUntracked>
+  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneticTraitRuleNotGatherable>
+  <ASM.GeneticTraitConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneticTraitConditionNeedsAg>
   <ASM.AGNotDetected>Animal Genetics not detected — genetic trait conditions are unavailable.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
@@ -131,7 +131,7 @@
   <ASM.ValidationSetsClosedAbove>Sets closed by the rules above: {0}</ASM.ValidationSetsClosedAbove>
   <ASM.ValidationSetsCloses>Set closed by this rule: {0}</ASM.ValidationSetsCloses>
   <ASM.ValidationSetsClosesNone>Set closed by this rule: nothing</ASM.ValidationSetsClosesNone>
-  <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Remaining animals are sorted by age from the settings above.</ASM.PriorityHelp>
+  <ASM.PriorityHelp>Conditions in the list set the slaughter order top-to-bottom: animals matching conditions higher up are slaughtered last, lower down — first. Animals matching one and the same condition are ordered by the other conditions they match, top to bottom (the animal matching the higher one is kept longer), then by their signals — while the mod setting keeps them in — and by age from the settings above.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Slaughter priority conflicts</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Hide the vanilla auto-slaughter window button</ASM.SettingHideVanillaSlaughterButton>
   <ASM.SettingHideVanillaSlaughterButtonDesc>The button above the animal list. It opens the vanilla window of auto-slaughter limits, and the slaughter manager sets the same limits. With the button hidden, the manager's button takes its place.</ASM.SettingHideVanillaSlaughterButtonDesc>
@@ -143,6 +143,8 @@
   <ASM.SettingShowRuleProblemsAlertDesc>The alert at the edge of the screen when a kind has duplicates or contradictions in its rule lists; clicking it opens the settings of a kind with problems. Untick to hide the alert; the message on closing a kind's settings window stays either way. On by default.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
+  <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
+  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too. On by default.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
