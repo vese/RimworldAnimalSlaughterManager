@@ -139,7 +139,7 @@
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
-  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules rank equal are ordered by their signals: fewer good traits are culled first, then more bad ones, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System. On by default.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too. On by default.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
