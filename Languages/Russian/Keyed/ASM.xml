@@ -32,6 +32,10 @@
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
+  <ASM.LoadTargetKind>Настройки вида «{0}»</ASM.LoadTargetKind>
+  <ASM.LoadTargetPriorities>Приоритеты корзины «{0}»</ASM.LoadTargetPriorities>
+  <ASM.LoadTargetSpecialList>Правила вида «{0}» в списке «{1}»</ASM.LoadTargetSpecialList>
+  <ASM.LoadTargetAll>Настройки забоя всех видов</ASM.LoadTargetAll>
   <ASM.DeletePreset>Удалить</ASM.DeletePreset>
   <ASM.NoPresets>Нет сохранённых пресетов</ASM.NoPresets>
   <ASM.PresetSaved>Пресет сохранён: {0}</ASM.PresetSaved>
@@ -40,6 +44,7 @@
   <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Больше не показывать</ASM.ConfirmGlobalChangeDontShowAgain>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
+  <ASM.ConfirmLoadPreset>Загрузить пресет «{0}»? {1} будут заменены этим пресетом.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>
   <ASM.GenderAny>Любой</ASM.GenderAny>

@@ -36,4 +36,8 @@ public class Dialog_SettingsPresetBrowser : Dialog_PresetBrowser
 
         return true;
     }
+
+    // A preset here replaces every kind's settings of the map.
+    protected override TaggedString GetConfirmLoadText(PresetEntry entry) =>
+        ASMKeys.ConfirmLoadPreset.Translate(entry.name, ASMKeys.LoadTargetAll.Translate());
 }
