@@ -13,9 +13,9 @@ public class GeneralSettingsTab : BaseSettingsTab
 
     private readonly PreferenceSettingsEditor preferenceSettingsPanel;
 
-    public GeneralSettingsTab(Dictionary<ThingDef, KindSettings> kindSettings, GlobalSettings settings)
+    public GeneralSettingsTab(Dictionary<ThingDef, KindSettings> kindSettings, GlobalSettings settings, Map? map)
     {
-        void SetPreference(RuleBucket bucket, SlaughterPreference value) => GlobalSettingsChangeHelper.Change(settings, kindSettings, bucket, value);
+        void SetPreference(RuleBucket bucket, SlaughterPreference value) => GlobalSettingsChangeHelper.Change(settings, kindSettings, bucket, value, map);
 
         preferenceSettingsPanel = new(settings.preferenceSettings, SetPreference, ASMKeys.GeneralTabHelp);
     }
