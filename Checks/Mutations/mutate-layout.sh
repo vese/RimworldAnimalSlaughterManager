@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Runs the four mutations of mutate-layout.js against the scroll layout harness: each must turn it red.
+# Runs the five mutations of mutate-layout.js against the scroll layout harness: four break the layout
+# (ASM.ScrollViewLayout.GetLayout), the fifth turns off the digit filter of the limit field (SlaughterTableRow.MaxCol);
+# each must turn it red.
 #   bash Checks/Mutations/mutate-layout.sh <worktree> [1.6|1.7]
-# MUTATIONS="M1 M2" runs those mutations only. The stand-ins of the version are built first. The helper's file is backed
-# up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the file at the end.
+# MUTATIONS="M1 M2" runs those mutations only. The stand-ins of the version are built first. The two files of the table
+# are backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from its files at the end.
 # The last line is `mutate-layout <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
 # MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
 # assemblies are not rebuilt (the last build failed).
@@ -12,9 +14,10 @@ T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
 solo "$0" "$@" || exit 2
 F="$W/Source/AnimalSlaughterManager/Ui/ScrollViewLayout.cs"
+R="$W/Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/Elements/SlaughterTableRow.cs"
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 B="$(mktemp -d)"
-restore() { if [ -f "$B/backup.cs" ]; then cp "$B/backup.cs" "$F"; fi; }
+restore() { if [ -f "$B/backup-layout.cs" ]; then cp "$B/backup-layout.cs" "$F"; fi; if [ -f "$B/backup-row.cs" ]; then cp "$B/backup-row.cs" "$R"; fi; }
 trap 'restore; rm -rf "$B"' EXIT
 caught=0
 survived=0
@@ -25,7 +28,7 @@ tree_hashes() { (cd "$W" && find Source Languages -type f -not -path '*/bin/*' -
 # An empty list is not a passed table: it did not run (a broken script, a tree without the file, MUTATIONS naming none of its
 # mutations) - until 18.12.2026 the run wrote «caught 0, not caught 0» and exited 0, as if every mutation were caught. Known before
 # any build.
-ids="$(echo "M1 M2 M3 M4")" || { echo "mutate-layout: STOP $A the table does not list its mutations"; exit 2; }
+ids="$(echo "M1 M2 M3 M4 M5")" || { echo "mutate-layout: STOP $A the table does not list its mutations"; exit 2; }
 [ -n "$ids" ] || { echo "mutate-layout: STOP $A the table lists no mutations"; exit 2; }
 if [ -n "${MUTATIONS:-}" ]; then
   picked=""
@@ -50,8 +53,8 @@ cd "$W" || exit 2
 tree_hashes > "$B/before.sha"
 for id in $ids; do
   [ -n "${MUTATIONS:-}" ] && ! grep -qw "$id" <<< "$MUTATIONS" && continue
-  cp "$F" "$B/backup.cs"
-  node "$T/Mutations/mutate-layout.js" "$F" "$id" > "$B/applied.txt" 2>&1 || { echo "$id: NOT APPLIED: $(tail -1 "$B/applied.txt")"; survived=$((survived + 1)); continue; }
+  cp "$F" "$B/backup-layout.cs"; cp "$R" "$B/backup-row.cs"
+  node "$T/Mutations/mutate-layout.js" "$W" "$id" > "$B/applied.txt" 2>&1 || { echo "$id: NOT APPLIED: $(tail -1 "$B/applied.txt")"; survived=$((survived + 1)); continue; }
   if ! dotnet build AnimalSlaughterManager.sln -c Release --no-incremental > "$B/build.log" 2>&1; then
     echo "$id: BUILD FAILED | $(grep -E ' error ' "$B/build.log" | head -1 | sed 's/.*error /error /' | cut -c1-170)"
     survived=$((survived + 1))
@@ -70,7 +73,7 @@ for id in $ids; do
       echo "$id: SURVIVED | $(tail -1 "$B/run.txt")"
     fi
   fi
-  cp "$B/backup.cs" "$F"
+  cp "$B/backup-layout.cs" "$F"; cp "$B/backup-row.cs" "$R"
 done
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

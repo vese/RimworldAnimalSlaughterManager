@@ -268,7 +268,7 @@ internal static class SlaughterTableRow
         {
             const float fieldW = 40f;    // field(40) + gap(4) + X(16) = 60 = cw
             Rect field = new Rect(cx0, row.y + (row.height - 22f) / 2f, fieldW, 22f);
-            string s = Widgets.TextField(field, buffer ?? val.ToString());
+            string s = DigitsOnlyTextHelper.GetDigitsOnly(Widgets.TextField(field, buffer ?? val.ToString()));
             buffer = s;
 
             if (int.TryParse(s, out int v) && v != val)

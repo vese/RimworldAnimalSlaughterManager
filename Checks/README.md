@@ -72,7 +72,7 @@
 | `applicability-check` | пометки «не применима к виду» у черт ATS: таблица выбора черт и строки правил | `kind-settings` |
 | `marks-check` | те же пометки и пометки условий, которых у вида не бывает | `kind-settings`, `special-rules` |
 | `preset-check` | пресеты списков: свой скоуп, срез более широкого, отсутствующие def'ы | `presets` |
-| `scrolllayout-check` | раскладка прокрутки под скроллами — общий помощник `ScrollViewLayout.GetLayout`: таблица менеджера забоя (отступ 2 px под последней строкой) и таблица черт (4 px) | `slaughter-manager-window` |
+| `scrolllayout-check` | раскладка прокрутки под скроллами — общий помощник `ScrollViewLayout.GetLayout`: таблица менеджера забоя (отступ 2 px под последней строкой) и таблица черт (4 px); поле лимита принимает только цифры — помощник `DigitsOnlyTextHelper.GetDigitsOnly` и то, что колонка лимита (`SlaughterTableRow.MaxCol`) пишет в буфер и разбирает только его результат (по байт-коду собранного метода) | `slaughter-manager-window` |
 | `sexless-animals-check` | виды без пола и без беременности: что мод читает из вида, корзины, лимиты и пороги, когда список мода подменяет игровой, пометки, колонки таблицы, условия, подгонка правила под вид | `kind-settings`, `slaughter-list`, `slaughter-manager-window`, `pregnant-slaughter`, `special-rules` |
 | `condition-scope-check` | область правила по условию — возраст и пол, которые принимает его условие: у нового правила, после замены условия, из сейва и из пресета; условие — отдельное правило особых списков: свои классы, копия, пресет, сейв, файловая форма | `special-rules` |
 | `mapwindow-check` | окна одной карты: какие окна принадлежат карте и когда они закрываются — на заменах `Window` и `WindowStack` игры | `slaughter-manager-window`, `kind-settings` |
