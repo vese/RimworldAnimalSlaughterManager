@@ -14,11 +14,13 @@
 [Мод: поток забоя](#мод-поток-забоя) · [Мод: настройки](#мод-настройки) ·
 [Мод: пресеты](#мод-пресеты) · [Мод: окна](#мод-окна) ·
 [Мод: зависимости фич](#мод-зависимости-фич) ·
-[Интеграция ATS](#интеграция-animal-traits-system)
+[Интеграция ATS](#интеграция-animal-traits-system) ·
+[Интеграция Animal Genetics](#интеграция-animal-genetics) ·
+[Интеграция Animal Genetics](#интеграция-animal-genetics)
 
 ## Проекты мода
 
-На выходе две DLL — сам мод и интеграция ATS — в `1.6/Assemblies/` и в `1.7/Assemblies/`, по сборке на версию игры.
+На выходе три DLL — сам мод и две интеграции, ATS и Animal Genetics, — в `1.6/Assemblies/` и в `1.7/Assemblies/`, по сборке на версию игры.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -27,11 +29,16 @@ flowchart LR
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
     RW["RimWorld 1.6 и 1.7<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
+    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов<br/>и в условиях особых списков"]
+    AGM["Animal Genetics<br/>чужой мод"]:::vanilla
 
     ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
     MOD -.->|"резолвит реализации<br/>в ServiceRegistry"| ATS
     MOD -->|"Harmony-патчи"| RW
     ATS -->|"ссылается на сборку ATS на сборке;<br/>типы ATS — только при активном ATS"| ATSM
+    AG -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
+    MOD -.->|"резолвит реализации<br/>в ServiceRegistry"| AG
+    AG -->|"ссылается на сборку Animal Genetics на сборке;<br/>типы AG — только при активном моду"| AGM
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
 ```
@@ -92,7 +99,7 @@ flowchart TB
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
         S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>следующие совпавшие правила → сигналы IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>следующие совпавшие правила → сигнал — среднее значений IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
@@ -325,6 +332,8 @@ flowchart TB
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     SET -.->|"hideVanillaSlaughterButton"| BTN
     T3 -.->|"confirmGlobalChange"| SET
+    SET -.->|"showRuleProblemsAlert"| ACP
+    ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
     KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
@@ -515,4 +524,63 @@ flowchart TB
     classDef legacy fill:#f1f3f4,stroke:#9aa0a6,color:#5f6368,stroke-dasharray:4 3;
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
+```
+
+## Интеграция Animal Genetics
+
+Как и интеграция ATS, сама ничего в сейве не хранит: её правила лежат в списках мода, а статы генетических черт
+берутся у чужого мода напрямую — проект ссылается на сборку Animal Genetics, но её типы встречаются только в `AgApi/`
+(шесть методов с `NoInlining`, вызываемые при активном моду). Конвертеры файловой формы правила приоритетов и условия
+особых списков и источник особых списков регистрируются безусловно — пресет читается и без мода, вкладка объясняет
+себя уведомлением; источники пунктов меню и источник сигналов забоя — только при активном моду. Правило и условие —
+независимые семейства: свои классы на каждом слое, общий только `AgApi`. Состав — в README проекта,
+сверенное у мода, устройство правила, сигналов и условия — в `Docs/AnimalGenetics.md`.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart TB
+    AGM["Animal Genetics (мод mlie.animalgenetics)"]:::vanilla
+
+    subgraph A["Integrations.AnimalGenetics"]
+        ACC["AgApi/<br/>AgApi"]:::entry
+        REGA["AnimalGeneticsRegistration"]:::entry
+
+        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/GeneticTrait/"]
+            TROS["GeneticTraitRuleOptionsSource"]
+            TR["GeneticTraitPriorityRule<br/>Presets/: PriorityGeneticTraitRulePreset<br/>V2PriorityGeneticTraitRuleConverter"]
+            TGR["Validation/GeneticTraitRuleGroup"]
+        end
+
+        subgraph ASC["Settings/KindSettings/SpecialSettings/"]
+            GCOS["Conditions/GeneticTrait/:<br/>GeneticTraitConditionOptionsSource"]
+            GC["Conditions/GeneticTrait/:<br/>GeneticTraitCondition<br/>Presets/: GeneticTraitConditionPreset<br/>V2GeneticTraitConditionConverter"]
+            GSRS["SpecialRules/GeneticTraitSpecialRulesSource"]
+        end
+
+        subgraph AFP["Presets/Models/V2/"]
+            TPR["V2PriorityGeneticTraitRulePreset<br/>файловый тип GeneticTrait"]
+            TPC["V2GeneticTraitConditionPreset<br/>файловый тип GeneticTraitCondition"]
+        end
+
+        GSS["Slaughter/<br/>GeneticTraitSlaughterSignals"]
+    end
+
+    REGA -->|"регистрирует конвертеры — безусловно"| TPR
+    REGA -->|"регистрирует источник особых списков — безусловно"| GSRS
+    REGA -.->|"регистрирует источник сигналов забоя — только при активном моду"| GSS
+    GSS -.->|"реализует"| GPS["IPawnSlaughterSignals<br/>Slaughter/Interfaces/"]:::contract
+    REGA -->|"регистрирует источники пунктов — только при активном моду"| TROS
+    REGA -->|"только при активном моду"| GCOS
+    TROS -->|"подменю генетических черт"| TR
+    GCOS -->|"подменю генетических черт — свой код"| GC
+    TGR -->|"правила одной черты"| TR
+    TPR -->|"файловая форма ↔ DTO"| TR
+    REGA -->|"регистрирует конвертер условия — безусловно"| TPC
+    TPC -->|"файловая форма ↔ DTO"| GC
+    TR -->|"значение черты, подпись, собираемый вид"| ACC
+    GSS -->|"значение черты, зеркальная ли черта, собираемый вид"| ACC
+    GC -->|"значение черты, подпись, собираемый вид"| ACC
+    ACC -->|"типы Animal Genetics — только при активном моду"| AGM
+
+    classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;
 ```

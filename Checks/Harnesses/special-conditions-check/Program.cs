@@ -217,7 +217,7 @@ Check("the rule's scope narrows its condition", $"{cull.Matches(sickMale)}/{cull
 var broken = new ConditionCullRule();
 Check("a rule without a condition is a missing def and matches nothing", $"{broken.HasNullDef}/{broken.Matches(male)}", "True/False");
 Check("a condition without its def is too", new ConditionCullRule { condition = new TraitCondition() }.HasNullDef, true);
-Check("the label is the condition's", new ConditionCullRule { condition = HasTrait(nuzzle) }.Label, "ASM.CondHas[Nuzzle]");
+Check("the label is the condition's", new ConditionCullRule { condition = HasTrait(nuzzle) }.Label, "ASM.CondHasTrait[Nuzzle]");
 Check("and a missing one's is the placeholder", broken.Label, "?");
 
 Console.WriteLine("a replaced condition");

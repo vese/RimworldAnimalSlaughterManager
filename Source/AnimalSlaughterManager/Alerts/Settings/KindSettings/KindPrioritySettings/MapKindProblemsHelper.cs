@@ -47,6 +47,48 @@ public static class MapKindProblemsHelper
         return buffer.Count;
     }
 
+    /// <summary>
+    /// The line of <paramref name="problems"/> the click on the alert goes to. The list is to be all the maps in the
+    /// game's order (<see cref="GetProblems"/> without a current map): that order is a ring over every kind with
+    /// problems on every map, whatever map the player is on. With the settings window of a kind open
+    /// (<paramref name="openSettings"/> and <paramref name="openKind"/>) — the line after that kind's, the last
+    /// followed by the first. With no kind's window open, or with the window of a kind that has no problems now: the
+    /// first line of the current map's, else the first line of all — as the click always went. The list being empty,
+    /// the answer is a default line: nothing to go to.
+    /// </summary>
+    public static MapKindProblems GetNextProblem(IReadOnlyList<MapKindProblems> problems, Map? currentMap,
+        ISettingsProvider? openSettings, ThingDef? openKind)
+    {
+        var at = -1;
+
+        if (openSettings != null && openKind != null)
+        {
+            for (var i = 0; i < problems.Count; i++)
+            {
+                if (problems[i].Settings == openSettings && problems[i].Kind == openKind)
+                {
+                    at = i;
+                    break;
+                }
+            }
+        }
+
+        if (at >= 0)
+        {
+            return problems[(at + 1) % problems.Count];
+        }
+
+        for (var i = 0; i < problems.Count; i++)
+        {
+            if (problems[i].Map == currentMap)
+            {
+                return problems[i];
+            }
+        }
+
+        return problems.Count > 0 ? problems[0] : default;
+    }
+
     private static void AppendOfMap(Map map, List<MapKindProblems> buffer)
     {
         var settings = map.GetComponent<ASM_MapComp>()?.settings;

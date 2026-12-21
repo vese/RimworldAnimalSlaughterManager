@@ -38,9 +38,10 @@ public abstract class SpecialListCondition : IExposable
     public abstract bool Matches(Pawn? pawn);
 
     /// <summary>
-    /// A notice for the rule's row when the condition cannot work for the kind's animals as they can be in this game;
-    /// null when there is nothing to notice. A notice, not a validation problem: the rule stays in the list and keeps
-    /// matching.
+    /// A notice for the rule's row about the kind; null when there is nothing to notice. A notice, not a validation
+    /// problem: the rule stays in the list and keeps matching. Two cases, two texts: the condition cannot work for the
+    /// kind's animals as they can be in this game, or every animal of the kind meets it — «without» a trait the kind
+    /// is never given, a training level of a kind the game can't train.
     /// </summary>
     public virtual string? GetKindWarning(ThingDef animalDef) => null;
 
@@ -64,6 +65,20 @@ public abstract class SpecialListCondition : IExposable
     /// and sex buttons; null when there is nothing to say.
     /// </summary>
     public virtual string? ScopeTip => null;
+
+    /// <summary>
+    /// The width of the condition's own field in the rule's row — a number the condition keeps and the player edits
+    /// in the row itself; zero when the condition has none. The row asks the condition before its label is laid out:
+    /// the field stands right of the label, the label takes what is left of it.
+    /// </summary>
+    public virtual float GetRowFieldWidth() => 0f;
+
+    /// <summary>
+    /// Draws the condition's own field in the rectangle the row gives it — <see cref="GetRowFieldWidth"/> wide and as
+    /// high as the row's button. The mod knows nothing of the number: the condition draws its field and takes the
+    /// input itself. Drawn on every redraw of the row.
+    /// </summary>
+    public virtual void DrawRowField(Rect rect) { }
 
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()

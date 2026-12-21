@@ -42,6 +42,14 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
     /// without a condition.</summary>
     public Color LabelColor => condition?.LabelColor ?? Color.white;
 
+    /// <summary>The width of the condition's own field in the rule's row — the condition's answer
+    /// (SpecialListCondition.GetRowFieldWidth); zero without a condition.</summary>
+    public float GetRowFieldWidth() => condition?.GetRowFieldWidth() ?? 0f;
+
+    /// <summary>Draws the condition's own field in the rectangle the row gives it
+    /// (SpecialListCondition.DrawRowField).</summary>
+    public void DrawRowField(Rect rect) => condition?.DrawRowField(rect);
+
     public bool Matches(Pawn? pawn) =>
         pawn != null
         && condition is { HasNullDef: false }
@@ -50,8 +58,9 @@ public abstract class ConditionSpecialRule : ISpecialRule, IExposable
         && condition.Matches(pawn);
 
     /// <summary>
-    /// The notice for the rule's row when the condition cannot work for the kind's animals as they can be in this
-    /// game; null when there is nothing to notice — the condition's own notice (SpecialListCondition.GetKindWarning).
+    /// The notice for the rule's row about the kind; null when there is nothing to notice — the condition's own notice
+    /// (SpecialListCondition.GetKindWarning): the condition cannot work for the kind's animals as they can be in this
+    /// game, or every animal of the kind meets it; the texts differ.
     /// A scope the kind's animals cannot be in is no notice: the rule takes one they can (FitScope).
     /// </summary>
     public string? GetKindWarning(ThingDef animalDef) => condition?.GetKindWarning(animalDef);
