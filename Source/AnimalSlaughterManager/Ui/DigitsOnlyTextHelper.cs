@@ -4,8 +4,10 @@ namespace ASM;
 
 /// <summary>
 /// The text of a field that takes digits only — the limit columns of the slaughter manager's table: of what the field
-/// returned only the ten ASCII digits stay. What is not a digit is dropped rather than refused, so a pasted «12 abc 3»
-/// leaves «123»: letters, signs and spaces never enter the field, from the keyboard or pasted.
+/// returned only the ten ASCII digits stay (<see cref="GetDigitsOnly"/>). What is not a digit is dropped rather than
+/// refused, so a pasted «12 abc 3» leaves «123»: letters, signs and spaces never enter the field, from the keyboard or
+/// pasted. The digits are then shown as the number they name (<see cref="GetWithoutLeadingZeros"/>), as the game's
+/// numeric field shows it.
 /// </summary>
 public static class DigitsOnlyTextHelper
 {
@@ -52,5 +54,23 @@ public static class DigitsOnlyTextHelper
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> of digits without the zeros in front of its other digits — what the game's numeric
+    /// field shows for what was typed: «05» and «007» give «5» and «7», a text of zeros gives «0». An empty text, «0»
+    /// and a text that does not start with a zero are returned as they are.
+    /// </summary>
+    public static string GetWithoutLeadingZeros(string text)
+    {
+        int zeros = 0;
+
+        // The last zero stays: «0» alone is a number too.
+        while (zeros < text.Length - 1 && text[zeros] == '0')
+        {
+            zeros++;
+        }
+
+        return zeros == 0 ? text : text.Substring(zeros);
     }
 }
