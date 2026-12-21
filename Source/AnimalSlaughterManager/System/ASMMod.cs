@@ -25,6 +25,17 @@ public class ASMMod : Mod
         list.CheckboxLabeled(ASMKeys.SettingShowImpossibleItems.Translate(), ref Settings.showImpossibleItems, ASMKeys.SettingShowImpossibleItemsDesc.Translate());
         list.CheckboxLabeled(ASMKeys.SettingShowRuleProblemsAlert.Translate(), ref Settings.showRuleProblemsAlert, ASMKeys.SettingShowRuleProblemsAlertDesc.Translate());
         list.CheckboxLabeled(ASMKeys.SettingLogging.Translate(), ref Settings.enableLogging, ASMKeys.SettingLoggingDesc.Translate());
+
+        // The signals order the slaughter list while the setting is on, and the list is cached: a change marks the
+        // lists of the current game's maps for a rebuild (SettingsChangeTracker).
+        bool useSignals = Settings.useSlaughterSignals;
+        list.CheckboxLabeled(ASMKeys.SettingUseSlaughterSignals.Translate(), ref Settings.useSlaughterSignals, ASMKeys.SettingUseSlaughterSignalsDesc.Translate());
+
+        if (useSignals != Settings.useSlaughterSignals)
+        {
+            SettingsChangeTracker.Raise();
+        }
+
         list.End();
     }
 
