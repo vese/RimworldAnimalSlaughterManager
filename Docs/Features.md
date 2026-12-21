@@ -545,24 +545,24 @@ flowchart TB
         ACC["AgApi/<br/>AgApi"]:::entry
         REGA["AnimalGeneticsRegistration"]:::entry
 
-        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/Gene/"]
-            TROS["GeneRuleOptionsSource"]
-            TR["GenePriorityRule<br/>Presets/: PriorityGeneRulePreset<br/>V2PriorityGeneRuleConverter"]
-            TGR["Validation/GeneRuleGroup"]
+        subgraph APR["Settings/KindSettings/KindPrioritySettings/Rules/GeneticTrait/"]
+            TROS["GeneticTraitRuleOptionsSource"]
+            TR["GeneticTraitPriorityRule<br/>Presets/: PriorityGeneticTraitRulePreset<br/>V2PriorityGeneticTraitRuleConverter"]
+            TGR["Validation/GeneticTraitRuleGroup"]
         end
 
         subgraph ASC["Settings/KindSettings/SpecialSettings/"]
-            GCOS["Conditions/Gene/:<br/>GeneConditionOptionsSource"]
-            GC["Conditions/Gene/:<br/>GeneCondition<br/>Presets/: GeneConditionPreset<br/>V2GeneConditionConverter"]
-            GSRS["SpecialRules/GeneSpecialRulesSource"]
+            GCOS["Conditions/GeneticTrait/:<br/>GeneticTraitConditionOptionsSource"]
+            GC["Conditions/GeneticTrait/:<br/>GeneticTraitCondition<br/>Presets/: GeneticTraitConditionPreset<br/>V2GeneticTraitConditionConverter"]
+            GSRS["SpecialRules/GeneticTraitSpecialRulesSource"]
         end
 
         subgraph AFP["Presets/Models/V2/"]
-            TPR["V2PriorityGeneRulePreset<br/>файловый тип Gene"]
-            TPC["V2GeneConditionPreset<br/>файловый тип GeneCondition"]
+            TPR["V2PriorityGeneticTraitRulePreset<br/>файловый тип GeneticTrait"]
+            TPC["V2GeneticTraitConditionPreset<br/>файловый тип GeneticTraitCondition"]
         end
 
-        GSS["Slaughter/<br/>GeneSlaughterSignals"]
+        GSS["Slaughter/<br/>GeneticTraitSlaughterSignals"]
     end
 
     REGA -->|"регистрирует конвертеры — безусловно"| TPR

@@ -108,14 +108,14 @@
   <ASM.Condition>Condition</ASM.Condition>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
-  <ASM.CondAddGene>Genetic trait...</ASM.CondAddGene>
-  <ASM.CondGeneBelow>{0} below {1} %</ASM.CondGeneBelow>
-  <ASM.CondGeneAbove>{0} above {1} %</ASM.CondGeneAbove>
-  <ASM.GeneThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneThresholdTip>
-  <ASM.GeneRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneRuleNeedsAg>
-  <ASM.GeneRuleGeneOff>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneRuleGeneOff>
-  <ASM.GeneRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneRuleNotGatherable>
-  <ASM.GeneConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneConditionNeedsAg>
+  <ASM.CondAddGeneticTrait>Genetic trait...</ASM.CondAddGeneticTrait>
+  <ASM.CondGeneticTraitBelow>{0} below {1} %</ASM.CondGeneticTraitBelow>
+  <ASM.CondGeneticTraitAbove>{0} above {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.GeneticTraitThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneticTraitThresholdTip>
+  <ASM.GeneticTraitRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneticTraitRuleNeedsAg>
+  <ASM.GeneticTraitRuleUntracked>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneticTraitRuleUntracked>
+  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneticTraitRuleNotGatherable>
+  <ASM.GeneticTraitConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneticTraitConditionNeedsAg>
   <ASM.AGNotDetected>Animal Genetics not detected — genetic trait conditions are unavailable.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>

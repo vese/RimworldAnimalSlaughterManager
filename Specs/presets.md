@@ -86,14 +86,14 @@ Rule: SpecialList
 ```gherkin
 Rule: Правило по генетической черте в пресете
   Given список содержит правило по генетической черте Animal Genetics
-  Then в файле версии 2 оно записано типом Gene: генетическая черта (defName стата), направление и порог — доля нормы (1.0 — 100 %, в поле строки те же 100 %)
+  Then в файле версии 2 оно записано типом GeneticTrait: генетическая черта (defName стата), направление и порог — доля нормы (1.0 — 100 %, в поле строки те же 100 %)
   And читается назад тем же правилом; порог вне диапазона 0–2 приводится к его границе, не числом — к норме
 ```
 
 ```gherkin
 Rule: Условие по генетической черте в пресете
   Given особый список содержит правило с условием «{генетическая черта} ниже/выше {порог} %» Animal Genetics
-  Then в файле версии 2 условие записано внутри элемента ConditionProtect или ConditionCull файловым типом GeneCondition:
+  Then в файле версии 2 условие записано внутри элемента ConditionProtect или ConditionCull файловым типом GeneticTraitCondition:
     генетическая черта (defName стата), направление и порог — доля нормы (1.0 — 100 %); версия формата не меняется
   And читается назад тем же условием; порог вне диапазона 0–2 приводится к его границе, не числом — к норме
   And без Animal Genetics правило по стату самого мода пропускается, по ванильному стату — читается
@@ -352,10 +352,10 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, Gene, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -387,10 +387,10 @@ Rule: Файл main и вид без пола
 Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
 
 - `preset-check` — «Свой скоуп», «Срез более широкого».
-- `gene-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
+- `genetic-trait-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
   «Отсутствующие def'ы» (стат Animal Genetics без неё) и «Правило, которого виду не бывает» (GatherYield
   виду без собираемых компоновок): `KindPrioritySettings.FromPreset`.
-- `gene-condition-check` — «Условие по генетической черте в пресете» (конвертер версии 2 туда и обратно, файловая форма
+- `genetic-trait-condition-check` — «Условие по генетической черте в пресете» (конвертер версии 2 туда и обратно, файловая форма
   списка); с генетической чертой — «Отсутствующие def'ы» и «Правило, которого виду не бывает» для особого правила (стат
   Animal Genetics без неё; GatherYield виду без собираемых компоновок): `SpecialRulesSet.FromPreset`.
 - `preset-browser-check` — «Чтение папок пресетов» (кроме открытия окна и подключения кнопок — они в игре).
