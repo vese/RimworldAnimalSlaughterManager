@@ -6,11 +6,11 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The Animal Genetics presence in the special-rules lists beyond its conditions (GeneCondition — the mod's source,
+/// The Animal Genetics presence in the special-rules lists beyond its conditions (GeneticTraitCondition — the mod's source,
 /// ConditionSpecialRulesSource, adds and draws their rules as it does every condition): the notice for when the mod is
 /// not running.
 /// </summary>
-public sealed class GeneSpecialRulesSource : ISpecialRulesSource
+public sealed class GeneticTraitSpecialRulesSource : ISpecialRulesSource
 {
     public bool Available => AgApi.IsActive;
 
