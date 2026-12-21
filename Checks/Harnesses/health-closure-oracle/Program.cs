@@ -110,7 +110,8 @@ string? Check(BasePriorityRule[] rules, bool print)
     for (int i = 0; i < n; i++)
     {
         matched += counts[i];
-        var redundant = counts[i] == 0;
+        // A rule with a twin carries the duplicate message alone, marked redundant or not: the enumeration expects nothing of it.
+        var redundant = counts[i] == 0 && !rules.Where((_, j) => j != i).Any(rule => rule.IsDuplicate(rules[i]));
         var exhausts = counts[i] > 0 && matched == sets;
 
         if (redundant != gotRedundant[i])
