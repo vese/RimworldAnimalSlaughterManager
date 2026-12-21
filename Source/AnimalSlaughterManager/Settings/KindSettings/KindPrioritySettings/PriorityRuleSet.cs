@@ -35,10 +35,21 @@ public class PriorityRuleSet
         return count;
     }
 
+    /// <summary>
+    /// Empties the list and reports the change when there was something to undo: a confirmed reset marks the slaughter lists
+    /// stale itself, not at the game's next Notify_* (Specs/kind-settings.md, spec 5).
+    /// </summary>
     public void Reset()
     {
+        var hadRules = rules.Count > 0;
+
         rules.Clear();
         validationVersion = -1;
+
+        if (hadRules)
+        {
+            SettingsChangeTracker.Raise();
+        }
     }
 
     public void Add(BasePriorityRule rule)
