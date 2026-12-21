@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs the seven mutations of mutate-layout.js against the scroll layout harness: four break the layout
-# (ASM.ScrollViewLayout.GetLayout), three turn off one step of the text of the limit field (SlaughterTableRow.MaxCol:
-# the digit filter, the zeros in front, the second step); each must turn it red.
+# Runs the eight mutations of mutate-layout.js against the scroll layout harness: four break the layout
+# (ASM.ScrollViewLayout.GetLayout), four step aside from the text of the limit field (SlaughterTableRow.MaxCol:
+# the digit filter, the zeros in front, the second step, and M8 — the first step gets the buffer, not the field);
+# each must turn it red.
 #   bash Checks/Mutations/mutate-layout.sh <worktree> [1.6|1.7]
 # MUTATIONS="M1 M2" runs those mutations only. The stand-ins of the version are built first. The three files of the table
 # are backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from its files at the end.
@@ -29,7 +30,7 @@ tree_hashes() { (cd "$W" && find Source Languages -type f -not -path '*/bin/*' -
 # An empty list is not a passed table: it did not run (a broken script, a tree without the file, MUTATIONS naming none of its
 # mutations) - until 18.12.2026 the run wrote «caught 0, not caught 0» and exited 0, as if every mutation were caught. Known before
 # any build.
-ids="$(echo "M1 M2 M3 M4 M5 M6 M7")" || { echo "mutate-layout: STOP $A the table does not list its mutations"; exit 2; }
+ids="$(echo "M1 M2 M3 M4 M5 M6 M7 M8")" || { echo "mutate-layout: STOP $A the table does not list its mutations"; exit 2; }
 [ -n "$ids" ] || { echo "mutate-layout: STOP $A the table lists no mutations"; exit 2; }
 if [ -n "${MUTATIONS:-}" ]; then
   picked=""
