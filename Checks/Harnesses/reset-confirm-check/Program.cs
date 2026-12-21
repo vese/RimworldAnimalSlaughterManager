@@ -1,8 +1,8 @@
 // The asking before a reset in the window of a kind's settings — Specs/kind-settings.md, спека 5 — on the real
 // assembly outside the game: the header buttons of the tabs («Кнопки шапки»), when the asking comes and what it lets
-// through («Подтверждение сброса»), and what each confirmed reset leaves («Сброс приоритетов», «Сброс особых
-// правил», «Сброс настроек вида»). The game's assemblies are stand-ins: the window is built by its constructor, the
-// buttons are the header's own lists and are pressed the way the header presses them, and the message box is driven
+// through («Подтверждение сброса»), what each confirmed reset leaves («Сброс приоритетов», «Сброс особых
+// правил», «Сброс настроек вида») and that it reports the change itself («Сброс сообщает об изменении»). The game's
+// assemblies are stand-ins: the window is built by its constructor, the buttons are the header's own lists and are pressed the way the header presses them, and the message box is driven
 // as the player would — the actions of its buttons, of Enter and of Esc, then the closing; nothing is drawn, so the
 // look of the windows stays for the game.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
@@ -58,10 +58,36 @@ const SlaughterPreference First = SlaughterPreference.OldestFirst;
 const SlaughterPreference Last = SlaughterPreference.YoungestFirst;
 
 // A fresh world at every step: the globals all "oldest first"; a kind with sexes and a kind without, both following
-// the globals with empty lists; a twin of the first kind for what a reset changes when it is made directly.
+// the globals with empty lists; a twin of the first kind for what a reset changes when it is made directly; a current
+// game of two maps, each with the mod's component.
 GlobalSettings globals = null!;
 ThingDef cow = null!, lumen = null!;
 KindSettings cattle = null!, lumens = null!, twin = null!;
+
+// The current game with two maps and the mod's component on each — built as mapcomp-lifetime-check builds them: a change
+// of the settings marks their lists stale (SettingsChangeTracker → ASM_MapComp), and a confirmed reset is to do so at
+// once, not at the game's next Notify_*.
+Game game = null!;
+
+// The marks of the current game's maps, in the game's order.
+string GetMarks() => string.Join(", ", game.Maps.Select(map => map.GetComponent<ASM_MapComp>()!.dirty ? "marked" : "clean"));
+
+// The lists are built after the last change (Patch_AutoSlaughter): the marks are dropped.
+void DropMarks()
+{
+    foreach (var map in game.Maps)
+    {
+        map.GetComponent<ASM_MapComp>()!.dirty = false;
+    }
+}
+
+// By how much a reset made directly moves the change tracker's counter: 0 — nothing was reported.
+int GetReports(Action reset)
+{
+    var before = SettingsChangeTracker.Version;
+    reset();
+    return SettingsChangeTracker.Version - before;
+}
 
 void Fresh()
 {
@@ -72,6 +98,16 @@ void Fresh()
     cattle = new KindSettings(globals);
     lumens = new KindSettings(globals);
     twin = new KindSettings(globals);
+    game = new Game();
+    Current.Game = game;
+
+    for (var i = 0; i < 2; i++)
+    {
+        var map = new Map();
+        map.components.Add(new ASM_MapComp(map));
+        game.Maps.Add(map);
+        MapComponentUtility.FinalizeInit(map);
+    }
 }
 
 // All six directions, in the order of the buckets.
@@ -234,9 +270,12 @@ Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
 Esc(Asking("«Сброс приоритетов» again"));
 Count("Esc closes the asking", Find.WindowStack.Windows.Count, 1);
 Check("Esc changes nothing", Still(world, version), true);
+DropMarks();
 Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
 Confirm(Asking("«Сброс приоритетов» a third time"));
 Count("the confirming button closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("…and the change is reported: the tracker's counter moved", SettingsChangeTracker.Version > version, true);
+Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
 Same("confirmed by the button: the directions are the global ones — all six", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
 Same("…the kind follows the globals again", Own(cattle, cow), "O/O/O/O");
 Same("…every list of conditions is empty", Rules(cattle), NoRules);
@@ -246,20 +285,26 @@ Check("…and the globals stay", Directions(globals.preferenceSettings) == $"{Fi
 
 Find.WindowStack.Windows.Clear();
 (window, tabs) = Open(lumen);
+DropMarks();
 Press(window, lumen, tabs[0], ASMKeys.ResetPriorities);
 Count("a kind without sexes that follows the globals and keeps its one rule: asked for that rule too", Find.WindowStack.Windows.Count, 2);
 Enter(Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last());
 Same("…confirmed: its two lists are empty, its two directions follow the globals", State(lumens, lumen), "O/O|" + NoRules + "|0,0");
+Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
 
 Fresh();
 SetEverything(cattle);
 (window, tabs) = Open(cow);
+DropMarks();
+var beforeEnter = SettingsChangeTracker.Version;
 Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
 Enter(Asking("«Сброс приоритетов» by Enter"));
 Count("Enter closes the asking", Find.WindowStack.Windows.Count, 1);
 Same("confirmed by Enter: the directions are the global ones", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
 Same("…every list of conditions is empty", Rules(cattle), NoRules);
 Same("…the special rules stay", Special(cattle), "1,1");
+Check("confirmed by Enter: the change is reported — the tracker's counter moved", SettingsChangeTracker.Version > beforeEnter, true);
+Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
 
 Console.WriteLine("«Сброс особых правил»: asked first, reset on the confirming only");
 Fresh();
@@ -278,9 +323,12 @@ Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
 Esc(Asking("«Сброс особых правил» again"));
 Count("Esc closes the asking", Find.WindowStack.Windows.Count, 1);
 Check("Esc changes nothing", Still(world, version), true);
+DropMarks();
 Press(window, cow, tabs[1], ASMKeys.ResetSpecialRules);
 Enter(Asking("«Сброс особых правил» a third time"));
 Count("Enter closes the asking", Find.WindowStack.Windows.Count, 1);
+Check("confirmed: the change is reported — the tracker's counter moved", SettingsChangeTracker.Version > version, true);
+Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
 Same("confirmed: both special lists are empty", Special(cattle), "0,0");
 Same("…the directions of the kind stay", Own(cattle, cow), "Y/O/O/Y");
 Check("…the lists of conditions stay", Rules(cattle).Contains("BondPriorityRule") && Rules(cattle).Contains("PregnancyPriorityRule"), true);
@@ -302,10 +350,13 @@ foreach (var tab in new[] { 0, 1 })
     Press(window, cow, tabs[tab], ASMKeys.ResetKind);
     Esc(Asking("«Сброс настроек вида» again"));
     Check("Esc closes the asking and changes nothing", Find.WindowStack.Windows.Count == 1 && Still(world, version), true);
+    DropMarks();
     Press(window, cow, tabs[tab], ASMKeys.ResetKind);
     Action<Dialog_MessageBox> answer = tab == 0 ? Enter : Confirm;
     answer(Asking("«Сброс настроек вида» a third time"));
     Count("the confirming closes the asking", Find.WindowStack.Windows.Count, 1);
+    Check("confirmed: the change is reported — the tracker's counter moved", SettingsChangeTracker.Version > version, true);
+    Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
     Same("confirmed: the directions are the global ones", Directions(cattle.preferenceSettings), Directions(globals.preferenceSettings));
     Same("…every list of conditions is empty", Rules(cattle), NoRules);
     Same("…both special lists are empty", Special(cattle), "0,0");
@@ -381,6 +432,67 @@ foreach (var arrangement in arrangements)
     Check($"…«Сброс настроек вида» on «Особых правилах» likewise (it would{(changes ? "" : " not")})", Find.WindowStack.Windows.Count == (changes ? 2 : 1), true);
     Dismiss();
 }
+
+Console.WriteLine("«Сброс сообщает об изменении»: each part of a reset reports the change itself, with no other part to lean on");
+// A kind with one thing of its own — its own direction, or one rule — and nothing else: the reset of the priorities has no
+// other part that could report for it. The reset of the whole kind is on either tab; the kind's special lists report as they
+// are (SpecialRulesSet.Clear, asked of or not), so for it the fact of the report is what is looked at.
+(string Name, Action<KindSettings> Arrange)[] alone =
+[
+    ("a direction of its own", kind => kind.preferenceSettings.Set(RuleBucket.AdultMale, Last)),
+    ("a rule in one list", kind => kind.prioritySettings.Add(RuleBucket.AdultFemale, new BondPriorityRule())),
+];
+
+foreach (var part in alone)
+{
+    for (var tab = 0; tab < 2; tab++)
+    {
+        Fresh();
+        part.Arrange(cattle);
+        (window, tabs) = Open(cow);
+        DropMarks();
+        version = SettingsChangeTracker.Version;
+        Press(window, cow, tabs[tab], tab == 0 ? ASMKeys.ResetPriorities : ASMKeys.ResetKind);
+        Enter(Asking($"{(tab == 0 ? "«Сброс приоритетов»" : "«Сброс настроек вида»")} with {part.Name} alone"));
+
+        if (tab == 0)
+        {
+            // That part alone reports: the other one has nothing to undo and stays silent.
+            Count("confirmed: the change is reported by that part alone — the tracker's counter moved once", SettingsChangeTracker.Version - version, 1);
+        }
+        else
+        {
+            Check("confirmed: the change is reported — the tracker's counter moved", SettingsChangeTracker.Version > version, true);
+        }
+
+        Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
+    }
+}
+
+Console.WriteLine("…and so does every reset method called directly");
+Fresh();
+twin.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+Count("the directions' reset to the vanilla default: a direction of its own is reported", GetReports(() => twin.preferenceSettings.Reset()), 1);
+Count("…nothing of its own left: nothing is reported", GetReports(() => twin.preferenceSettings.Reset()), 0);
+twin.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+Count("the directions' reset to a source: a direction other than the source's is reported", GetReports(() => twin.preferenceSettings.Reset(globals.preferenceSettings)), 1);
+Count("…the directions already those of the source: nothing is reported", GetReports(() => twin.preferenceSettings.Reset(globals.preferenceSettings)), 0);
+twin.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule());
+Count("a list's reset: a rule in the list is reported", GetReports(() => twin.prioritySettings.ruleSets[RuleBucket.AdultMale].Reset()), 1);
+Count("…an empty list: nothing is reported", GetReports(() => twin.prioritySettings.ruleSets[RuleBucket.AdultMale].Reset()), 0);
+twin.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule());
+Count("the reset of all the kind's lists: the one rule is reported", GetReports(() => twin.prioritySettings.Reset()), 1);
+Fresh();
+twin.specialRules.protectRules.Add([new ConditionProtectRule { condition = new BondCondition() }]);
+Check("the special rules' reset: the rule of one list is reported", GetReports(() => twin.specialRules.Reset()) > 0, true);
+Fresh();
+twin.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+Check("the whole kind's reset, without a source: a direction of its own is reported", GetReports(() => twin.Reset()) > 0, true);
+Fresh();
+twin.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+Check("the whole kind's reset to the globals: a direction of its own is reported", GetReports(() => twin.Reset(globals)) > 0, true);
+globals.preferenceSettings.Set(RuleBucket.AdultMale, Last);
+Count("the globals' reset: a direction of their own is reported", GetReports(() => globals.Reset()), 1);
 
 Console.WriteLine("a kind that follows the globals, whatever they are: nothing to reset");
 Fresh();

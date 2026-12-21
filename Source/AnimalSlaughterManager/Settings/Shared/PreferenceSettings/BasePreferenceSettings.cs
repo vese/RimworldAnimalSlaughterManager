@@ -54,19 +54,40 @@ public abstract class BasePreferenceSettings : IPresettable<PreferenceSettingsPr
         sexlessPref is SlaughterPreference.YoungestFirst ||
         sexlessYoungPref is SlaughterPreference.YoungestFirst;
 
+    /// <summary>
+    /// Back to the vanilla default — every bucket "oldest first" — and reports the change when a bucket was of its own:
+    /// a confirmed reset marks the slaughter lists stale itself, not at the game's next Notify_* (Specs/kind-settings.md,
+    /// spec 5).
+    /// </summary>
     public void Reset()
     {
+        if (!Customized)
+        {
+            return;
+        }
+
         malePref = femalePref = maleYoungPref = femaleYoungPref = sexlessPref = sexlessYoungPref = SlaughterPreference.OldestFirst;
+        SettingsChangeTracker.Raise();
     }
 
+    /// <summary>
+    /// The directions of the source — the globals' — and reports the change when a direction was different (as Reset()).
+    /// </summary>
     public void Reset(BasePreferenceSettings source)
     {
+        if (malePref == source.malePref && femalePref == source.femalePref && maleYoungPref == source.maleYoungPref
+            && femaleYoungPref == source.femaleYoungPref && sexlessPref == source.sexlessPref && sexlessYoungPref == source.sexlessYoungPref)
+        {
+            return;
+        }
+
         malePref = source.malePref;
         femalePref = source.femalePref;
         maleYoungPref = source.maleYoungPref;
         femaleYoungPref = source.femaleYoungPref;
         sexlessPref = source.sexlessPref;
         sexlessYoungPref = source.sexlessYoungPref;
+        SettingsChangeTracker.Raise();
     }
 
     public bool Matches(BasePreferenceSettings other) => Matches(other, null);

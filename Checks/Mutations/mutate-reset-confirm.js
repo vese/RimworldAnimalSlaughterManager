@@ -1,7 +1,7 @@
 // Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
 // green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
 // once in its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-reset-confirm.js <worktree> <M1..M25> | --list
+//   node mutate-reset-confirm.js <worktree> <M1..M28> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -12,6 +12,8 @@ const helper = window + 'Tabs/ResetConfirmationHelper.cs';
 const priorities = window + 'Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs';
 const special = window + 'Tabs/SpecialSettings/SpecialSettingsTab.cs';
 const kind = core + 'Settings/KindSettings/KindSettings.cs';
+const ruleSet = core + 'Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs';
+const preferences = core + 'Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs';
 
 // What a tab passes the helper — whether there is something to reset and the text of the asking — and the box it opens.
 const prioritiesAsked = 'Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate';
@@ -52,6 +54,11 @@ const mutations = {
   M24: [kind, 'Matches(globals.preferenceSettings, kind)', 'Matches(globals.preferenceSettings, null)'],
   // What there is to reset in the kind: the asking of both tabs' «reset the whole kind» asks by it.
   M25: [kind, 'IsPrioritiesCustomized(kind, globals) || specialRules.Customized', 'IsPrioritiesCustomized(kind, globals)'],
+  // What a reset reports: every part of a reset tells the change tracker itself (Specs/kind-settings.md, «Сброс сообщает об
+  // изменении») — a confirmed reset marks the slaughter lists stale at once, not at the game's next Notify_*.
+  M26: [ruleSet, / {8}if \(hadRules\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
+  M27: [preferences, /SlaughterPreference\.OldestFirst;\r?\n {8}SettingsChangeTracker\.Raise\(\);\r?\n/, 'SlaughterPreference.OldestFirst;\n'],
+  M28: [preferences, / {8}SettingsChangeTracker\.Raise\(\);\r?\n {4}\}\r?\n\r?\n {4}public bool Matches\(BasePreferenceSettings other\) =>/, '    }\n\n    public bool Matches(BasePreferenceSettings other) =>'],
 };
 
 if (root && id === '--list') {
