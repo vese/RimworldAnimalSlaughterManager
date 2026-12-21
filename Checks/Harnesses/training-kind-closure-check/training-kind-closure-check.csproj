@@ -28,7 +28,7 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
-    <Reference Include="UnityEngine.CoreModule">
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
       <HintPath>$(UnityStub)</HintPath>
     </Reference>
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">

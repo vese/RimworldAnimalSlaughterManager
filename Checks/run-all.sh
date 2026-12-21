@@ -26,7 +26,7 @@ DEFAULT="composite-conditions-check training-applicability-check hediff-groups-c
 # preset-browser-check and pregnant-flag-check came with the kit patches of ASM-0058 and ASM-0061 (18.12.2026),
 # alert-maps-check — with the kit patch of ASM-0065 (19.12.2026).
 # closed-sets-check — with the kit patch of ASM-0028 (19.12.2026): the sets a closure message tells of.
-# training-kind-closure-check — with the kit patch of ASM-0070 (21.12.2026): the training closure that knows the kind's skills.
+# training-kind-closure-check — with the kit patch of ASM-0070 (20.12.2026): the training closure that knows the kind's skills.
 # rank-log-check loads the mod assembly from the folder given on its command line (one build serves both sides of a
 # before and an after): the loop hands it the assemblies folder of the version after the other arguments.
 # Run by name, not in DEFAULT: closure-test prints the closure problems of synthetic rule lists and asserts nothing.
