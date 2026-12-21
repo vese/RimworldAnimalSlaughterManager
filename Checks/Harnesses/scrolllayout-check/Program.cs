@@ -9,8 +9,8 @@
 // ASM.DigitsOnlyTextHelper.GetDigitsOnly keeps the ten ASCII digits of a text and drops the rest, from the keyboard or
 // pasted — and shows the typed number as the game's numeric field does: GetWithoutLeadingZeros of the same helper
 // drops the zeros in front of the other digits. SlaughterTableRow.MaxCol, which draws the field and cannot be called
-// here, passes the digits through the second step and stores into its buffer and parses only what it returned — read
-// from the built method's code, not from the source.
+// here, passes what its field returned through the first step and the digits through the second, and stores into its
+// buffer and parses only what the second returned — read from the built method's code, not from the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
 using System.Reflection.Emit;
@@ -414,7 +414,7 @@ foreach (var (name, text, expected) in shown)
     Check($"Лимит — ванильный: the field shows «{got}» for {name}{(got == expected ? "" : $", expected «{expected}»")}", got == expected);
 }
 
-Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol passes the digits through both steps of the helper and stores and parses only what the second returned — read from the built method: it draws a window and is not called");
+Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol passes what its field returned through both steps of the helper and stores and parses only what the second returned — read from the built method: it draws a window and is not called");
 var byCode = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)(f.GetValue(null) ?? default(OpCode))).ToDictionary(op => unchecked((ushort)op.Value));
 using var pe = new PEReader(File.OpenRead(typeof(ScrollViewLayout).Assembly.Location));
 var metadata = pe.GetMetadataReader();
@@ -569,12 +569,18 @@ int zeros = GetCallIndex("DigitsOnlyTextHelper.GetWithoutLeadingZeros");
 int parse = GetCallIndex("Int32.TryParse");
 // The local an instruction stores to right after a call; -1 when the call is not found or the next instruction is no store.
 int GetLocalStoredAfter(int call) => call >= 0 && call + 1 < maxCol.Count && IsStore(maxCol[call + 1].Op) ? GetLocalNumber(maxCol[call + 1]) : -1;
-// What the second step gets is the first step's result: on the stack right from its call, or through a local stored right
-// after that call and loaded right before the second one. What the second step returned goes to a local right after its
-// call, and that local is what the buffer and int.TryParse get.
+// What a step gets is what the call before it returned: on the stack right after that call, or through a local stored
+// right after it and loaded right before the step's call — and not written again in between. What the second step
+// returned goes to a local right after its call, and that local is what the buffer and int.TryParse get.
 int digitsLocal = digits >= 0 ? GetLocalStoredAfter(calls[digits].Index) : -1;
 int stored = zeros >= 0 ? GetLocalStoredAfter(calls[zeros].Index) : -1;
-bool fedOk = zeros > digits && digits >= 0 && (calls[zeros].Index - 1 == calls[digits].Index || (digitsLocal >= 0 && GetLocalNumber(maxCol[calls[zeros].Index - 1]) == digitsLocal));
+int fieldLocal = field >= 0 ? GetLocalStoredAfter(calls[field].Index) : -1;
+// Whether the local is written again in the instructions between two calls, after the store that follows the first of them.
+bool IsRewrittenBetween(int first, int last, int local) => local >= 0 && maxCol.Skip(first + 2).Take(Math.Max(0, last - first - 2)).Any(i => IsStore(i.Op) && GetLocalNumber(i) == local);
+bool fieldFedOk = digits > field && field >= 0 && (calls[digits].Index - 1 == calls[field].Index
+    || (fieldLocal >= 0 && GetLocalNumber(maxCol[calls[digits].Index - 1]) == fieldLocal && !IsRewrittenBetween(calls[field].Index, calls[digits].Index, fieldLocal)));
+bool fedOk = zeros > digits && digits >= 0 && (calls[zeros].Index - 1 == calls[digits].Index
+    || (digitsLocal >= 0 && GetLocalNumber(maxCol[calls[zeros].Index - 1]) == digitsLocal && !IsRewrittenBetween(calls[digits].Index, calls[zeros].Index, digitsLocal)));
 var bufferWrites = Enumerable.Range(0, maxCol.Count).Where(i => maxCol[i].Op == OpCodes.Stind_Ref).ToList();
 // The buffer is written null when the limit is lifted and the result of the second step otherwise — never the text of the field.
 bool bufferOk = stored >= 0 && bufferWrites.All(i => i > 0 && (maxCol[i - 1].Op == OpCodes.Ldnull || GetLocalNumber(maxCol[i - 1]) == stored)) && bufferWrites.Any(i => GetLocalNumber(maxCol[i - 1]) == stored);
@@ -582,7 +588,7 @@ int beforeParse = parse >= 0 ? calls[parse].Index : -1;
 bool parseOk = stored >= 0 && GetCallCount("Int32.TryParse") == 1 && beforeParse >= 2 && GetLocalNumber(maxCol[beforeParse - 2]) == stored && IsAddressOfLocal(maxCol[beforeParse - 1].Op);
 
 Check($"Лимит — ванильный: MaxCol reads its field once ({GetCallCount("Widgets.TextField")} Verse.Widgets.TextField)", field >= 0 && GetCallCount("Widgets.TextField") == 1);
-Check($"Лимит — ванильный: MaxCol passes the text of its field through DigitsOnlyTextHelper.GetDigitsOnly once, after the field ({GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly")})", digits > field && GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly") == 1);
+Check($"Лимит — ванильный: MaxCol passes what Widgets.TextField returned through DigitsOnlyTextHelper.GetDigitsOnly once, right after it ({GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly")})", fieldFedOk && GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly") == 1);
 Check($"Лимит — ванильный: MaxCol passes what GetDigitsOnly returned through DigitsOnlyTextHelper.GetWithoutLeadingZeros once, right after it ({GetCallCount("DigitsOnlyTextHelper.GetWithoutLeadingZeros")})", zeros == digits + 1 && digits >= 0 && GetCallCount("DigitsOnlyTextHelper.GetWithoutLeadingZeros") == 1 && fedOk);
 Check("Лимит — ванильный: MaxCol stores what GetWithoutLeadingZeros returned", stored >= 0);
 Check($"Лимит — ванильный: MaxCol writes into its buffer only what GetWithoutLeadingZeros returned ({bufferWrites.Count} writes)", bufferOk);

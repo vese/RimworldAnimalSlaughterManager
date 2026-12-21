@@ -1,10 +1,11 @@
 // Breaks one condition of ASM.ScrollViewLayout.GetLayout (M1–M4) or one step of the text of the limit field of the
 // slaughter manager's table on purpose: M5 — SlaughterTableRow.MaxCol does not filter digits
 // (DigitsOnlyTextHelper.GetDigitsOnly), M6 — the zeros in front stay (DigitsOnlyTextHelper.GetWithoutLeadingZeros),
-// M7 — MaxCol skips the second step. A harness that stays green on a broken build is no check. The files
+// M7 — MaxCol skips the second step, M8 — the first step gets the buffer, not what the field returned. A harness
+// that stays green on a broken build is no check. The files
 // are restored by the caller. A mutation is a literal found once in its file, or a regular expression (it may then
 // span lines; the tree is CRLF).
-//   node mutate-layout.js <worktree> <M1..M7> | --list
+//   node mutate-layout.js <worktree> <M1..M8> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -52,6 +53,12 @@ const mutations = {
         'string s = DigitsOnlyTextHelper.GetWithoutLeadingZeros(typed);',
         'string s = typed;',
     ],
+    // The first step gets the buffer, not what the field returned: what the player types does not reach the filter.
+    M8: [
+        row,
+        'string typed = DigitsOnlyTextHelper.GetDigitsOnly(Widgets.TextField(field, buffer ?? val.ToString()));',
+        'Widgets.TextField(field, buffer ?? val.ToString()); string typed = DigitsOnlyTextHelper.GetDigitsOnly(buffer ?? val.ToString());',
+    ],
 };
 
 if (root && id === '--list') {
@@ -60,7 +67,7 @@ if (root && id === '--list') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-layout.js <worktree> <M1..M7> | --list');
+    console.error('usage: node mutate-layout.js <worktree> <M1..M8> | --list');
     process.exit(2);
 }
 
