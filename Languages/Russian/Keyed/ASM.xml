@@ -126,7 +126,7 @@
   <ASM.ValidationSetsClosedAbove>Множества, закрытые правилами выше: {0}</ASM.ValidationSetsClosedAbove>
   <ASM.ValidationSetsCloses>Множество, закрываемое этим правилом: {0}</ASM.ValidationSetsCloses>
   <ASM.ValidationSetsClosesNone>Множество, закрываемое этим правилом: ничего</ASM.ValidationSetsClosesNone>
-  <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условия вверху, забиваются последними, внизу — первыми. Оставшиеся сортируются по возрасту из настроек выше.</ASM.PriorityHelp>
+  <ASM.PriorityHelp>Условия в списке задают очерёдность забоя сверху вниз: животные, подходящие по условиям вверху, забиваются последними, внизу — первыми. Подошедшие по одному и тому же условию упорядочиваются по остальным условиям, которым тоже подходят (сверху вниз: подошедшее по более верхнему держится дольше), затем по сигналам — пока настройка мода их учитывает, — и по возрасту из настроек выше.</ASM.PriorityHelp>
   <ASM.AlertConditionLabel>Конфликты в приоритетах забоя</ASM.AlertConditionLabel>
   <ASM.SettingHideVanillaSlaughterButton>Скрывать кнопку ванильного окна автозабоя</ASM.SettingHideVanillaSlaughterButton>
   <ASM.SettingHideVanillaSlaughterButtonDesc>Кнопка над списком животных. Открывает ванильное окно лимитов автозабоя, а менеджер забоя настраивает те же лимиты. Со скрытой кнопкой на её месте встаёт кнопка менеджера.</ASM.SettingHideVanillaSlaughterButtonDesc>
@@ -138,6 +138,8 @@
   <ASM.SettingShowRuleProblemsAlertDesc>Оповещение на краю экрана, когда у вида есть дубликаты или противоречия в списках правил. Клик по нему открывает настройки вида с проблемами. Снимите галочку, чтобы оповещение не показывать; сообщение при закрытии окна настроек вида остаётся. По умолчанию включено.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
+  <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
+  <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
