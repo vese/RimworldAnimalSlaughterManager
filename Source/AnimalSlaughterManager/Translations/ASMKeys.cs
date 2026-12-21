@@ -116,6 +116,7 @@ public static class ASMKeys
     public const string ConfirmResetSpecialRules = "ASM.ConfirmResetSpecialRules";
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
     public const string ConfirmOverwrite = "ASM.ConfirmOverwrite";
+    public const string ConfirmLoadPreset = "ASM.ConfirmLoadPreset";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
     public const string ConfirmGlobalChangeDontShowAgain = "ASM.ConfirmGlobalChangeDontShowAgain";
     public const string Condition = "ASM.Condition";
@@ -141,6 +142,10 @@ public static class ASMKeys
     public const string KeepTraitsHelp = "ASM.KeepTraitsHelp";
     public const string KindPresets = "ASM.KindPresets";
     public const string LoadPreset = "ASM.LoadPreset";
+    public const string LoadTargetKind = "ASM.LoadTargetKind";
+    public const string LoadTargetPriorities = "ASM.LoadTargetPriorities";
+    public const string LoadTargetSpecialList = "ASM.LoadTargetSpecialList";
+    public const string LoadTargetAll = "ASM.LoadTargetAll";
     public const string Manage = "ASM.Manage";
     public const string ManageDesc = "ASM.ManageDesc";
     public const string ManagePresets = "ASM.ManagePresets";

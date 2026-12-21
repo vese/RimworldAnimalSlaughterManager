@@ -1,4 +1,3 @@
-using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -85,16 +84,10 @@ internal static class EntryRow
             TooltipHandler.TipRegion(row, tip);
         }
 
+        // Load is asked first — the browser's own step; only the confirming applies the preset.
         if (Widgets.ButtonText(loadBtn, ASMKeys.LoadPreset.Translate()))
         {
-            if (controller.Apply(entry))
-            {
-                Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
-            }
-            else
-            {
-                Messages.Message(ASMKeys.PresetNoSlice.Translate(controller.TargetLabel), MessageTypeDefOf.RejectInput, false);
-            }
+            controller.Load(entry);
         }
 
         if (controller.CanDelete(entry))
