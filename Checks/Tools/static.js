@@ -4,7 +4,9 @@
 //   usages      — every XxxKeys.Y of the sources names a constant of its class, and every constant is used
 //   languages   — English and Russian hold the same keys with the same format placeholders
 //   file names  — a condition of the special lists is <kind>Condition and a priority rule is <kind> in the preset file:
-//                 the XmlRoot of the preset model and the XmlType of the version-2 file model name the owner's class
+//                 the XmlRoot of the preset model and the XmlType of the version-2 file model name the condition's class,
+//                 or the kind of the priority rule (its class name without PriorityRule); comments are cut, a
+//                 declaration starts at the start of its line
 //   eol         — text files of the working tree end with CRLF and have no lone LF or CR; shell scripts have no CR
 // The last line is "static: N checks, M failures"; the exit code is 1 when a check fails.
 const fs = require('fs');
@@ -128,6 +130,19 @@ check('languages hold the same placeholders', mismatched.length === 0, mismatche
 // of the family carries the file name of somebody's. Both projects are read as one, the mod and the ATS integration:
 // the file and its serializer (one list of the file models of every project) tell a model by its XML name only, so
 // one name held by classes of two projects is a conflict of the format, not two independent families.
+// The declarations are read from the text without its comments, and a declaration starts at the start of its line:
+// `class <word>` in a doc comment above a class used to become a class of its own and to take the real declaration
+// along — the class fell out of the check silently, and a wrong name of its model passed.
+
+// The text without its comments: // … to the end of the line and /* … */. A comment keeps its length — every character
+// but a line end becomes a space — so a declaration stays at its line. A comment mark inside a string or a character
+// literal is text: "…", @"…", '…' and a raw string of three or more quotes are taken whole, so `//` inside them is not
+// a comment. The text of a string stays as it is — the attributes are read from it.
+function withoutComments(text) {
+    return text.replace(/("{3,})[\s\S]*?\1|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\\\r\n]|\\.)*'|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+        (found) => found.startsWith('/') ? found.replace(/[^\r\n]/g, ' ') : found);
+}
+
 const types = [];
 
 for (const file of walk(path.join(root, 'Source'))) {
@@ -135,7 +150,7 @@ for (const file of walk(path.join(root, 'Source'))) {
     const where = path.relative(root, file).split(path.sep).join('/');
 
     // the attributes stand right before the modifiers; the base list ends at a where or at the body
-    for (const m of fs.readFileSync(file, 'utf8').matchAll(/((?:\[(?:[^\[\]{}]|\[[^\[\]{}]*\])*\]\s*)*)((?:(?:public|internal|private|protected|abstract|sealed|partial|static|new)\s+)*)class\s+(\w+)[^{]*?(?::\s*([^{]+?))?\s*(?:where\b|\{)/g)) {
+    for (const m of withoutComments(fs.readFileSync(file, 'utf8')).matchAll(/^[ \t]*((?:\[(?:[^\[\]{}]|\[[^\[\]{}]*\])*\]\s*)*)((?:(?:public|internal|private|protected|abstract|sealed|partial|static|new)\s+)*)class\s+(\w+)[^{]*?(?::\s*([^{]+?))?\s*(?:where\b|\{)/gm)) {
         const [, attributes, modifiers, name, bases] = m;
         types.push({
             name,
