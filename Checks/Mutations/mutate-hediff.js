@@ -109,7 +109,9 @@ const mutations = {
     M86: [rules + 'HediffPriorityRule.cs', ['if (hediff?.IsAddiction == true)', 'if (false)']],
     M87: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs', ['if (disease?.isInfection == true)', 'if (false)']],
     M88: [group, ['|| Parts().Any(other => IsPartWithin(part, other) && IsOut(other))', '']],
-    M89: [group, ['|| Parts().Any(other => IsPartWithin(other, part) && IsIn(other))', '']],
+    // M89: the «in» consequence of the third state was an equivalent mutant — the pair check says the same through the «out»
+    // one (verified twice, with a full build); now the infection axis losing a disease infection's flag.
+    M89: [rules + 'Validation/InfectionRuleGroup.cs', ['DiseasePriorityRule { disease: not null, disease.isInfection: true } disease => (disease.disease.defName, disease.has),', '']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
