@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+// runner-selftest.mjs — the selftest of the game run runner (run-game-check.mjs) without the game and without GABS: its
+// cleanup and --finish on fake runs — the configs come back, someone else's game is never stopped and keeps the configs in
+// the test state, a run whose game failed to start is completed. Nine scenarios, 17 checks (Checks/README.md, «Прогон в игре»).
+//   node Checks/runner-selftest.mjs [<mod tree>]
+//   The tree defaults to the repository holding this script; the runner under test is <tree>/Checks/run-game-check.mjs.
+// Needs from the machine: Node.js and AGENTSDOCS_ROOT (the environment or .env of the tree — the runner takes the machine
+// lock with it); no game running — a real one makes the scenarios with «someone else's game» red.
+// The fake runs live in a folder of their own, %TEMP%\zcode-checks\runner-selftest: a fake game root and data folder, a copy
+// of ping.exe named RimWorldWin64.exe («someone else's game» or «the run's own game»), where.exe in the role of gabs.exe
+// (it exits at once — «GABS failed to start»). The child processes get another TEMP: the real run folder and the configs
+// of the game are not touched, and the machine lock of the fake runs is the one of the fake TEMP too — the real lock is
+// never taken. The fake processes are stopped by the path of their executable — the selftest's own only.
+// On the screen: a PASS/FAIL line per check and the runner's lines of the scenario under it, prefixed `|`; the last line
+// `selftest: N/N`; exit code 0 or 1. About three minutes (two scenarios wait for the «game» to stop).
+// The expectations are tied to the runner's words and its count of steps: when the runner's words or steps change, change
+// them here too.
+import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const tree = path.resolve(process.argv[2] ?? path.dirname(HERE));
+const T = path.join(os.tmpdir(), 'zcode-checks', 'runner-selftest');
+const tmp = path.join(T, 'tmp'), root = path.join(T, 'game'), data = path.join(T, 'data'), cfg = path.join(data, 'Config');
+// The mutated copies of the runner lie in the tree's layout: the runner imports Tools/lua-phases.mjs next to itself
+const copies = path.join(T, 'copies', 'Checks');
+const fakeDir = path.join(T, 'fake-game'), fakeExe = path.join(fakeDir, 'RimWorldWin64.exe');
+const where = path.join(process.env.SystemRoot, 'System32', 'where.exe');
+const runner = path.join(tree, 'Checks', 'run-game-check.mjs');
+const common = ['--tree', tree, '--root', root, '--data', data, '--gabs', where];
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MODS = '<?xml version="1.0" encoding="utf-8"?>\r\n<ModsConfigData>\r\n  <version>1.7</version>\r\n  <activeMods>\r\n    <li>ludeon.rimworld</li>\r\n  </activeMods>\r\n  <knownExpansions />\r\n</ModsConfigData>\r\n';
+const PREFS = 'Prefs\r\n  <runInBackground>False</runInBackground>\r\n  <devMode>False</devMode>\r\n  <autosaveIntervalDays>1</autosaveIntervalDays>\r\n';
+const file = (n) => path.join(cfg, n);
+const read = (n) => fs.readFileSync(file(n), 'utf8');
+const has = (n) => fs.existsSync(file(n));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const runDir = () => path.join(tmp, 'zcode-checks', 'asm-run', '20261213-000000-1111');
+const state = () => JSON.parse(fs.readFileSync(path.join(runDir(), 'state.json'), 'utf8'));
+const results = [];
+let serial = 0;
+
+fs.rmSync(T, { recursive: true, force: true });
+for (const d of [cfg, path.join(data, 'Logs'), path.join(data, 'Saves'), path.join(copies, 'Tools'), fakeDir, root]) fs.mkdirSync(d, { recursive: true });
+fs.writeFileSync(path.join(root, 'RimWorldWin64.exe'), '');
+fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'ping.exe'), fakeExe);
+fs.copyFileSync(path.join(tree, 'Checks', 'Tools', 'lua-phases.mjs'), path.join(copies, 'Tools', 'lua-phases.mjs'));
+
+// The original configs are in place, no copies and no run
+function fresh() {
+    fs.writeFileSync(file('ModsConfig.xml'), MODS);
+    fs.writeFileSync(file('Prefs.xml'), PREFS);
+    fs.writeFileSync(path.join(data, 'Logs', 'Player.log'), '');
+    for (const f of fs.readdirSync(cfg)) if (f.endsWith('-backup')) fs.unlinkSync(path.join(cfg, f));
+    fs.rmSync(path.join(tmp, 'zcode-checks'), { recursive: true, force: true });
+}
+// An open run: the configs in the test state, the copies in place
+function openRun(extra = {}) {
+    const dir = path.join(tmp, 'zcode-checks', 'asm-run', `20261213-0${++serial}0000-1111`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ touched: true, finished: false, mode: 'manual', tag: 'asm',
+        before: { mods: sha(MODS), prefs: sha(PREFS), settings: [], testSaves: [] }, playerLogMark: { size: 0, ino: 0, birthtimeMs: 0 },
+        startRequestedAt: 0, gamePids: [], ...extra }));
+    fs.writeFileSync(file('ModsConfig.xml'), MODS.replace('ludeon.rimworld', 'ludeon.rimworld</li>\r\n    <li>brrainz.harmony'));
+    fs.writeFileSync(file('Prefs.xml'), PREFS.replace('<runInBackground>False', '<runInBackground>True'));
+    fs.copyFileSync(path.join(dir, 'state.json'), path.join(dir, 'state.before.json'));
+    for (const n of ['ModsConfig.xml', 'Prefs.xml']) fs.writeFileSync(`${file(n)}.asm-backup`, n === 'ModsConfig.xml' ? MODS : PREFS);
+    return dir;
+}
+const stateOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
+const go = (file_, args, timeout = 180000) => {
+    const r = spawnSync(process.execPath, [file_, ...args], { env: { ...process.env, TEMP: tmp, TMP: tmp }, encoding: 'utf8', timeout });
+    return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+};
+const finish = (file_ = runner) => go(file_, ['--finish', ...common]);
+function startFake() {
+    const ch = spawn(fakeExe, ['-n', '900', '127.0.0.1'], { detached: true, stdio: 'ignore', windowsHide: true });
+    ch.unref();
+    return ch.pid;
+}
+// The selftest's own fake processes only: by the path of their executable
+function killFakes() {
+    const script = `$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter "Name='RimWorldWin64.exe'" | Where-Object { $_.ExecutablePath -like '${fakeDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`;
+    spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]);
+}
+function check(name, ok, facts) { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${facts ? ` — ${facts}` : ''}`); }
+function show(out) { for (const l of out.split(/\r?\n/).filter(Boolean)) console.log(`    | ${l}`); }
+function expect(name, res, { code, lines = [], notLines = [] }) {
+    const bad = [];
+    if (res.code !== code) bad.push(`exit ${res.code}, waited ${code}`);
+    for (const re of lines) if (!re.test(res.out)) bad.push(`no line /${re.source}/`);
+    for (const re of notLines) if (re.test(res.out)) bad.push(`unexpected /${re.source}/`);
+    check(name, bad.length === 0, bad.join('; '));
+    show(res.out);
+}
+const mutated = (name, from, to) => {
+    const src = fs.readFileSync(runner, 'utf8');
+    const hits = src.split(from).length - 1;
+    if (hits !== 1) throw new Error(`mutation ${name}: ${hits} hits of ${from}`);
+    const file_ = path.join(copies, `${name}.mjs`);
+    fs.writeFileSync(file_, src.replace(from, () => to));
+    return file_;
+};
+
+try {
+    // A. an open run, no game: --finish gives the configs back
+    fresh();
+    let dir = openRun();
+    let r = finish();
+    expect('A --finish, no game: restores', r, { code: 0, lines: [/^ok   machine lock: game, free$/m, /^ok   stop game: not running$/m, /^ok   restore configs: sha256 .*; 2 backups removed/m, /^PASS 4\/4$/m] });
+    check('A configs and backups', read('ModsConfig.xml') === MODS && read('Prefs.xml') === PREFS && !has('ModsConfig.xml.asm-backup') && !has('Prefs.xml.asm-backup') && stateOf(dir).finished === true);
+
+    // B. an open run that asked for no game, and someone else's game is running: nothing is touched
+    fresh();
+    dir = openRun();
+    await sleep(200);
+    const foreign = startFake();
+    await sleep(2500);
+    r = finish();
+    expect('B --finish, someone else\'s game: nothing touched', r, { code: 1, lines: [
+        new RegExp(`^ok   stop game: not running; someone else's game is running \\(RimWorldWin64\\.exe pid ${foreign}\\), untouched — the configs stay in test state with their backups; --finish completes the run$`, 'm'),
+        /^FAIL restore configs: not done: the game is not known to be off — the configs stay in test state with their backups; --finish completes the run$/m, /^FAIL 3\/4: restore configs$/m], notLines: [/games_stop/] });
+    check('B game alive, configs in test state, backups kept', alive(foreign) && read('ModsConfig.xml') !== MODS && read('Prefs.xml') !== PREFS && has('ModsConfig.xml.asm-backup') && stateOf(dir).finished === false);
+    killFakes();
+    await sleep(800);
+
+    // C. the run asked for the game at the moment T, the game was created after T, its pid was not seen: its own by time — stopped
+    fresh();
+    dir = openRun({ startRequestedAt: Date.now() });
+    await sleep(300);
+    const own = startFake();
+    await sleep(2500);
+    r = finish();
+    expect('C --finish, own game by time: stopped, then restored', r, { code: 0, lines: [
+        new RegExp(`^ok   stop game: taskkill /F: pid ${own} terminated$`, 'm'), /^ok   restore configs: sha256/m, /^PASS 4\/4$/m] });
+    check('C own game gone, configs restored', !alive(own) && read('ModsConfig.xml') === MODS && !has('ModsConfig.xml.asm-backup'));
+    killFakes();
+    await sleep(800);
+
+    // D. the run knows the pid of its game; one more was started later: its own is stopped, the other one is not
+    fresh();
+    await sleep(300);
+    const own2 = startFake();
+    await sleep(2500);
+    dir = openRun({ startRequestedAt: Date.now(), gamePids: [own2] });
+    const later = startFake();
+    await sleep(2500);
+    r = finish();
+    expect('D --finish, own by pid + a later foreign game: own stopped, foreign untouched', r, { code: 1, lines: [
+        new RegExp(`^ok   stop game: taskkill /F: pid ${own2} terminated; someone else's game is running \\(RimWorldWin64\\.exe pid ${later}\\), untouched — the configs stay in test state with their backups; --finish completes the run$`, 'm'),
+        /^FAIL restore configs: not done/m, /^FAIL 3\/4: restore configs$/m] });
+    check('D own gone, foreign alive, configs in test state', !alive(own2) && alive(later) && read('ModsConfig.xml') !== MODS && stateOf(dir).finished === false);
+    killFakes();
+    await sleep(800);
+
+    // E. the processes cannot be listed (PowerShell refused): the configs are not given back
+    fresh();
+    dir = openRun();
+    const copy = mutated('list-fails', 'async function listGameProcesses() {', "async function listGameProcesses() { throw new Error('cannot list game processes: test');");
+    r = finish(copy);
+    expect('E --finish, listing fails: configs not restored', r, { code: 1, lines: [
+        /^FAIL stop game: cannot list game processes: test$/m, /^FAIL restore configs: not done: the game is not known to be off — the configs stay in test state with their backups; --finish completes the run$/m,
+        /^FAIL 2\/4: stop game, restore configs$/m], notLines: [/ok   restore configs/] });
+    check('E configs in test state, backups kept, run open', read('ModsConfig.xml') !== MODS && has('ModsConfig.xml.asm-backup') && has('Prefs.xml.asm-backup') && stateOf(dir).finished === false);
+
+    // F. a full run, GABS did not start (the stand-in exits): the configs are given back, no game of its own was needed
+    fresh();
+    r = go(runner, [...common, '--no-build', '--no-copy', '--scenario', 'mod-settings.lua']);
+    expect('F full run, GABS failed to start: configs restored', r, { code: 1, lines: [/^ok   pre-checks: game not running, no copies of the configs, paths present$/m,
+        /^ok   configs: mods: brrainz\.harmony, brrainz\.rimbridgeserver, vesilya\.animalslaughtermanager \+ 6 official; runInBackground=True; 0 mod settings file\(s\) kept aside$/m,
+        /^FAIL game start: /m, /^ok   stop game: not running$/m, /^ok   restore configs: sha256/m, /^FAIL 5\/6: game start$/m] });
+    dir = fs.readdirSync(path.join(tmp, 'zcode-checks', 'asm-run')).map((d) => path.join(tmp, 'zcode-checks', 'asm-run', d)).sort().at(-1);
+    check('F configs restored, no backups, run closed', read('ModsConfig.xml') === MODS && read('Prefs.xml') === PREFS && !has('ModsConfig.xml.asm-backup') && stateOf(dir).finished === true && stateOf(dir).startRequestedAt === 0);
+
+    // G. a full run, someone else's game is already running: stopped at the pre-checks, nothing is touched
+    fresh();
+    await sleep(200);
+    const early = startFake();
+    await sleep(2500);
+    r = go(runner, [...common, '--no-build', '--no-copy', '--scenario', 'mod-settings.lua']);
+    expect('G full run, foreign game before it: pre-checks stop it', r, { code: 1, lines: [
+        new RegExp(`^FAIL pre-checks: game is running \\(pid ${early}\\), nothing is touched$`, 'm'), /^FAIL 0\/1: pre-checks$/m], notLines: [/stop game/, /restore configs/] });
+    check('G game alive, configs untouched', alive(early) && read('ModsConfig.xml') === MODS && !has('ModsConfig.xml.asm-backup'));
+    killFakes();
+    await sleep(800);
+
+    // H. someone else's game started between the pre-checks and the configs (an injection into a copy of the runner): the configs are not touched
+    fresh();
+    const copy2 = mutated('game-in-between', 'async function configsToTest(ctx) {',
+        `async function configsToTest(ctx) { { const ch = spawn('${fakeExe.replace(/\\/g, '/')}', ['-n', '900', '127.0.0.1'], { detached: true, stdio: 'ignore', windowsHide: true }); ch.unref(); await sleep(2500); }`);
+    // The scenario is given in full: the lua folder is counted from the folder of the script, and the copy has none
+    r = go(copy2, [...common, '--no-build', '--no-copy', '--scenario', path.join(tree, 'Checks', 'lua', 'mod-settings.lua')]);
+    expect('H full run, foreign game since the pre-checks: configs step stops it', r, { code: 1, lines: [
+        /^FAIL configs: game is running \(pid \d+\), nothing is touched$/m, /^FAIL 2\/3: configs$/m], notLines: [/stop game/, /restore configs/, /^ok   configs/] });
+    check('H configs untouched, no backups', read('ModsConfig.xml') === MODS && read('Prefs.xml') === PREFS && !has('ModsConfig.xml.asm-backup') && !has('Prefs.xml.asm-backup'));
+    killFakes();
+    await sleep(800);
+
+    // I. --finish with no open run
+    fresh();
+    r = finish();
+    expect('I --finish with no open run', r, { code: 1, lines: [/^FAIL runner: no unfinished run under .*asm-run: nothing to finish$/m] });
+} finally {
+    killFakes();
+}
+const failed = results.filter((x) => !x.ok);
+console.log(`\nselftest: ${results.length - failed.length}/${results.length}${failed.length ? ` FAILED: ${failed.map((x) => x.name).join('; ')}` : ''}`);
+process.exit(failed.length ? 1 : 0);
