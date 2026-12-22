@@ -7,9 +7,9 @@ namespace ASM;
 
 /// <summary>
 /// The asking before a change of a global age direction (the "General" tab, GlobalSettingsChangeHelper): the vanilla
-    /// message box — the text, «Confirm» and «GoBack» — with the lists of the kinds the change reaches and does not
-    /// reach under the text — the first ending with the number of the kinds without settings of their own —, and one
-    /// more row over its buttons, the "don't show again" box.
+/// message box — the text, «Confirm» and «GoBack» — with the lists of the kinds the change reaches and does not
+/// reach under the text — the first ending with the number of the kinds without settings of their own —, and one
+/// more row over its buttons, the "don't show again" box.
 /// Confirmed with the box ticked, it turns the asking off (ASMSettings.confirmGlobalChange) and writes the mod's
 /// settings at once: the game writes them only where they are asked for, and this window is not the mod's settings
 /// window. The mod's settings window turns the asking back on. The window that opened the asking closes it with
