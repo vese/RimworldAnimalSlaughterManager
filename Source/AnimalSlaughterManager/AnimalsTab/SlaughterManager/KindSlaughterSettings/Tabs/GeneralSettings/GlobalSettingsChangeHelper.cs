@@ -58,6 +58,16 @@ public static class GlobalSettingsChangeHelper
     }
 
     /// <summary>
+    /// How many kinds the asking does not name by a line, though the change reaches them: the kinds of the game
+    /// without settings of their own that have the bucket and no animal of the player's faction on the map — the
+    /// animals of the map are named by lines, and are not counted again. The kinds of the game are the rows of the
+    /// map's slaughter manager: the game gives it a row for every tameable kind (AutoSlaughterManager.TryPopulateMissingAnimals)
+    /// and keeps one row to a kind. The asking tells this number in one line instead of naming each kind.
+    /// </summary>
+    private static int GetKindsWithoutSettingsCount(Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, List<ThingDef> named, Map? map) =>
+        map == null ? 0 : map.autoSlaughterManager.configs.Select(config => config.animal).Where(def => def != null && !kindSettings.ContainsKey(def) && !named.Contains(def) && HasBucket(def, bucket)).Distinct().Count();
+
+    /// <summary>
     /// The kinds on the map that have no settings of their own yet: the spawned colony animals of the map — the
     /// animals of the player's faction on it. The manager's table is not the source: it has a row for every tameable
     /// kind of the game, and a kind without settings and without an animal on the map is in neither list, though the
@@ -89,7 +99,8 @@ public static class GlobalSettingsChangeHelper
         if (ASMMod.Settings.confirmGlobalChange)
         {
             var unrecorded = GetKindsWithoutSettings(kindSettings, map);
-            Find.WindowStack.Add(new Dialog_ConfirmGlobalChange(ASMKeys.ConfirmGlobalChange.Translate(KindPrioritySettings.GetTitle(null, bucket)), GetKindsByReaching(kindSettings, bucket, followers, unrecorded), apply));
+            var kinds = GetKindsByReaching(kindSettings, bucket, followers, unrecorded);
+            Find.WindowStack.Add(new Dialog_ConfirmGlobalChange(ASMKeys.ConfirmGlobalChange.Translate(KindPrioritySettings.GetTitle(null, bucket)), kinds, GetKindsWithoutSettingsCount(kindSettings, bucket, kinds.Reached, map), apply));
             return;
         }
 

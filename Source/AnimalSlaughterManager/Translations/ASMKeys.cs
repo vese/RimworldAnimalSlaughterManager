@@ -121,6 +121,7 @@ public static class ASMKeys
     public const string ConfirmGlobalChangeReached = "ASM.ConfirmGlobalChangeReached";
     public const string ConfirmGlobalChangeNotReached = "ASM.ConfirmGlobalChangeNotReached";
     public const string ConfirmGlobalChangeNoKinds = "ASM.ConfirmGlobalChangeNoKinds";
+    public const string ConfirmGlobalChangeKindsWithoutSettings = "ASM.ConfirmGlobalChangeKindsWithoutSettings";
     public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";

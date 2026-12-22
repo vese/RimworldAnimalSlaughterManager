@@ -7,8 +7,9 @@ namespace ASM;
 
 /// <summary>
 /// The asking before a change of a global age direction (the "General" tab, GlobalSettingsChangeHelper): the vanilla
-/// message box — the text, «Confirm» and «GoBack» — with the lists of the kinds the change reaches and does not
-/// reach under the text, and one more row over its buttons, the "don't show again" box.
+    /// message box — the text, «Confirm» and «GoBack» — with the lists of the kinds the change reaches and does not
+    /// reach under the text — the first ending with the number of the kinds without settings of their own —, and one
+    /// more row over its buttons, the "don't show again" box.
 /// Confirmed with the box ticked, it turns the asking off (ASMSettings.confirmGlobalChange) and writes the mod's
 /// settings at once: the game writes them only where they are asked for, and this window is not the mod's settings
 /// window. The mod's settings window turns the asking back on. The window that opened the asking closes it with
@@ -34,14 +35,21 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// </summary>
     private const float ListsLeastLines = 3f;
 
+    /// <summary>
+    /// The most the lists take however many kinds there are: ten lines — the titles and the lines of kinds together,
+    /// the air between the lists not counted. More kinds do not make the window taller: the lists scroll, as in a
+    /// window of the game with a list — its size stands and the list scrolls inside.
+    /// </summary>
+    private const float ListsMostLines = 10f;
+
     private readonly Answer answer;
 
     // The game's line of the small font with the mod's padding, read when the window opens: the lists are measured
     // in it (InitialSize) and drawn in it.
     private readonly float lineHeight;
 
-    public Dialog_ConfirmGlobalChange(TaggedString text, (List<ThingDef> Reached, List<ThingDef> NotReached) kinds, Action confirmedAct)
-        : this(new Answer(text, kinds, confirmedAct))
+    public Dialog_ConfirmGlobalChange(TaggedString text, (List<ThingDef> Reached, List<ThingDef> NotReached) kinds, int kindsWithoutSettings, Action confirmedAct)
+        : this(new Answer(text, kinds, kindsWithoutSettings, confirmedAct))
     {
     }
 
@@ -75,6 +83,9 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// <summary>The kinds the change does not reach — the second list, as the asking shows it.</summary>
     public IReadOnlyList<ThingDef> GetNotReachedKinds() => answer.kinds.NotReached;
 
+    /// <summary>The kinds without settings of their own that the change reaches and the lists do not name: the first list tells their number in its last line.</summary>
+    public int GetKindsWithoutSettingsCount() => answer.kindsWithoutSettings;
+
     /// <summary>
     /// The «Confirm» button and Enter: the change is made, and with the box ticked the asking is turned off and the
     /// mod's settings written. The window closes after it, as after either button of a message box.
@@ -83,12 +94,12 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
 
     /// <summary>
     /// The window of the game's box, as wide as the game makes it and as tall as the text, the lists and the row of
-    /// the box take — but leaving the screen's margins above and below itself: then the lists keep what is left of
-    /// the room, as long as that is three lines (ListsLeastLines); on a screen with less room than that the three
-    /// lines win and the window goes over the margins. (The window's own two margins are counted outside the lists:
-    /// hence the screen's four.)
+    /// the box take — but no taller than ten lines of the lists (ListsMostLines), and leaving the screen's margins
+    /// above and below itself: then the lists keep what is left of the room, as long as that is three lines
+    /// (ListsLeastLines); on a screen with less room than that the three lines win and the window goes over the
+    /// margins. (The window's own two margins are counted outside the lists: hence the screen's four.)
     /// </summary>
-    public override Vector2 InitialSize => new(BoxWidth, 2f * Margin + answer.textHeight + 2f * ListsGap + Mathf.Max(ListsLeastLines * lineHeight, Mathf.Min(answer.ListsHeight, UI.screenHeight - 4f * Margin - answer.textHeight - 2f * ListsGap - BoxRowGap - BoxRowHeight - ButtonHeight)) + BoxRowGap + BoxRowHeight + ButtonHeight);
+    public override Vector2 InitialSize => new(BoxWidth, 2f * Margin + answer.textHeight + 2f * ListsGap + Mathf.Max(ListsLeastLines * lineHeight, Mathf.Min(Mathf.Min(answer.ListsHeight, UI.screenHeight - 4f * Margin - answer.textHeight - 2f * ListsGap - BoxRowGap - BoxRowHeight - ButtonHeight), ListsMostLines * lineHeight + ListsGap)) + BoxRowGap + BoxRowHeight + ButtonHeight);
 
     /// <summary>
     /// The vanilla box — the text and its buttons — in the whole rect, then the lists of the kinds between the text
@@ -120,24 +131,25 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     {
         var view = new Rect(0f, 0f, rect.width - UIConstants.ScrollbarWidth, Mathf.Max(answer.ListsHeight, rect.height));
         Widgets.BeginScrollView(rect, ref answer.scroll, view);
-        var y = DrawList(view, 0f, ASMKeys.ConfirmGlobalChangeReached.Translate(answer.kinds.Reached.Count), answer.kinds.Reached) + ListsGap;
+        var y = DrawList(view, 0f, ASMKeys.ConfirmGlobalChangeReached.Translate(answer.kinds.Reached.Count), answer.kinds.Reached, answer.GetNumberLine()) + ListsGap;
         DrawList(view, y, ASMKeys.ConfirmGlobalChangeNotReached.Translate(answer.kinds.NotReached.Count), answer.kinds.NotReached);
         Widgets.EndScrollView();
     }
 
     /// <summary>
     /// One list in the view: its title with the number of the kinds, then a line per kind — or the one line of an
-    /// empty list. A kind's line is the kind's label in one line: the game's label with an ellipsis, which cuts a
-    /// name too long for the line instead of wrapping it over the next kind, as the lines are measured one line
-    /// each. Returns the low edge of what was drawn.
+    /// empty list — and the line of the number of the kinds without settings of their own under them, when the asking
+    /// has one: it belongs to the kinds of this list, which then is not empty. A kind's line is the kind's label in
+    /// one line: the game's label with an ellipsis, which cuts a name too long for the line instead of wrapping it
+    /// over the next kind, as the lines are measured one line each. Returns the low edge of what was drawn.
     /// </summary>
-    private float DrawList(Rect view, float y, TaggedString title, List<ThingDef> kinds)
+    private float DrawList(Rect view, float y, TaggedString title, List<ThingDef> kinds, string? number = null)
     {
         Widgets.Label(new Rect(view.x, y, view.width, Text.LineHeight), title);
         y += lineHeight;
         var line = new Rect(view.x + KindIndent, y, view.width - KindIndent, Text.LineHeight);
 
-        if (kinds.Count == 0)
+        if (kinds.Count == 0 && number == null)
         {
             Widgets.Label(line, ASMKeys.ConfirmGlobalChangeNoKinds.Translate());
             return y + lineHeight;
@@ -146,6 +158,12 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
         foreach (var kind in kinds)
         {
             Widgets.LabelEllipses(line, kind.LabelCap.ToString());
+            line.y += lineHeight;
+        }
+
+        if (number != null)
+        {
+            Widgets.Label(line, number);
             line.y += lineHeight;
         }
 
@@ -158,11 +176,13 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
         public Vector2 scroll;
 
         private readonly Action confirmedAct;
+        public readonly int kindsWithoutSettings;
 
-        public Answer(TaggedString text, (List<ThingDef> Reached, List<ThingDef> NotReached) kinds, Action confirmedAct)
+        public Answer(TaggedString text, (List<ThingDef> Reached, List<ThingDef> NotReached) kinds, int kindsWithoutSettings, Action confirmedAct)
         {
             Text = text;
             this.kinds = kinds;
+            this.kindsWithoutSettings = kindsWithoutSettings;
             this.confirmedAct = confirmedAct;
         }
 
@@ -173,14 +193,20 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
         /// <summary>The height of the text of the box in the small font.</summary>
         public float textHeight;
 
-        /// <summary>The height of both lists as drawn: the titles, the lines — one for an empty list — and the air between them.</summary>
+        /// <summary>The height of both lists as drawn: the titles, the lines — one for an empty list, one for the number — and the air between them.</summary>
         public float ListsHeight;
+
+        /// <summary>The text of the last line of the first list: the number of the kinds without settings of its own — null when there is no such kind.</summary>
+        public string? GetNumberLine() => kindsWithoutSettings > 0 ? ASMKeys.ConfirmGlobalChangeKindsWithoutSettings.Translate(kindsWithoutSettings).ToString() : null;
 
         public void Measure(float textHeight, float lineHeight)
         {
             this.textHeight = textHeight;
-            ListsHeight = (2 + (kinds.Reached.Count > 0 ? kinds.Reached.Count : 1) + (kinds.NotReached.Count > 0 ? kinds.NotReached.Count : 1)) * lineHeight + ListsGap;
+            ListsHeight = (2 + GetLineCount(kinds.Reached, kindsWithoutSettings > 0) + GetLineCount(kinds.NotReached, false)) * lineHeight + ListsGap;
         }
+
+        /// <summary>The lines of one list: a line per kind and the number's line when there is one — or the one line of an empty list.</summary>
+        private static int GetLineCount(List<ThingDef> kinds, bool hasNumber) => hasNumber ? kinds.Count + 1 : Math.Max(1, kinds.Count);
 
         public void Confirm()
         {
