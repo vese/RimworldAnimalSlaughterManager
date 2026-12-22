@@ -130,6 +130,18 @@ namespace Verse
     {
         // Null for a def that is not a pawn's, as in the game.
         public RaceProperties race = null!;
+
+        // The comps the def is made of, as far as a table sets them: whether a def has a comp is asked
+        // (the gatherable kinds of Animal Genetics).
+        public List<CompProperties> comps = new();
+
+        public bool HasComp(Type compType) => comps.Any(comp => comp.compClass == compType);
+    }
+
+    // The properties of a comp of a def: the class the comp is made of.
+    public class CompProperties
+    {
+        public Type? compClass;
     }
 
     public class HediffDef : Def
