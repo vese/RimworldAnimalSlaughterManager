@@ -341,6 +341,8 @@ Rule: Файл main и вид без пола
 
 ## Проверка
 
+Часть инварианта «Имена в файле — константы формата» закрыта статикой дерева — `node Checks/Tools/static.js` (входит в `bash Checks/run-all.sh`): правило `condition file names` — типы условий `<вид>Condition` (имя класса условия называют `[XmlRoot]` модели пресета и `[XmlType]` файловой модели V2), правило `priority rule file names` — типы правил приоритетов `<вид>` (имя класса правила без `PriorityRule`); обе сборки читаются как одна, мод и интеграция ATS. Не закрывают: особые правила `ConditionProtect` / `ConditionCull`, устаревшие `TraitProtect` / `TraitCull`, имена моделей списков `AllKinds`, `Kind`, `PriorityList`, `SpecialList`.
+
 Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
 
 - `preset-check` — «Свой скоуп», «Срез более широкого».
