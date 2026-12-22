@@ -7,9 +7,13 @@ using UnityEngine;
 
 namespace RimWorld.Planet
 {
-    // Only the type: the menu option's constructor names it.
+    // The type: the menu option's constructor names it. With what a map's name is read from its parent — LabelCap
+    // (RimWorld.Planet/WorldObject.cs:138), the member the mod's assembly names.
     public class WorldObject
     {
+        public string label = "";
+
+        public string LabelCap => label;
     }
 }
 

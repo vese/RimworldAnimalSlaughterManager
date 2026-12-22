@@ -1,7 +1,7 @@
 // Breaks one line of the map windows on purpose (MapWindow and the windows on it): a harness that stays green on a
 // broken build is no check. A mutation is a literal found once in its file; the caller backs the files up and
 // restores them. The tree is CRLF — a literal keeps to one line.
-//   node mutate-mapwindow.js <worktree> <M1..M8> | --list
+//   node mutate-mapwindow.js <worktree> <M1..M11> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -24,11 +24,18 @@ const mutations = {
     M4: [mapWindow, 'window.IsClosedByMapChange = true;', ';'],
     // A window without a map: left behind by any.
     M5: [mapWindow, 'protected Map Map { get; } = Find.CurrentMap;', 'protected Map Map { get; } = null;'],
-    // The report on closing shown for the wrong kind of closing.
-    M6: [kindWindow, 'if (IsClosedByMapChange)', 'if (!IsClosedByMapChange)'],
+    // The report on closing shown for the wrong kind of closing — the map's change; the click on the alert keeps its own
+    // closing without it (ASM-0092 added the alert's mark to the same line).
+    M6: [kindWindow, 'if (IsClosedByMapChange || IsClosedByAlertClick)', 'if (!IsClosedByMapChange || IsClosedByAlertClick)'],
     // A window off the base class.
     M7: [presetBrowser, 'public abstract class Dialog_PresetBrowser : MapWindow', 'public abstract class Dialog_PresetBrowser : Window'],
     M8: [traitTable, 'public abstract class Dialog_TraitTable : MapWindow', 'public abstract class Dialog_TraitTable : Window'],
+    // The preset windows opened from the kind window stay open when it closes (ASM-0031: the defect itself).
+    M9: [kindWindow, 'presets.Close(doCloseSound: false);', ';'],
+    // The window of all the settings' presets, opened from the slaughter manager, closes with the kind window too.
+    M10: [kindWindow, 'is Dialog_PresetBrowser presets and not Dialog_SettingsPresetBrowser', 'is Dialog_PresetBrowser presets'],
+    // The close sound of a preset window closed by the kind window.
+    M11: [kindWindow, 'presets.Close(doCloseSound: false);', 'presets.Close();'],
 };
 
 if (id === '--list') {
@@ -37,7 +44,7 @@ if (id === '--list') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-mapwindow.js <worktree> <M1..M8> | --list');
+    console.error('usage: node mutate-mapwindow.js <worktree> <M1..M11> | --list');
     process.exit(2);
 }
 
