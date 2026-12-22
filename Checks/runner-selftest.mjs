@@ -5,14 +5,22 @@
 //   node Checks/runner-selftest.mjs [<mod tree>]
 //   The tree defaults to the repository holding this script; the runner under test is <tree>/Checks/run-game-check.mjs.
 // Needs from the machine: Node.js and AGENTSDOCS_ROOT (the environment or .env of the tree — the runner takes the machine
-// lock with it); no game running — a real one makes the scenarios with «someone else's game» red.
+// lock with it); no game running, and none is started while the selftest runs. The game processes are listed (read only) at
+// the start and once more before the scenario C: a real RimWorldWin64.exe/RimWorld.exe stops the selftest at once with one
+// line `selftest: refused …` and exit code 1 — at the start before any scenario, before C after the scenarios A and B. In C
+// the runner stops as the run's own game any game process created after the moment the run asked for the game, whoever
+// started it; a game started in the seconds between that look and the runner's own listing in C is not seen — hence the
+// game is not started while the selftest runs.
 // The fake runs live in a folder of their own, %TEMP%\zcode-checks\runner-selftest: a fake game root and data folder, a copy
 // of ping.exe named RimWorldWin64.exe («someone else's game» or «the run's own game»), where.exe in the role of gabs.exe
-// (it exits at once — «GABS failed to start»). The child processes get another TEMP: the real run folder and the configs
-// of the game are not touched, and the machine lock of the fake runs is the one of the fake TEMP too — the real lock is
-// never taken. The fake processes are stopped by the path of their executable — the selftest's own only.
+// (it exits at once — «GABS failed to start»). The child processes get another TEMP and no MACHINE_LOCK_* of the parent:
+// the real run folder and the configs of the game are not touched, and the machine lock of the fake runs is the one of the
+// fake TEMP too — the real lock is never taken. The fake processes are stopped by the path of their executable — the
+// selftest's own only: at the end of the scenario that started them, before the exit on Ctrl+C or a termination signal, and
+// the ones left by a killed selftest — at the next start, before the draft folder is recreated.
 // On the screen: a PASS/FAIL line per check and the runner's lines of the scenario under it, prefixed `|`; the last line
-// `selftest: N/N`; exit code 0 or 1. About three minutes (two scenarios wait for the «game» to stop).
+// `selftest: N/N`; exit code 0 or 1, 130 — stopped by a signal, the fake processes stopped before the exit. About three
+// minutes (two scenarios wait for the «game» to stop).
 // The expectations are tied to the runner's words and its count of steps: when the runner's words or steps change, change
 // them here too.
 import { spawn, spawnSync } from 'node:child_process';
@@ -45,6 +53,40 @@ const state = () => JSON.parse(fs.readFileSync(path.join(runDir(), 'state.json')
 const results = [];
 let serial = 0;
 
+const ps = (script) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8' });
+const isFake = (p) => p.exe.toLowerCase().startsWith(`${fakeDir}${path.sep}`.toLowerCase());
+// The game's processes (pid, name, the path of the executable): facts only, nothing is touched. The path is empty when it
+// cannot be read — such a process is not a fake of the selftest.
+function listGame() {
+    const filter = ['RimWorld.exe', 'RimWorldWin64.exe'].map((n) => `Name='${n}'`).join(' OR ');
+    const r = ps(`$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object { '{0}|{1}|{2}' -f $_.ProcessId, $_.Name, $_.ExecutablePath }`);
+    if (r.status !== 0) throw new Error(`cannot list the game processes: ${(r.stderr || r.stdout).trim().slice(-300)}`);
+    return r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const [pid, name, exe] = l.split('|'); return { pid: Number(pid), name, exe: exe ?? '' }; }).filter((p) => Number.isFinite(p.pid));
+}
+// The selftest's own fake processes only: by the path of their executable. Returns what stopped it, or an empty string.
+function killFakes() {
+    const r = ps(`Get-CimInstance Win32_Process -Filter "Name='RimWorldWin64.exe'" | Where-Object { $_.ExecutablePath -like '${fakeDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`);
+    return r.status === 0 ? '' : `cannot stop the fake processes: ${(r.stderr || r.stdout).trim().slice(-300)}`;
+}
+const realGame = () => listGame().filter((p) => !isFake(p));
+const gameList = (list) => list.map((p) => `${p.name} pid ${p.pid}${p.exe ? ` (${p.exe})` : ''}`).join(', ');
+// The selftest stops with one line and exit code 1: a real game, the game processes that cannot be listed, fake processes that do not stop
+const refuse = (why) => { const not = killFakes(); console.log(`\nselftest: refused — ${why}; the game is not touched${not ? ` (${not})` : ''}`); process.exit(1); };
+// Ctrl+C or a termination signal: the fake processes are detached and would live on — they are stopped before the exit.
+// A killed selftest cannot do it: its fake processes are stopped by the next start.
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP'].filter((s) => s in os.constants.signals)) process.on(sig, () => { killFakes(); console.log(`\nselftest: stopped by ${sig} — the fake processes are stopped`); process.exit(130); });
+let real = [];
+// Left by a killed selftest: its fake processes go first — their executable lies in the draft folder, which is recreated here.
+// A real game stops the selftest before the draft folder is touched too.
+try {
+    const not = killFakes();
+    for (let i = 0; i < 5 && (real = listGame()).some(isFake); i++) await sleep(400);
+    if (real.some(isFake)) refuse(`the fake processes of an interrupted run do not stop (${gameList(real.filter(isFake))})`);
+    if (not) refuse(not);
+} catch (e) { refuse(e.message); }
+real = real.filter((p) => !isFake(p));
+if (real.length) refuse(`the game is running (${gameList(real)}) — no scenario has run; stop the game and run the selftest again`);
+
 fs.rmSync(T, { recursive: true, force: true });
 for (const d of [cfg, path.join(data, 'Logs'), path.join(data, 'Saves'), path.join(copies, 'Tools'), fakeDir, root]) fs.mkdirSync(d, { recursive: true });
 fs.writeFileSync(path.join(root, 'RimWorldWin64.exe'), '');
@@ -74,7 +116,10 @@ function openRun(extra = {}) {
 }
 const stateOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
 const go = (file_, args, timeout = 180000) => {
-    const r = spawnSync(process.execPath, [file_, ...args], { env: { ...process.env, TEMP: tmp, TMP: tmp }, encoding: 'utf8', timeout });
+    // The children get no MACHINE_LOCK_* of the parent (another lock folder, a lock held by the wrapper): the lock of the fake runs is the one of the fake TEMP
+    const env = { ...process.env, TEMP: tmp, TMP: tmp };
+    for (const k of Object.keys(env)) if (k.startsWith('MACHINE_LOCK_')) delete env[k];
+    const r = spawnSync(process.execPath, [file_, ...args], { env, encoding: 'utf8', timeout });
     return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 };
 const finish = (file_ = runner) => go(file_, ['--finish', ...common]);
@@ -82,11 +127,6 @@ function startFake() {
     const ch = spawn(fakeExe, ['-n', '900', '127.0.0.1'], { detached: true, stdio: 'ignore', windowsHide: true });
     ch.unref();
     return ch.pid;
-}
-// The selftest's own fake processes only: by the path of their executable
-function killFakes() {
-    const script = `$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter "Name='RimWorldWin64.exe'" | Where-Object { $_.ExecutablePath -like '${fakeDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`;
-    spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]);
 }
 function check(name, ok, facts) { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${facts ? ` — ${facts}` : ''}`); }
 function show(out) { for (const l of out.split(/\r?\n/).filter(Boolean)) console.log(`    | ${l}`); }
@@ -128,6 +168,10 @@ try {
     check('B game alive, configs in test state, backups kept', alive(foreign) && read('ModsConfig.xml') !== MODS && read('Prefs.xml') !== PREFS && has('ModsConfig.xml.asm-backup') && stateOf(dir).finished === false);
     killFakes();
     await sleep(800);
+
+    // C would stop a real game started meanwhile as the run's own: one more look (read only)
+    try { real = realGame(); } catch (e) { refuse(e.message); }
+    if (real.length) refuse(`the game started while the selftest ran (${gameList(real)}) — stopped before the scenario C, which would stop it as the run's own; the scenarios before it are done`);
 
     // C. the run asked for the game at the moment T, the game was created after T, its pid was not seen: its own by time — stopped
     fresh();
