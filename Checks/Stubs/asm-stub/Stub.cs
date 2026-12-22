@@ -137,12 +137,16 @@ namespace Verse
         public bool isBad;
         public bool makesSickThought;
         public bool countsAsAddedPartOrImplant;
+        public bool isInfection;
         // The class a hediff of the def is made of; vanilla's is Hediff itself.
         public Type? hediffClass;
         // Vanilla's stages of the hediff with what they add to stats and capacities.
         public List<HediffStage>? stages;
 
         // Vanilla's: descriptionShort when the def has one, otherwise description (the stand-in holds the one field).
+        // Vanilla's: a hediff of the def is made of the addiction class.
+        public bool IsAddiction => hediffClass != null && typeof(Hediff_Addiction).IsAssignableFrom(hediffClass);
+
         public string? Description => description;
     }
 
@@ -195,6 +199,10 @@ namespace Verse
     }
 
     public class Hediff_MissingPart : HediffWithComps
+    {
+    }
+
+    public class Hediff_Addiction : Hediff
     {
     }
 

@@ -35,6 +35,12 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
     /// </summary>
     protected virtual bool CanLieIn(string hediff, int part) => true;
 
+    /// <summary>
+    /// Whether every animal in one part is in another too — the part lies within the other. False for every pair
+    /// unless the group says otherwise: a body part that is gone is a lasting injury.
+    /// </summary>
+    protected virtual bool IsPartWithin(int part, int other) => false;
+
     public override void ValidateClosure(Action<int, string> addProblem)
     {
         var has = new Dictionary<string, int>();     // defName → index of the rule that claimed «has it»
@@ -66,18 +72,19 @@ public abstract class HediffSetRuleGroup<TSelf> : RuleGroup<TSelf> where TSelf :
 
             bool Carries(string hediff) => byHediff == (hediff, true) || (notHas.TryGetValue(hediff, out var notClaim) && Active(notClaim));
             bool Lacks(string hediff) => byHediff == (hediff, false) || (has.TryGetValue(hediff, out var hasClaim) && Active(hasClaim));
-            bool Out(int part) => byPart == (part, false) || Active(inClaim[part]);
-            bool In(int part) => byPart == (part, true) || Active(outClaim[part]);
+            // An animal out of a part is out of the parts lying within it; one in a part is in those it lies within.
+            bool IsOut(int part) => byPart == (part, false) || Active(inClaim[part]) || Parts().Any(other => IsPartWithin(part, other) && IsOut(other));
+            bool IsIn(int part) => byPart == (part, true) || Active(outClaim[part]) || Parts().Any(other => IsPartWithin(other, part) && IsIn(other));
 
             // One hediff carried and lacked alike; one part entered and left out alike.
-            if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => In(part) && Out(part)))
+            if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => IsIn(part) && IsOut(part)))
             {
                 return false;
             }
 
             // Every hediff an animal left here carries — the one the rule names, or one a «has it not» claim above
             // leaves to it — lies in some part: one it can lie in must be open to it.
-            bool HasPartToLieIn(string hediff) => Parts().Where(part => CanLieIn(hediff, part)).Any(part => !Out(part));
+            bool HasPartToLieIn(string hediff) => Parts().Where(part => CanLieIn(hediff, part)).Any(part => !IsOut(part));
 
             string[] own = byHediff is { Has: true } named ? [named.Hediff] : [];
             var leftByClaims = notHas.Where(pair => Active(pair.Value)).Select(pair => pair.Key);

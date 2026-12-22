@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M79> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M79> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M89> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M89> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -29,8 +29,8 @@ const mutations = {
     M39: [rules + 'HediffAnyPriorityRule.cs', ['_ => hediff.def.GetKind() == HediffKind.Implant,', '_ => true,']],
     M40: [rules + 'HediffAnyPriorityRule.cs', ['private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart || hediff.IsPermanent();', 'private static bool IsLasting(Hediff hediff) => hediff.IsPermanent();']],
     M41: [rules + 'HediffAnyPriorityRule.cs', ['private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart || hediff.IsPermanent();', 'private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart;']],
-    M55: [rules + 'HediffAnyPriorityRule.cs', ['if (kind is not (HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.Implant))', 'if (false)']],
-    M68: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Injury or HediffAnyKind.LastingInjury => [typeof(InjuryRuleGroup)],', 'HediffAnyKind.Injury => [typeof(InjuryRuleGroup)],']],
+    M55: [rules + 'HediffAnyPriorityRule.cs', ['if (kind is not (HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.Implant or HediffAnyKind.Infection or HediffAnyKind.MissingPart or HediffAnyKind.Addiction))', 'if (false)']],
+    M68: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.MissingPart => [typeof(InjuryRuleGroup)],', 'HediffAnyKind.Injury => [typeof(InjuryRuleGroup)],']],
     M8: [rules + 'HediffMenuDefs.cs', ['hediff.GetKind() == kind && !claimed.Contains(hediff.defName)', 'hediff.GetKind() == kind']],
     M9: [rules + 'HediffMenuDefs.cs', ['hediff.GetKind() == kind && !claimed.Contains(hediff.defName)', '!claimed.Contains(hediff.defName)']],
     M10: [rules + 'HediffDisplay.cs', ['var key = (Kind: hediff.GetKind(), Label:', 'var key = (Kind: HediffKind.Effect, Label:']],
@@ -44,22 +44,23 @@ const mutations = {
     M17: [rules + 'Presets/V2HediffRuleConverter.cs', ['Hediff = file.Hediff', 'Hediff = null']],
     M18: [ats + 'Settings/KindSettings/KindPrioritySettings/Rules/Trait/TraitRuleDefsSource.cs', ['Defs => AtsApi.KnownTraitDefs;', 'Defs => [];']],
     M20: [rules + 'HediffPriorityRule.cs', ['HediffKind.Injury => [typeof(InjuryRuleGroup)],', 'HediffKind.Injury => [typeof(ImplantRuleGroup)],']],
-    M14: [group, ['if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => In(part) && Out(part)))', 'if (Parts().Any(part => In(part) && Out(part)))']],
-    M15: [group, ['if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => In(part) && Out(part)))', 'if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)))']],
+    M14: [group, ['if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => IsIn(part) && IsOut(part)))', 'if (Parts().Any(part => IsIn(part) && IsOut(part)))']],
+    M15: [group, ['if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)) || Parts().Any(part => IsIn(part) && IsOut(part)))', 'if (has.Keys.Concat(notHas.Keys).Any(d => Carries(d) && Lacks(d)))']],
     M16: [group, ['return own.Concat(leftByClaims).All(HasPartToLieIn);', 'return true;']],
-    M42: [group, ['Parts().Where(part => CanLieIn(hediff, part)).Any(part => !Out(part))', 'Parts().Any(part => !Out(part))']],
+    M42: [group, ['Parts().Where(part => CanLieIn(hediff, part)).Any(part => !IsOut(part))', 'Parts().Any(part => !IsOut(part))']],
     M43: [group, ['string[] own = byHediff is { Has: true } named ? [named.Hediff] : [];', 'string[] own = [];']],
     M73: [group, ['var leftByClaims = notHas.Where(pair => Active(pair.Value)).Select(pair => pair.Key);', 'var leftByClaims = Enumerable.Empty<string>();']],
-    M44: [group, ['bool In(int part) => byPart == (part, true) || Active(outClaim[part]);', 'bool In(int part) => Active(outClaim[part]);']],
-    M45: [group, ['bool Out(int part) => byPart == (part, false) || Active(inClaim[part]);', 'bool Out(int part) => Active(inClaim[part]);']],
+    M44: [group, ['bool IsIn(int part) => byPart == (part, true) || Active(outClaim[part]) || Parts().Any(other => IsPartWithin(other, part) && IsIn(other));', 'bool IsIn(int part) => Active(outClaim[part]) || Parts().Any(other => IsPartWithin(other, part) && IsIn(other));']],
+    M45: [group, ['bool IsOut(int part) => byPart == (part, false) || Active(inClaim[part]) || Parts().Any(other => IsPartWithin(part, other) && IsOut(other));', 'bool IsOut(int part) => Active(inClaim[part]) || Parts().Any(other => IsPartWithin(part, other) && IsOut(other));']],
     M46: [group, ['bool Lacks(string hediff) => byHediff == (hediff, false) || (has.TryGetValue(hediff, out var hasClaim) && Active(hasClaim));', 'bool Lacks(string hediff) => has.TryGetValue(hediff, out var hasClaim) && Active(hasClaim);']],
     M47: [group, ['bool Carries(string hediff) => byHediff == (hediff, true) || (notHas.TryGetValue(hediff, out var notClaim) && Active(notClaim));', 'bool Carries(string hediff) => notHas.TryGetValue(hediff, out var notClaim) && Active(notClaim);']],
     M48: [group, ['            if (!IsAnimalLeft(null))\n', '            if (false)\n']],
     M49: [group, ['if (!IsAnimalLeft(null, byHediff, byPart))', 'if (false)']],
-    M50: [rules + 'Validation/InjuryRuleGroup.cs', ['any.kind == HediffAnyKind.LastingInjury ? Lasting : Healing', 'any.kind == HediffAnyKind.LastingInjury ? Healing : Healing']],
-    M51: [rules + 'Validation/InjuryRuleGroup.cs', ['protected override int PartCount => 2;', 'protected override int PartCount => 1;']],
-    M69: [rules + 'Validation/InjuryRuleGroup.cs', ['if (part == Lasting)', 'if (part == Healing)']],
-    M70: [rules + 'Validation/InjuryRuleGroup.cs', ['return !isMissing;', 'return true;']],
+    M50: [rules + 'Validation/InjuryRuleGroup.cs', ['HediffAnyKind.LastingInjury => Lasting, HediffAnyKind.MissingPart => Missing, _ => Healing', 'HediffAnyKind.LastingInjury => Healing, HediffAnyKind.MissingPart => Missing, _ => Healing']],
+    M51: [rules + 'Validation/InjuryRuleGroup.cs', ['protected override int PartCount => 3;', 'protected override int PartCount => 2;']],
+    // M69 moved with the third state of the injuries: a body part that is gone is no longer told a lasting injury.
+    M69: [rules + 'Validation/InjuryRuleGroup.cs', ['protected override bool IsPartWithin(int part, int other) => part == Missing && other == Lasting;', 'protected override bool IsPartWithin(int part, int other) => false;']],
+    M70: [rules + 'Validation/InjuryRuleGroup.cs', ['return isMissing ? part == Missing : part != Missing;', 'return true;']],
     M71: [rules + 'Validation/InjuryRuleGroup.cs', ['typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
     M72: [group, ['(byAny.In ? inClaim : outClaim)[byAny.Part] = index;', '(byAny.In ? outClaim : inClaim)[byAny.Part] = index;']],
     M74: [naming, ['ASMKeys.ValidationRuleRef.Translate(rule.Label, index + 1);', 'ASMKeys.ValidationRuleRef.Translate("", index + 1);']],
@@ -79,7 +80,7 @@ const mutations = {
     M58: [conditions + 'Hediff/HediffAnyCondition.cs', ['_ => HediffConditionKinds.GetKind(hediff.def) == HediffConditionKind.Implant,', '_ => true,']],
     M59: [conditions + 'Hediff/HediffAnyCondition.cs', ['private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart || hediff.IsPermanent();', 'private static bool IsLasting(Hediff hediff) => hediff.IsPermanent();']],
     M60: [conditions + 'Hediff/HediffAnyCondition.cs', ['private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart || hediff.IsPermanent();', 'private static bool IsLasting(Hediff hediff) => hediff is Hediff_MissingPart;']],
-    M32: [conditions + 'Hediff/HediffAnyCondition.cs', ['if (kind is not (HediffAnyConditionKind.Injury or HediffAnyConditionKind.LastingInjury or HediffAnyConditionKind.Implant))', 'if (false)']],
+    M32: [conditions + 'Hediff/HediffAnyCondition.cs', ['if (kind is not (HediffAnyConditionKind.Injury or HediffAnyConditionKind.LastingInjury or HediffAnyConditionKind.Implant or HediffAnyConditionKind.Infection or HediffAnyConditionKind.MissingPart or HediffAnyConditionKind.Addiction))', 'if (false)']],
     M25: [conditions + 'Hediff/HediffConditionLabels.cs', ['var key = (Kind: HediffConditionKinds.GetKind(hediff), Label:', 'var key = (Kind: HediffConditionKind.Effect, Label:']],
     M26: [conditions + 'Hediff/HediffConditionLabels.cs', ['if (owner != all)', 'if (owner == all)']],
     M27: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['OpenSubmenu(HediffConditionKind.Implant, hediff => addCondition(new HediffCondition', 'OpenSubmenu(HediffConditionKind.Injury, hediff => addCondition(new HediffCondition']],
@@ -95,7 +96,20 @@ const mutations = {
     M34: [ats + 'AnimalTraitsSystemRegistration.cs', ['        ServiceRegistry.Add<IConditionDefsSource>(new TraitConditionDefsSource());\n', '']],
     M35: [conditions + 'Hediff/HediffCondition.cs', ['public override bool HasNullDef => hediff == null;', 'public override bool HasNullDef => false;']],
     M36: [conditions + 'Hediff/HediffCondition.cs', ['protected override void ChangeVariantInternal() => has = !has;', 'protected override void ChangeVariantInternal() { }']],
-    M37: [conditions + 'Hediff/HediffAnyCondition.cs', ['protected override void ChangeVariantInternal() => has = !has;', 'protected override void ChangeVariantInternal() { }']],
+    // M37 moved with the round of the categories: the condition's click turned «has» once, then changed the category every time.
+    M37: [conditions + 'Hediff/HediffAnyCondition.cs', ['if (!has || kind == HediffAnyConditionKind.Implant)', 'if (kind == HediffAnyConditionKind.Implant)']],
+    // The categories by the definition of the hediff: the round of the rule (M80, M81), what each category counts
+    // (M82-M84), the axes the rules name (M85-M87) and the third state of the injuries (M88, M89).
+    M80: [rules + 'HediffAnyPriorityRule.cs', ['if (!has || kind == HediffAnyKind.Implant)', 'if (kind == HediffAnyKind.Implant)']],
+    M81: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Addiction => HediffAnyKind.Injury,', 'HediffAnyKind.Addiction => HediffAnyKind.LastingInjury,']],
+    M82: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Addiction => hediff.def.IsAddiction,', 'HediffAnyKind.Addiction => false,']],
+    M83: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Infection => hediff.def.isInfection,', 'HediffAnyKind.Infection => hediff.def.makesSickThought,']],
+    M84: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.MissingPart => hediff is Hediff_MissingPart,', 'HediffAnyKind.MissingPart => IsLasting(hediff),']],
+    M85: [rules + 'HediffAnyPriorityRule.cs', ['HediffAnyKind.Infection => [typeof(InfectionRuleGroup)],', 'HediffAnyKind.Infection => Type.EmptyTypes,']],
+    M86: [rules + 'HediffPriorityRule.cs', ['if (hediff?.IsAddiction == true)', 'if (false)']],
+    M87: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs', ['if (disease?.isInfection == true)', 'if (false)']],
+    M88: [group, ['|| Parts().Any(other => IsPartWithin(part, other) && IsOut(other))', '']],
+    M89: [group, ['|| Parts().Any(other => IsPartWithin(other, part) && IsIn(other))', '']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.

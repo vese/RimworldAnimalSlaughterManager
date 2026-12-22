@@ -397,9 +397,9 @@ Rule: Файл main и вид без пола
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
   `Has`); болезнь в нём читается как незагрузившийся def — правило пропускается, в логе ошибка. `HediffAny` —
-  «любой из вида» (`Kind`: Injury — заживающая травма, LastingInjury — постоянная травма, Implant; иное имя
-  читается как Injury). Условия особых списков по тем же хедиффам — `HediffCondition` (`Hediff`, `Has`; болезнь —
-  так же) и `HediffAnyCondition` — «любой из вида» (`Kind`: те же три имени; иное имя читается как Injury). Типы `TraitProtect` и `TraitCull`
+  «любой из вида» (`Kind`: Injury — заживающая травма, LastingInjury — постоянная травма, Implant, Infection —
+  инфекция, MissingPart — отсутствующая часть тела, Addiction — зависимость; иное имя читается как Injury). Условия особых списков по тем же хедиффам — `HediffCondition` (`Hediff`, `Has`; болезнь —
+  так же) и `HediffAnyCondition` — «любой из вида» (`Kind`: те же имена; иное имя читается как Injury). Типы `TraitProtect` и `TraitCull`
   только читаются: применяются как правила по условию
   «есть черта»; пишутся уже типами `ConditionProtect` / `ConditionCull`.
 - Новая версия формата (V3): `PresetFormat.CurrentVersion`, модели в `Presets/Models/V3/`, интерфейс
