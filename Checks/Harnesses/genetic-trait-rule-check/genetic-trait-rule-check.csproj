@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0612;CS0618;CS1701;CS1702</NoWarn>
+    <!-- The mod's assemblies under test and the stand-ins for the game's and Animal Genetics's assemblies. -->
+    <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
+    <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+    <!-- On the 1.7 side (run-net10.sh names the game's and ATS's stand-ins itself) the stand-in built for net10. -->
+    <AgStub Condition="'$(AgStub)' == '' and '$(TargetFramework)' == 'net10.0'">..\..\Stubs\ag-stub17\bin\$(Configuration)\net10.0\AnimalGenetics.dll</AgStub>
+    <AgStub Condition="'$(AgStub)' == ''">..\..\Stubs\ag-stub\bin\$(Configuration)\net8.0\AnimalGenetics.dll</AgStub>
+    <!-- UnityStubReal is the game's own UnityStubs.dll, which the 1.7 assemblies take Unity's types from: loading a rule
+         of the priority lists needs Unity's assembly (BasePriorityRule.LabelColor), as in closed-sets-check. -->
+    <UnityStub Condition="'$(UnityStub)' == ''">..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</UnityStub>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AnimalSlaughterManager">
+      <HintPath>$(AsmDir)\AnimalSlaughterManager.dll</HintPath>
+    </Reference>
+    <Reference Include="AnimalSlaughterManager.Integrations.AnimalGenetics">
+      <HintPath>$(AsmDir)\AnimalSlaughterManager.Integrations.AnimalGenetics.dll</HintPath>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameStub)</HintPath>
+    </Reference>
+    <Reference Include="AnimalGenetics">
+      <HintPath>$(AgStub)</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+      <HintPath>$(UnityStub)</HintPath>
+    </Reference>
+    <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
+      <HintPath>$(UnityStubReal)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
