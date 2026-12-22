@@ -42,6 +42,7 @@
   <ASM.ConfirmGlobalChangeReached>Applies to kinds ({0}):</ASM.ConfirmGlobalChangeReached>
   <ASM.ConfirmGlobalChangeNotReached>Does not apply to kinds ({0}):</ASM.ConfirmGlobalChangeNotReached>
   <ASM.ConfirmGlobalChangeNoKinds>none</ASM.ConfirmGlobalChangeNoKinds>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Kinds without slaughter settings: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Sex</ASM.GenderScope>

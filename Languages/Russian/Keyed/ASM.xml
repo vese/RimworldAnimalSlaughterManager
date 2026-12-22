@@ -42,6 +42,7 @@
   <ASM.ConfirmGlobalChangeReached>Применится к видам ({0}):</ASM.ConfirmGlobalChangeReached>
   <ASM.ConfirmGlobalChangeNotReached>Не применится к видам ({0}):</ASM.ConfirmGlobalChangeNotReached>
   <ASM.ConfirmGlobalChangeNoKinds>нет таких</ASM.ConfirmGlobalChangeNoKinds>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Видов без настроек забоя: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
   <ASM.GenderScope>Пол</ASM.GenderScope>
