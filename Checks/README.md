@@ -126,6 +126,7 @@
 | `mutate-mapcomp` | `mapcomp-lifetime-check` |
 | `mutate-maplog` | `map-log-check` |
 | `mutate-mapwindow` | `mapwindow-check` |
+| `mutate-alert-click` | `mapwindow-check` |
 | `mutate-named` | `named-rules-check` |
 | `mutate-reset-confirm` | `reset-confirm-check` |
 | `mutate-rowtips` | `rule-row-tips-check` |
