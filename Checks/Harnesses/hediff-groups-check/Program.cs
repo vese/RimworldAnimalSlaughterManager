@@ -844,6 +844,7 @@ else
         "Hediff_Injury" => typeof(Hediff_Injury),
         "Hediff_Pregnant" => typeof(Hediff_Pregnant),
         "Hediff_MissingPart" => typeof(Hediff_MissingPart),
+        "Hediff_Addiction" => typeof(Hediff_Addiction),
         // Every other class of the game's descends from HediffWithComps, and none from an injury's.
         _ => typeof(HediffWithComps)
     };
@@ -852,11 +853,16 @@ else
 
     var wrongKind = rows.Where((row, index) => gameDefs[index].GetKind().ToString() != row[5]).Select(row => row[0]).ToArray();
     Check("the kind of each of the game's defs", $"{gameDefs.Length} defs, wrong: {wrongKind.Length}{(wrongKind.Length > 0 ? " (" + string.Join(", ", wrongKind) + ")" : "")}", $"{rows.Length} defs, wrong: 0");
-    // The infection column of the table (the survey's `isInfection`, resolved through the parents) against the rule by any infection.
-    var marked = rows.Count(row => row.Length > 6 && row[6] == "true");
-    var wrongInfection = gameDefs.Where((def, index) => Any(HediffAnyKind.Infection).Matches(Carrying(def)) != (rows[index].Length > 6 && rows[index][6] == "true")).Select(def => def.defName).ToArray();
-    Check("the infection mark of each of the game's defs: the rule by any infection on the table's column", $"{marked} marked, wrong: {wrongInfection.Length}{(wrongInfection.Length > 0 ? " (" + string.Join(", ", wrongInfection) + ")" : "")}", "12 marked, wrong: 0");
-    Check("every marked def of the game makes a sick thought — an infected animal is sick", $"{marked - gameDefs.Count(def => def.isInfection && def.makesSickThought)} marked without it", "0 marked without it");
+    // The rules by any of the categories against the game's own defs of them, named here from the game's data — not
+    // read off the table's column the stand-in defs were built by: the table and the rules together must pick exactly these.
+    var infectionDefs = gameDefs.Where(def => Any(HediffAnyKind.Infection).Matches(Carrying(def))).Select(def => def.defName).OrderBy(name => name).ToArray();
+    Check("the rule by any infection picks the game's twelve infection defs and no other", string.Join(", ", infectionDefs), "Animal_Flu, Animal_Plague, FibrousMechanites, Flu, GutWorms, Malaria, MuscleParasites, Plague, ScariaInfection, SensoryMechanites, SleepingSickness, WoundInfection");
+    var addictionDefs = gameDefs.Where(def => Any(HediffAnyKind.Addiction).Matches(Carrying(def))).Select(def => def.defName).OrderBy(name => name).ToArray();
+    Check("the rule by any addiction picks the game's seven addiction defs and no other — by the class of the table", string.Join(", ", addictionDefs), "AlcoholAddiction, AmbrosiaAddiction, GoJuiceAddiction, LuciferiumAddiction, PsychiteAddiction, SmokeleafAddiction, WakeUpAddiction");
+    var missingPartDefs = gameDefs.Where(def => Any(HediffAnyKind.MissingPart).Matches(Carrying(def))).Select(def => def.defName).ToArray();
+    Check("the rule by any missing body part picks the game's one def of the missing-part class and no other", string.Join(", ", missingPartDefs), "MissingBodyPart");
+    // Two different columns of the table: the infection mark and the sick thought.
+    Check("every marked def of the game makes a sick thought — an infected animal is sick", $"{infectionDefs.Length - gameDefs.Count(def => def.isInfection && def.makesSickThought)} marked without it", "0 marked without it");
     Console.WriteLine("  " + string.Join(", ", Enum.GetNames<HediffKind>().Select(kind => $"{kind}: {gameDefs.Count(def => def.GetKind().ToString() == kind)}")));
 
     // The label a def is shown under: its own, and the defName in parentheses when another def of its kind has the
