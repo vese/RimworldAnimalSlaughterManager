@@ -40,7 +40,8 @@
 --   restore (2)      "restore" puts the lists back on both maps: no problems left, the alert inactive.
 -- Every phase after start begins with reading the state and comparing it with the line the phase before left: another line -
 -- one line "FAIL run: <phase> needs <line>, got <line>" and "1 checks, 1 failures", nothing else in the phase.
--- The state is two lines of the log, written by "Log rule problems state" and read back through effects.logs:
+-- The state is two lines of the log, written by "Log rule problems state" and read back through effects.logs - the bridge
+-- lists the lines of one call newest first: the messages line is the first entry, the state line the second:
 --   "[ASM] alert-check: map <i> | window <none | line k on map m> | report <0|1> | presets <n> | alert <active|inactive>"
 --   "[ASM] alert-check messages: <n>" - the number of the messages the game holds live (compared only until the player's
 --   first closing: a message lives about 13 s; after it the number goes to the ok line as a fact).
@@ -151,7 +152,7 @@ if genOk == true and mapCount == 2 and genReady == true then
     end
     if s1Ok == true then
         for i, e in ipairs(s1.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s1L1 = e.message or "no message"
             end
         end
@@ -175,7 +176,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -203,10 +204,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -240,7 +241,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -282,7 +283,7 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
         end
@@ -309,7 +310,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -336,7 +337,7 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
         end
@@ -366,10 +367,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -404,7 +405,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -432,10 +433,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -472,10 +473,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -509,7 +510,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -539,10 +540,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -599,7 +600,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -627,10 +628,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -667,10 +668,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -707,10 +708,10 @@ else
     end
     if s4Ok == true then
         for i, e in ipairs(s4.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s4L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s4L2 = e.message or "no message"
             end
         end
@@ -744,7 +745,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -772,10 +773,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -812,10 +813,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -850,7 +851,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -894,7 +895,7 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
         end
@@ -924,10 +925,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -962,7 +963,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1025,10 +1026,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -1063,7 +1064,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1091,10 +1092,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -1122,7 +1123,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1150,10 +1151,10 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s2L2 = e.message or "no message"
             end
         end
@@ -1181,7 +1182,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1227,7 +1228,7 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
         end
@@ -1257,10 +1258,10 @@ else
     end
     if s3Ok == true then
         for i, e in ipairs(s3.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s3L1 = e.message or "no message"
             end
-            if i == 2 then
+            if i == 1 then
                 s3L2 = e.message or "no message"
             end
         end
@@ -1291,7 +1292,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1334,10 +1335,14 @@ else
     local opOk = false
     local opWhy = "-"
     local opTop = "none"
+    local opAfter = nil
     if op.result ~= nil then
         opOk = op.result.success or false
         opWhy = op.result.message or (op.message or "-")
-        opTop = (op.result.after or {}).topWindowType or "none"
+        opAfter = op.result.after
+    end
+    if opAfter ~= nil then
+        opTop = opAfter.topWindowType or "none"
     end
     checks = checks + 1
     if opOk == true and opTop == SETTINGS_WINDOW and upVal == false then
@@ -1444,7 +1449,7 @@ if s1.result ~= nil then
 end
 if s1Ok == true then
     for i, e in ipairs(s1.result.effects.logs or {}) do
-        if i == 1 then
+        if i == 2 then
             s1L1 = e.message or "no message"
         end
     end
@@ -1486,7 +1491,7 @@ else
     end
     if s2Ok == true then
         for i, e in ipairs(s2.result.effects.logs or {}) do
-            if i == 1 then
+            if i == 2 then
                 s2L1 = e.message or "no message"
             end
         end
