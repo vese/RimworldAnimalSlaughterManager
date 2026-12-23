@@ -50,9 +50,10 @@
 --                [ASM] gt-check signals: journal 2. asmgt norm - rank 0 (rule 1 of 1); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; kept
 --                [ASM] gt-check signals: journal 3. asmgt high - rank 0 (rule 1 of 1); signals: 0.23 (genetic traits 0.23), not sick; age 3.0; kept
 --   restore       the map as it was before the first case - the check's animals gone, the kind's rules and special lists
---                back to none, the game's config of the kind back to none, the game's list for the kind empty
+--                back to none, the game's config of the kind back to what it held before the first case (on the debug map
+--                the game's default: it gives every kind of animal a config when a map is loaded), the game's list empty
 --                [ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0
---                [ASM] gt-check restore: config none
+--                [ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False
 --                [ASM] gt-check restore: game list none
 --                [ASM] gt-check restore: animals 0 | named 0
 -- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs
@@ -538,12 +539,12 @@ end
 
 -- @phase restore
 -- 6. (4) the map as it was before the first case: no priority rules and no special lists of the kind, the game's config of
--- the kind as at the start (none on the debug map), the game's list for the kind empty, and the animals the check made gone.
+-- the kind as at the start (the game's default on the debug map), the game's list for the kind empty, the animals gone.
 local checks = 0
 local failures = 0
 local ag = params.ag or false
 local wantState = "[ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0"
-local wantConfig = "[ASM] gt-check restore: config none"
+local wantConfig = "[ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False"
 local wantGameList = "[ASM] gt-check restore: game list none"
 local wantAnimals = "[ASM] gt-check restore: animals 0 | named 0"
 local probe = nil

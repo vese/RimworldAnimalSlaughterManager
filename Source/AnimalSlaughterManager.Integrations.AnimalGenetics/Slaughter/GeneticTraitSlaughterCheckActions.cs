@@ -380,7 +380,12 @@ internal static class GeneticTraitSlaughterCheckActions
         int named = map.mapPawns.AllPawnsSpawned.Count(pawn => pawn.def == kind && IsNamedOfTheCheck(pawn));
 
         LogHelper.Message(null, "gt-check restore: state " + (restored ? "restored" : "nothing saved") + " | priority " + priority + " | protect " + protect + " | cull " + cull);
-        LogHelper.Message(null, "gt-check restore: config " + (configNow == null ? "none" : DescribeConfig(configNow)));
+        // The config as it is now, and as the state keeps it — what it held before the check's first change. The game
+        // itself gives every kind of animal a config when a map is loaded (AutoSlaughterManager.TryPopulateMissingAnimals):
+        // on a loaded map the kind had one before the check, and restore gives it back what it held.
+        string before = !restored ? "nothing saved" : state.Config == null ? "none" : DescribeSavedConfig(state);
+
+        LogHelper.Message(null, "gt-check restore: config " + (configNow == null ? "none" : DescribeConfig(configNow)) + " | before " + before);
         LogHelper.Message(null, "gt-check restore: game list " + GetNames(mgr.AnimalsToSlaughter.Where(pawn => pawn.def == kind).Select(pawn => pawn.LabelShort).ToList()));
         LogHelper.Message(null, "gt-check restore: animals " + made + " | named " + named);
     }
@@ -390,8 +395,15 @@ internal static class GeneticTraitSlaughterCheckActions
         pawn.Name is NameSingle single && (single.Name == LowName || single.Name == NormName || single.Name == HighName);
 
     private static string DescribeConfig(AutoSlaughterConfig config) =>
-        "total " + config.maxTotal + ", males " + config.maxMales + ", males young " + config.maxMalesYoung + ", females " + config.maxFemales +
-        ", females young " + config.maxFemalesYoung + ", bonded " + config.allowSlaughterBonded + ", pregnant " + config.allowSlaughterPregnant;
+        DescribeConfigValues(config.maxTotal, config.maxMales, config.maxMalesYoung, config.maxFemales, config.maxFemalesYoung, config.allowSlaughterBonded, config.allowSlaughterPregnant);
+
+    // The game's config of the kind as the state keeps it — what it held before the check's first change.
+    private static string DescribeSavedConfig(MapState state) =>
+        DescribeConfigValues(state.MaxTotal, state.MaxMales, state.MaxMalesYoung, state.MaxFemales, state.MaxFemalesYoung, state.AllowSlaughterBonded, state.AllowSlaughterPregnant);
+
+    private static string DescribeConfigValues(int maxTotal, int maxMales, int maxMalesYoung, int maxFemales, int maxFemalesYoung, bool bonded, bool pregnant) =>
+        "total " + maxTotal + ", males " + maxMales + ", males young " + maxMalesYoung + ", females " + maxFemales +
+        ", females young " + maxFemalesYoung + ", bonded " + bonded + ", pregnant " + pregnant;
 
     // What the game's list made of the case, and the engine's journal of the choice, line by line — the journal itself
     // first goes to the game's log as one message, without the map's name in its first line.
