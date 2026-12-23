@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using Verse;
 
 namespace ASM;
@@ -15,9 +16,14 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 
     /// <summary>
     /// The map this list belongs to, when it is a map's: handed down by the kind's settings (KindSettings.HandDownMap
-    /// through SpecialRulesSettings.HandDownMap); a rule whose scope changed is named in the log with it (LogHelper).
+    /// through SpecialRulesSettings.HandDownMap); a rule whose scope changed is named in the log with it (LogHelper),
+    /// and so is a rule of an old save that no reader knew.
     /// </summary>
     public Map? map;
+
+    // The elements of main's format that no reader knew when the list was read: the line about each is written by the
+    // list's own post-load pass, when the map is given — while the list is being read, it is not.
+    private readonly List<XmlElement> unreadOfMain = [];
 
     public SpecialRulesSet(SpecialListKind list)
     {
@@ -135,7 +141,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         // build such an element as the list's element type, an interface. Such a list is read by the legacy readers;
         // a list of the current format is Scribe's own.
 #pragma warning disable CS0612, CS0618
-        if (Scribe.mode == LoadSaveMode.LoadingVars && LegacySavedSpecialRules.ReadRules<T>(List, label) is { } ofMain)
+        if (Scribe.mode == LoadSaveMode.LoadingVars && LegacySavedSpecialRules.ReadRules<T>(List, label, unreadOfMain) is { } ofMain)
 #pragma warning restore CS0612, CS0618
         {
             rules = ofMain;
@@ -153,6 +159,13 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
 #pragma warning restore CS0612, CS0618
+
+            foreach (var element in unreadOfMain)
+            {
+                LogHelper.Error(map, "A rule of an old save in the " + List + " list is not recognized: " + element.OuterXml);
+            }
+
+            unreadOfMain.Clear();
             FitScopes();
         }
     }

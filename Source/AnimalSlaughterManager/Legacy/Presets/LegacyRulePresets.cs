@@ -84,7 +84,7 @@ public static class LegacyRulePresets
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] Could not read a rule of the rule-list format ({dtoType.Name}): {ex}");
+            LogHelper.Error(null, $"Could not read a rule of the rule-list format ({dtoType.Name}): {ex}");
             return null;
         }
     }

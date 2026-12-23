@@ -63,7 +63,7 @@ public static class AtsApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] IsInheritable failed for {def.defName}: {ex}");
+            LogHelper.Error(null, $"IsInheritable failed for {def.defName}: {ex}");
             return false;
         }
     }
@@ -90,7 +90,7 @@ public static class AtsApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] GetCullTraits failed: {ex}");
+            LogHelper.Error(null, $"GetCullTraits failed: {ex}");
         }
 
         return result;
@@ -118,7 +118,7 @@ public static class AtsApi
         catch (Exception ex)
         {
             traitApplicabilityFailed = true;
-            Log.Error($"[ASM] IsTraitApplicableToKind failed for {trait.defName}; every trait counts as applicable to every kind until the game restarts: {ex}");
+            LogHelper.Error(null, $"IsTraitApplicableToKind failed for {trait.defName}; every trait counts as applicable to every kind until the game restarts: {ex}");
             return true;
         }
     }
