@@ -18,8 +18,8 @@
 -- The expected lines (the journal of the engine: its summary, its line of the bucket, its line of every candidate):
 --   every case   [ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3
 --   rules        the bucket's list is [Health above 100 %, Health below 100 %], the females' limit 1
---                [ASM] gt-check rules: list asmgt norm, asmgt low | kept asmgt high | other 0
---                [ASM] gt-check rules: journal Slaughter list: 2 of 3 animals; protected: 0 by rules, 0 individually
+--                [ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0
+--                [ASM] gt-check rules: journal Slaughter list: 2 of 4 animals; protected: 0 by rules, 0 individually
 --                [ASM] gt-check rules: journal females: limit 1 (0 protected) - 3 candidates, culled 2: asmgt norm, asmgt low; pregnant deferred: none
 --                [ASM] gt-check rules: journal 1. asmgt norm - rank 1 (no rule); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled
 --                [ASM] gt-check rules: journal 2. asmgt low - rank 0.5 (rule 2 of 2); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled
@@ -27,23 +27,29 @@
 --   protect      the protection list is [Health above 100 %] for 2 animals, no priority rules, the females' limit 1: the
 --                protected animal is out of the buckets, so the journal has no line of its own for it
 --                [ASM] gt-check protect: list asmgt low, asmgt norm | kept asmgt high | other 0
---                [ASM] gt-check protect: journal Slaughter list: 2 of 3 animals; protected: 1 by rules, 0 individually
+--                [ASM] gt-check protect: journal Slaughter list: 2 of 4 animals; protected: 1 by rules, 0 individually
 --                [ASM] gt-check protect: journal females: limit 1 (1 protected) - 2 candidates, culled 2: asmgt low, asmgt norm; pregnant deferred: none
 --                [ASM] gt-check protect: journal 1. asmgt low - rank 1 (no rules); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled
 --                [ASM] gt-check protect: journal 2. asmgt norm - rank 1 (no rules); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled
 --   cull         the force-cull list is [Health below 100 %], no limits: no bucket line, the rule's line and the summary
 --                [ASM] gt-check cull: list asmgt low | kept asmgt norm, asmgt high | other 0
 --                [ASM] gt-check cull: journal force-cull rules: asmgt low
---                [ASM] gt-check cull: journal Slaughter list: 1 of 3 animals; protected: 0 by rules, 0 individually
+--                [ASM] gt-check cull: journal Slaughter list: 1 of 4 animals; protected: 0 by rules, 0 individually
 --   signals      one rank for all three (a rule every animal matches), the females' limit 2: the 70 % one goes before the
 --                oldest one at 100 %
 --                [ASM] gt-check signals: list asmgt low | kept asmgt norm, asmgt high | other 0
---                [ASM] gt-check signals: journal Slaughter list: 1 of 3 animals; protected: 0 by rules, 0 individually
+--                [ASM] gt-check signals: journal Slaughter list: 1 of 4 animals; protected: 0 by rules, 0 individually
 --                [ASM] gt-check signals: journal females: limit 2 (0 protected) - 3 candidates, culled 1: asmgt low; pregnant deferred: none
 --                [ASM] gt-check signals: journal 1. asmgt low - rank 0 (rule 1 of 1); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled
 --                [ASM] gt-check signals: journal 2. asmgt norm - rank 0 (rule 1 of 1); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; kept
 --                [ASM] gt-check signals: journal 3. asmgt high - rank 0 (rule 1 of 1); signals: 0.23 (genetic traits 0.23), not sick; age 3.0; kept
--- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs.
+-- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs
+-- (the first live run with the action: "of 4 animals" - three of the check's and one more; the diagnostic line "other animals"
+-- names them). The head line - "Slaughter list: N of M animals; protected: ..." - the engine writes together with the lines
+-- under it, one message; the action gives it to the check the same way, caught through a postfix on the mod's log helper.
+-- The list line names the animals in a fixed order (low, norm, high), whatever the order of the game's list: the order is
+-- checked by the journal's lines ("1. asmgt norm", "2. asmgt low"); "game list" (the game's list in its own order) and
+-- "other animals" are diagnostic lines the scenario does not compare.
 -- What it does not check: the journal as the mod writes it to the game's log under its "verbose logging" setting (the
 -- map's name in its first line, the indented lines - by the game's log), the window of the kind's settings (the label's
 -- click and the threshold field), an animal without a record of the genetic trait and a value that is not a finite
@@ -96,8 +102,8 @@ local checks = 0
 local failures = 0
 local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
-local wantList = "[ASM] gt-check rules: list asmgt norm, asmgt low | kept asmgt high | other 0"
-local wantSummary = "[ASM] gt-check rules: journal Slaughter list: 2 of 3 animals; protected: 0 by rules, 0 individually"
+local wantList = "[ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0"
+local wantSummary = "[ASM] gt-check rules: journal Slaughter list: 2 of 4 animals; protected: 0 by rules, 0 individually"
 local wantFemales = "[ASM] gt-check rules: journal females: limit 1 (0 protected) - 3 candidates, culled 2: asmgt norm, asmgt low; pregnant deferred: none"
 local wantNorm = "[ASM] gt-check rules: journal 1. asmgt norm - rank 1 (no rule); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled"
 local wantLow = "[ASM] gt-check rules: journal 2. asmgt low - rank 0.5 (rule 2 of 2); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled"
@@ -210,7 +216,7 @@ local failures = 0
 local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
 local wantList = "[ASM] gt-check protect: list asmgt low, asmgt norm | kept asmgt high | other 0"
-local wantSummary = "[ASM] gt-check protect: journal Slaughter list: 2 of 3 animals; protected: 1 by rules, 0 individually"
+local wantSummary = "[ASM] gt-check protect: journal Slaughter list: 2 of 4 animals; protected: 1 by rules, 0 individually"
 local wantFemales = "[ASM] gt-check protect: journal females: limit 1 (1 protected) - 2 candidates, culled 2: asmgt low, asmgt norm; pregnant deferred: none"
 local wantLow = "[ASM] gt-check protect: journal 1. asmgt low - rank 1 (no rules); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled"
 local wantNorm = "[ASM] gt-check protect: journal 2. asmgt norm - rank 1 (no rules); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled"
@@ -311,7 +317,7 @@ local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
 local wantList = "[ASM] gt-check cull: list asmgt low | kept asmgt norm, asmgt high | other 0"
 local wantForceCull = "[ASM] gt-check cull: journal force-cull rules: asmgt low"
-local wantSummary = "[ASM] gt-check cull: journal Slaughter list: 1 of 3 animals; protected: 0 by rules, 0 individually"
+local wantSummary = "[ASM] gt-check cull: journal Slaughter list: 1 of 4 animals; protected: 0 by rules, 0 individually"
 local probe = nil
 local ok = false
 local why = "-"
@@ -386,7 +392,7 @@ local failures = 0
 local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
 local wantList = "[ASM] gt-check signals: list asmgt low | kept asmgt norm, asmgt high | other 0"
-local wantSummary = "[ASM] gt-check signals: journal Slaughter list: 1 of 3 animals; protected: 0 by rules, 0 individually"
+local wantSummary = "[ASM] gt-check signals: journal Slaughter list: 1 of 4 animals; protected: 0 by rules, 0 individually"
 local wantFemales = "[ASM] gt-check signals: journal females: limit 2 (0 protected) - 3 candidates, culled 1: asmgt low; pregnant deferred: none"
 local wantLow = "[ASM] gt-check signals: journal 1. asmgt low - rank 0 (rule 1 of 1); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled"
 local wantNorm = "[ASM] gt-check signals: journal 2. asmgt norm - rank 0 (rule 1 of 1); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; kept"
