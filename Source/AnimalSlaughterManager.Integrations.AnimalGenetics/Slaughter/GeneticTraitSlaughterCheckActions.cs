@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using LudeonTK;
 using RimWorld;
@@ -12,8 +13,9 @@ namespace ASM;
 /// <summary>
 /// Developer actions of the in-game check of the genetic traits of Animal Genetics (Checks/lua/genetic-trait-slaughter.lua):
 /// three cows with known values of every genetic trait the mod counts — 70 %, 100 % and 130 % of the norm — a case of
-/// the mod's settings for their kind, and what the slaughter list made of it, written to the log line by line. Developer
-/// menu: ASM / Genetic trait slaughter check: &lt;case&gt;; a developer action only — nothing of the player's interface.
+/// the mod's settings for their kind, and what the slaughter list made of it, written to the log line by line: the
+/// values read back, the game's list, and the lines of the engine's own journal of the choice. Developer menu: ASM /
+/// Genetic trait slaughter check: &lt;case&gt;; a developer action only — nothing of the player's interface.
 /// </summary>
 internal static class GeneticTraitSlaughterCheckActions
 {
@@ -30,6 +32,9 @@ internal static class GeneticTraitSlaughterCheckActions
     private const float LowAge = 2f;
     private const float HighAge = 3f;
     private const float NormAge = 4f;
+
+    // The dash the journal writes between an animal's name and its facts.
+    private const char JournalDash = '\u2014';
 
     [DebugAction("ASM", "Genetic trait slaughter check: rules", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void RunRules() => Run("rules");
@@ -187,15 +192,15 @@ internal static class GeneticTraitSlaughterCheckActions
         SettingsChangeTracker.Raise();
     }
 
-    // What the game's list made of the case, and the journal's facts of each animal in the form the check compares:
-    // without the journal's indentation and its ways with numbers. The journal itself goes to the game's log too, its
-    // first line without the map's name.
+    // What the game's list made of the case, and the engine's journal of the choice, line by line — the journal itself
+    // first goes to the game's log, its first line without the map's name.
     private static void Report(Map map, string caseName, List<Pawn> animals)
     {
         var settings = map.GetComponent<ASM_MapComp>().settings;
         var mgr = map.autoSlaughterManager;
+        var log = new SlaughterSelectionLog(true, null);
 
-        SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, new SlaughterSelectionLog(true, null));
+        SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
 
         var slaughterList = mgr.AnimalsToSlaughter;
         var culled = animals.Where(slaughterList.Contains).Select(animal => animal.LabelShort).ToList();
@@ -204,58 +209,37 @@ internal static class GeneticTraitSlaughterCheckActions
 
         LogHelper.Message(null, "gt-check " + caseName + ": list " + GetNames(culled) + " | kept " + GetNames(kept) + " | other " + other);
 
-        var rules = settings.GetKindSettings(animals[0].def).prioritySettings.Get(RuleBucket.AdultFemale);
-
-        foreach (var animal in animals)
+        foreach (var line in GetJournalLines(log))
         {
-            string outcome = slaughterList.Contains(animal) ? "culled" : "kept";
-
-            LogHelper.Message(null, "gt-check " + caseName + ": journal " + animal.LabelShort + " - " + GetRank(animal, rules) +
-                "; signals: " + GetSignalsLine(animal) + "; " + outcome);
+            LogHelper.Message(null, "gt-check " + caseName + ": journal " + line);
         }
-
-        var protectedAnimals = settings.GetKindSettings(animals[0].def).specialRules.protectRules.rules
-            .SelectMany(rule => rule.SelectProtected(animals)).ToList();
-
-        LogHelper.Message(null, "gt-check " + caseName + ": summary " + culled.Count + " of " + animals.Count + "; protected " + protectedAnimals.Count + " by rules");
     }
 
-    // The animal's rank as the journal shows it: by the first rule of the bucket's list it matches, relative to the
-    // list's length; "1 (no rule)" without a matching one, "1 (no rules)" without a list.
-    private static string GetRank(Pawn animal, List<BasePriorityRule> rules)
+    // The journal the engine collected for this build: its own text, nothing assembled here. The engine keeps its lines
+    // in a private field, read as they are — the engine's assembly is not the check's to change. A line goes to the
+    // check without its indentation, and the dash between an animal's name and its facts as a hyphen: the text of a
+    // scenario is ASCII. The game's log holds the journal exactly as it was written.
+    private static List<string> GetJournalLines(SlaughterSelectionLog log)
     {
-        if (rules.Count == 0)
+        var lines = new List<string>();
+        var builder = (StringBuilder?)typeof(SlaughterSelectionLog).GetField("lines", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(log);
+
+        if (builder == null)
         {
-            return "1 (no rules)";
+            return lines;
         }
 
-        int first = rules.FindIndex(rule => rule.Matches(animal));
-
-        if (first < 0)
+        foreach (var line in builder.ToString().Split('\n'))
         {
-            return "1 (no rule)";
+            string text = line.Trim().Replace(JournalDash, '-');
+
+            if (text.Length > 0)
+            {
+                lines.Add(text);
+            }
         }
 
-        return ((float)first / rules.Count).ToString("0.###", CultureInfo.InvariantCulture) + " (rule " + (first + 1) + " of " + rules.Count + ")";
-    }
-
-    // The animal's signal as the journal shows it: the mean of the sources' values, each one's part under its name.
-    private static string GetSignalsLine(Pawn animal)
-    {
-        var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
-        var parts = new List<string>();
-        float sum = 0f;
-
-        foreach (var source in sources)
-        {
-            float value = Math.Max(-1f, Math.Min(1f, source.GetSignals(animal))) + 0f;
-            sum += value;
-            parts.Add(source.Name + " " + value.ToString("0.00", CultureInfo.InvariantCulture));
-        }
-
-        float signal = sources.Count == 0 ? 0f : sum / sources.Count;
-
-        return signal.ToString("0.00", CultureInfo.InvariantCulture) + (parts.Count == 0 ? "" : " (" + string.Join(", ", parts) + ")");
+        return lines;
     }
 
     // The names of the list, by comma; "none" when there are none.
