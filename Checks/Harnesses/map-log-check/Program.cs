@@ -18,7 +18,8 @@
 //   the red and yellow lines ("Карта в строке лога"): the helper's Error, Warning and ErrorOnce with a map and without; a rule
 //     of an old save that no reader knows — kept while the list is read, told of by the list's own post-load pass with the
 //     map, once, whichever pass comes first; the progress of a forming egg that does not read — once per session, with the
-//     animal's map, without a name for an animal off the maps.
+//     animal's map, without a name for an animal off the maps; a signal source that fails on the animal — with the animal's
+//     map, without a name off the maps (once per source type is the game's own ErrorOnce, which the stand-in does not repeat).
 // Not here: the windows themselves — they change the settings in place, and the map is the component's own.
 // The game's assembly is a stand-in (asm-stub).
 //   dotnet run -c Release [-p:AsmDir=... -p:GameStub=...]
@@ -511,5 +512,46 @@ PregnancyAndEggUtility.GetPregnancyProgress(Layer(null, "C"));
 Check("an animal off the maps: the line without a name", Log.Errors.ElementAtOrDefault(1), "[ASM] " + EggLine);
 Check("three animals, two lines, no more", Log.Errors.Count, 2);
 
+Console.WriteLine("a signal source that fails on the animal: one red line, it names the animal's map");
+
+// A source whose GetSignals throws: the builder answers 0 under the type's name — still one measurement of the mean — and
+// tells of the failure with the animal's map, once per source type (the game's ErrorOnce; the stand-in writes every time, so
+// the once is the game's own, outside the harness). An animal off the maps — the line without a name.
+Log.Errors.Clear();
+var getSourcePart = typeof(SlaughterListBuilder).GetMethod("GetSourcePart", BindingFlags.NonPublic | BindingFlags.Static)!;
+Pawn SourceAnimal(Map? map, string name)
+{
+    var pawn = Animal(cow, name, Gender.Female, true, 3f);
+    pawn.Map = map;
+    return pawn;
+}
+string GetSourceLine(Type type, Pawn pawn, Exception fault) => $"The slaughter signal source {type.Name} failed on {pawn}: {fault}";
+
+var failingPawn = SourceAnimal(first, "A");
+var failing = ((float, string))getSourcePart.Invoke(null, [new FirstFailingSource(), failingPawn])!;
+Check("a source that fails: 0 under the type's name, one red line with the animal's map", $"{failing.Item1} | {failing.Item2} | {Log.Errors.ElementAtOrDefault(0)}", $"0 | FirstFailingSource | {LogHelper.GetLine(first, GetSourceLine(typeof(FirstFailingSource), failingPawn, FailingSource.Fault))}");
+var homeSourcePawn = SourceAnimal(second, "B");
+getSourcePart.Invoke(null, [new AnotherFailingSource(), homeSourcePawn]);
+Check("another source type: its own red line with the home map", Log.Errors.ElementAtOrDefault(1), LogHelper.GetLine(second, GetSourceLine(typeof(AnotherFailingSource), homeSourcePawn, FailingSource.Fault)));
+var offMapsSourcePawn = SourceAnimal(null, "C");
+getSourcePart.Invoke(null, [new FailingSourceOffMaps(), offMapsSourcePawn]);
+Check("an animal off the maps: the line without a name", Log.Errors.ElementAtOrDefault(2), "[ASM] " + GetSourceLine(typeof(FailingSourceOffMaps), offMapsSourcePawn, FailingSource.Fault));
+Check("three source failures, three lines, no more", Log.Errors.Count, 3);
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
+
+// A signal source that fails on the animal: its GetSignals throws the same fault every time. The types differ — the key of
+// the game's ErrorOnce is the source's type, so each type tells of itself once.
+abstract class FailingSource : IPawnSlaughterSignals
+{
+    public static readonly Exception Fault = new InvalidOperationException("the source has no data");
+    public string Name => "FailingSource";
+    public float GetSignals(Pawn pawn) => throw Fault;
+}
+
+sealed class FirstFailingSource : FailingSource { }
+
+sealed class AnotherFailingSource : FailingSource { }
+
+sealed class FailingSourceOffMaps : FailingSource { }
