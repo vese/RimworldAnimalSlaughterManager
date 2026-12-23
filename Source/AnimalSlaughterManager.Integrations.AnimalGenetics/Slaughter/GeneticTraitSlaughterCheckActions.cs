@@ -4,9 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using HarmonyLib;
 using LudeonTK;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace ASM;
@@ -37,10 +37,10 @@ internal static class GeneticTraitSlaughterCheckActions
     // The dash the journal writes between an animal's name and its facts.
     private const char JournalDash = '\u2014';
 
-    // The journal as the engine hands it to the mod's log helper — the summary line first, the lines under it — caught by
-    // a postfix on the helper; the postfix is put on at the first ask and left.
+    // The engine's journal as the game's log got it: its message — the summary line first, the lines under it. The summary
+    // is an argument of the engine's write and the journal keeps only the lines under it.
+    private const string JournalHead = "[ASM] Slaughter list: ";
     private static string? capturedLogText;
-    private static bool logCapturePatched;
 
     [DebugAction("ASM", "Genetic trait slaughter check: rules", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void RunRules() => Run("rules");
@@ -206,8 +206,19 @@ internal static class GeneticTraitSlaughterCheckActions
         var mgr = map.autoSlaughterManager;
         var log = new SlaughterSelectionLog(true, null);
 
+        // The journal's first line comes from the game's log callback: LogHelper.Message goes through Log.Message, and the
+        // callback is on only around the engine's build, so nothing else gets in.
         capturedLogText = null;
-        SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
+
+        try
+        {
+            Application.logMessageReceived += CaptureLogText;
+            SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
+        }
+        finally
+        {
+            Application.logMessageReceived -= CaptureLogText;
+        }
 
         var slaughterList = mgr.AnimalsToSlaughter;
         var culled = animals.Where(slaughterList.Contains).Select(animal => animal.LabelShort).ToList();
@@ -224,11 +235,10 @@ internal static class GeneticTraitSlaughterCheckActions
             GetNames(map.mapPawns.SpawnedColonyAnimals.Where(pawn => !animals.Contains(pawn))
                 .Select(pawn => pawn.def.defName + " (" + pawn.LabelShort + ")").ToList()));
 
-        var head = GetJournalHeadLine();
-
-        if (head != null)
+        if (capturedLogText != null)
         {
-            LogHelper.Message(null, "gt-check " + caseName + ": journal " + head);
+            LogHelper.Message(null, "gt-check " + caseName + ": journal " +
+                capturedLogText.Split('\n')[0].Trim().Replace(JournalDash, '-').Substring(JournalHead.Length));
         }
 
         foreach (var line in GetJournalLines(log))
@@ -264,23 +274,15 @@ internal static class GeneticTraitSlaughterCheckActions
         return lines;
     }
 
-    // The first line of the journal as the engine wrote it — "Slaughter list: <summary>": the summary is an argument of
-    // the engine's write and the journal keeps only the lines under it, so the text is taken from what the engine hands
-    // to the mod's log helper: one message, the summary first. Cut like the other lines; its dash, if any, as a hyphen.
-    private static string? GetJournalHeadLine()
+    // The engine's journal only: its message starts with the mod's tag and the engine's own words — with a map the map's
+    // name would stand between them, and this build is called without a map.
+    private static void CaptureLogText(string condition, string stackTrace, LogType type)
     {
-        if (!logCapturePatched)
+        if (condition.StartsWith(JournalHead, StringComparison.Ordinal))
         {
-            new Harmony("vesilya.animalslaughtermanager.ag.check").Patch(
-                AccessTools.Method(typeof(LogHelper), nameof(LogHelper.Message), new[] { typeof(Map), typeof(string) }),
-                postfix: new HarmonyMethod(typeof(GeneticTraitSlaughterCheckActions), nameof(CaptureLogText)));
-            logCapturePatched = true;
+            capturedLogText = condition;
         }
-
-        return capturedLogText == null ? null : capturedLogText.Split('\n')[0].Trim().Replace(JournalDash, '-');
     }
-
-    private static void CaptureLogText(Map map, string text) => capturedLogText = text;
 
     // The names of the list, by comma; "none" when there are none.
     private static string GetNames(List<string> names) => names.Count == 0 ? "none" : string.Join(", ", names);

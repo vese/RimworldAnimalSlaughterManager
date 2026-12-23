@@ -3,7 +3,7 @@
 -- trait), the rank and the journal line of every animal (Specs/slaughter-list.md, the rank, the layout of the choice), the
 -- condition of the special lists (Specs/special-rules.md, the condition by a genetic trait) and the signals of the
 -- sort (Specs/slaughter-list.md, the signals by genetic traits).
---   node Checks/run-game-check.mjs --version 1.6 --ag --scenario genetic-trait-slaughter.lua          the run: 5 phases, 25 checks
+--   node Checks/run-game-check.mjs --version 1.6 --ag --scenario genetic-trait-slaughter.lua          the run: 5 phases, 27 checks
 -- (--version 1.7 for the 1.7 assemblies). A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner: it
 -- needs Animal Genetics. Without --ag the phase start prints one line "FAIL run: ..." and "1 checks, 1 failures", the
 -- map is not started, and the runner does not run the phases after it.
@@ -19,6 +19,7 @@
 --   every case   [ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3
 --   rules        the bucket's list is [Health above 100 %, Health below 100 %], the females' limit 1
 --                [ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0
+--                [ASM] gt-check rules: game list asmgt norm, asmgt low
 --                [ASM] gt-check rules: journal Slaughter list: 2 of 4 animals; protected: 0 by rules, 0 individually
 --                [ASM] gt-check rules: journal females: limit 1 (0 protected) - 3 candidates, culled 2: asmgt norm, asmgt low; pregnant deferred: none
 --                [ASM] gt-check rules: journal 1. asmgt norm - rank 1 (no rule); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled
@@ -27,6 +28,7 @@
 --   protect      the protection list is [Health above 100 %] for 2 animals, no priority rules, the females' limit 1: the
 --                protected animal is out of the buckets, so the journal has no line of its own for it
 --                [ASM] gt-check protect: list asmgt low, asmgt norm | kept asmgt high | other 0
+--                [ASM] gt-check protect: game list asmgt low, asmgt norm
 --                [ASM] gt-check protect: journal Slaughter list: 2 of 4 animals; protected: 1 by rules, 0 individually
 --                [ASM] gt-check protect: journal females: limit 1 (1 protected) - 2 candidates, culled 2: asmgt low, asmgt norm; pregnant deferred: none
 --                [ASM] gt-check protect: journal 1. asmgt low - rank 1 (no rules); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled
@@ -46,10 +48,14 @@
 -- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs
 -- (the first live run with the action: "of 4 animals" - three of the check's and one more; the diagnostic line "other animals"
 -- names them). The head line - "Slaughter list: N of M animals; protected: ..." - the engine writes together with the lines
--- under it, one message; the action gives it to the check the same way, caught through a postfix on the mod's log helper.
--- The list line names the animals in a fixed order (low, norm, high), whatever the order of the game's list: the order is
--- checked by the journal's lines ("1. asmgt norm", "2. asmgt low"); "game list" (the game's list in its own order) and
--- "other animals" are diagnostic lines the scenario does not compare.
+-- under it, one message; the action gives the head line to the check the same way: it listens to the game's log callback
+-- (Application.logMessageReceived) around the engine's build and takes the first line of that message.
+-- The list line names the animals in a fixed order (low, norm, high), whatever the order of the game's list. The order
+-- is checked twice: by the journal's lines ("1. asmgt norm", "2. asmgt low") and by "game list" - the game's own list in
+-- its own order - in rules and protect (in cull and signals that list holds one animal). "other animals" is a diagnostic
+-- line the scenario does not compare.
+-- "of 4 animals" is the literal of the debug start: three cows of the check and its one starting pet (Monkey (Vladimir)).
+-- Should the composition of the debug start change, "journal: summary" goes red and the literal is renewed.
 -- What it does not check: the journal as the mod writes it to the game's log under its "verbose logging" setting (the
 -- map's name in its first line, the indented lines - by the game's log), the window of the kind's settings (the label's
 -- click and the threshold field), an animal without a record of the genetic trait and a value that is not a finite
@@ -95,7 +101,7 @@ end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase rules
--- 2. (7) the values read back; the game's list; the engine's journal with both rules in the bucket's list: the summary,
+-- 2. (8) the values read back; the game's list and its own order; the engine's journal with both rules in the bucket's list: the summary,
 -- the bucket's line, and a line of every animal - high by the top rule, low by the second one, norm by no rule (the
 -- value at the threshold is neither below nor above it).
 local checks = 0
@@ -103,6 +109,7 @@ local failures = 0
 local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
 local wantList = "[ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0"
+local wantGameList = "[ASM] gt-check rules: game list asmgt norm, asmgt low"
 local wantSummary = "[ASM] gt-check rules: journal Slaughter list: 2 of 4 animals; protected: 0 by rules, 0 individually"
 local wantFemales = "[ASM] gt-check rules: journal females: limit 1 (0 protected) - 3 candidates, culled 2: asmgt norm, asmgt low; pregnant deferred: none"
 local wantNorm = "[ASM] gt-check rules: journal 1. asmgt norm - rank 1 (no rule); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; culled"
@@ -114,6 +121,7 @@ local why = "-"
 local got = "no answer"
 local seenValues = false
 local seenList = false
+local seenGameList = false
 local seenSummary = false
 local seenFemales = false
 local seenNorm = false
@@ -133,6 +141,9 @@ if ag == true then
             end
             if message == wantList then
                 seenList = true
+            end
+            if message == wantGameList then
+                seenGameList = true
             end
             if message == wantSummary then
                 seenSummary = true
@@ -168,6 +179,13 @@ else
     else
         failures = failures + 1
         rb.print("FAIL rules list: got " .. got .. " (bridge: " .. why .. "), expected " .. wantList)
+    end
+    checks = checks + 1
+    if seenGameList == true then
+        rb.print("ok rules game list")
+    else
+        failures = failures + 1
+        rb.print("FAIL rules game list: got " .. got .. " (bridge: " .. why .. "), expected " .. wantGameList)
     end
     checks = checks + 1
     if seenSummary == true then
@@ -208,7 +226,7 @@ else
 end
 
 -- @phase protect
--- 3. (6) the protection list is [Health above 100 %] for 2: only asmgt high meets it - protected, so out of the buckets
+-- 3. (7) the protection list is [Health above 100 %] for 2: only asmgt high meets it - protected, so out of the buckets
 -- and kept, though it takes the place of the limit; the journal's summary counts it protected; the other two go by the
 -- signals.
 local checks = 0
@@ -216,6 +234,7 @@ local failures = 0
 local ag = params.ag or false
 local wantValues = "[ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3"
 local wantList = "[ASM] gt-check protect: list asmgt low, asmgt norm | kept asmgt high | other 0"
+local wantGameList = "[ASM] gt-check protect: game list asmgt low, asmgt norm"
 local wantSummary = "[ASM] gt-check protect: journal Slaughter list: 2 of 4 animals; protected: 1 by rules, 0 individually"
 local wantFemales = "[ASM] gt-check protect: journal females: limit 1 (1 protected) - 2 candidates, culled 2: asmgt low, asmgt norm; pregnant deferred: none"
 local wantLow = "[ASM] gt-check protect: journal 1. asmgt low - rank 1 (no rules); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled"
@@ -226,6 +245,7 @@ local why = "-"
 local got = "no answer"
 local seenValues = false
 local seenList = false
+local seenGameList = false
 local seenSummary = false
 local seenFemales = false
 local seenLow = false
@@ -244,6 +264,9 @@ if ag == true then
             end
             if message == wantList then
                 seenList = true
+            end
+            if message == wantGameList then
+                seenGameList = true
             end
             if message == wantSummary then
                 seenSummary = true
@@ -276,6 +299,13 @@ else
     else
         failures = failures + 1
         rb.print("FAIL protect list: got " .. got .. " (bridge: " .. why .. "), expected " .. wantList)
+    end
+    checks = checks + 1
+    if seenGameList == true then
+        rb.print("ok protect game list")
+    else
+        failures = failures + 1
+        rb.print("FAIL protect game list: got " .. got .. " (bridge: " .. why .. "), expected " .. wantGameList)
     end
     checks = checks + 1
     if seenSummary == true then
