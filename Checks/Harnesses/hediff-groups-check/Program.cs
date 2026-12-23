@@ -486,14 +486,12 @@ Check("a hand-written file: the entries as written — no «has» is «has not»
 var fromFile = new KindPrioritySettings();
 fromFile.FromPreset(written.Rules, (true, true));
 Check("and the rules they make", string.Join(", ", fromFile.Get(true, true).Select(Show)), "hediff:no:Cut, any:no:Implant");
-// An entry whose def this game lacks is left to PR #48 (feature/preset-skip-dead-rules): the base of this branch keeps it.
 fromFile.FromPreset([new HediffRulePreset { Hediff = "Gone" }, new HediffRulePreset { Hediff = "Cut", Has = false }], (true, true));
-Console.WriteLine("  an entry whose def this game lacks: " + string.Join(", ", fromFile.Get(true, true).Select(Show)) + " (skipped from PR #48 on)");
+Check("an entry whose def this game lacks makes no rule: the entry is skipped", string.Join(", ", fromFile.Get(true, true).Select(Show)), "hediff:no:Cut");
 fromFile.FromPreset([new HediffRulePreset { Hediff = "Flu" }, new HediffRulePreset { Hediff = "Cut", Has = false }], (true, true));
 Check("a disease named in the hediff file type makes no rule by a hediff: the entry is skipped", string.Join(", ", fromFile.Get(true, true).Select(Show)), "hediff:no:Cut");
 Check("with one error in the log", Log.Errors.Count, 1);
 Console.WriteLine("  " + Log.Errors[0]);
-Log.Errors.Clear();
 Log.Errors.Clear();
 Check("«any» by a kind that has no such rule reads as the injury one", string.Join(", ", new[] { "Disease", "Effect", "Forgotten", "" }.Select(kind => Show(new HediffAnyRulePreset { Kind = kind }.ToSetting()))), "any:no:Injury, any:no:Injury, any:no:Injury, any:no:Injury");
 Check("and one without the kind at all", Show(new V2HediffAnyRuleConverter().ToModel(new V2HediffAnyRulePreset()).ToSetting()), "any:no:Injury");
@@ -530,6 +528,19 @@ Check("a hand-written file: «any» by a kind that has no such condition reads a
 Check("«any» by a kind that has no such condition reads as the injury one", string.Join(", ", new[] { "Effect", "Forgotten", "" }.Select(groupName => ShowSpecial(new ConditionCullRule { condition = new HediffAnyConditionPreset { Kind = groupName }.ToCondition() }))), "cull[any:no:Injury Both/Any], cull[any:no:Injury Both/Any], cull[any:no:Injury Both/Any]");
 Check("and one without the kind at all", ShowSpecial(new ConditionCullRule { condition = new V2HediffAnyConditionConverter().ToModel(new V2HediffAnyConditionPreset()).ToCondition() }), "cull[any:no:Injury Both/Any]");
 CheckNoErrors("without an error in the log");
+
+// A disease named in the hediff condition's file type: the rule with that condition does not come from the file, the
+// rule next to it does, and the log has one line about it.
+var sickConditionSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+sickConditionSet.FromPreset(specialConverter.ToModel(OfSpecialContent("<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"HediffCondition\"><Has>true</Has><Hediff>Flu</Hediff></Condition></Rule><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"HediffCondition\"><Has>false</Has><Hediff>Cut</Hediff></Condition></Rule></Rules></SpecialList>"))!);
+Check("a disease named in the hediff condition's file type makes no rule: the rule with it does not come, the one next to it does", string.Join(", ", sickConditionSet.rules.Select(ShowSpecial)), "protect[hediff:no:Cut keep=1 Both/Any]");
+Check("with one error in the log", Log.Errors.Count, 1);
+Console.WriteLine("  " + Log.Errors[0]);
+Log.Errors.Clear();
+// A disease named in its own file type is read as any rule is.
+var diseaseFile = new KindPrioritySettings();
+diseaseFile.FromPreset(converter.ToModel(OfContent("<PriorityList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><Rules><Rule xsi:type=\"Disease\"><Has>true</Has><Disease>Flu</Disease></Rule></Rules></PriorityList>"))!.Rules, (true, true));
+Check("a disease named in its own file type is read as any rule is", string.Join(", ", diseaseFile.Get(true, true).Select(Show)), "disease:has:Flu");
 
 Console.WriteLine("the special lists' add menu: the hediff conditions");
 // The conditions' options stand where the priority lists' hediff options do — after the diseases, before the training.

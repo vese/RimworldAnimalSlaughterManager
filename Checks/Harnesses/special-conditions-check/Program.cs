@@ -86,6 +86,7 @@ string ShowCondition(SpecialListCondition? condition) => condition switch
     BondCondition bond => $"bond:{(bond.has ? "has" : "no")}",
     PregnancyCondition pregnancy => $"pregnancy:{(pregnancy.has ? "has" : "no")}",
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
+    HediffCondition hediff => $"hediff:{(hediff.has ? "has" : "no")}:{hediff.hediff?.defName}",
     TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
     TrainingGeneralCondition level => $"trainingLevel:{level.type}",
     _ => condition.GetType().Name,
@@ -177,6 +178,20 @@ oldCull.FromPreset(converter.ToModel(OfContent("<SpecialList xmlns:xsi=\"http://
 Check("a trait of a file this game lacks is skipped", oldCull.rules.Count, 0);
 Log.Errors.Clear();
 Console.WriteLine("  what a rule of the old file form writes now: " + Tidy(converter.ToFile(oldProtect.ToPreset(), PresetScope.SpecialList).Content));
+
+Console.WriteLine("a rule with a condition whose def is gone, in a preset");
+// The rule is left out as from a save — here of a condition by a disease, from the list's preset and from the kind's —
+// and nothing goes to the log: neither an error nor a message (the log tells of a change of scope only).
+Log.Messages.Clear();
+var goneContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"DiseaseCondition\"><Disease>Gone</Disease></Condition></Rule><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"HediffCondition\"><Has>false</Has><Hediff>Nuzzle</Hediff></Condition></Rule></Rules></SpecialList>";
+var ofGone = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+ofGone.FromPreset(converter.ToModel(OfContent(goneContent))!);
+Check("the list's preset: the rule with a condition whose def is gone does not come, the one next to it does", string.Join(", ", ofGone.rules.Select(ShowRule)), "protect[hediff:no:Nuzzle keep=1 Both/Any]");
+var kindOfGone = new KindSettings();
+kindOfGone.FromPreset(new KindPreset { ProtectRules = converter.ToModel(OfContent(goneContent))!.Rules });
+Check("the kind's preset: the same rule is left out there too", string.Join(", ", kindOfGone.specialRules.protectRules.rules.Select(ShowRule)), "protect[hediff:no:Nuzzle keep=1 Both/Any]");
+Check("and neither writes an error or a warning to the log", Log.Errors.Count, 0);
+Check("nor a message", Log.Messages.Count, 0);
 
 Console.WriteLine("whom a rule matches");
 Pawn PawnOf(Gender gender, bool adult, params HediffDef[] hediffs) => new()
