@@ -24,7 +24,7 @@ public sealed class HediffCondition : SpecialListCondition
         // A disease is not this condition's hediff: its conditions are of their own class.
         if (hediff != null && HediffConditionKinds.GetKind(hediff) == HediffConditionKind.Disease)
         {
-            Log.Error($"[ASM] The preset names the disease \"{preset.Hediff}\" as a hediff of a condition by one hediff — the condition is dropped.");
+            LogHelper.Error(null, $"The preset names the disease \"{preset.Hediff}\" as a hediff of a condition by one hediff — the condition is dropped.");
             hediff = null;
         }
     }

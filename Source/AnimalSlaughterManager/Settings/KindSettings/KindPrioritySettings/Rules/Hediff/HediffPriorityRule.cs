@@ -36,7 +36,7 @@ public class HediffPriorityRule : BasePriorityRule
         // A disease is not this rule's hediff: its rules are of their own class, and one by a disease would pass their checks by.
         if (hediff != null && hediff.GetKind() == HediffKind.Disease)
         {
-            Log.Error($"[ASM] The preset names the disease \"{preset.Hediff}\" as a hediff of a rule by one hediff — the rule is skipped.");
+            LogHelper.Error(null, $"The preset names the disease \"{preset.Hediff}\" as a hediff of a rule by one hediff — the rule is skipped.");
             hediff = null;
         }
     }
