@@ -16,5 +16,9 @@
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameStub)</HintPath>
     </Reference>
+    <!-- The 1.7 assemblies take Unity's types from the game's own UnityStubs.dll; run.sh passes it on 1.7 (UnityStubReal). -->
+    <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
+      <HintPath>$(UnityStubReal)</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>
