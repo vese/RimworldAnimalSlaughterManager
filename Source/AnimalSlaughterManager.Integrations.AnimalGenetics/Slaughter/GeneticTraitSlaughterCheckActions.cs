@@ -40,6 +40,7 @@ internal static class GeneticTraitSlaughterCheckActions
     // The engine's journal as the game's log got it: its message — the summary line first, the lines under it. The summary
     // is an argument of the engine's write and the journal keeps only the lines under it.
     private const string JournalHead = "[ASM] Slaughter list: ";
+    private const string ModTag = "[ASM] ";
     private static string? capturedLogText;
 
     [DebugAction("ASM", "Genetic trait slaughter check: rules", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
@@ -238,7 +239,7 @@ internal static class GeneticTraitSlaughterCheckActions
         if (capturedLogText != null)
         {
             LogHelper.Message(null, "gt-check " + caseName + ": journal " +
-                capturedLogText.Split('\n')[0].Trim().Replace(JournalDash, '-').Substring(JournalHead.Length));
+                capturedLogText.Split('\n')[0].Trim().Replace(JournalDash, '-').Substring(ModTag.Length));
         }
 
         foreach (var line in GetJournalLines(log))
