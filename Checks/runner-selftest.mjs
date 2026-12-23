@@ -185,7 +185,7 @@ try {
     // is the selftest's own and the runner reads startUntil from it; the window between the look and the write is a
     // fraction of a second.
     try { real = realGame(); } catch (e) { refuse(e.message); }
-    if (real.length) refuse(`the game started while the selftest ran (${gameList(real)}) — stopped before the scenario C, which would stop it as the run's own; the scenarios before it are done`);
+    if (real.length) refuse(`the game started while the selftest ran (${gameList(real)}) — stopped inside the scenario C, before the step that would stop it as the run's own; the scenarios before it are done`);
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ ...stateOf(dir), startUntil: Date.now() }));
     await sleep(2500);
     r = finish();
