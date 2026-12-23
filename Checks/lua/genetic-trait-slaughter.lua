@@ -53,7 +53,7 @@
 --                back to none, the game's config of the kind back to what it held before the first case (on the debug map
 --                the game's default: it gives every kind of animal a config when a map is loaded), the game's list empty
 --                [ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0
---                [ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False
+--                [ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False
 --                [ASM] gt-check restore: game list none
 --                [ASM] gt-check restore: animals 0 | named 0
 -- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs
@@ -544,7 +544,7 @@ local checks = 0
 local failures = 0
 local ag = params.ag or false
 local wantState = "[ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0"
-local wantConfig = "[ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False"
+local wantConfig = "[ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False"
 local wantGameList = "[ASM] gt-check restore: game list none"
 local wantAnimals = "[ASM] gt-check restore: animals 0 | named 0"
 local probe = nil
