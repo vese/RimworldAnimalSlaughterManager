@@ -45,4 +45,32 @@ public class ASMSettings : ModSettings
         Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
         base.ExposeData();
     }
+
+    /// <summary>Whether any of the settings is not at its default — whether a reset has something to undo.</summary>
+    public bool HasSomethingToReset() =>
+        enableLogging
+        || hideVanillaSlaughterButton
+        || !confirmGlobalChange
+        || !showImpossibleItems
+        || !showRuleProblemsAlert
+        || !useSlaughterSignals;
+
+    /// <summary>Returns every setting to its default. The file is not written here: the game's settings window
+    /// writes it on closing. The change of the signals setting is reported to the change tracker, as its checkbox
+    /// reports it; the other settings are read at every use and need no report.</summary>
+    public void Reset()
+    {
+        bool useSignals = useSlaughterSignals;
+        enableLogging = false;
+        hideVanillaSlaughterButton = false;
+        confirmGlobalChange = true;
+        showImpossibleItems = true;
+        showRuleProblemsAlert = true;
+        useSlaughterSignals = true;
+
+        if (useSignals != useSlaughterSignals)
+        {
+            SettingsChangeTracker.Raise();
+        }
+    }
 }
