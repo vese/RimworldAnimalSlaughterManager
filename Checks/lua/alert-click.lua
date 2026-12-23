@@ -5,7 +5,7 @@
 -- which also make what the bridge cannot: the problems in the settings of a map, the window of a kind, the click.
 --   node Checks/run-game-check.mjs --version 1.6 --scenario alert-click.lua          the run: 16 phases, 44 checks
 -- (--version 1.7 for the 1.7 assemblies; no parameters and no other mods; any language of the game - the lines of the mod
--- are English). A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner.
+-- are English). In the default run of the runner the scenario goes third, after smoke.lua; alone - with --scenario.
 -- What it checks, phase by phase (every phase ends with its own "N checks, M failures"; the runner sums them). The maps are
 -- numbered as the game holds them: 0 the map of the debug game, 1 the second one; "line k" is the place (from 1) of a kind
 -- in the alert's list over all the maps:
