@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // runner-selftest.mjs — the selftest of the game run runner (run-game-check.mjs) without the game and without GABS: its
 // cleanup and --finish on fake runs — the configs come back, someone else's game is never stopped and keeps the configs in
-// the test state, a run whose game failed to start is completed. Nine scenarios, 17 checks (Checks/README.md, «Прогон в игре»).
+// the test state, a run whose game failed to start is completed, the settings file of another mod and the test saves of the
+// run are cleaned up (what was there before the run is restored and kept), the lease of a --manual run is held for the
+// cleanup, then released. Ten scenarios, 20 checks (Checks/README.md, «Прогон в игре»).
 //   node Checks/runner-selftest.mjs [<mod tree>]
 //   The tree defaults to the repository holding this script; the runner under test is <tree>/Checks/run-game-check.mjs.
 // Needs from the machine: Node.js and AGENTSDOCS_ROOT (the environment or .env of the tree — the runner takes the machine
@@ -40,38 +42,42 @@ const tmp = path.join(T, 'tmp'), root = path.join(T, 'game'), data = path.join(T
 // The mutated copies of the runner lie in the tree's layout: the runner imports Tools/lua-phases.mjs next to itself
 const copies = path.join(T, 'copies', 'Checks');
 const fakeDir = path.join(T, 'fake-game'), fakeExe = path.join(fakeDir, 'RimWorldWin64.exe');
-const where = path.join(process.env.SystemRoot, 'System32', 'where.exe');
+const where = path.join(process.env.SystemRoot || '', 'System32', 'where.exe'); // SystemRoot is validated below, before the draft is recreated
 const runner = path.join(tree, 'Checks', 'run-game-check.mjs');
 const common = ['--tree', tree, '--root', root, '--data', data, '--gabs', where, '--run-tag', 'asm']; // the tag is pinned: the fake backups are <name>.asm-backup
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MODS = '<?xml version="1.0" encoding="utf-8"?>\r\n<ModsConfigData>\r\n  <version>1.7</version>\r\n  <activeMods>\r\n    <li>ludeon.rimworld</li>\r\n  </activeMods>\r\n  <knownExpansions />\r\n</ModsConfigData>\r\n';
 const PREFS = 'Prefs\r\n  <runInBackground>False</runInBackground>\r\n  <devMode>False</devMode>\r\n  <autosaveIntervalDays>1</autosaveIntervalDays>\r\n';
+const KEPT_SETTINGS = '<?xml version="1.0" encoding="utf-8"?>\r\n<Settings>\r\n  <otherMod>42</otherMod>\r\n</Settings>\r\n'; // a settings file of another mod, there before the run — restored from its backup
+const KEPT_SAVE = 'acheck_before.rws', RUN_SAVE = 'acheck_run.rws'; // the player's own test save — stays; the run's own — removed
+const saves = (n) => path.join(data, 'Saves', n);
 const file = (n) => path.join(cfg, n);
 const read = (n) => fs.readFileSync(file(n), 'utf8');
 const has = (n) => fs.existsSync(file(n));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-const runDir = () => path.join(tmp, 'zcode-checks', 'asm-run', '20261213-000000-1111');
-const state = () => JSON.parse(fs.readFileSync(path.join(runDir(), 'state.json'), 'utf8'));
 const results = [];
 let serial = 0;
 
 // UTF-8 for the output: the redirected stdout is written in the console codepage, and a non-ASCII path of the draft would
-// come back mangled — isFake would not recognize the selftest's own fake processes
-const ps = (script) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(`[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`, 'utf16le').toString('base64')], { encoding: 'utf8' });
+// come back mangled — isFake would not recognize the selftest's own fake processes. Bounded by a timeout like in the runner
+// (run-game-check.mjs): a hung WMI/PowerShell ends the selftest with a refusal, it does not hang forever
+const ps = (script) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(`[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`, 'utf16le').toString('base64')], { encoding: 'utf8', timeout: 60000 });
+const tailOf = (r) => (r.stderr || r.stdout || String(r.error?.message ?? 'no output')).trim().slice(-300);
+const psq = (s) => s.replace(/'/g, "''"); // a single quote in the path would end the PS literal — the rest of the path would run as code
 const isFake = (p) => p.exe.toLowerCase().startsWith(`${fakeDir}${path.sep}`.toLowerCase());
 // The game's processes (pid, name, the path of the executable): facts only, nothing is touched. The path is empty when it
 // cannot be read — such a process is not a fake of the selftest.
 function listGame() {
     const filter = ['RimWorld.exe', 'RimWorldWin64.exe'].map((n) => `Name='${n}'`).join(' OR ');
     const r = ps(`$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object { '{0}|{1}|{2}' -f $_.ProcessId, $_.Name, $_.ExecutablePath }`);
-    if (r.status !== 0) throw new Error(`cannot list the game processes: ${(r.stderr || r.stdout).trim().slice(-300)}`);
+    if (r.status !== 0) throw new Error(`cannot list the game processes: ${tailOf(r)}`);
     return r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const [pid, name, exe] = l.split('|'); return { pid: Number(pid), name, exe: exe ?? '' }; }).filter((p) => Number.isFinite(p.pid));
 }
 // The selftest's own fake processes only: by the path of their executable. Returns what stopped it, or an empty string.
 function killFakes() {
-    const r = ps(`Get-CimInstance Win32_Process -Filter "Name='RimWorldWin64.exe'" | Where-Object { $_.ExecutablePath -like '${fakeDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`);
-    return r.status === 0 ? '' : `cannot stop the fake processes: ${(r.stderr || r.stdout).trim().slice(-300)}`;
+    const r = ps(`Get-CimInstance Win32_Process -Filter "Name='RimWorldWin64.exe'" | Where-Object { $_.ExecutablePath -like '${psq(fakeDir)}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`);
+    return r.status === 0 ? '' : `cannot stop the fake processes: ${tailOf(r)}`;
 }
 const realGame = () => listGame().filter((p) => !isFake(p));
 const gameList = (list) => list.map((p) => `${p.name} pid ${p.pid}${p.exe ? ` (${p.exe})` : ''}`).join(', ');
@@ -91,32 +97,58 @@ try {
 } catch (e) { refuse(e.message); }
 real = real.filter((p) => !isFake(p));
 if (real.length) refuse(`the game is running (${gameList(real)}) — no scenario has run; stop the game and run the selftest again`);
+// The outside inputs — SystemRoot and the argument: a wrong one fails below with a bare TypeError/ENOENT, after the draft
+// folder is already gone; refuse here, before it is recreated
+const sys32 = path.join(process.env.SystemRoot || '', 'System32');
+if (!fs.existsSync(path.join(sys32, 'where.exe')) || !fs.existsSync(path.join(sys32, 'ping.exe'))) refuse(`SystemRoot holds no System32\\where.exe/ping.exe (${process.env.SystemRoot || 'unset'}) — the fake game cannot be made`);
+if (!fs.existsSync(runner) || !fs.existsSync(path.join(tree, 'Checks', 'Tools', 'lua-phases.mjs'))) refuse(`the mod tree is wrong: ${runner} or its Tools/lua-phases.mjs is missing`);
 
 fs.rmSync(T, { recursive: true, force: true });
 for (const d of [cfg, path.join(data, 'Logs'), path.join(data, 'Saves'), path.join(copies, 'Tools'), fakeDir, root]) fs.mkdirSync(d, { recursive: true });
 fs.writeFileSync(path.join(root, 'RimWorldWin64.exe'), '');
 fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'ping.exe'), fakeExe);
 fs.copyFileSync(path.join(tree, 'Checks', 'Tools', 'lua-phases.mjs'), path.join(copies, 'Tools', 'lua-phases.mjs'));
+// Takes and queries the lease of a --manual run (the scenario J) as a child of the fake TEMP: the same module and the same
+// lock folder (computed from that TEMP, MACHINE_LOCK_* stripped by go()) the runner's children see — the parent's own TEMP
+// holds the real lock
+const leaseHelper = path.join(T, 'lease-helper.mjs');
+fs.writeFileSync(leaseHelper, [
+    "import fs from 'node:fs';",
+    "import path from 'node:path';",
+    "import { pathToFileURL } from 'node:url';",
+    "const [tree, mode] = process.argv.slice(2);",
+    "const root = (process.env.AGENTSDOCS_ROOT || ((fs.readFileSync(path.join(tree, '.env'), 'utf8').match(/^AGENTSDOCS_ROOT=(.*)$/m) ?? [])[1] ?? '')).trim();",
+    "const mod = await import(pathToFileURL(path.join(root, 'tools', 'machine-lock.mjs')).href);",
+    "if (mode === 'acquire') console.log((await mod.acquire('game', { what: 'runner-selftest: the lease of a manual run', label: 'asm', waitMs: 0, leaseMs: 5 })).token);",
+    "else console.log(mod.holders().games.map((r) => r.id).join(','));",
+].join('\n'));
 
 // The original configs are in place, no copies and no run
 function fresh() {
     fs.writeFileSync(file('ModsConfig.xml'), MODS);
     fs.writeFileSync(file('Prefs.xml'), PREFS);
     fs.writeFileSync(path.join(data, 'Logs', 'Player.log'), '');
-    for (const f of fs.readdirSync(cfg)) if (f.endsWith('-backup')) fs.unlinkSync(path.join(cfg, f));
+    for (const f of fs.readdirSync(cfg)) if (f.endsWith('-backup') || /^Mod_.+\.xml$/.test(f)) fs.unlinkSync(path.join(cfg, f));
+    for (const f of fs.readdirSync(path.join(data, 'Saves'))) fs.unlinkSync(path.join(data, 'Saves', f));
     fs.rmSync(path.join(tmp, 'zcode-checks'), { recursive: true, force: true });
 }
 // An open run: the configs in the test state, the copies in place
 function openRun(extra = {}) {
     const dir = path.join(tmp, 'zcode-checks', 'asm-run', `20261213-0${++serial}0000-1111`);
     fs.mkdirSync(dir, { recursive: true });
+    // A non-empty before: the settings file of another mod was there before the run (with its backup), one test save of the
+    // run is new and one was there before — restoreConfigs has what to give back and what to remove, and the selftest's
+    // checks see both
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ touched: true, finished: false, mode: 'manual', tag: 'asm',
-        before: { mods: sha(MODS), prefs: sha(PREFS), settings: [], testSaves: [] }, playerLogMark: { size: 0, ino: 0, birthtimeMs: 0 },
+        before: { mods: sha(MODS), prefs: sha(PREFS), settings: [['Mod_SomeOtherMod_ASMMod.xml', sha(KEPT_SETTINGS)]], testSaves: [KEPT_SAVE] }, playerLogMark: { size: 0, ino: 0, birthtimeMs: 0 },
         startRequestedAt: 0, gamePids: [], ...extra }));
     fs.writeFileSync(file('ModsConfig.xml'), MODS.replace('ludeon.rimworld', 'ludeon.rimworld</li>\r\n    <li>brrainz.harmony'));
     fs.writeFileSync(file('Prefs.xml'), PREFS.replace('<runInBackground>False', '<runInBackground>True'));
+    fs.writeFileSync(file('Mod_SomeOtherMod_ASMMod.xml'), KEPT_SETTINGS);
+    fs.writeFileSync(saves(KEPT_SAVE), 'there before the run');
+    fs.writeFileSync(saves(RUN_SAVE), 'made by the run');
     fs.copyFileSync(path.join(dir, 'state.json'), path.join(dir, 'state.before.json'));
-    for (const n of ['ModsConfig.xml', 'Prefs.xml']) fs.writeFileSync(`${file(n)}.asm-backup`, n === 'ModsConfig.xml' ? MODS : PREFS);
+    for (const n of ['ModsConfig.xml', 'Prefs.xml', 'Mod_SomeOtherMod_ASMMod.xml']) fs.writeFileSync(`${file(n)}.asm-backup`, n === 'ModsConfig.xml' ? MODS : n === 'Prefs.xml' ? PREFS : KEPT_SETTINGS);
     return dir;
 }
 const stateOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
@@ -158,8 +190,9 @@ try {
     fresh();
     let dir = openRun();
     let r = finish();
-    expect('A --finish, no game: restores', r, { code: 0, lines: [/^ok   machine lock: game, free$/m, /^ok   stop game: not running$/m, /^ok   restore configs: sha256 .*; 2 backups removed/m, /^PASS 4\/4$/m] });
+    expect('A --finish, no game: restores', r, { code: 0, lines: [/^ok   machine lock: game, free$/m, /^ok   stop game: not running$/m, /^ok   restore configs: sha256 .*; 3 backups removed; 0 mod settings file\(s\) removed; 1 test saves removed; 1 that were there before the run kept$/m, /^PASS 4\/4$/m] });
     check('A configs and backups', read('ModsConfig.xml') === MODS && read('Prefs.xml') === PREFS && !has('ModsConfig.xml.asm-backup') && !has('Prefs.xml.asm-backup') && stateOf(dir).finished === true);
+    check('A settings file and test saves', read('Mod_SomeOtherMod_ASMMod.xml') === KEPT_SETTINGS && !has('Mod_SomeOtherMod_ASMMod.xml.asm-backup') && fs.existsSync(saves(KEPT_SAVE)) && !fs.existsSync(saves(RUN_SAVE)));
 
     // B. an open run that asked for no game, and someone else's game is running: nothing is touched
     fresh();
@@ -258,6 +291,19 @@ try {
     fresh();
     r = finish();
     expect('I --finish with no open run', r, { code: 1, lines: [/^FAIL runner: no unfinished run under .*asm-run: nothing to finish$/m] });
+
+    // J. the lease of a --manual run: --finish cleans up under it and releases it — the lock is not taken again
+    fresh();
+    const taken = go(leaseHelper, [tree, 'acquire'], 60000);
+    const token = taken.out.split(/\r?\n/).filter(Boolean).at(-1);
+    if (taken.code !== 0 || !token) refuse(`cannot take the lease of a manual run (${taken.out.trim().slice(-300) || 'no token'})`);
+    dir = openRun({ machineLockToken: token });
+    r = finish();
+    expect('J --finish, a manual run lease: held for the cleanup, then released', r, { code: 0, lines: [
+        /^ok   machine lock: game: the lease of the --manual run is held until the configs are back$/m,
+        /^ok   machine lock: the lease of the --manual run is released$/m, /^PASS 5\/5$/m] });
+    const holders = go(leaseHelper, [tree, 'holders'], 60000);
+    check('J lease gone, run closed, settings and saves cleaned', holders.code === 0 && !holders.out.includes(token) && read('ModsConfig.xml') === MODS && read('Mod_SomeOtherMod_ASMMod.xml') === KEPT_SETTINGS && !has('ModsConfig.xml.asm-backup') && fs.existsSync(saves(KEPT_SAVE)) && !fs.existsSync(saves(RUN_SAVE)) && stateOf(dir).finished === true);
 } finally {
     killFakes();
 }
