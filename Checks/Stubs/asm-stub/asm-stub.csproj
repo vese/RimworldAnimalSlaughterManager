@@ -11,5 +11,7 @@
   <!-- The menu option's constructor names Unity's Rect. -->
   <ItemGroup>
     <ProjectReference Include="../unity-stub/unity-stub.csproj" />
+    <!-- The optional alignment of a text button (Widgets.ButtonText): TextAnchor lives in TextRenderingModule, where the mod's assemblies bind it. -->
+    <ProjectReference Include="../unity-stub-text/unity-stub-text.csproj" />
   </ItemGroup>
 </Project>

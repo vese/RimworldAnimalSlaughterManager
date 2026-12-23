@@ -7,4 +7,8 @@
     <RootNamespace>UnityEngine</RootNamespace>
     <Version>0.0.0.0</Version>
   </PropertyGroup>
+  <!-- ASM-0042: TextAnchor is not CoreModule's — the stand-in of its module is built with this one, so every runner that builds unity-stub (by name or through asm-stub's reference) gets it too. -->
+  <ItemGroup>
+    <ProjectReference Include="../unity-stub-text/unity-stub-text.csproj" />
+  </ItemGroup>
 </Project>
