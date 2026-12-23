@@ -21,6 +21,12 @@ public class HediffAnyPriorityRule : BasePriorityRule
         (false, HediffAnyKind.LastingInjury) => ASMKeys.CondInjuryLastingMissing.Translate(),
         (true, HediffAnyKind.Implant) => ASMKeys.CondImplantAnyHas.Translate(),
         (false, HediffAnyKind.Implant) => ASMKeys.CondImplantAnyMissing.Translate(),
+        (true, HediffAnyKind.Infection) => ASMKeys.CondInfectionHas.Translate(),
+        (false, HediffAnyKind.Infection) => ASMKeys.CondInfectionMissing.Translate(),
+        (true, HediffAnyKind.MissingPart) => ASMKeys.CondMissingPartHas.Translate(),
+        (false, HediffAnyKind.MissingPart) => ASMKeys.CondMissingPartMissing.Translate(),
+        (true, HediffAnyKind.Addiction) => ASMKeys.CondAddictionHas.Translate(),
+        (false, HediffAnyKind.Addiction) => ASMKeys.CondAddictionMissing.Translate(),
         _ => throw new NotImplementedException(),
     };
 
@@ -37,7 +43,7 @@ public class HediffAnyPriorityRule : BasePriorityRule
         has = preset.Has;
         Enum.TryParse(preset.Kind, out kind);
 
-        if (kind is not (HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.Implant))
+        if (kind is not (HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.Implant or HediffAnyKind.Infection or HediffAnyKind.MissingPart or HediffAnyKind.Addiction))
         {
             kind = HediffAnyKind.Injury;
         }
@@ -63,11 +69,15 @@ public class HediffAnyPriorityRule : BasePriorityRule
         return !has;
     }
 
-    // Whether the hediff is one the rule counts: an implant, or an injury in the rule's state.
+    // Whether the hediff is one the rule counts: an implant, an injury in the rule's state, or a hediff of the
+    // rule's category by the marks of its definition.
     private bool Counts(Hediff hediff) => kind switch
     {
         HediffAnyKind.Injury => hediff.def.GetKind() == HediffKind.Injury && !IsLasting(hediff),
         HediffAnyKind.LastingInjury => hediff.def.GetKind() == HediffKind.Injury && IsLasting(hediff),
+        HediffAnyKind.MissingPart => hediff is Hediff_MissingPart,
+        HediffAnyKind.Infection => hediff.def.isInfection,
+        HediffAnyKind.Addiction => hediff.def.IsAddiction,
         _ => hediff.def.GetKind() == HediffKind.Implant,
     };
 
@@ -80,10 +90,13 @@ public class HediffAnyPriorityRule : BasePriorityRule
         Scribe_Values.Look(ref kind, "kind", HediffAnyKind.Injury);
     }
 
-    // Injuries and implants are axes of their own; an effect is closed by nothing.
+    // Injuries, implants and the categories of the definition are axes of their own; an effect is closed by nothing.
+    // A body part that is gone is a lasting injury: the third state of the injury axis.
     public override IEnumerable<Type> RuleGroupTypes => kind switch
     {
-        HediffAnyKind.Injury or HediffAnyKind.LastingInjury => [typeof(InjuryRuleGroup)],
+        HediffAnyKind.Injury or HediffAnyKind.LastingInjury or HediffAnyKind.MissingPart => [typeof(InjuryRuleGroup)],
+        HediffAnyKind.Infection => [typeof(InfectionRuleGroup)],
+        HediffAnyKind.Addiction => [typeof(AddictionRuleGroup)],
         HediffAnyKind.Implant => [typeof(ImplantRuleGroup)],
         _ => Type.EmptyTypes,
     };
@@ -92,5 +105,25 @@ public class HediffAnyPriorityRule : BasePriorityRule
 
     public override bool IsDuplicate(BasePriorityRule other) => other is HediffAnyPriorityRule rule && has == rule.has && kind == rule.kind;
 
-    protected override void ChangeVariantInternal() => has = !has;
+    // «Has / missing» of the category, then — once «has» is back — the next category, round the five of them. The
+    // implant is outside the round: its click turns «has» alone.
+    protected override void ChangeVariantInternal()
+    {
+        has = !has;
+
+        if (!has || kind == HediffAnyKind.Implant)
+        {
+            return;
+        }
+
+        kind = kind switch
+        {
+            HediffAnyKind.Injury => HediffAnyKind.LastingInjury,
+            HediffAnyKind.LastingInjury => HediffAnyKind.Infection,
+            HediffAnyKind.Infection => HediffAnyKind.MissingPart,
+            HediffAnyKind.MissingPart => HediffAnyKind.Addiction,
+            HediffAnyKind.Addiction => HediffAnyKind.Injury,
+            _ => throw new NotImplementedException(),
+        };
+    }
 }

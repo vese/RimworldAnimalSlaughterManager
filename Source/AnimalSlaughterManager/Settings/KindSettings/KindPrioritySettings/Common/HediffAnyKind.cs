@@ -2,11 +2,15 @@ namespace ASM;
 
 /// <summary>
 /// The kinds of the rule by any hediff of a kind. An injury is two rules of its own: one counts the wounds that
-/// still heal, the other the lasting injuries — a scar or a body part that is gone.
+/// still heal, the other the lasting injuries — a scar or a body part that is gone. Beyond the injury and the
+/// implant there are the categories by the hediff's definition: an infection, a body part that is gone, an addiction.
 /// </summary>
 public enum HediffAnyKind
 {
     Injury,
     LastingInjury,
-    Implant
+    Implant,
+    Infection,
+    MissingPart,
+    Addiction
 }

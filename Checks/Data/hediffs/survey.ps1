@@ -19,7 +19,7 @@ $rows = foreach ($dlc in 'Core','Royalty','Ideology','Biotech','Anomaly','Odysse
                 Dlc = $dlc; File = $_.Name; Def = [string]$h.defName; Abstract = [string]$h.Abstract
                 Label = [string]$h.label; Class = [string]$h.hediffClass
                 Sick = [string]$h.makesSickThought; Bad = [string]$h.isBad; Part = [string]$h.countsAsAddedPartOrImplant
-                Tend = [string]$h.tendable; Severity = [string]$h.initialSeverity
+                Tend = [string]$h.tendable; Severity = [string]$h.initialSeverity; Infection = [string]$h.isInfection
             }
         }
     }

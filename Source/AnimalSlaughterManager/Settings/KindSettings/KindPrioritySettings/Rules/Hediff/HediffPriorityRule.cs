@@ -49,13 +49,35 @@ public class HediffPriorityRule : BasePriorityRule
         Scribe_Defs.Look(ref hediff, "hediff");
     }
 
-    // Injuries and implants are axes of their own, each with its rule by any of them; an effect is closed by nothing.
-    public override IEnumerable<Type> RuleGroupTypes => hediff?.GetKind() switch
+    private static IEnumerable<Type> GetKindGroups(HediffDef? hediff) => hediff?.GetKind() switch
     {
         HediffKind.Injury => [typeof(InjuryRuleGroup)],
         HediffKind.Implant => [typeof(ImplantRuleGroup)],
         _ => Type.EmptyTypes,
     };
+
+    // Injuries and implants are axes of their own, each with its rule by any of them; an effect is closed by nothing.
+    // An infection and an addiction are axes by the marks of the definition, whatever the hediff's kind.
+    public override IEnumerable<Type> RuleGroupTypes
+    {
+        get
+        {
+            foreach (var group in GetKindGroups(hediff))
+            {
+                yield return group;
+            }
+
+            if (hediff?.isInfection == true)
+            {
+                yield return typeof(InfectionRuleGroup);
+            }
+
+            if (hediff?.IsAddiction == true)
+            {
+                yield return typeof(AddictionRuleGroup);
+            }
+        }
+    }
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 

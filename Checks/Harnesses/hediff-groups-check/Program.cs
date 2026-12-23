@@ -47,8 +47,8 @@ RuntimeHelpers.RunClassConstructor(typeof(AnimalTraitsSystemRegistration).TypeHa
 
 // A def as the game loads it from XML: the marks the kind of a hediff is read from, and the class a hediff of it is
 // made of (none: the game's own Hediff).
-HediffDef Def(string defName, string label, bool sick = false, bool part = false, Type? hediffClass = null) =>
-    GenDefDatabase.Register(new HediffDef { defName = defName, label = label, makesSickThought = sick, countsAsAddedPartOrImplant = part, hediffClass = hediffClass });
+HediffDef Def(string defName, string label, bool sick = false, bool part = false, Type? hediffClass = null, bool infection = false) =>
+    GenDefDatabase.Register(new HediffDef { defName = defName, label = label, makesSickThought = sick, countsAsAddedPartOrImplant = part, hediffClass = hediffClass, isInfection = infection });
 
 // What the def database holds: the table's list replaces the previous one, as a reload of the defs would.
 void ListDefs(params HediffDef[] defs)
@@ -153,6 +153,16 @@ var pegLeg = Def("PegLeg", "peg leg", part: true, hediffClass: typeof(Hediff_Add
 var joywire = Def("Joywire", "joywire", part: true, hediffClass: typeof(Hediff_Implant));
 var cutSuppression = Def("CutSuppression", "cut");
 var drunk = Def("Tipsy", "alcohol", hediffClass: typeof(HediffWithComps));
+// The categories by the definition: a wound infection is an injury, a disease and an infection at once; a disease
+// infection; an infection of a mod that makes no sick thought; addictions of the game's addiction class; drunkenness
+// is none; another body part that is gone, which no rule names.
+var woundInfection = Def("WoundInfection", "wound infection", sick: true, hediffClass: typeof(Hediff_Injury), infection: true);
+var malariaInfection = Def("MalariaInfection", "malaria infection", sick: true, infection: true);
+var modInfection = Def("ModInfection", "mod infection", infection: true);
+var alcohol = Def("AlcoholAddiction", "alcohol addiction", hediffClass: typeof(Hediff_Addiction));
+var luciferium = Def("LuciferiumAddiction", "luciferium addiction", hediffClass: typeof(Hediff_Addiction));
+var otherAddiction = Def("GoJuiceAddiction", "go-juice addiction", hediffClass: typeof(Hediff_Addiction));
+var otherMissing = Def("OtherMissingBodyPart", "other missing body part", hediffClass: typeof(Hediff_MissingPart));
 var sterilized = Def("Sterilized", "sterilized");
 var nuzzle = Def("AnimalTrait_Nuzzle", "nuzzle");
 var pregnant = Def("Pregnant", "pregnant", hediffClass: typeof(Hediff_Pregnant));
@@ -319,6 +329,12 @@ Check("«with an implant»", Any(HediffAnyKind.Implant).Label, "ASM.CondImplantA
 Check("«without implants»", Any(HediffAnyKind.Implant, false).Label, "ASM.CondImplantAnyMissing");
 Check("«maimed»", Any(HediffAnyKind.LastingInjury).Label, "ASM.CondInjuryLastingHas");
 Check("«not maimed»", Any(HediffAnyKind.LastingInjury, false).Label, "ASM.CondInjuryLastingMissing");
+Check("«infected»", Any(HediffAnyKind.Infection).Label, "ASM.CondInfectionHas");
+Check("«not infected»", Any(HediffAnyKind.Infection, false).Label, "ASM.CondInfectionMissing");
+Check("«missing body part»", Any(HediffAnyKind.MissingPart).Label, "ASM.CondMissingPartHas");
+Check("«all parts intact»", Any(HediffAnyKind.MissingPart, false).Label, "ASM.CondMissingPartMissing");
+Check("«with addiction»", Any(HediffAnyKind.Addiction).Label, "ASM.CondAddictionHas");
+Check("«without addictions»", Any(HediffAnyKind.Addiction, false).Label, "ASM.CondAddictionMissing");
 
 Console.WriteLine("whom a rule matches");
 var byCut = Has(cut);
@@ -347,6 +363,37 @@ Check("«with an implant»: an added part, an implant, an injury", YesNo(implant
 Check("«sick»: by the sick thought", YesNo(new DiseaseAnyPriorityRule().Matches(Carrying(flu)), new DiseaseAnyPriorityRule().Matches(Carrying(cut))), "True/False");
 var noHealth = new Pawn { health = null! };
 Check("a pawn without its health is matched by the negative rules only", YesNo(injured.Matches(noHealth), HasNot(cut).Matches(noHealth), Has(cut).Matches(noHealth)), "True/True/False");
+
+Console.WriteLine("the variants by the categories of hediffs — the spec rule «Варианты по категориям хедиффов»");
+var infected = Any(HediffAnyKind.Infection);
+Check("«infected»: a wound infection, a disease infection, an infection without a sick thought, a cut, an addiction, an implant, nothing, no pawn",
+    YesNo(infected.Matches(Carrying(woundInfection)), infected.Matches(Carrying(malariaInfection)), infected.Matches(Carrying(modInfection)), infected.Matches(Carrying(cut)), infected.Matches(Carrying(alcohol)), infected.Matches(Carrying(pegLeg)), infected.Matches(Carrying()), infected.Matches(null)),
+    "True/True/True/False/False/False/False/False");
+var withoutPart = Any(HediffAnyKind.MissingPart);
+Check("«missing body part»: a missing part, another one, a scar, a cut, an implant, nothing, no pawn",
+    YesNo(withoutPart.Matches(Carrying(missing)), withoutPart.Matches(Carrying(otherMissing)), withoutPart.Matches(CarryingHediffs(Scar(cut))), withoutPart.Matches(Carrying(cut)), withoutPart.Matches(Carrying(pegLeg)), withoutPart.Matches(Carrying()), withoutPart.Matches(null)),
+    "True/True/False/False/False/False/False");
+Check("an animal without a part is «missing body part» and maimed both; the infection and the addiction are no injuries",
+    YesNo(withoutPart.Matches(Carrying(missing)), Any(HediffAnyKind.LastingInjury).Matches(Carrying(missing)), Any(HediffAnyKind.Injury).Matches(Carrying(woundInfection)), Any(HediffAnyKind.LastingInjury).Matches(Carrying(alcohol))),
+    "True/True/False/False");
+var addicted = Any(HediffAnyKind.Addiction);
+Check("«with addiction»: alcohol, luciferium, drunkenness, an implant, nothing, no pawn",
+    YesNo(addicted.Matches(Carrying(alcohol)), addicted.Matches(Carrying(luciferium)), addicted.Matches(Carrying(drunk)), addicted.Matches(Carrying(pegLeg)), addicted.Matches(Carrying()), addicted.Matches(null)),
+    "True/True/False/False/False/False");
+Check("«no» of each category on an animal without the hediffs, and on one without its health",
+    YesNo(Any(HediffAnyKind.Infection, false).Matches(Carrying(cut, drunk)), Any(HediffAnyKind.MissingPart, false).Matches(CarryingHediffs(Scar(cut))), Any(HediffAnyKind.Addiction, false).Matches(Carrying(pegLeg)), Any(HediffAnyKind.Infection, false).Matches(noHealth)),
+    "True/True/True/True");
+Check("the preset's Kind names the category: the six are read, another name is the injury",
+    string.Join("/", new[] { "Injury", "LastingInjury", "Implant", "Infection", "MissingPart", "Addiction", "Nonsense" }.Select(name => new HediffAnyPriorityRule(new HediffAnyRulePreset { Kind = name }).kind.ToString())),
+    "Injury/LastingInjury/Implant/Infection/MissingPart/Addiction/Injury");
+var round = Any(HediffAnyKind.Injury);
+Check("a click on the row's caption turns «has» to «missing» of the category, then «has» of the next one, round the five: injured → not injured → maimed → not maimed → infected → not infected → missing body part → all parts intact → with addiction → without addictions → injured",
+    string.Join(" → ", Enumerable.Range(0, 11).Select(_ => { var caption = round.Label; round.ChangeVariant(); return caption; })),
+    "ASM.CondInjuryAnyHas → ASM.CondInjuryAnyMissing → ASM.CondInjuryLastingHas → ASM.CondInjuryLastingMissing → ASM.CondInfectionHas → ASM.CondInfectionMissing → ASM.CondMissingPartHas → ASM.CondMissingPartMissing → ASM.CondAddictionHas → ASM.CondAddictionMissing → ASM.CondInjuryAnyHas");
+var implantRound = Any(HediffAnyKind.Implant);
+Check("the implant is outside the round: its click turns «has» alone",
+    string.Join(" → ", Enumerable.Range(0, 4).Select(_ => { var caption = implantRound.Label; implantRound.ChangeVariant(); return caption; })),
+    "ASM.CondImplantAnyHas → ASM.CondImplantAnyMissing → ASM.CondImplantAnyHas → ASM.CondImplantAnyMissing");
 CheckNoErrors("without an error in the log");
 
 Console.WriteLine("validation");
@@ -428,6 +475,40 @@ Check("«injured» above an implant: the implant is of another group", Problems(
 Check("«with an implant» above an injury: the injury is of another group", Problems(Any(HediffAnyKind.Implant), Has(cut)), "1:- | 2:-");
 Check("the groups do not see one another: an injury does not close an implant rule", Problems(HasNot(cut), Any(HediffAnyKind.Implant, false)), "1:- | 2:-");
 Check("and an implant does not close an injury one", Problems(Has(pegLeg), Any(HediffAnyKind.Injury)), "1:- | 2:-");
+
+Console.WriteLine("the categories by the definition — the spec rule «Хедиффы одного вида»");
+var anyMaimed = Any(HediffAnyKind.LastingInjury);
+var anyNotMaimed = Any(HediffAnyKind.LastingInjury, false);
+var anyNoPart = Any(HediffAnyKind.MissingPart);
+var anyAllParts = Any(HediffAnyKind.MissingPart, false);
+var anyInfected = Any(HediffAnyKind.Infection);
+var anyNotInfected = Any(HediffAnyKind.Infection, false);
+var anyAddicted = Any(HediffAnyKind.Addiction);
+var anyNotAddicted = Any(HediffAnyKind.Addiction, false);
+Check("«maimed» above «missing body part»: every animal without a part is maimed — the lower rule is redundant", Problems(anyMaimed, anyNoPart), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyMaimed, 1)}]");
+Check("«missing body part» above «maimed»: an animal with a scar alone is left to the lower rule", Problems(anyNoPart, anyMaimed), "1:- | 2:-");
+Check("«missing body part» above «has it» by a body part that is gone: every animal with it is taken, the rule is redundant", Problems(anyNoPart, Has(missing)), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyNoPart, 1)}]");
+Check("«has it» by a body part that is gone above «missing body part»: an animal without another part is left to the lower rule", Problems(Has(missing), anyNoPart), "1:- | 2:-");
+Check("«all parts intact» above «not maimed»: every animal left after the first has a part gone and is maimed — the lower rule is redundant", Problems(anyAllParts, anyNotMaimed), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyAllParts, 1)}]");
+Check("«not maimed» above «all parts intact»: an animal with a scar alone is left to the lower rule", Problems(anyNotMaimed, anyAllParts), "1:- | 2:-");
+Check("«not maimed» above «missing body part»: an animal without a part is not taken by the first — the rule stays", Problems(anyNotMaimed, anyNoPart), "1:- | 2:-");
+Check("«all parts intact» above «not injured»: an animal without a part and without a wound is left to the lower rule", Problems(anyAllParts, Any(HediffAnyKind.Injury, false)), "1:- | 2:-");
+Check("«all parts intact», «not injured», «not maimed»: every animal left after the first has a part gone and is maimed — the third is redundant", Problems(anyAllParts, Any(HediffAnyKind.Injury, false), anyNotMaimed), $"1:- | 2:- | 3:ASM.ValidationRedundant[{Ref(anyAllParts, 1)}]");
+Check("«all parts intact», «missing body part»: the second takes every animal left — the list is closed", Problems(anyAllParts, anyNoPart), $"1:- | 2:ASM.ValidationExhausts");
+Check("«not maimed», «missing body part», «maimed»: the third closes the list", Problems(anyNotMaimed, anyNoPart, anyMaimed), $"1:- | 2:- | 3:ASM.ValidationExhausts");
+Check("«infected» above «has it» by one infection: every animal with it is taken, the rule is redundant", Problems(anyInfected, Has(modInfection)), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyInfected, 1)}]");
+Check("«infected» above «has it» by an infection added as a disease: the rule joins the axis whatever item added it", Problems(anyInfected, new DiseasePriorityRule { disease = malariaInfection }), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyInfected, 1)}]");
+Check("«has it» by one infection above «infected»: an animal with another infection is left to the lower rule", Problems(Has(modInfection), anyInfected), "1:- | 2:-");
+Check("«has it not» by one infection above «not infected»: every animal without infections lacks this one too — the lower rule is redundant", Problems(HasNot(modInfection), anyNotInfected), $"1:- | 2:ASM.ValidationRedundant[{Ref(HasNot(modInfection), 1)}]");
+Check("«not infected» above «has it not» by one infection: an animal with another infection is left to the lower rule", Problems(anyNotInfected, HasNot(modInfection)), "1:- | 2:-");
+Check("«infected» and «not infected» are one axis: the second closes the list", Problems(anyInfected, anyNotInfected), $"1:- | 2:ASM.ValidationExhausts");
+Check("«sick» above «infected»: another axis — nothing to find", Problems(new DiseaseAnyPriorityRule(), anyInfected), "1:- | 2:-");
+Check("«infected» above «sick»: the same the other way round", Problems(anyInfected, new DiseaseAnyPriorityRule()), "1:- | 2:-");
+Check("«infected» above an injury and «with addiction» above an implant: the axes do not see one another", Problems(anyInfected, Has(cut)) + " / " + Problems(anyAddicted, Any(HediffAnyKind.Implant)), "1:- | 2:- / 1:- | 2:-");
+Check("«with addiction» above «has it» by one addiction: every animal with it is taken, the rule is redundant", Problems(anyAddicted, Has(alcohol)), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyAddicted, 1)}]");
+Check("«has it» by one addiction above «with addiction»: an animal with another addiction is left to the lower rule", Problems(Has(alcohol), anyAddicted), "1:- | 2:-");
+Check("«has it not» by one addiction above «without addictions»: every animal without addictions lacks this one too — the lower rule is redundant", Problems(HasNot(alcohol), anyNotAddicted), $"1:- | 2:ASM.ValidationRedundant[{Ref(HasNot(alcohol), 1)}]");
+Check("«has it» by an addiction above «maimed»: an addiction is no injury — nothing to find", Problems(Has(alcohol), anyMaimed), "1:- | 2:-");
 Check("a lone «sick»: nothing is found", Problems(new DiseaseAnyPriorityRule()), "1:-");
 CheckNoErrors("without an error in the log");
 
@@ -647,6 +728,12 @@ Check("«with an implant»", AnyCond(HediffAnyConditionKind.Implant).Label, "ASM
 Check("«without implants»", AnyCond(HediffAnyConditionKind.Implant, false).Label, "ASM.CondImplantAnyMissing");
 Check("«maimed»", AnyCond(HediffAnyConditionKind.LastingInjury).Label, "ASM.CondInjuryLastingHas");
 Check("«not maimed»", AnyCond(HediffAnyConditionKind.LastingInjury, false).Label, "ASM.CondInjuryLastingMissing");
+Check("the condition «infected» shares the rule's key", AnyCond(HediffAnyConditionKind.Infection).Label, "ASM.CondInfectionHas");
+Check("«not infected»", AnyCond(HediffAnyConditionKind.Infection, false).Label, "ASM.CondInfectionMissing");
+Check("the condition «missing body part»", AnyCond(HediffAnyConditionKind.MissingPart).Label, "ASM.CondMissingPartHas");
+Check("«all parts intact»", AnyCond(HediffAnyConditionKind.MissingPart, false).Label, "ASM.CondMissingPartMissing");
+Check("the condition «with addiction»", AnyCond(HediffAnyConditionKind.Addiction).Label, "ASM.CondAddictionHas");
+Check("«without addictions»", AnyCond(HediffAnyConditionKind.Addiction, false).Label, "ASM.CondAddictionMissing");
 CheckNoErrors("without an error in the log");
 
 Console.WriteLine("whom a condition matches");
@@ -671,6 +758,22 @@ Check("«not injured»: a cut, a scar, an implant under an effect, nothing, no p
     YesNo(condInjured.Matches(Carrying(cut)), condInjured.Matches(CarryingHediffs(Scar(cut))), condInjured.Matches(Carrying(pegLeg, drunk)), condInjured.Matches(Carrying()), condInjured.Matches(null)),
     "False/True/True/True/True");
 var condImplanted = AnyCond(HediffAnyConditionKind.Implant);
+var condInfected = AnyCond(HediffAnyConditionKind.Infection);
+Check("the condition «infected»: a wound infection, an infection without a sick thought, a cut, an addiction, nothing, no pawn",
+    YesNo(condInfected.Matches(Carrying(woundInfection)), condInfected.Matches(Carrying(modInfection)), condInfected.Matches(Carrying(cut)), condInfected.Matches(Carrying(alcohol)), condInfected.Matches(Carrying()), condInfected.Matches(null)),
+    "True/True/False/False/False/False");
+var condNoPart = AnyCond(HediffAnyConditionKind.MissingPart);
+Check("the condition «missing body part»: a missing part, a scar, nothing, no pawn", YesNo(condNoPart.Matches(Carrying(missing)), condNoPart.Matches(CarryingHediffs(Scar(cut))), condNoPart.Matches(Carrying()), condNoPart.Matches(null)), "True/False/False/False");
+var condAddicted = AnyCond(HediffAnyConditionKind.Addiction);
+Check("the condition «with addiction»: alcohol, drunkenness, nothing, no pawn", YesNo(condAddicted.Matches(Carrying(alcohol)), condAddicted.Matches(Carrying(drunk)), condAddicted.Matches(Carrying()), condAddicted.Matches(null)), "True/False/False/False");
+var condRound = AnyCond(HediffAnyConditionKind.Injury);
+Check("a click on the condition's caption goes the same round: injured → not injured → maimed → not maimed → infected → not infected → missing body part → all parts intact → with addiction → without addictions → injured",
+    string.Join(" → ", Enumerable.Range(0, 11).Select(_ => { var caption = condRound.Label; condRound.ChangeVariant(); return caption; })),
+    "ASM.CondInjuryAnyHas → ASM.CondInjuryAnyMissing → ASM.CondInjuryLastingHas → ASM.CondInjuryLastingMissing → ASM.CondInfectionHas → ASM.CondInfectionMissing → ASM.CondMissingPartHas → ASM.CondMissingPartMissing → ASM.CondAddictionHas → ASM.CondAddictionMissing → ASM.CondInjuryAnyHas");
+var condImplantRound = AnyCond(HediffAnyConditionKind.Implant);
+Check("the implant condition is outside the round: its click turns «has» alone",
+    string.Join(" → ", Enumerable.Range(0, 4).Select(_ => { var caption = condImplantRound.Label; condImplantRound.ChangeVariant(); return caption; })),
+    "ASM.CondImplantAnyHas → ASM.CondImplantAnyMissing → ASM.CondImplantAnyHas → ASM.CondImplantAnyMissing");
 Check("«with an implant»: an added part, an implant, an injury", YesNo(condImplanted.Matches(Carrying(pegLeg)), condImplanted.Matches(Carrying(joywire)), condImplanted.Matches(Carrying(missing))), "True/True/False");
 Check("a pawn without its health is matched by the negative conditions only", YesNo(condInjured.Matches(noHealth), HasNotCond(cut).Matches(noHealth), HasCond(cut).Matches(noHealth)), "True/True/False");
 var cloneSource = HasCond(cut);
@@ -741,14 +844,25 @@ else
         "Hediff_Injury" => typeof(Hediff_Injury),
         "Hediff_Pregnant" => typeof(Hediff_Pregnant),
         "Hediff_MissingPart" => typeof(Hediff_MissingPart),
+        "Hediff_Addiction" => typeof(Hediff_Addiction),
         // Every other class of the game's descends from HediffWithComps, and none from an injury's.
         _ => typeof(HediffWithComps)
     };
-    var gameDefs = rows.Select(row => Def(row[0], row[1], sick: row[3] == "true", part: row[4] == "true", hediffClass: ClassOf(row[2]))).ToArray();
+    var gameDefs = rows.Select(row => Def(row[0], row[1], sick: row[3] == "true", part: row[4] == "true", hediffClass: ClassOf(row[2]), infection: row.Length > 6 && row[6] == "true")).ToArray();
     ListDefs(gameDefs);
 
     var wrongKind = rows.Where((row, index) => gameDefs[index].GetKind().ToString() != row[5]).Select(row => row[0]).ToArray();
     Check("the kind of each of the game's defs", $"{gameDefs.Length} defs, wrong: {wrongKind.Length}{(wrongKind.Length > 0 ? " (" + string.Join(", ", wrongKind) + ")" : "")}", $"{rows.Length} defs, wrong: 0");
+    // The rules by any of the categories against the game's own defs of them, named here from the game's data — not
+    // read off the table's column the stand-in defs were built by: the table and the rules together must pick exactly these.
+    var infectionDefs = gameDefs.Where(def => Any(HediffAnyKind.Infection).Matches(Carrying(def))).Select(def => def.defName).OrderBy(name => name).ToArray();
+    Check("the rule by any infection picks the game's twelve infection defs and no other", string.Join(", ", infectionDefs), "Animal_Flu, Animal_Plague, FibrousMechanites, Flu, GutWorms, Malaria, MuscleParasites, Plague, ScariaInfection, SensoryMechanites, SleepingSickness, WoundInfection");
+    var addictionDefs = gameDefs.Where(def => Any(HediffAnyKind.Addiction).Matches(Carrying(def))).Select(def => def.defName).OrderBy(name => name).ToArray();
+    Check("the rule by any addiction picks the game's seven addiction defs and no other — by the class of the table", string.Join(", ", addictionDefs), "AlcoholAddiction, AmbrosiaAddiction, GoJuiceAddiction, LuciferiumAddiction, PsychiteAddiction, SmokeleafAddiction, WakeUpAddiction");
+    var missingPartDefs = gameDefs.Where(def => Any(HediffAnyKind.MissingPart).Matches(Carrying(def))).Select(def => def.defName).ToArray();
+    Check("the rule by any missing body part picks the game's one def of the missing-part class and no other", string.Join(", ", missingPartDefs), "MissingBodyPart");
+    // Two different columns of the table: the infection mark and the sick thought.
+    Check("every marked def of the game makes a sick thought — an infected animal is sick", $"{infectionDefs.Length - gameDefs.Count(def => def.isInfection && def.makesSickThought)} marked without it", "0 marked without it");
     Console.WriteLine("  " + string.Join(", ", Enum.GetNames<HediffKind>().Select(kind => $"{kind}: {gameDefs.Count(def => def.GetKind().ToString() == kind)}")));
 
     // The label a def is shown under: its own, and the defName in parentheses when another def of its kind has the
@@ -800,13 +914,14 @@ else
 
 Console.WriteLine("the closure against an enumeration of the animals");
 // Every animal over the defs the rules may name — an injury each absent, a wound, a scar or both; an implant present or
-// absent; a body part that is gone (`lastingAlone`) present or absent — and over one no rule names. A rule is redundant
-// when no animal comes to it first; it exhausts the list when some animal comes to it first and none is left after it.
+// absent; a body part that is gone (`lastingAlone`) present or absent — and over one no rule names, of the same shape
+// (`unnamedLastingAlone` — another body part that is gone). A rule is redundant when no animal comes to it first; it
+// exhausts the list when some animal comes to it first and none is left after it.
 // Every ordered list of the rule kinds up to three rules long, then random longer ones: the validator must say the same
-// of each rule.
-void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool woundsAndScars, int randomLists, HediffDef[]? lastingAlone = null)
+// of each rule. `single` is the kind of the axis of one state the rules by any hediff of it count — the implant's.
+void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool woundsAndScars, int randomLists, HediffDef[]? lastingAlone = null, HediffDef? unnamedLastingAlone = null, HediffAnyKind single = HediffAnyKind.Implant)
 {
-    var bits = named.Length * (woundsAndScars ? 2 : 1) + (lastingAlone?.Length ?? 0) + (woundsAndScars ? 2 : 1);
+    var bits = named.Length * (woundsAndScars ? 2 : 1) + (lastingAlone?.Length ?? 0) + (unnamedLastingAlone == null ? 0 : 1) + (woundsAndScars ? 2 : 1);
     var animals = Enumerable.Range(0, 1 << bits).Select(state =>
     {
         List<Hediff> carried = [];
@@ -834,6 +949,12 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
         if ((state & (1 << bit)) != 0) carried.Add(Make(unnamed));
         bit++;
 
+        if (unnamedLastingAlone != null)
+        {
+            if ((state & (1 << bit)) != 0) carried.Add(Make(unnamedLastingAlone));
+            bit++;
+        }
+
         if (woundsAndScars && (state & (1 << bit)) != 0) carried.Add(Scar(unnamed));
 
         return CarryingHediffs([.. carried]);
@@ -848,7 +969,10 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
 
         if (woundsAndScars) kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = HediffAnyKind.LastingInjury });
 
-        kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = woundsAndScars ? HediffAnyKind.Injury : HediffAnyKind.Implant });
+        // The rule by any body part that is gone needs a part no rule names: without one every animal of the state carries the named part.
+        if (unnamedLastingAlone != null) kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = HediffAnyKind.MissingPart });
+
+        kinds.Add(() => new HediffAnyPriorityRule { has = has, kind = woundsAndScars ? HediffAnyKind.Injury : single });
     }
 
     // «R» — never the first to take an animal: redundant; «E» exhausting; «D» — a rule with a twin: it carries the
@@ -928,8 +1052,10 @@ void AgainstEnumeration(string what, HediffDef[] named, HediffDef unnamed, bool 
 }
 
 AgainstEnumeration("injuries", [cut, burn, psychic], executionCut, woundsAndScars: true, randomLists: 4000);
-AgainstEnumeration("injuries with a body part that is gone", [cut, burn], executionCut, woundsAndScars: true, randomLists: 4000, lastingAlone: [missing]);
+AgainstEnumeration("injuries with a body part that is gone", [cut, burn], executionCut, woundsAndScars: true, randomLists: 4000, lastingAlone: [missing], unnamedLastingAlone: otherMissing);
 AgainstEnumeration("implants", [pegLeg, joywire, Def("Chip", "chip", part: true)], Def("OtherImplant", "other implant", part: true), woundsAndScars: false, randomLists: 3000);
+AgainstEnumeration("infections", [woundInfection, malariaInfection], modInfection, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Infection);
+AgainstEnumeration("addictions", [alcohol, luciferium], otherAddiction, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Addiction);
 CheckNoErrors("without an error in the log");
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;

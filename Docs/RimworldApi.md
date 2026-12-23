@@ -18,6 +18,7 @@
 - **«Болен»** — `HediffSet.AnyHediffMakesSickThought` (флаг `HediffDef.makesSickThought` + `Visible`); тот же критерий, которым ваниль помечает больных животных в торговле и караване. Сам флаг подходит только для перебора def'ов (список болезней в меню правил).
 - **`RimWorld.CompEggLayer`**: `eggProgress` и счётчик оплодотворения приватные; публичны `NextEggType()` (отвечает по счётчику) и `CanLayNow`. `eggProgress` читается рефлексией.
 - **`Verse.Hediff_MissingPart`** — отсутствующая конечность.
+- **`Verse.HediffDef.isInfection`** — поле определения; в данных игры его несут наследники `InfectionBase` (инфекция раны, скариа, грипп, чума, малярия, сонная болезнь, глисты, паразиты мышц, механиты), у всех есть `makesSickThought`. Класса `Hediff_Spreading` в игре нет. **`Verse.HediffDef.IsAddiction`** — свойство только для чтения: `typeof(Hediff_Addiction).IsAssignableFrom(hediffClass)`; на пустом классе — `false`.
 - **Описание хедиффа** — `HediffDef.Description` (свойство самого `HediffDef`; `Def.Description` в игре нет): `descriptionShort`, если он задан, иначе `description`; пусто, когда описания нет. Его показывает подсказка правила об одном хедиффе (`BasePriorityRule.GetInfoTip`, `SpecialListCondition.GetInfoTip`). Текст черты с модификаторами стадий (`stages[*].statOffsets` / `statFactors` / `capMods`) считает `TraitDisplay.GetTip` интеграции (`Docs/AnimalTraitsSystem.md`); форматы — `StatModifier.ValueToStringAsOffset` и `float.ToStringByStyle(ToStringStyle.PercentZero, ToStringNumberSense.Offset)` (`Verse.GenText`).
 
 ## Дрессировка

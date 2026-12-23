@@ -60,6 +60,12 @@ public static class ASMKeys
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
     public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
     public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
+    public const string CondAddictionHas = "ASM.CondAddictionHas";
+    public const string CondAddictionMissing = "ASM.CondAddictionMissing";
+    public const string CondInfectionHas = "ASM.CondInfectionHas";
+    public const string CondInfectionMissing = "ASM.CondInfectionMissing";
+    public const string CondMissingPartHas = "ASM.CondMissingPartHas";
+    public const string CondMissingPartMissing = "ASM.CondMissingPartMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasDisease = "ASM.CondHasDisease";
     public const string CondHasSub = "ASM.CondHasSub";

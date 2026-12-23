@@ -67,6 +67,12 @@
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
   <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
   <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
+  <ASM.CondAddictionHas>С зависимостью</ASM.CondAddictionHas>
+  <ASM.CondAddictionMissing>Без зависимостей</ASM.CondAddictionMissing>
+  <ASM.CondInfectionHas>Инфицировано</ASM.CondInfectionHas>
+  <ASM.CondInfectionMissing>Не инфицировано</ASM.CondInfectionMissing>
+  <ASM.CondMissingPartHas>Отсутствует часть тела</ASM.CondMissingPartHas>
+  <ASM.CondMissingPartMissing>Все части на месте</ASM.CondMissingPartMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>

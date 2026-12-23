@@ -217,9 +217,13 @@
   классы в `Rules/Disease/`, у остальных видов — общие в `Rules/Hediff/`: `HediffPriorityRule` по одному
   хедиффу (правило по одной травме не различает заживающую и постоянную) и «любой из вида»
   `HediffAnyPriorityRule` — перечисление `HediffAnyKind` в `Common/HediffAnyKind.cs` (Injury,
-  LastingInjury, Implant). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
+  LastingInjury, Implant, Infection, MissingPart, Addiction). Травмы дают два правила «любой из вида»: «Ранено» — животное несёт хоть одну
   травму, которая ещё заживает, «Травмировано» — хоть одну постоянную травму (шрам — травма, ставшая
-  постоянной, — или отсутствующую часть тела); в меню «Травмы» стоит после пункта «Раны».
+  постоянной, — или отсутствующую часть тела); в меню «Травмы» стоит после пункта «Раны». Ещё три
+  категории — по признакам самого определения хедиффа: «Инфицировано» (`HediffDef.isInfection`),
+  «Отсутствует часть тела» (класс `Hediff_MissingPart`), «С зависимостью» (`HediffDef.IsAddiction` — класс
+  `Hediff_Addiction`); у каждой варианты «есть»/«нет», клик по строке перебирает их кольцом — «есть», «нет»,
+  следующая категория; имплант вне кольца, его клик переворачивает только «есть»/«нет».
   Подменю
   хедиффов — `HediffMenuDefs`, подписи с различением тёзок — `HediffDisplay`; ни то, ни другое не ходит
   по базе def'ов на каждой отрисовке. Файловый тип `Hediff` отклоняет болезнь с ошибкой в логе: правило
@@ -227,12 +231,15 @@
   `IRuleDefsSource`/`IConditionDefsSource` — интеграция так заявляет черты своего мода, мод — беременность
   (`PregnancyRuleDefsSource` в `KindPrioritySettings/Rules/Pregnancy/`, `PregnancyConditionDefsSource` в
   `SpecialSettings/Conditions/Pregnancy/`); подменю хедиффов такие def'ы пропускает. Группы валидации:
-  `InjuryRuleGroup` считает два состояния животного (заживающие травмы и постоянные), `ImplantRuleGroup`
-  и `HealthRuleGroup` — одно; общая база `HediffSetRuleGroup` (`Validation/Validators/ClosureValidator/`)
+  `InjuryRuleGroup` считает три состояния животного (заживающие травмы, постоянные и отсутствующие части
+  тела — третье лежит во втором, `HediffSetRuleGroup.IsPartWithin`), `ImplantRuleGroup`,
+  `InfectionRuleGroup`, `AddictionRuleGroup` и `HealthRuleGroup` — одно; правило по одному хедиффу называет
+  и оси категорий по признакам определения (`isInfection`, `IsAddiction`), каким бы пунктом меню оно ни
+  добавлено; общая база `HediffSetRuleGroup` (`Validation/Validators/ClosureValidator/`)
   решает один вопрос — осталось ли животное, которого не берут заявки правил выше (правило избыточно,
   когда такого животного нет для него; исчерпывает список, когда его нет ни для какого). Условия особых
   списков по тем же хедиффам — свои классы в `SpecialSettings/Conditions/Hediff/` (`HediffCondition`,
-  `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано»; вид хедиффа —
+  `HediffAnyCondition` — «Ранено»/«Не ранено» и «Травмировано»/«Не травмировано», те же три категории тем же кольцом; вид хедиффа —
   `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
   вида» — перечисление `HediffAnyConditionKind` (`SpecialSettings/Common/HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов

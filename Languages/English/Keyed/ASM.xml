@@ -67,6 +67,12 @@
   <ASM.CondInjuryAnyMissing>Not injured</ASM.CondInjuryAnyMissing>
   <ASM.CondInjuryLastingHas>Maimed</ASM.CondInjuryLastingHas>
   <ASM.CondInjuryLastingMissing>Not maimed</ASM.CondInjuryLastingMissing>
+  <ASM.CondAddictionHas>With addiction</ASM.CondAddictionHas>
+  <ASM.CondAddictionMissing>Without addictions</ASM.CondAddictionMissing>
+  <ASM.CondInfectionHas>Infected</ASM.CondInfectionHas>
+  <ASM.CondInfectionMissing>Not infected</ASM.CondInfectionMissing>
+  <ASM.CondMissingPartHas>Missing body part</ASM.CondMissingPartHas>
+  <ASM.CondMissingPartMissing>All parts intact</ASM.CondMissingPartMissing>
   <ASM.CondImplantAnyHas>With implant</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>

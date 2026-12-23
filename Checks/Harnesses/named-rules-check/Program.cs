@@ -154,6 +154,9 @@ static string ByHediff(BasePriorityRule rule) => rule switch
     HediffPriorityRule { hediff: not null } specific => $"{(specific.has ? "has" : "no")} {specific.hediff.defName}",
     HediffAnyPriorityRule { kind: HediffAnyKind.LastingInjury } lasting => lasting.has ? "lasting" : "no lasting",
     HediffAnyPriorityRule { kind: HediffAnyKind.Injury } wounded => wounded.has ? "wounded" : "not wounded",
+    HediffAnyPriorityRule { kind: HediffAnyKind.MissingPart } noPart => noPart.has ? "no part" : "all parts",
+    HediffAnyPriorityRule { kind: HediffAnyKind.Infection } infected => infected.has ? "infected" : "not infected",
+    HediffAnyPriorityRule { kind: HediffAnyKind.Addiction } addicted => addicted.has ? "addicted" : "no addictions",
     HediffAnyPriorityRule any => any.has ? "has an implant" : "no implants",
     _ => rule.GetType().Name,
 };
@@ -246,10 +249,11 @@ var health = new World
 };
 
 // Injuries: a cut and a burn — each a wound that still heals or a scar —, a body part that is gone (lasting alone)
-// and a wound no rule names, a scar of it included.
+// and another one no rule names — the rule by any of them needs one —, and a wound no rule names, a scar of it included.
 var cut = Def("Cut", hediffClass: typeof(Hediff_Injury));
 var burn = Def("Burn", hediffClass: typeof(Hediff_Injury));
 var missingPart = Def("MissingBodyPart", hediffClass: typeof(Hediff_MissingPart));
+var otherMissing = Def("OtherMissingBodyPart", hediffClass: typeof(Hediff_MissingPart));
 var otherWound = Def("OtherWound", hediffClass: typeof(Hediff_Injury));
 var injuryAnimals = new List<Pawn>();
 
@@ -259,9 +263,12 @@ for (int c = 0; c < 4; c++)
     {
         for (int m = 0; m < 2; m++)
         {
-            for (int o = 0; o < 4; o++)
+            for (int n = 0; n < 2; n++)
             {
-                injuryAnimals.Add(Carrying([.. Of(cut, c), .. Of(burn, b), .. Of(missingPart, m), .. Of(otherWound, o)]));
+                for (int o = 0; o < 4; o++)
+                {
+                    injuryAnimals.Add(Carrying([.. Of(cut, c), .. Of(burn, b), .. Of(missingPart, m), .. Of(otherMissing, n), .. Of(otherWound, o)]));
+                }
             }
         }
     }
@@ -273,6 +280,9 @@ injuryKinds.Add(("wounded", () => new HediffAnyPriorityRule { has = true, kind =
 injuryKinds.Add(("not wounded", () => new HediffAnyPriorityRule { has = false, kind = HediffAnyKind.Injury }));
 injuryKinds.Add(("lasting", () => new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.LastingInjury }));
 injuryKinds.Add(("no lasting", () => new HediffAnyPriorityRule { has = false, kind = HediffAnyKind.LastingInjury }));
+// A body part that is gone is the third state of the injury axis.
+injuryKinds.Add(("no part", () => new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.MissingPart }));
+injuryKinds.Add(("all parts", () => new HediffAnyPriorityRule { has = false, kind = HediffAnyKind.MissingPart }));
 
 var injuries = new World
 {

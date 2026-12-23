@@ -47,6 +47,7 @@ $rows = foreach ($key in $all.Keys) {
         Def = [string]$h.defName; Label = (Effective $h 'label'); Class = (Effective $h 'hediffClass')
         Sick = (Effective $h 'makesSickThought'); Bad = (Effective $h 'isBad'); Part = (Effective $h 'countsAsAddedPartOrImplant')
         Tend = (Effective $h 'tendable'); Scenario = (Effective $h 'scenarioCanAdd'); Parent = ($h.GetAttribute('ParentName'))
+        Infection = (Effective $h 'isInfection')
     }
 }
 $rows | Export-Csv -NoTypeInformation -Encoding UTF8 (Join-Path $PSScriptRoot 'effective.csv')
