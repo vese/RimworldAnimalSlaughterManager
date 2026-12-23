@@ -43,7 +43,7 @@
 -- The state is two lines of the log, written by "Log rule problems state" and read back through effects.logs - the bridge
 -- lists the lines of one call newest first: the messages line is the first entry, the state line the second:
 --   "[ASM] alert-check: map <i> | window <none | line k on map m> | report <0|1> | presets <n> | alert <active|inactive>"
---   "[ASM] alert-check messages: <n>" - the number of the messages the game holds live (compared only until the player's
+--   "[ASM] alert-check: messages: <n>" - the number of the messages the game holds live (compared only until the player's
 --   first closing: a message lives about 13 s; after it the number goes to the ok line as a fact).
 -- What it does not check (by hand): the alert at the edge of the screen and its text; the click of the mouse on the alert
 -- ("click" calls the alert's own step); the sounds of the switch and of the closing; the look of the message and of the
@@ -77,12 +77,12 @@ local L41 = "| window line 4 on map 1 | report 0 | presets 0 | alert active"
 local L31I = "| window line 3 on map 1 | report 0 | presets 0 | alert inactive"
 local RA = "| window none | report 1 | presets 0 | alert active"
 local RI = "| window none | report 1 | presets 0 | alert inactive"
-local M0 = "[ASM] alert-check messages: 0"
-local M1 = "[ASM] alert-check messages: 1"
-local SEED0 = "[ASM] alert-check seed: map 0 | ring Cow 2, Chicken 2 | other 0"
-local SEED1 = "[ASM] alert-check seed: map 1 | ring Cow 2, Chicken 2 | other 0"
-local PRESETS1 = "[ASM] alert-check presets: 1 on the stack"
-local RESTORED = "[ASM] alert-check restore: state restored | map 0 | map 1"
+local M0 = "[ASM] alert-check: messages: 0"
+local M1 = "[ASM] alert-check: messages: 1"
+local SEED0 = "[ASM] alert-check: seed: map 0 | ring Cow 2, Chicken 2 | other 0"
+local SEED1 = "[ASM] alert-check: seed: map 1 | ring Cow 2, Chicken 2 | other 0"
+local PRESETS1 = "[ASM] alert-check: presets: 1 on the stack"
+local RESTORED = "[ASM] alert-check: restore: state restored | map 0 | map 1"
 
 -- @phase start
 -- 1. the debug game starts (28 to 59 s on this machine): the phase holds the start and the pause only.
@@ -1334,22 +1334,30 @@ else
     local op = rb.call("rimworld/open_mod_settings", { modId = mod })
     local opOk = false
     local opWhy = "-"
-    local opTop = "none"
     local opAfter = nil
+    local opSeen = false
+    local opCount = "?"
     if op.result ~= nil then
         opOk = op.result.success or false
         opWhy = op.result.message or (op.message or "-")
         opAfter = op.result.after
     end
+    -- on a map the windows of the Super layer (ImmediateWindow) lie over the dialog: topWindowType names one of them, so
+    -- the window of the settings is looked up in the list of the windows of the answer
     if opAfter ~= nil then
-        opTop = opAfter.topWindowType or "none"
+        opCount = opAfter.windowCount or "?"
+        for i, w in ipairs(opAfter.windows or {}) do
+            if w.type == SETTINGS_WINDOW then
+                opSeen = true
+            end
+        end
     end
     checks = checks + 1
-    if opOk == true and opTop == SETTINGS_WINDOW and upVal == false then
-        rb.print("ok settings window: top " .. opTop)
+    if opOk == true and opSeen == true and upVal == false then
+        rb.print("ok settings window: " .. SETTINGS_WINDOW .. " is on the window stack (" .. opCount .. " windows), showRuleProblemsAlert false in memory")
     else
         failures = failures + 1
-        rb.print("FAIL settings window: top " .. opTop .. " (" .. opWhy .. "); in memory " .. (upVal == true and "true" or (upVal == false and "false" or "?")) .. " (" .. upWhy .. "), expected top " .. SETTINGS_WINDOW .. " and false")
+        rb.print("FAIL settings window: open " .. (opOk and "ok" or ("failed: " .. opWhy)) .. ", window " .. SETTINGS_WINDOW .. " on the stack " .. (opSeen and "yes" or "no") .. ", in memory " .. (upVal == true and "true" or (upVal == false and "false" or "?")) .. ", expected ok, yes, false")
     end
     local cl = rb.call("rimworld/close_window", { windowType = SETTINGS_WINDOW })
     local clOk = false
