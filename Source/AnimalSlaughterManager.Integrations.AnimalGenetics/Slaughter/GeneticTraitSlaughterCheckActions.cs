@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using LudeonTK;
@@ -19,9 +18,10 @@ namespace ASM;
 /// values read back, the game's list, and the lines of the engine's own journal of the choice. Developer menu: ASM /
 /// Genetic trait slaughter check: &lt;case&gt;; a developer action only — nothing of the player's interface.
 /// A case replaces the kind's settings of the map and the game's config of the kind. Before the first change on a map
-/// the actions keep what was there — once per map — and "Genetic trait slaughter check: restore" puts it back and takes
-/// out the animals the check made. An animal of anyone's that merely carries a name of the check is not touched: the
-/// actions know their own animals.
+/// the actions keep what was there — once per map — and "Genetic trait slaughter check: restore" puts it back, takes
+/// out the animals the check made, and forgets what was kept: the next case keeps the map afresh. A case stands back,
+/// changing nothing, without the mod's genetic traits or while the map has an animal of the kind the check did not make.
+/// An animal of anyone's that merely carries a name of the check is not touched: the actions know their own animals.
 /// </summary>
 internal static class GeneticTraitSlaughterCheckActions
 {
@@ -42,8 +42,9 @@ internal static class GeneticTraitSlaughterCheckActions
     // The dash the journal writes between an animal's name and its facts.
     private const char JournalDash = '\u2014';
 
-    // The engine's journal as the game's log got it: its message — the summary line first, the lines under it. The summary
-    // is an argument of the engine's write and the journal keeps only the lines under it.
+    // The engine's journal as the game's log got it: the message of the engine's own write — the summary line first, the
+    // lines under it. The summary is an argument of the engine's write and the journal keeps only the lines under it, so
+    // the whole of the journal is read from the message.
     private const string JournalHead = "[ASM] Slaughter list: ";
     private const string ModTag = "[ASM] ";
     private static string? capturedLogText;
@@ -118,15 +119,9 @@ internal static class GeneticTraitSlaughterCheckActions
         }
 
         var kind = ThingDefOf.Cow;
-        var state = GetState(map, kind);
-        var animals = new List<Pawn>
-        {
-            GetAnimal(map, kind, state, 0, LowName, LowAge, LowShare),
-            GetAnimal(map, kind, state, 1, NormName, NormAge, 1f),
-            GetAnimal(map, kind, state, 2, HighName, HighAge, HighShare),
-        };
 
-        // The case's rules go by the first genetic trait of the mod: counted for every animal.
+        // The case's rules go by the first genetic trait of the mod: counted for every animal. Without it — the mod is
+        // off or counts nothing — the case stands back before anything on the map is touched.
         var geneticTrait = AgApi.GetGeneticTraits().FirstOrDefault();
 
         if (geneticTrait == null)
@@ -134,6 +129,28 @@ internal static class GeneticTraitSlaughterCheckActions
             LogHelper.Message(null, "gt-check " + caseName + ": Animal Genetics counts no genetic trait");
             return;
         }
+
+        // The case's limits count every animal of the kind the map's slaughter list is built of, the player's own
+        // included, and restore cannot bring back what the game slaughtered of them: the case stands back while the map
+        // has one the check did not make. It stands back before anything is changed and before the state is kept — the
+        // line tells what the map holds, and nothing is saved for restore.
+        States.TryGetValue(map, out var kept);
+        int foreign = GetForeignCount(map, kind, kept);
+
+        if (foreign > 0)
+        {
+            LogHelper.Message(null, "gt-check " + caseName + ": refused - " + foreign +
+                (foreign == 1 ? " animal of the kind on the map is" : " animals of the kind on the map are") + " not the check's own | " + DescribeKind(map, kind));
+            return;
+        }
+
+        var state = GetState(map, kind);
+        var animals = new List<Pawn>
+        {
+            GetAnimal(map, kind, state, 0, LowName, LowAge, LowShare),
+            GetAnimal(map, kind, state, 1, NormName, NormAge, 1f),
+            GetAnimal(map, kind, state, 2, HighName, HighAge, HighShare),
+        };
 
         // The values as the rules read them, read back after the writing.
         var values = new StringBuilder("gt-check: values");
@@ -371,28 +388,55 @@ internal static class GeneticTraitSlaughterCheckActions
         SettingsChangeTracker.Raise();
         mgr.Notify_ConfigChanged();
 
-        var kindSettingsNow = settings.kindSettings.TryGetValue(kind, out var held) && held != null ? held : null;
-        int priority = kindSettingsNow == null ? 0 : kindSettingsNow.prioritySettings.ruleSets.Values.Sum(ruleSet => ruleSet.rules?.Count ?? 0);
-        int protect = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.protectRules.rules.Count;
-        int cull = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.forceCullRules.rules.Count;
+        var (priority, protect, cull) = CountRules(settings.kindSettings.TryGetValue(kind, out var held) && held != null ? held : null);
         var configNow = mgr.configs.FirstOrDefault(config => config != null && config.animal == kind);
         int made = restored && state != null ? state.Animals.Count(pawn => pawn != null && !pawn.Destroyed && map.mapPawns.AllPawnsSpawned.Contains(pawn)) : 0;
         int named = map.mapPawns.AllPawnsSpawned.Count(pawn => pawn.def == kind && IsNamedOfTheCheck(pawn));
 
         LogHelper.Message(null, "gt-check restore: state " + (restored ? "restored" : "nothing saved") + " | priority " + priority + " | protect " + protect + " | cull " + cull);
         // The config as it is now, and as the state keeps it — what it held before the check's first change. The game
-        // itself gives every kind of animal a config when a map is loaded (AutoSlaughterManager.TryPopulateMissingAnimals):
-        // on a loaded map the kind had one before the check, and restore gives it back what it held.
+        // itself gives every kind of animal a config: the manager's constructor does (AutoSlaughterManager — a call of
+        // TryPopulateMissingAnimals) and its ExposeData repeats after a load. On any map the kind had one before the
+        // check, and restore gives it back what it held.
         string before = !restored || state == null ? "nothing saved" : state.Config == null ? "none" : DescribeSavedConfig(state);
 
         LogHelper.Message(null, "gt-check restore: config " + (configNow == null ? "none" : DescribeConfig(configNow)) + " | before " + before);
         LogHelper.Message(null, "gt-check restore: game list " + GetNames(mgr.AnimalsToSlaughter.Where(pawn => pawn.def == kind).Select(pawn => pawn.LabelShort).ToList()));
         LogHelper.Message(null, "gt-check restore: animals " + made + " | named " + named);
+
+        // The state is forgotten only now, with the lines written: a case after this one keeps the map afresh.
+        States.Remove(map);
     }
 
     // Whether the animal carries one of the check's names — of anyone's: counted by restore, never taken by a case.
     private static bool IsNamedOfTheCheck(Pawn pawn) =>
         pawn.Name is NameSingle single && (single.Name == LowName || single.Name == NormName || single.Name == HighName);
+
+    // The animals the map's slaughter list is built of — the player's spawned animals, as the engine's own build takes
+    // them — of the kind, less the animals the check made itself (the state's; none without a state).
+    private static int GetForeignCount(Map map, ThingDef kind, MapState? state)
+    {
+        var own = state?.Animals;
+
+        return map.mapPawns.SpawnedColonyAnimals.Count(pawn => pawn.def == kind && (own == null || !own.Contains(pawn)));
+    }
+
+    // The kind's rules of the map by count: the priority rules of every bucket and both special lists; none without settings.
+    private static (int Priority, int Protect, int Cull) CountRules(KindSettings? kindSettings) =>
+        kindSettings == null ? (0, 0, 0) : (
+            kindSettings.prioritySettings.ruleSets.Values.Sum(ruleSet => ruleSet.rules?.Count ?? 0),
+            kindSettings.specialRules.protectRules.rules.Count,
+            kindSettings.specialRules.forceCullRules.rules.Count);
+
+    // The kind's settings and the game's config of the kind as the map holds them now — of a refusal, to tell that
+    // nothing was changed.
+    private static string DescribeKind(Map map, ThingDef kind)
+    {
+        var (priority, protect, cull) = CountRules(map.GetComponent<ASM_MapComp>().settings.kindSettings.TryGetValue(kind, out var held) && held != null ? held : null);
+        var config = map.autoSlaughterManager.configs.FirstOrDefault(candidate => candidate != null && candidate.animal == kind);
+
+        return "priority " + priority + " | protect " + protect + " | cull " + cull + " | config " + (config == null ? "none" : DescribeConfig(config));
+    }
 
     private static string DescribeConfig(AutoSlaughterConfig config) =>
         DescribeConfigValues(config.maxTotal, config.maxMales, config.maxMalesYoung, config.maxFemales, config.maxFemalesYoung, config.allowSlaughterBonded, config.allowSlaughterPregnant);
@@ -442,44 +486,25 @@ internal static class GeneticTraitSlaughterCheckActions
             GetNames(map.mapPawns.SpawnedColonyAnimals.Where(pawn => !animals.Contains(pawn))
                 .Select(pawn => pawn.def.defName + " (" + pawn.LabelShort + ")").ToList()));
 
+        // The journal as the game's log got it, line by line — the message of the engine's write, unaltered: a line goes to
+        // the check without its indentation, and the dash between an animal's name and its facts as a hyphen: the text of
+        // a scenario is ASCII. The summary line is the message's first line; the lines under it are the journal's own.
         if (capturedLogText != null)
         {
-            LogHelper.Message(null, "gt-check " + caseName + ": journal " +
-                capturedLogText.Split('\n')[0].Trim().Replace(JournalDash, '-').Substring(ModTag.Length));
-        }
+            string[] journalLines = capturedLogText.Split('\n');
 
-        foreach (var line in GetJournalLines(log))
-        {
-            LogHelper.Message(null, "gt-check " + caseName + ": journal " + line);
-        }
-    }
-
-    // The journal the engine collected for this build: its own text, nothing assembled here. The engine keeps its lines
-    // in a private field, read as they are — the engine's assembly is not the check's to change. A line goes to the
-    // check without its indentation, and the dash between an animal's name and its facts as a hyphen: the text of a
-    // scenario is ASCII. The game's log holds the journal exactly as it was written, its head line — the summary, an
-    // argument of the engine's write — included: that line is not among the collected ones and is not given to the check.
-    private static List<string> GetJournalLines(SlaughterSelectionLog log)
-    {
-        var lines = new List<string>();
-        var builder = (StringBuilder?)typeof(SlaughterSelectionLog).GetField("lines", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(log);
-
-        if (builder == null)
-        {
-            return lines;
-        }
-
-        foreach (var line in builder.ToString().Split('\n'))
-        {
-            string text = line.Trim().Replace(JournalDash, '-');
-
-            if (text.Length > 0)
+            for (int i = 0; i < journalLines.Length; i++)
             {
-                lines.Add(text);
+                string text = journalLines[i].Trim().Replace(JournalDash, '-');
+
+                if (text.Length == 0)
+                {
+                    continue;
+                }
+
+                LogHelper.Message(null, "gt-check " + caseName + ": journal " + (i == 0 ? text.Substring(ModTag.Length) : text));
             }
         }
-
-        return lines;
     }
 
     // The engine's journal only: its message starts with the mod's tag and the engine's own words — with a map the map's
