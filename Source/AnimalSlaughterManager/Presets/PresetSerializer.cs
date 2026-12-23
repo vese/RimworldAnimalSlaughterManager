@@ -77,7 +77,7 @@ public static class PresetSerializer
 
         if (file != null && file.Version > PresetFormat.CurrentVersion)
         {
-            Log.Warning("ASM: skipped a preset saved by a newer mod version.");
+            LogHelper.Warning(null, "skipped a preset saved by a newer mod version.");
             return null;
         }
 
@@ -111,7 +111,7 @@ public static class PresetSerializer
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] A preset text is not XML: {ex}");
+            LogHelper.Error(null, $"A preset text is not XML: {ex}");
         }
 
         return null;
@@ -144,7 +144,7 @@ public static class PresetSerializer
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] Could not read {what}: {ex}");
+            LogHelper.Error(null, $"Could not read {what}: {ex}");
             return null;
         }
     }

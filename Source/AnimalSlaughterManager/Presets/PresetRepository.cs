@@ -202,7 +202,7 @@ public static class PresetRepository
 
         if (text == null)
         {
-            Log.Error($"[ASM] The preset file \"{entry.name}\" is not found: {entry.path}");
+            LogHelper.Error(null, $"The preset file \"{entry.name}\" is not found: {entry.path}");
         }
 
         var file = PresetSerializer.Deserialize(text) ?? new PresetFile { Version = 1, Scope = entry.scope, Content = text ?? string.Empty };

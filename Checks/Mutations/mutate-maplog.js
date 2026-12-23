@@ -1,6 +1,6 @@
 // Breaks one line of "every line of the log about a map names the map first, as the game's own log does" on purpose: a
 // harness that stays green on a broken build is no check. The caller backs the files up and restores them.
-//   node mutate-maplog.js <worktree> <M1..M22>
+//   node mutate-maplog.js <worktree> <M1..M29>
 const fs = require('fs');
 const path = require('path');
 
@@ -16,6 +16,8 @@ const preferences = core + 'Settings/Shared/PreferenceSettings/BasePreferenceSet
 const special = core + 'Settings/KindSettings/SpecialSettings/';
 const set = special + 'SpecialRulesSet.cs';
 const rules = special + 'SpecialRulesSettings.cs';
+const legacy = core + 'Legacy/KindSettings/LegacySavedSpecialRules.cs';
+const egg = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once).
 const mutations = {
@@ -53,10 +55,20 @@ const mutations = {
   // the handing down does not skip it / the kind asked for before that pass does not get fresh settings.
   M21: [rootSettings, ['                kind?.HandDownMap(map);', '                kind.HandDownMap(map);']],
   M22: [rootSettings, ['!kindSettings.TryGetValue(def, out var s) || s == null', '!kindSettings.TryGetValue(def, out var s)']],
+  // The red and yellow lines: Error, Warning and ErrorOnce write the line the helper made (the tag, the map) / a plain text.
+  M23: [helper, ['Log.Error(GetLine(map, text))', 'Log.Error(text)']],
+  M24: [helper, ['Log.Warning(GetLine(map, text))', 'Log.Warning(text)']],
+  M29: [helper, ['Log.ErrorOnce(GetLine(map, text), key)', 'Log.ErrorOnce(text, key)']],
+  // A rule of an old save that no reader knows: kept for the list's post-load pass / written with the map there.
+  M25: [legacy, ['        unread.Add(element);', '']],
+  M26: [set, ['LogHelper.Error(map, "A rule of an old save', 'LogHelper.Error(null, "A rule of an old save']],
+  // The progress of a forming egg that does not read: with the animal's map / once per session.
+  M27: [egg, ['LogHelper.Error(p?.Map, ', 'LogHelper.Error(null, ']],
+  M28: [egg, ['        eggProgressReported = true;', '']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-maplog.js <worktree> <M1..M22>');
+  console.error('usage: node mutate-maplog.js <worktree> <M1..M29>');
     process.exit(2);
 }
 

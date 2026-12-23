@@ -15,10 +15,16 @@
 //   "Не загрузилось" (save-compatibility.md) — a kind whose settings did not read: Scribe leaves null for it in the
 //     dictionary until the post-load pass drops it. No pass of the game ends in a fault, the kind is gone once the
 //     post-load passes ran and gets fresh settings, with the map, on demand; the kind that read keeps its line.
+//   the red and yellow lines ("Карта в строке лога"): the helper's Error, Warning and ErrorOnce with a map and without; a rule
+//     of an old save that no reader knows — kept while the list is read, told of by the list's own post-load pass with the
+//     map, once, whichever pass comes first; the progress of a forming egg that does not read — once per session, with the
+//     animal's map, without a name for an animal off the maps.
 // Not here: the windows themselves — they change the settings in place, and the map is the component's own.
 // The game's assembly is a stand-in (asm-stub).
 //   dotnet run -c Release [-p:AsmDir=... -p:GameStub=...]
 #pragma warning disable CS0612, CS0618
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Xml;
 using ASM;
 using RimWorld;
@@ -404,6 +410,106 @@ Check("asked for before the post-load pass: the map's loading and the post-load 
 Check("a kind that did not read: nothing in red", Log.Errors.Count, 0);
 
 Check("what the game logs in red", Log.Errors.Count, 0);
+
+Console.WriteLine("the red and yellow lines of the line helper");
+
+Log.Errors.Clear();
+LogHelper.Error(first, "text");
+Check("the line helper | Error, a map: its name right after the tag", Log.Errors.ElementAtOrDefault(0), LogHelper.GetLine(first, "text"));
+LogHelper.Error(null, "text");
+Check("the line helper | Error, no map: the tag and the text", Log.Errors.ElementAtOrDefault(1), "[ASM] text");
+LogHelper.Warning(second, "text");
+Check("the line helper | Warning, the home map", Log.Errors.ElementAtOrDefault(2), LogHelper.GetLine(second, "text"));
+LogHelper.Warning(null, "text");
+Check("the line helper | Warning, no map", Log.Errors.ElementAtOrDefault(3), "[ASM] text");
+LogHelper.ErrorOnce(first, "text", 1);
+Check("the line helper | ErrorOnce, a map: the same line", Log.Errors.ElementAtOrDefault(4), LogHelper.GetLine(first, "text"));
+LogHelper.ErrorOnce(null, "text", 2);
+Check("the line helper | ErrorOnce, no map", Log.Errors.ElementAtOrDefault(5), "[ASM] text");
+Check("the line helper | six lines, no more", Log.Errors.Count, 6);
+
+Console.WriteLine("a rule of an old save that no reader knows: kept while the list is read, told of once its map is given");
+
+// A save of main as far as the list's reading goes: the rule's element carries no class name, and no integration's reader is
+// registered here — no reader knows it. While the list is read, its map is not given yet; the line waits for the list's own
+// post-load pass, which writes one line about the element and forgets it.
+var old = new SlaughterSettings();
+old.GetKindSettings(lumen).specialRules.protectRules.rules.Add(new ConditionProtectRule { condition = new BondCondition { has = true }, genderScope = GenderScope.Male });
+var oldSave = (XmlElement)ScribeTree.Save(old.ExposeData).CloneNode(true);
+var oldRule = (XmlElement)oldSave.SelectSingleNode("//li[@Class='ASM.ConditionProtectRule']")!;
+oldRule.RemoveAttribute("Class");
+string GetOldRuleLine() => "A rule of an old save in the " + SpecialListKind.Protect + " list is not recognized: " + oldRule.OuterXml;
+
+foreach (var map in new[] { first, second })
+{
+    string the = map == first ? "the map" : "the home map";
+
+    foreach (var kindsAhead in new[] { false, true })
+    {
+        string order = kindsAhead ? "the kind's pass first" : "the root's pass first";
+        Log.Errors.Clear();
+        ReadOn(map, oldSave, kindsAhead, out var oldComp);
+        Check($"{the}, {order}: one red line, it names the map", Join(Log.Errors), LogHelper.GetLine(map, GetOldRuleLine()));
+        Check($"{the}, {order}: the rule is not in the list", oldComp.settings.GetKindSettings(lumen).specialRules.protectRules.rules.Count, 0);
+        Log.Errors.Clear();
+        ScribeTree.PostLoadInit(oldComp.ExposeData);
+        ScribeTree.PostLoadInit(oldComp.settings.GetKindSettings(lumen).ExposeData);
+        Check($"{the}, {order}: a second pass writes nothing", Log.Errors.Count, 0);
+    }
+}
+
+Log.Errors.Clear();
+ReadOn(first, oldSave, false, out _);
+string oldOnFirst = Log.Errors.ElementAtOrDefault(0) ?? "";
+Log.Errors.Clear();
+ReadOn(second, oldSave, false, out _);
+string oldOnSecond = Log.Errors.ElementAtOrDefault(0) ?? "";
+Check("the lines of two maps differ by the map's name alone", $"{AfterName(oldOnFirst, first) == AfterName(oldOnSecond, second)} | {oldOnFirst == oldOnSecond}", "True | False");
+
+Log.Errors.Clear();
+var oldOutside = new SlaughterSettings();
+ScribeTree.Load(oldSave, oldOutside.ExposeData);
+ScribeTree.PostLoadInit(oldOutside.ExposeData);
+ScribeTree.PostLoadInit(oldOutside.GetKindSettings(lumen).ExposeData);
+Check("a rule of an old save that no reader knows, no map: the line without a name", Join(Log.Errors), "[ASM] " + GetOldRuleLine());
+
+Console.WriteLine("the progress of a forming egg that does not read: one red line with the animal's map");
+
+const string EggLine = "The progress of a forming egg reads as 0 — CompEggLayer.eggProgress is not found; pregnant egg-layers keep no \"closest to birth first\" order.";
+var eggUtility = typeof(PregnancyAndEggUtility);
+
+// The game's build has no field of the egg layer's progress: the utility's lookup, made once, found nothing. The field is
+// static readonly — reflection's own SetValue refuses it once the type is initialized (FieldAccessException), a method
+// written in IL does not.
+var progressField = eggUtility.GetField("EggProgressField", BindingFlags.NonPublic | BindingFlags.Static)!;
+var emptyLookup = new DynamicMethod("EmptyLookup", typeof(void), Type.EmptyTypes, eggUtility, true);
+var il = emptyLookup.GetILGenerator();
+il.Emit(OpCodes.Ldnull);
+il.Emit(OpCodes.Stsfld, progressField);
+il.Emit(OpCodes.Ret);
+((Action)emptyLookup.CreateDelegate(typeof(Action)))();
+void ForgetReport() => eggUtility.GetField("eggProgressReported", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, false);
+
+// An egg-layer of the map carrying a fertilized egg: its progress cannot be read.
+Pawn Layer(Map? map, string name)
+{
+    var pawn = Animal(cow, name, Gender.Female, true, 3f);
+    pawn.Map = map;
+    var layer = new CompEggLayer { parent = pawn };
+    layer.Fertilize();
+    pawn.comps.Add(layer);
+    return pawn;
+}
+
+ForgetReport();
+Log.Errors.Clear();
+Check("the progress of a forming egg that does not read: 0, and one red line with the animal's map", $"{PregnancyAndEggUtility.GetPregnancyProgress(Layer(first, "A"))} | {Join(Log.Errors)}", $"0 | {LogHelper.GetLine(first, EggLine)}");
+PregnancyAndEggUtility.GetPregnancyProgress(Layer(second, "B"));
+Check("once per session: the second animal, of another map, writes nothing", Log.Errors.Count, 1);
+ForgetReport();
+PregnancyAndEggUtility.GetPregnancyProgress(Layer(null, "C"));
+Check("an animal off the maps: the line without a name", Log.Errors.ElementAtOrDefault(1), "[ASM] " + EggLine);
+Check("three animals, two lines, no more", Log.Errors.Count, 2);
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
