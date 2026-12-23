@@ -3,7 +3,7 @@
 -- trait), the rank and the journal line of every animal (Specs/slaughter-list.md, the rank, the layout of the choice), the
 -- condition of the special lists (Specs/special-rules.md, the condition by a genetic trait) and the signals of the
 -- sort (Specs/slaughter-list.md, the signals by genetic traits).
---   node Checks/run-game-check.mjs --version 1.6 --ag --scenario genetic-trait-slaughter.lua          the run: 5 phases, 27 checks
+--   node Checks/run-game-check.mjs --version 1.6 --ag --scenario genetic-trait-slaughter.lua          the run: 6 phases, 31 checks
 -- (--version 1.7 for the 1.7 assemblies). A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner: it
 -- needs Animal Genetics. Without --ag the phase start prints one line "FAIL run: ..." and "1 checks, 1 failures", the
 -- map is not started, and the runner does not run the phases after it.
@@ -15,6 +15,10 @@
 -- the dash between an animal's name and its facts (U+2014) as a hyphen - the text of a scenario is ASCII. The lines are
 -- the same for the same state and the bridge reads them back: the scenario compares whole lines. Every FAIL line prints
 -- the whole answer of the bridge after "got".
+-- Before the first change on a map the action keeps what the map had - the kind's priority rules of every bucket and
+-- its special lists, the game's config of the kind - once per map, and remembers the animals it made; "Genetic trait
+-- slaughter check: restore" puts it all back and takes those animals out. A case never takes an animal by its name: an
+-- animal of anyone's that carries one of the check's names is not touched.
 -- The expected lines (the journal of the engine: its summary, its line of the bucket, its line of every candidate):
 --   every case   [ASM] gt-check: values | asmgt low 0.7 | asmgt norm 1 | asmgt high 1.3
 --   rules        the bucket's list is [Health above 100 %, Health below 100 %], the females' limit 1
@@ -45,6 +49,13 @@
 --                [ASM] gt-check signals: journal 1. asmgt low - rank 0 (rule 1 of 1); signals: -0.21 (genetic traits -0.21), not sick; age 2.0; culled
 --                [ASM] gt-check signals: journal 2. asmgt norm - rank 0 (rule 1 of 1); signals: 0.00 (genetic traits 0.00), not sick; age 4.0; kept
 --                [ASM] gt-check signals: journal 3. asmgt high - rank 0 (rule 1 of 1); signals: 0.23 (genetic traits 0.23), not sick; age 3.0; kept
+--   restore       the map as it was before the first case - the check's animals gone, the kind's rules and special lists
+--                back to none, the game's config of the kind back to what it held before the first case (on the debug map
+--                the game's default: it gives every kind of animal a config when a map is loaded), the game's list empty
+--                [ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0
+--                [ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False
+--                [ASM] gt-check restore: game list none
+--                [ASM] gt-check restore: animals 0 | named 0
 -- The summary line counts every animal of the player's on the map, of any kind: with other animals there the line differs
 -- (the first live run with the action: "of 4 animals" - three of the check's and one more; the diagnostic line "other animals"
 -- names them). The head line - "Slaughter list: N of M animals; protected: ..." - the engine writes together with the lines
@@ -522,6 +533,82 @@ else
     else
         failures = failures + 1
         rb.print("FAIL signals journal: asmgt high: got " .. got .. " (bridge: " .. why .. "), expected " .. wantHigh)
+    end
+    rb.print(checks .. " checks, " .. failures .. " failures")
+end
+
+-- @phase restore
+-- 6. (4) the map as it was before the first case: no priority rules and no special lists of the kind, the game's config of
+-- the kind as at the start (the game's default on the debug map), the game's list for the kind empty, the animals gone.
+local checks = 0
+local failures = 0
+local ag = params.ag or false
+local wantState = "[ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0"
+local wantConfig = "[ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False"
+local wantGameList = "[ASM] gt-check restore: game list none"
+local wantAnimals = "[ASM] gt-check restore: animals 0 | named 0"
+local probe = nil
+local ok = false
+local why = "-"
+local got = "no answer"
+local seenState = false
+local seenConfig = false
+local seenGameList = false
+local seenAnimals = false
+if ag == true then
+    probe = rb.call("rimworld/execute_debug_action", { path = "Actions\\Genetic trait slaughter check: restore" })
+    ok = probe.result.success or false
+    why = probe.result.message or "-"
+    got = ""
+    if ok == true then
+        for i, entry in ipairs(probe.result.effects.logs) do
+            local message = entry.message or "no message"
+            got = got .. "[" .. i .. "] " .. message .. " / "
+            if message == wantState then
+                seenState = true
+            end
+            if message == wantConfig then
+                seenConfig = true
+            end
+            if message == wantGameList then
+                seenGameList = true
+            end
+            if message == wantAnimals then
+                seenAnimals = true
+            end
+        end
+    end
+end
+if ag == false then
+    rb.print("0 checks, 0 failures")
+else
+    checks = checks + 1
+    if seenState == true then
+        rb.print("ok restore state")
+    else
+        failures = failures + 1
+        rb.print("FAIL restore state: got " .. got .. " (bridge: " .. why .. "), expected " .. wantState)
+    end
+    checks = checks + 1
+    if seenConfig == true then
+        rb.print("ok restore config")
+    else
+        failures = failures + 1
+        rb.print("FAIL restore config: got " .. got .. " (bridge: " .. why .. "), expected " .. wantConfig)
+    end
+    checks = checks + 1
+    if seenGameList == true then
+        rb.print("ok restore game list")
+    else
+        failures = failures + 1
+        rb.print("FAIL restore game list: got " .. got .. " (bridge: " .. why .. "), expected " .. wantGameList)
+    end
+    checks = checks + 1
+    if seenAnimals == true then
+        rb.print("ok restore animals")
+    else
+        failures = failures + 1
+        rb.print("FAIL restore animals: got " .. got .. " (bridge: " .. why .. "), expected " .. wantAnimals)
     end
     rb.print(checks .. " checks, " .. failures .. " failures")
 end

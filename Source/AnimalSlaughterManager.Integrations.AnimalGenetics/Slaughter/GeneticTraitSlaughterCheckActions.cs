@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using LudeonTK;
 using RimWorld;
@@ -17,6 +18,10 @@ namespace ASM;
 /// the mod's settings for their kind, and what the slaughter list made of it, written to the log line by line: the
 /// values read back, the game's list, and the lines of the engine's own journal of the choice. Developer menu: ASM /
 /// Genetic trait slaughter check: &lt;case&gt;; a developer action only — nothing of the player's interface.
+/// A case replaces the kind's settings of the map and the game's config of the kind. Before the first change on a map
+/// the actions keep what was there — once per map — and "Genetic trait slaughter check: restore" puts it back and takes
+/// out the animals the check made. An animal of anyone's that merely carries a name of the check is not touched: the
+/// actions know their own animals.
 /// </summary>
 internal static class GeneticTraitSlaughterCheckActions
 {
@@ -43,6 +48,36 @@ internal static class GeneticTraitSlaughterCheckActions
     private const string ModTag = "[ASM] ";
     private static string? capturedLogText;
 
+    /// <summary>
+    /// What the check changes on a map, as it was before its first change there: the kind's priority rules of every
+    /// bucket and its special lists, the game's config of the kind, and the animals the check made itself.
+    /// </summary>
+    private sealed class MapState
+    {
+        public bool HadKindSettings;
+        public Dictionary<RuleBucket, List<BasePriorityRule>> PriorityRules = new();
+        public List<IProtectRule> ProtectRules = new();
+        public List<ISpecialRule> ForceCullRules = new();
+        public int MaxTotal;
+        public int MaxMales;
+        public int MaxMalesYoung;
+        public int MaxFemales;
+        public int MaxFemalesYoung;
+        public bool AllowSlaughterBonded;
+        public bool AllowSlaughterPregnant;
+
+        /// <summary>The game's config of the kind as it was; null when the kind had none.</summary>
+        public AutoSlaughterConfig? Config;
+
+        /// <summary>The config the check made itself — the kind had none; restore takes it out.</summary>
+        public AutoSlaughterConfig? CreatedConfig;
+
+        public Pawn?[] Animals = new Pawn?[3];
+    }
+
+    // One per map, for as long as the map lives: nothing of a map that is gone is held.
+    private static readonly ConditionalWeakTable<Map, MapState> States = new();
+
     [DebugAction("ASM", "Genetic trait slaughter check: rules", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void RunRules() => Run("rules");
 
@@ -55,9 +90,23 @@ internal static class GeneticTraitSlaughterCheckActions
     [DebugAction("ASM", "Genetic trait slaughter check: signals", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
     private static void RunSignals() => Run("signals");
 
+    [DebugAction("ASM", "Genetic trait slaughter check: restore", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+    private static void RunRestore()
+    {
+        var map = Find.CurrentMap;
+
+        if (map == null)
+        {
+            LogHelper.Message(null, "gt-check restore: no current map");
+            return;
+        }
+
+        Restore(map, ThingDefOf.Cow);
+    }
+
     // An action stands alone: it finds or makes its animals, writes their values again, sets its case whole — whatever
     // the action before left — and reports. The lines are the same for the same state: the bridge of the check compares
-    // whole lines.
+    // whole lines. What the map had before the first case is kept before anything on it is changed.
     private static void Run(string caseName)
     {
         var map = Find.CurrentMap;
@@ -69,11 +118,12 @@ internal static class GeneticTraitSlaughterCheckActions
         }
 
         var kind = ThingDefOf.Cow;
+        var state = GetState(map, kind);
         var animals = new List<Pawn>
         {
-            GetAnimal(map, kind, LowName, LowAge, LowShare),
-            GetAnimal(map, kind, NormName, NormAge, 1f),
-            GetAnimal(map, kind, HighName, HighAge, HighShare),
+            GetAnimal(map, kind, state, 0, LowName, LowAge, LowShare),
+            GetAnimal(map, kind, state, 1, NormName, NormAge, 1f),
+            GetAnimal(map, kind, state, 2, HighName, HighAge, HighShare),
         };
 
         // The case's rules go by the first genetic trait of the mod: counted for every animal.
@@ -101,20 +151,66 @@ internal static class GeneticTraitSlaughterCheckActions
 
         SetCase(map, kind, geneticTrait, caseName);
         Report(map, caseName, animals);
+        LogHelper.Message(null, "gt-check " + caseName + ": the kind's settings of this map are the case's own until \"Genetic trait slaughter check: restore\"");
     }
 
-    // The animal of the check by its name: the one an action before spawned, or a new one — a cow of the player's, a
-    // female, tame as the game makes an animal of the player's. Its age and values are written on every call.
-    private static Pawn GetAnimal(Map map, ThingDef kind, string name, float ageYears, float share)
+    // The state of the map before the check's first change: taken once per map — the cases rewrite each other's test
+    // state, never what is kept here. The rules are copies; the config is remembered by what it held.
+    private static MapState GetState(Map map, ThingDef kind)
     {
-        var pawn = map.mapPawns.AllPawnsSpawned.FirstOrDefault(p => p.def == kind && p.Name is NameSingle single && single.Name == name);
+        if (States.TryGetValue(map, out var state))
+        {
+            return state;
+        }
 
-        if (pawn == null)
+        state = new MapState();
+        var settings = map.GetComponent<ASM_MapComp>().settings;
+
+        if (settings.kindSettings.TryGetValue(kind, out var kindSettings) && kindSettings != null)
+        {
+            state.HadKindSettings = true;
+
+            foreach (var (bucket, ruleSet) in kindSettings.prioritySettings.ruleSets)
+            {
+                var rules = ruleSet.rules ?? new List<BasePriorityRule>();
+                state.PriorityRules[bucket] = rules.Where(rule => rule != null).Select(rule => rule.Clone()).ToList();
+            }
+
+            state.ProtectRules = kindSettings.specialRules.protectRules.rules.Where(rule => rule != null).Select(rule => (IProtectRule)rule.Copy()).ToList();
+            state.ForceCullRules = kindSettings.specialRules.forceCullRules.rules.Where(rule => rule != null).Select(rule => rule.Copy()).ToList();
+        }
+
+        state.Config = map.autoSlaughterManager.configs.FirstOrDefault(config => config != null && config.animal == kind);
+
+        if (state.Config != null)
+        {
+            state.MaxTotal = state.Config.maxTotal;
+            state.MaxMales = state.Config.maxMales;
+            state.MaxMalesYoung = state.Config.maxMalesYoung;
+            state.MaxFemales = state.Config.maxFemales;
+            state.MaxFemalesYoung = state.Config.maxFemalesYoung;
+            state.AllowSlaughterBonded = state.Config.allowSlaughterBonded;
+            state.AllowSlaughterPregnant = state.Config.allowSlaughterPregnant;
+        }
+
+        States.Add(map, state);
+        return state;
+    }
+
+    // The animal of the check by its place: the one the check made on this map before — by the check's own memory, never
+    // by a name, which an animal of anyone's may carry — or a new one, a cow of the player's, a female, tame as the game
+    // makes an animal of the player's. Its age and values are written on every call.
+    private static Pawn GetAnimal(Map map, ThingDef kind, MapState state, int place, string name, float ageYears, float share)
+    {
+        var pawn = state.Animals[place];
+
+        if (pawn == null || pawn.Destroyed || !map.mapPawns.AllPawnsSpawned.Contains(pawn))
         {
             pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(kind.race.AnyPawnKind, Faction.OfPlayer, canGeneratePawnRelations: false, allowPregnant: false));
             pawn.gender = Gender.Female;
             pawn.Name = new NameSingle(name);
             GenSpawn.Spawn(pawn, CellFinder.RandomClosewalkCellNear(map.Center, map, 8), map);
+            state.Animals[place] = pawn;
         }
 
         pawn.ageTracker.AgeBiologicalTicks = (long)(ageYears * GenDate.TicksPerYear);
@@ -139,7 +235,8 @@ internal static class GeneticTraitSlaughterCheckActions
     }
 
     // The kind's settings hold the case's own lists and nothing of an action before; the game's config of the kind gets
-    // the case's limits and every flag that lets an animal be a candidate.
+    // the case's limits and every flag that lets an animal be a candidate. A config the check makes itself is remembered
+    // as its own: restore takes it out.
     private static void SetCase(Map map, ThingDef kind, StatDef geneticTrait, string caseName)
     {
         var settings = map.GetComponent<ASM_MapComp>().settings;
@@ -186,6 +283,7 @@ internal static class GeneticTraitSlaughterCheckActions
         {
             config = new AutoSlaughterConfig { animal = kind };
             map.autoSlaughterManager.configs.Add(config);
+            GetState(map, kind).CreatedConfig = config;
         }
 
         config.maxTotal = -1;
@@ -199,8 +297,116 @@ internal static class GeneticTraitSlaughterCheckActions
         SettingsChangeTracker.Raise();
     }
 
+    // The map as it was before the check's first change on it: the animals the check made go, the kind's rules and special
+    // lists come back, the game's config of the kind gets back what it held — or goes, when the check made it. Then the
+    // map is told, and the state is forgotten: a case after this one keeps the map afresh. Whatever became of it, the
+    // lines say what the map holds now.
+    private static void Restore(Map map, ThingDef kind)
+    {
+        var settings = map.GetComponent<ASM_MapComp>().settings;
+        var mgr = map.autoSlaughterManager;
+        bool restored = States.TryGetValue(map, out var state);
+
+        if (restored && state != null)
+        {
+            // First the animals: destroying one tells the game's manager itself.
+            foreach (var pawn in state.Animals)
+            {
+                if (pawn != null && !pawn.Destroyed)
+                {
+                    pawn.Destroy();
+                }
+            }
+
+            if (state.HadKindSettings || settings.kindSettings.TryGetValue(kind, out _))
+            {
+                var kindSettings = settings.GetKindSettings(kind);
+
+                foreach (var (bucket, rules) in state.PriorityRules)
+                {
+                    if (kindSettings.prioritySettings.ruleSets.TryGetValue(bucket, out var ruleSet))
+                    {
+                        ruleSet.ReplaceAll(rules);
+                    }
+                }
+
+                kindSettings.specialRules.Reset();
+
+                if (state.HadKindSettings)
+                {
+                    kindSettings.specialRules.protectRules.Add(state.ProtectRules);
+                    kindSettings.specialRules.forceCullRules.Add(state.ForceCullRules);
+                }
+                else
+                {
+                    // The kind had no settings of the mod's: the ones the check made go whole, emptied first for whoever
+                    // still holds them.
+                    kindSettings.prioritySettings.Reset();
+                    settings.kindSettings.Remove(kind);
+                }
+            }
+
+            if (state.Config != null)
+            {
+                if (!mgr.configs.Contains(state.Config))
+                {
+                    mgr.configs.Add(state.Config);
+                }
+
+                state.Config.maxTotal = state.MaxTotal;
+                state.Config.maxMales = state.MaxMales;
+                state.Config.maxMalesYoung = state.MaxMalesYoung;
+                state.Config.maxFemales = state.MaxFemales;
+                state.Config.maxFemalesYoung = state.MaxFemalesYoung;
+                state.Config.allowSlaughterBonded = state.AllowSlaughterBonded;
+                state.Config.allowSlaughterPregnant = state.AllowSlaughterPregnant;
+            }
+
+            if (state.CreatedConfig != null && state.CreatedConfig != state.Config)
+            {
+                mgr.configs.Remove(state.CreatedConfig);
+            }
+        }
+
+        SettingsChangeTracker.Raise();
+        mgr.Notify_ConfigChanged();
+
+        var kindSettingsNow = settings.kindSettings.TryGetValue(kind, out var held) && held != null ? held : null;
+        int priority = kindSettingsNow == null ? 0 : kindSettingsNow.prioritySettings.ruleSets.Values.Sum(ruleSet => ruleSet.rules?.Count ?? 0);
+        int protect = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.protectRules.rules.Count;
+        int cull = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.forceCullRules.rules.Count;
+        var configNow = mgr.configs.FirstOrDefault(config => config != null && config.animal == kind);
+        int made = restored && state != null ? state.Animals.Count(pawn => pawn != null && !pawn.Destroyed && map.mapPawns.AllPawnsSpawned.Contains(pawn)) : 0;
+        int named = map.mapPawns.AllPawnsSpawned.Count(pawn => pawn.def == kind && IsNamedOfTheCheck(pawn));
+
+        LogHelper.Message(null, "gt-check restore: state " + (restored ? "restored" : "nothing saved") + " | priority " + priority + " | protect " + protect + " | cull " + cull);
+        // The config as it is now, and as the state keeps it — what it held before the check's first change. The game
+        // itself gives every kind of animal a config when a map is loaded (AutoSlaughterManager.TryPopulateMissingAnimals):
+        // on a loaded map the kind had one before the check, and restore gives it back what it held.
+        string before = !restored || state == null ? "nothing saved" : state.Config == null ? "none" : DescribeSavedConfig(state);
+
+        LogHelper.Message(null, "gt-check restore: config " + (configNow == null ? "none" : DescribeConfig(configNow)) + " | before " + before);
+        LogHelper.Message(null, "gt-check restore: game list " + GetNames(mgr.AnimalsToSlaughter.Where(pawn => pawn.def == kind).Select(pawn => pawn.LabelShort).ToList()));
+        LogHelper.Message(null, "gt-check restore: animals " + made + " | named " + named);
+    }
+
+    // Whether the animal carries one of the check's names — of anyone's: counted by restore, never taken by a case.
+    private static bool IsNamedOfTheCheck(Pawn pawn) =>
+        pawn.Name is NameSingle single && (single.Name == LowName || single.Name == NormName || single.Name == HighName);
+
+    private static string DescribeConfig(AutoSlaughterConfig config) =>
+        DescribeConfigValues(config.maxTotal, config.maxMales, config.maxMalesYoung, config.maxFemales, config.maxFemalesYoung, config.allowSlaughterBonded, config.allowSlaughterPregnant);
+
+    // The game's config of the kind as the state keeps it — what it held before the check's first change.
+    private static string DescribeSavedConfig(MapState state) =>
+        DescribeConfigValues(state.MaxTotal, state.MaxMales, state.MaxMalesYoung, state.MaxFemales, state.MaxFemalesYoung, state.AllowSlaughterBonded, state.AllowSlaughterPregnant);
+
+    private static string DescribeConfigValues(int maxTotal, int maxMales, int maxMalesYoung, int maxFemales, int maxFemalesYoung, bool bonded, bool pregnant) =>
+        "total " + maxTotal + ", males " + maxMales + ", males young " + maxMalesYoung + ", females " + maxFemales +
+        ", females young " + maxFemalesYoung + ", bonded " + bonded + ", pregnant " + pregnant;
+
     // What the game's list made of the case, and the engine's journal of the choice, line by line — the journal itself
-    // first goes to the game's log, its first line without the map's name.
+    // first goes to the game's log as one message, without the map's name in its first line.
     private static void Report(Map map, string caseName, List<Pawn> animals)
     {
         var settings = map.GetComponent<ASM_MapComp>().settings;
@@ -251,7 +457,8 @@ internal static class GeneticTraitSlaughterCheckActions
     // The journal the engine collected for this build: its own text, nothing assembled here. The engine keeps its lines
     // in a private field, read as they are — the engine's assembly is not the check's to change. A line goes to the
     // check without its indentation, and the dash between an animal's name and its facts as a hyphen: the text of a
-    // scenario is ASCII. The game's log holds the journal exactly as it was written.
+    // scenario is ASCII. The game's log holds the journal exactly as it was written, its head line — the summary, an
+    // argument of the engine's write — included: that line is not among the collected ones and is not given to the check.
     private static List<string> GetJournalLines(SlaughterSelectionLog log)
     {
         var lines = new List<string>();
