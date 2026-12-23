@@ -129,12 +129,11 @@
   замена правила прежнего типа текущим при загрузке — `ILegacySpecialRule` /
   `LegacySavedSpecialRules.ToCurrent`). Читателей чужих форматов нет и заводить не нужно: условие, чей
   класс эта сборка не знает (сейв другой сборки — в том числе невыпущенной, где условие было записано
-  правилом приоритетов) или чей def не разрешился, не читается, правило без него отбрасывается с ошибкой в
-  логе, остальные читаются дальше (`ConditionSpecialRule.HasNullDef`). Удаление Legacy = убрать эти
-  точки. Что именно совместимо —
-  `Specs/save-compatibility.md`.
+  правилом приоритетов) или чей def не разрешился, не читается — правило без него отбрасывает
+  `ConditionSpecialRule.HasNullDef`; поведение — `Specs/save-compatibility.md`. Удаление Legacy = убрать
+  эти точки.
 
-- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) отбрасывает один фильтр `HasNullDef` — при чтении сейва и при применении пресета (`…FromPreset`); поведение — `Specs/save-compatibility.md`, `Specs/special-rules.md` («Мёртвые элементы», «Неразрешившиеся def'ы в пресете»).
+- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) — и в списках приоритетов, и в спец-правилах — отбрасывает один фильтр `HasNullDef` при чтении сейва и при применении пресета (`…FromPreset`); поведение — `Specs/save-compatibility.md`, `Specs/special-rules.md` («Мёртвые элементы», «Неразрешившиеся def'ы в пресете»), `Specs/presets.md` («Отсутствующие def'ы»).
 
 - **Индивидуальная защита сейвов до переноса** — `Legacy/LegacySavedProtection` (`Legacy/IndividualProtection/`): узел `protectedPawnIDs` компонента карты, формат main; зовут его `ASM_MapComp.ExposeData` (чтение) и `ASM_MapComp.FinalizeInit` (перенос в компонент игры `ASM_GameComp`). Удаление = убрать класс, поле компонента карты и вызов переноса.
 
@@ -222,7 +221,10 @@
   Подменю
   хедиффов — `HediffMenuDefs`, подписи с различением тёзок — `HediffDisplay`; ни то, ни другое не ходит
   по базе def'ов на каждой отрисовке. Отклонение болезни под файловым типом `Hediff` делает конструктор
-  правила и условия из модели пресета (`HediffPriorityRule(HediffRulePreset)`, `HediffCondition(HediffConditionPreset)`), не конвертер; поведение — `Specs/kind-settings.md`, «Болезнь под файловым типом Hediff», `Specs/special-rules.md`, `Specs/presets.md`. Def'ы, у которых уже есть своё правило или условие, заявляются через
+  правила и условия из модели пресета (`HediffPriorityRule(HediffRulePreset)`,
+  `HediffCondition(HediffConditionPreset)`), не конвертер; поведение — `Specs/kind-settings.md`,
+  «Болезнь под файловым типом Hediff», `Specs/special-rules.md`, `Specs/presets.md`.
+  Def'ы, у которых уже есть своё правило или условие, заявляются через
   `IRuleDefsSource`/`IConditionDefsSource` — интеграция так заявляет черты своего мода, мод — беременность
   (`PregnancyRuleDefsSource` в `KindPrioritySettings/Rules/Pregnancy/`, `PregnancyConditionDefsSource` в
   `SpecialSettings/Conditions/Pregnancy/`); подменю хедиффов такие def'ы пропускает. Группы валидации:

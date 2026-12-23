@@ -180,8 +180,9 @@ Log.Errors.Clear();
 Console.WriteLine("  what a rule of the old file form writes now: " + Tidy(converter.ToFile(oldProtect.ToPreset(), PresetScope.SpecialList).Content));
 
 Console.WriteLine("a rule with a condition whose def is gone, in a preset");
-// The rule is left out as from a save — of any condition, from the list's preset and from the kind's — and nothing goes
-// to the log: the log tells of a change of scope only.
+// The rule is left out as from a save — here of a condition by a disease, from the list's preset and from the kind's —
+// and nothing goes to the log: neither an error nor a message (the log tells of a change of scope only).
+Log.Messages.Clear();
 var goneContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"DiseaseCondition\"><Disease>Gone</Disease></Condition></Rule><Rule xsi:type=\"ConditionProtect\"><Condition xsi:type=\"HediffCondition\"><Has>false</Has><Hediff>Nuzzle</Hediff></Condition></Rule></Rules></SpecialList>";
 var ofGone = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
 ofGone.FromPreset(converter.ToModel(OfContent(goneContent))!);
@@ -189,7 +190,8 @@ Check("the list's preset: the rule with a condition whose def is gone does not c
 var kindOfGone = new KindSettings();
 kindOfGone.FromPreset(new KindPreset { ProtectRules = converter.ToModel(OfContent(goneContent))!.Rules });
 Check("the kind's preset: the same rule is left out there too", string.Join(", ", kindOfGone.specialRules.protectRules.rules.Select(ShowRule)), "protect[hediff:no:Nuzzle keep=1 Both/Any]");
-Check("and neither writes a line to the log", Log.Errors.Count, 0);
+Check("and neither writes an error or a warning to the log", Log.Errors.Count, 0);
+Check("nor a message", Log.Messages.Count, 0);
 
 Console.WriteLine("whom a rule matches");
 Pawn PawnOf(Gender gender, bool adult, params HediffDef[] hediffs) => new()
