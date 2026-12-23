@@ -7,8 +7,8 @@
 //                 the XmlRoot of the preset model and the XmlType of the version-2 file model name the condition's class,
 //                 or the kind of the priority rule (its class name without PriorityRule); comments are cut, a
 //                 declaration starts at the start of its line
-//   log lines   — every line the mod writes to the game's log goes through LogHelper: no direct Log.Message,
-//                 Log.Warning, Log.Error outside it, no [ASM] or ASM: written elsewhere, and a line without a map only
+//   log lines   — every line the mod writes to the game's log goes through LogHelper: no direct Log.* call
+//                 outside it, no [ASM] or ASM: written elsewhere, and a line without a map only
 //                 in the files the rule "Карта в строке лога" lists (Specs/slaughter-list.md)
 //   eol         — text files of the working tree end with CRLF and have no lone LF or CR; shell scripts have no CR
 // The last line is "static: N checks, M failures"; the exit code is 1 when a check fails.
@@ -245,7 +245,7 @@ const helperWhere = 'Source/AnimalSlaughterManager/System/LogHelper.cs';
 const outsideHelper = walk(path.join(root, 'Source')).filter((file) => file.endsWith('.cs'))
     .map((file) => ({ where: path.relative(root, file).split(path.sep).join('/'), text: withoutComments(fs.readFileSync(file, 'utf8')) }))
     .filter((file) => file.where !== helperWhere);
-const directCalls = outsideHelper.filter((file) => /\bLog\.(Message|Warning|Error|ErrorOnce|MessageOnce)\(/.test(file.text)).map((file) => file.where);
+const directCalls = outsideHelper.filter((file) => /\bLog\.\w+\(/.test(file.text)).map((file) => file.where);
 check('log lines go through LogHelper', directCalls.length === 0,
     directCalls.length ? `a direct Log.* in [${directCalls}]` : `${outsideHelper.length} files of Source, none writing to the log outside LogHelper.cs`);
 const ownTags = outsideHelper.filter((file) => /\[ASM\]|\bASM:/.test(file.text)).map((file) => file.where);

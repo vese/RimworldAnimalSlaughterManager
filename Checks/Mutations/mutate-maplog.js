@@ -1,6 +1,6 @@
 // Breaks one line of "every line of the log about a map names the map first, as the game's own log does" on purpose: a
 // harness that stays green on a broken build is no check. The caller backs the files up and restores them.
-//   node mutate-maplog.js <worktree> <M1..M29>
+//   node mutate-maplog.js <worktree> <M1..M30>
 const fs = require('fs');
 const path = require('path');
 
@@ -9,6 +9,7 @@ const core = 'Source/AnimalSlaughterManager/';
 const helper = core + 'System/LogHelper.cs';
 const comp = core + 'Slaughter/ASM_MapComp.cs';
 const selectionLog = core + 'Slaughter/SlaughterSelectionLog.cs';
+const builder = core + 'Slaughter/SlaughterListBuilder.cs';
 const rootSettings = core + 'Settings/SlaughterSettings.cs';
 const kind = core + 'Settings/KindSettings/KindSettings.cs';
 const priority = core + 'Settings/KindSettings/KindPrioritySettings/KindPrioritySettings.cs';
@@ -65,10 +66,12 @@ const mutations = {
   // The progress of a forming egg that does not read: with the animal's map / once per session.
   M27: [egg, ['LogHelper.Error(p?.Map, ', 'LogHelper.Error(null, ']],
   M28: [egg, ['        eggProgressReported = true;', '']],
+  // The source of the animal's signal that fails on the call: with the animal's map.
+  M30: [builder, ['LogHelper.ErrorOnce(pawn.Map, ', 'LogHelper.ErrorOnce(null, ']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-maplog.js <worktree> <M1..M29>');
+  console.error('usage: node mutate-maplog.js <worktree> <M1..M30>');
     process.exit(2);
 }
 
