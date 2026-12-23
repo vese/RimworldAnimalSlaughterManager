@@ -307,7 +307,7 @@ internal static class GeneticTraitSlaughterCheckActions
         var mgr = map.autoSlaughterManager;
         bool restored = States.TryGetValue(map, out var state);
 
-        if (restored)
+        if (restored && state != null)
         {
             // First the animals: destroying one tells the game's manager itself.
             foreach (var pawn in state.Animals)
@@ -376,14 +376,14 @@ internal static class GeneticTraitSlaughterCheckActions
         int protect = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.protectRules.rules.Count;
         int cull = kindSettingsNow == null ? 0 : kindSettingsNow.specialRules.forceCullRules.rules.Count;
         var configNow = mgr.configs.FirstOrDefault(config => config != null && config.animal == kind);
-        int made = restored ? state.Animals.Count(pawn => pawn != null && !pawn.Destroyed && map.mapPawns.AllPawnsSpawned.Contains(pawn)) : 0;
+        int made = restored && state != null ? state.Animals.Count(pawn => pawn != null && !pawn.Destroyed && map.mapPawns.AllPawnsSpawned.Contains(pawn)) : 0;
         int named = map.mapPawns.AllPawnsSpawned.Count(pawn => pawn.def == kind && IsNamedOfTheCheck(pawn));
 
         LogHelper.Message(null, "gt-check restore: state " + (restored ? "restored" : "nothing saved") + " | priority " + priority + " | protect " + protect + " | cull " + cull);
         // The config as it is now, and as the state keeps it — what it held before the check's first change. The game
         // itself gives every kind of animal a config when a map is loaded (AutoSlaughterManager.TryPopulateMissingAnimals):
         // on a loaded map the kind had one before the check, and restore gives it back what it held.
-        string before = !restored ? "nothing saved" : state.Config == null ? "none" : DescribeSavedConfig(state);
+        string before = !restored || state == null ? "nothing saved" : state.Config == null ? "none" : DescribeSavedConfig(state);
 
         LogHelper.Message(null, "gt-check restore: config " + (configNow == null ? "none" : DescribeConfig(configNow)) + " | before " + before);
         LogHelper.Message(null, "gt-check restore: game list " + GetNames(mgr.AnimalsToSlaughter.Where(pawn => pawn.def == kind).Select(pawn => pawn.LabelShort).ToList()));
