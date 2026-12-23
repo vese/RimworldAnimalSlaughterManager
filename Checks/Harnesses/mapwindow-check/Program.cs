@@ -153,7 +153,7 @@ Check("the windows of the mod and of the integration", TypeNames(windowTypes),
     "Dialog_ConfirmGlobalChange, Dialog_KindPrioritiesListPresetBrowser, Dialog_KindSettingsPresetBrowser, Dialog_KindSlaughterSettings, Dialog_SettingsPresetBrowser, " +
     "Dialog_SlaughterManager, Dialog_SpecialSettingsListPresetBrowser, Dialog_TraitPicker");
 // The one window not on MapWindow is the asking before a change of the global settings: the game's message box with
-// one more row. It goes with the kind window that opened it — the last section.
+// one more row. It goes with the kind window that opened it — the last of the "Смена карты" blocks.
 var notOnMap = windowTypes.Where(type => !typeof(MapWindow).IsAssignableFrom(type)).ToList();
 Check("each derives from MapWindow: those that do not", TypeNames(notOnMap), "Dialog_ConfirmGlobalChange");
 Check("…and the one that does not is the game's message box", notOnMap.Count == 1 && typeof(Dialog_MessageBox).IsAssignableFrom(notOnMap[0]), true);
