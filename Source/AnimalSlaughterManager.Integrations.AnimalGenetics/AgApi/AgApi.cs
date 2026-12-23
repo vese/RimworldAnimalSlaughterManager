@@ -71,6 +71,30 @@ public static class AgApi
         return true;
     }
 
+    /// <summary>
+    /// Writes the animal's value of the genetic trait — for the mod's own checks only (the developer actions of the
+    /// in-game check): the value its record holds is replaced by the given one. False when there is nothing to write:
+    /// the mod is off, does not count the genetic trait, the animal has no record of the mod — or the value is not a
+    /// finite number.
+    /// </summary>
+    public static bool TrySetGeneticTraitValue(Pawn pawn, StatDef? geneticTrait, float value)
+    {
+        if (geneticTrait == null || !IsGeneticTraitTracked(geneticTrait) || float.IsNaN(value) || float.IsInfinity(value))
+        {
+            return false;
+        }
+
+        try
+        {
+            return TrySetGeneticTraitValueCore(pawn, geneticTrait, value);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[ASM] writing the genetic trait {geneticTrait.defName} failed: {ex}");
+            return false;
+        }
+    }
+
     /// <summary>Whether Animal Genetics gives its yield genetic trait to animals of the kind: it does when the kind has
     /// one of the comps the mod gathers from.</summary>
     public static bool IsGatherable(ThingDef kind) => IsActive && IsGatherableCore(kind);
@@ -90,6 +114,28 @@ public static class AgApi
     // The mod's own reader: the wildness of a humanlike is the norm, an animal's genetic trait is its record — 1.0 without one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static float GetGeneticTraitValueCore(Pawn pawn, StatDef geneticTrait) => AnimalGenetics.Genes.GetGene(pawn, geneticTrait);
+
+    // The mod's own record: the animal's comp of it holds the genetic information, whose records are made at the first
+    // read — one for every genetic trait the mod counts; a record of the genetic trait that is missing still gets one.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool TrySetGeneticTraitValueCore(Pawn pawn, StatDef geneticTrait, float value)
+    {
+        var information = pawn.TryGetComp<AnimalGenetics.BaseGeneticInformation>()?.GeneticInformation;
+
+        if (information == null)
+        {
+            return false;
+        }
+
+        if (!information.GeneRecords.TryGetValue(geneticTrait, out var record))
+        {
+            record = new AnimalGenetics.GeneRecord();
+            information.GeneRecords[geneticTrait] = record;
+        }
+
+        record.Value = value;
+        return true;
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool IsGeneticTraitInvertedCore(StatDef geneticTrait) => AnimalGenetics.Constants.InvertedStats.Contains(geneticTrait);
