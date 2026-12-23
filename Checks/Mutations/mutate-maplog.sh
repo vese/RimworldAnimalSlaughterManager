@@ -95,6 +95,14 @@ M19 $W/Source/AnimalSlaughterManager/Settings/Shared/PreferenceSettings/BasePref
 M20 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
 M21 $W/Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs
 M22 $W/Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs
+M23 $W/Source/AnimalSlaughterManager/System/LogHelper.cs
+M24 $W/Source/AnimalSlaughterManager/System/LogHelper.cs
+M25 $W/Source/AnimalSlaughterManager/Legacy/KindSettings/LegacySavedSpecialRules.cs
+M26 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
+M27 $W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs
+M28 $W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs
+M29 $W/Source/AnimalSlaughterManager/System/LogHelper.cs
+M30 $W/Source/AnimalSlaughterManager/Slaughter/SlaughterListBuilder.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

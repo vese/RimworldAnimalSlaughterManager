@@ -20,9 +20,11 @@ public static class LegacySavedSpecialRules
     /// <summary>
     /// The rules of the saved list when it is of main — it has an element without a class name; null when it is of
     /// the current format (every element names its class) or is absent or null, which is Scribe's to read. Must be
-    /// called in the Scribe loading phase. A rule that failed to load stays out, as PostLoadInit would drop it.
+    /// called in the Scribe loading phase. A rule that failed to load stays out, as PostLoadInit would drop it. An
+    /// element of main that no reader knows goes to <paramref name="unread"/>: the caller tells of it in its own
+    /// post-load pass, when its map is given.
     /// </summary>
-    public static List<T>? ReadRules<T>(SpecialListKind list, string label) where T : class, ISpecialRule
+    public static List<T>? ReadRules<T>(SpecialListKind list, string label, List<XmlElement> unread) where T : class, ISpecialRule
     {
         if (!Scribe.EnterNode(label))
         {
@@ -45,7 +47,7 @@ public static class LegacySavedSpecialRules
             {
                 // An element with a class name is the current format's, read as Scribe would; one without is a rule of
                 // main, read by the integration that made such rules.
-                if ((element.Attributes["Class"] != null ? ScribeExtractor.SaveableFromNode<T>(element, []) : ReadRuleOfMain<T>(list, element)) is { } rule)
+                if ((element.Attributes["Class"] != null ? ScribeExtractor.SaveableFromNode<T>(element, []) : ReadRuleOfMain<T>(list, element, unread)) is { } rule)
                 {
                     rules.Add(rule);
                 }
@@ -66,7 +68,7 @@ public static class LegacySavedSpecialRules
     public static T ToCurrent<T>(T rule) where T : class, ISpecialRule =>
         rule is ILegacySpecialRule ofOld && ofOld.ToCurrentRule() is T current ? current : rule;
 
-    private static T? ReadRuleOfMain<T>(SpecialListKind list, XmlElement element) where T : class, ISpecialRule
+    private static T? ReadRuleOfMain<T>(SpecialListKind list, XmlElement element, List<XmlElement> unread) where T : class, ISpecialRule
     {
         foreach (var reader in ServiceRegistry.GetServices<ILegacySpecialRulesReader>())
         {
@@ -76,7 +78,7 @@ public static class LegacySavedSpecialRules
             }
         }
 
-        Log.Error("[ASM] A rule of an old save in the " + list + " list is not recognized: " + element.OuterXml);
+        unread.Add(element);
         return null;
     }
 }
