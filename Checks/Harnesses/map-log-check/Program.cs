@@ -438,7 +438,7 @@ old.GetKindSettings(lumen).specialRules.protectRules.rules.Add(new ConditionProt
 var oldSave = (XmlElement)ScribeTree.Save(old.ExposeData).CloneNode(true);
 var oldRule = (XmlElement)oldSave.SelectSingleNode("//li[@Class='ASM.ConditionProtectRule']")!;
 oldRule.RemoveAttribute("Class");
-string OldRuleLine() => "A rule of an old save in the " + SpecialListKind.Protect + " list is not recognized: " + oldRule.OuterXml;
+string GetOldRuleLine() => "A rule of an old save in the " + SpecialListKind.Protect + " list is not recognized: " + oldRule.OuterXml;
 
 foreach (var map in new[] { first, second })
 {
@@ -449,7 +449,7 @@ foreach (var map in new[] { first, second })
         string order = kindsAhead ? "the kind's pass first" : "the root's pass first";
         Log.Errors.Clear();
         ReadOn(map, oldSave, kindsAhead, out var oldComp);
-        Check($"{the}, {order}: one red line, it names the map", Join(Log.Errors), LogHelper.GetLine(map, OldRuleLine()));
+        Check($"{the}, {order}: one red line, it names the map", Join(Log.Errors), LogHelper.GetLine(map, GetOldRuleLine()));
         Check($"{the}, {order}: the rule is not in the list", oldComp.settings.GetKindSettings(lumen).specialRules.protectRules.rules.Count, 0);
         Log.Errors.Clear();
         ScribeTree.PostLoadInit(oldComp.ExposeData);
@@ -471,7 +471,7 @@ var oldOutside = new SlaughterSettings();
 ScribeTree.Load(oldSave, oldOutside.ExposeData);
 ScribeTree.PostLoadInit(oldOutside.ExposeData);
 ScribeTree.PostLoadInit(oldOutside.GetKindSettings(lumen).ExposeData);
-Check("a rule of an old save that no reader knows, no map: the line without a name", Join(Log.Errors), "[ASM] " + OldRuleLine());
+Check("a rule of an old save that no reader knows, no map: the line without a name", Join(Log.Errors), "[ASM] " + GetOldRuleLine());
 
 Console.WriteLine("the progress of a forming egg that does not read: one red line with the animal's map");
 
