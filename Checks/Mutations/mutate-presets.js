@@ -3,7 +3,7 @@
 // вид без пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All»: a harness that stays green on a broken
 // build is no check. The caller backs the file up and restores it. A mutation is a literal found once in its file, or a
 // regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-presets.js <worktree> <M1..M20> | --list
+//   node mutate-presets.js <worktree> <M1..M21> | --list
 const fs = require('fs');
 const path = require('path');
 const [root, id] = process.argv.slice(2);
@@ -54,9 +54,15 @@ const mutations = {
   M18: [specialSet, 'if (dto.List != List)', 'if (false)'],
   // ---- Файл main и вид без пола: the young list of the kind's own buckets is not taken from the young females.
   M19: [slices, 'slice.Priorities.SetBucket(own, slice.Priorities.GetBucket(females));', 'if (RuleBuckets.IsAdult(own)) slice.Priorities.SetBucket(own, slice.Priorities.GetBucket(females));'],
-  // ---- Чтение версий: a field of main's file is renamed — the writer of the DTOs and their reader are broken alike, the files
-  // the harness builds stay green; the literal file of an earlier build (the young females' list) stops reading.
-  M20: [legacyDto, '[XmlArray("PrioYoungFemale")]', '[XmlArray("PrioYoungFemaleOld")]']
+  // ---- Файл main и вид без пола, Старая раскладка: the young females' list of main's file is renamed — the writer of the DTOs and
+  // their reader are broken alike, the files the harness builds stay green; the literal file of an earlier build stops reading that
+  // list. Red: the checks of that file's slices (the kind's own two buckets, the YoungSexless bucket of a Kind/All preset) and of
+  // the file put into the root of the old layout; the age and the special rules of the same file are still read.
+  M20: [legacyDto, '[XmlArray("PrioYoungFemale")]', '[XmlArray("PrioYoungFemaleOld")]'],
+  // ---- Чтение версий: the age of the young females in main's file is renamed — the writer and the reader of the DTOs are broken
+  // alike; the literal file of an earlier build stops giving that age. Red: the two literal checks of the same file — by the
+  // version-1 converter of a kind and by the converter of all settings; its lists are still read.
+  M21: [legacyDto, 'public string? femaleYoungPref;', '[XmlElement("femaleYoungPrefOld")] public string? femaleYoungPref;']
 };
 if (root && id === '--list') {
   console.log(Object.keys(mutations).join(' '));

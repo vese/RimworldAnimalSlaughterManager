@@ -99,9 +99,11 @@ const mutations = {
   // ---- Метки чужих скоупов: the bucket of a list preset and the scope of an All row are not marked.
   M34: [priorityBrowser, 'return KindPrioritySettings.GetTitle(kind, other);', 'return null;'],
   M35: [kindBrowser, /    protected override string\? GetRowMark\(PresetEntry entry\) =>\r?\n        entry\.scope == PresetScope\.All \? ASMKeys\.PresetAllMark\.Translate\(\) : null;\r?\n/, '    protected override string? GetRowMark(PresetEntry entry) => null;\r\n'],
+  // ---- Имя файла: the characters of the game's list stay in the name.
   M36: [saveRow, 'if (invalidNameChars.Contains(c))', 'if (false)'],
   // ---- Перезапись: the overwrite is not reported.
-  M37: [browser, /        Messages.Message\(string\.Format\(ASMKeys\.PresetOverwritten\.Translate\(\), e\.name\), MessageTypeDefOf\.TaskCompletion, false\);\r?\n/, ''],
+  M37: [browser, /        Messages\.Message\(string\.Format\(ASMKeys\.PresetOverwritten\.Translate\(\), e\.name\), MessageTypeDefOf\.TaskCompletion, false\);\r?\n/, ''],
+  // ---- Вид без пола: the title of the list window of a kind without a sex names a bucket of a kind with a sex.
   M38: [priorityBrowser, 'targetLabel = KindPrioritySettings.GetTitle(kind, bucket);', 'targetLabel = ASMKeys.AdultMales.Translate();'],
   // ---- Нет среза: a preset without a slice is applied all the same.
   M39: [kindBrowser, /        if \(kd == null\)\r?\n        \{\r?\n            return false;\r?\n        \}\r?\n/, '']

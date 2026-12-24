@@ -3,7 +3,7 @@
 # «Единая форма файла», «Раскладка на диске», «PriorityList», «SpecialList», «Нет среза», «Чтение версий», «Файл main и вид без
 # пола», «Старая раскладка», «Kind — файл вида без пола», «Kind» and «All» of Specs/presets.md (ASM-0044).
 # Every file a mutation breaks is backed up and restored: the repository, the serializer, the version-1 and version-2 converters
-# of a kind's slice, the legacy list layout, the settings of a kind, of a map and the set of special rules.
+# of a kind's slice, the legacy list layout, the settings of a kind, of a map, the set of special rules and the DTO of main's file.
 #   bash Checks/Mutations/mutate-presets.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's file is
 # backed up and restored (on an interrupt too); its assemblies are rebuilt from the file at the end.
