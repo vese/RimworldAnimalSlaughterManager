@@ -43,8 +43,9 @@
 -- The state is two lines of the log, written by "Log rule problems state" and read back through effects.logs - the bridge
 -- lists the lines of one call newest first: the messages line is the first entry, the state line the second:
 --   "[ASM] alert-check: map <i> | window <none | line k on map m> | report <0|1> | presets <n> | alert <active|inactive>"
---   "[ASM] alert-check: messages: <n>" - the number of the messages the game holds live (compared only until the player's
---   first closing: a message lives about 13 s; after it the number goes to the ok line as a fact).
+--   "[ASM] alert-check: messages: <n>" - the number of the messages the game holds live. Compared exactly until the
+--   player's first closing (0 or 1) and at the closing of setting-off (1 or 2: the first message lives about 13 s and
+--   may still be up); in the other places after the first closing the number goes to the ok line as a fact.
 -- What it does not check (by hand): the alert at the edge of the screen and its text; the click of the mouse on the alert
 -- ("click" calls the alert's own step); the sounds of the switch and of the closing; the look of the message and of the
 -- report window; the checkbox of the setting - its label, its tip, its place among the others.
@@ -79,6 +80,7 @@ local RA = "| window none | report 1 | presets 0 | alert active"
 local RI = "| window none | report 1 | presets 0 | alert inactive"
 local M0 = "[ASM] alert-check: messages: 0"
 local M1 = "[ASM] alert-check: messages: 1"
+local M2 = "[ASM] alert-check: messages: 2"
 local SEED0 = "[ASM] alert-check: seed: map 0 | ring Cow 2, Chicken 2 | other 0"
 local SEED1 = "[ASM] alert-check: seed: map 1 | ring Cow 2, Chicken 2 | other 0"
 local PRESETS1 = "[ASM] alert-check: presets: 1 on the stack"
@@ -1172,6 +1174,7 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- @phase setting-off
 -- 14. the setting off in memory (without a write): the report of the alert is inactive, the window stays; the player's
 --     closing gives the message and the report window as before; the report window is closed for the phases after.
+--     The message is compared as one or two live: the message of the presets phase (about 13 s of life) may still be up.
 local s1 = rb.call("rimworld/execute_debug_action", { path = STATE })
 local s1Ok = false
 local s1Why = "-"
@@ -1267,11 +1270,11 @@ else
         end
     end
     checks = checks + 1
-    if clOk == true and s3Ok == true and s3L1 == P .. "map 1 " .. RI then
+    if clOk == true and s3Ok == true and s3L1 == P .. "map 1 " .. RI and (s3L2 == M1 or s3L2 == M2) then
         rb.print("ok close: " .. s3L1 .. " (" .. s3L2 .. ")")
     else
         failures = failures + 1
-        rb.print("FAIL close: " .. s3L1 .. " (close_window: " .. clWhy .. "; bridge: " .. s3Why .. "), expected " .. P .. "map 1 " .. RI)
+        rb.print("FAIL close: " .. s3L1 .. " (" .. s3L2 .. "), expected " .. P .. "map 1 " .. RI .. " and a live message, 1 or 2 (close_window: " .. clWhy .. "; bridge: " .. s3Why .. ")")
     end
     -- the report window goes: it takes the input, and the phases after it need none of it
     rb.call("rimworld/close_window", { windowType = REPORT_WINDOW })
