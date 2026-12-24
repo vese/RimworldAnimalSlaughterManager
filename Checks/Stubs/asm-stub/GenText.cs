@@ -1,6 +1,7 @@
 // The game's text helpers the mod reaches outside the game: same meaning, through the base class library. Nothing
 // here knows the game's language, fonts or file names.
 using System.Globalization;
+using System.IO;
 
 namespace Verse
 {
@@ -15,6 +16,11 @@ namespace Verse
     public static class GenText
     {
         public static bool NullOrEmpty(this string? text) => string.IsNullOrEmpty(text);
+
+        // Vanilla's list of the characters a file name cannot hold (the preset browser's name field filters by it). The
+        // stand-in gives the platform's own list: the game's is not known here, so a table asserts a filter against this
+        // list, not the list.
+        public static string GetInvalidFilenameCharacters() => new(Path.GetInvalidFileNameChars());
 
         // Two of vanilla's GenText the trait's tip calls (ASM-0021).
         // Vanilla's percent with the sign of an offset: 0.1f → "+10%", -0.2f → "-20%"; a whole percent is written

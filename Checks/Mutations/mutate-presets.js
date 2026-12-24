@@ -1,0 +1,72 @@
+// Breaks one line of the preset code on purpose — the rules of Specs/presets.md that preset-check covers since ASM-0044:
+// «Единая форма файла», «Раскладка на диске», «PriorityList», «SpecialList», «Нет среза», «Чтение версий», «Файл main и
+// вид без пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All»: a harness that stays green on a broken
+// build is no check. The caller backs the file up and restores it. A mutation is a literal found once in its file, or a
+// regular expression (it may then span lines; the tree is CRLF).
+//   node mutate-presets.js <worktree> <M1..M18> | --list
+const fs = require('fs');
+const path = require('path');
+const [root, id] = process.argv.slice(2);
+const repository = 'Source/AnimalSlaughterManager/Presets/PresetRepository.cs';
+const serializer = 'Source/AnimalSlaughterManager/Presets/PresetSerializer.cs';
+const slices = 'Source/AnimalSlaughterManager/Presets/Converters/V1/V1KindSlicesHelper.cs';
+const kindConverter = 'Source/AnimalSlaughterManager/Presets/Converters/V1/V1KindPresetConverter.cs';
+const v2Kind = 'Source/AnimalSlaughterManager/Presets/Converters/V2/V2KindPresetConverter.cs';
+const legacyLists = 'Source/AnimalSlaughterManager/Legacy/Presets/LegacyListPresets.cs';
+const kindSettings = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.cs';
+const slaughterSettings = 'Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs';
+const specialSet = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
+const mutations = {
+  // ---- Единая форма файла
+  // The repository writes the file without the extension.
+  M1: [repository, 'Store.WriteText(Path.Combine(folder, name + ".xml"), PresetSerializer.Serialize(file));', 'Store.WriteText(Path.Combine(folder, name), PresetSerializer.Serialize(file));'],
+  // The root element is not told from another one's.
+  M2: [serializer, 'if (RootElementOf(text) != PresetFile.RootName)', 'if (false)'],
+  // ---- Раскладка на диске
+  // The bucket is not joined to the scope folder.
+  M3: [repository, 'bucket == null ? ScopeFolder(scope) : Path.Combine(ScopeFolder(scope), bucket);', 'bucket == null ? ScopeFolder(scope) : ScopeFolder(scope);'],
+  // The folder name is not stamped as the entry's bucket.
+  M4: [repository, 'AddFolder(sub, Path.GetFileName(sub));', 'AddFolder(sub);'],
+  // The folder is not created before it is opened.
+  M5: [repository, /        Directory\.CreateDirectory\(folder\);\r?\n        Application\.OpenURL\(folder\);\r?\n/, '        Application.OpenURL(folder);\r\n'],
+  // ---- SpecialList: a preset of the other list is read.
+  M6: [repository, 'return model is { List: var of } && of == list ? model : null;', 'return model;'],
+  // ---- Нет среза: an empty slice is given as a list.
+  M7: [repository, 'return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;', 'return new PriorityListPreset { Rules = rules };'],
+  // ---- Чтение версий: a file of a newer version is read.
+  M8: [serializer, 'if (file != null && file.Version > PresetFormat.CurrentVersion)', 'if (file != null && file.Version > int.MaxValue)'],
+  // ---- Файл main и вид без пола: the slices of a kind without a sex are not brought to its own buckets.
+  M9: [slices, /        foreach \(var \(own, females\) in RuleBuckets\.SexlessWithFemales\)\r?\n        \{\r?\n(?:            [^\n]*\r?\n){4}        \}\r?\n/, ''],
+  M10: [slices, /        foreach \(var bucket in new\[\] \{ RuleBucket\.AdultMale, RuleBucket\.YoungMale \}\)\r?\n        \{\r?\n(?:            [^\n]*\r?\n){2}        \}\r?\n/, ''],
+  M11: [kindConverter, 'return model is null ? null : V1KindSlicesHelper.ToOwnBuckets(model);', 'return model;'],
+  // ---- Kind — файл вида без пола: the lists and the age of the kind's own buckets do not travel.
+  M12: [v2Kind, 'PriorityRulesAdultSexless = ToDtoRules(content.PriorityRulesAdultSexless ?? []),', 'PriorityRulesAdultSexless = [],'],
+  M13: [v2Kind, 'SexlessPref = model.Preferences.SexlessPref,', 'SexlessPref = SlaughterPreference.OldestFirst,'],
+  M14: [v2Kind, 'SexlessPref = content.Preferences.SexlessPref,', 'SexlessPref = SlaughterPreference.OldestFirst,'],
+  // ---- Старая раскладка: the Cull list of main is listed again.
+  M15: [legacyLists, 'private static readonly string[] SpecialLists = ["Keep", "ForceCull"];', 'private static readonly string[] SpecialLists = ["Keep", "ForceCull", "Cull"];'],
+  // ---- Kind: the kind is not reset before the preset fills its buckets.
+  M16: [kindSettings, /    public void FromPreset\(KindPreset preset, ThingDef\? kind = null\)\r?\n    \{\r?\n        Reset\(\);\r?\n/, '    public void FromPreset(KindPreset preset, ThingDef? kind = null)\r\n    {\r\n'],
+  // ---- All: a kind that is not customized comes into the preset.
+  M17: [slaughterSettings, 'if (kv.Value.Customized)', 'if (true)'],
+  // ---- SpecialList: a preset of the other list is applied.
+  M18: [specialSet, 'if (dto.List != List)', 'if (false)']
+};
+if (root && id === '--list') {
+  console.log(Object.keys(mutations).join(' '));
+  process.exit(0);
+}
+if (!root || !mutations[id]) {
+  console.error(`usage: node mutate-presets.js <worktree> <${Object.keys(mutations)[0]}..${Object.keys(mutations).at(-1)}> | --list`);
+  process.exit(2);
+}
+const [file, from, to] = mutations[id];
+const full = path.join(root, file);
+const text = fs.readFileSync(full, 'utf8');
+const found = from instanceof RegExp ? text.match(from)?.[0] : text.split(from).length - 1 === 1 ? from : null;
+if (!found) {
+  console.error(`${id}: ${from instanceof RegExp ? 'the pattern' : 'the line'} is not found exactly once in ${file}`);
+  process.exit(1);
+}
+fs.writeFileSync(full, text.replace(from, () => to));
+console.log(`${id}: ${path.basename(file)}: ${found.trim().slice(0, 90).replace(/\r?\n\s*/g, ' ')} -> ${to.trim().slice(0, 70).replace(/\r?\n\s*/g, ' ')}`);
