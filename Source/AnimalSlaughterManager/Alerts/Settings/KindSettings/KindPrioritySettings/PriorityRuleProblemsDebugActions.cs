@@ -21,7 +21,10 @@ namespace ASM;
 /// keeping what the lists held once per map; "…: restore" puts the lists back on every map where they were kept.
 /// "…: click" is the alert's own step, "…: switch map" the game's own switch of a map, "…: open kind window" what the
 /// manager's row does, "…: open kind presets" the window of the kind's presets. Developer menu: ASM; a developer action
-/// only - nothing of the player's interface, and nothing runs but from the menu.
+/// only - nothing of the player's interface, and nothing runs but from the menu. The actions are at hand on any map the
+/// game is played on. What "seed" kept lives in the memory of the running game only - a save does not carry it: a save
+/// written between "seed" and "restore" carries the duplicates away, and after a load "restore" has nothing to put back
+/// and answers "state nothing saved" on every map. For a developer action that is enough: the check runs within one game.
 /// </summary>
 internal static class PriorityRuleProblemsDebugActions
 {
