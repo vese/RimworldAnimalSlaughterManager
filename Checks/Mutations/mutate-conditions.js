@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M6>
+//   node mutate-conditions.js <worktree> <M1..M17>
 const fs = require('fs');
 const path = require('path');
 
@@ -10,6 +10,10 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const set = core + 'Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const rule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const legacy = ats + 'Legacy/TraitProtectRule.cs';
+const builder = core + 'Slaughter/SlaughterListBuilder.cs';
+const repository = core + 'Presets/PresetRepository.cs';
+const tab = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/';
+const pregnancy = core + 'Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyConditionOptionsSource.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once, or a regular expression).
 // M4 and M6 break WithConditions, the rules that take a replaced condition's place: they broke ConditionReplacements.cs
@@ -21,10 +25,23 @@ const mutations = {
     M4: [rule, ['var copy = (ConditionSpecialRule)Copy();', 'var copy = this;']],
     M5: [rule, [/^        && genderScope\.Matches\(pawn\)\r?\n/m, '']],
     M6: [rule, [/^            copy\.condition = condition;\r?\n/m, '']],
+    // M9-M12 break the slaughter list's keeping of the protected animals, M13 the pregnancy entry of the add menus,
+    // M14 and M15 the kind's slice of a preset, M16 and M17 the tab's notices and the add menus of its lists
+    // (special-conditions-check, «Защищённых не бьют», «Защита сильнее», «Пункт «Беременность» меню условий»,
+    // «Срез из пресета вида», «Общая вкладка»).
+    M9: [builder, [/^        && !IndividualProtectionHelper\.IsProtected\(pawn\)\r?\n        && !protectedPawns\.Contains\(pawn\);/m, '        && !IndividualProtectionHelper.IsProtected(pawn);']],
+    M10: [builder, ['bucket.ProtectedCount++;', 'bucket.ProtectedCount += 2;']],
+    M11: [builder, ['CanAutoSlaughterNow(pawn, protectedPawns) && rules.Any(r => r.Matches(pawn))', 'AutoSlaughterManager.CanAutoSlaughterNow(pawn) && rules.Any(r => r.Matches(pawn))']],
+    M12: [builder, ['int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);', 'int protectedTotal = 0;']],
+    M13: [pregnancy, ['if (KindSexHelper.CanGetPregnant(animalDef))', 'if (true)']],
+    M14: [repository, ['var rules = list == SpecialListKind.Protect ? kind?.ProtectRules : kind?.ForceCullRules;', 'var rules = list == SpecialListKind.Protect ? kind?.ForceCullRules : kind?.ProtectRules;']],
+    M15: [repository, ['ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);', 'ReadAllKindsSettings(file)?.Kinds.FirstOrDefault();']],
+    M16: [tab + 'SpecialSettingsTab.cs', ['.Where(source => !source.Available)', '']],
+    M17: [tab + 'SpecialRulesListSection.cs', ['.Where(source => source.Available)', '']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M6>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M17>');
     process.exit(2);
 }
 
