@@ -149,7 +149,8 @@
 ## Что харнессами не закрыто
 
 Совсем без проверок остаются `hidden-elements` (кроме сценария `mod-settings.lua`) и `individual-protection`, в основном
-без них — большая часть `presets`, `slaughter-list`, `slaughter-manager-window`, `special-rules`, `integrations`; у
+без них — большая часть `presets`, `slaughter-list`, `special-rules`, `integrations`; у `slaughter-manager-window` —
+только рисунок окна и события мыши; у
 `pregnant-slaughter` харнессами закрыты распознавание и действие режимов (`sexless-animals-check`, `rank-log-check`) и
 отступление к ванильному флажку (`pregnant-flag-check`), а сами патчи Harmony и переключатель таблицы видит только игра.
 В каждой спеке перечислено, что именно закрыто (раздел «Проверка»). Непокрытые правила закрываются харнессом или сценарием в

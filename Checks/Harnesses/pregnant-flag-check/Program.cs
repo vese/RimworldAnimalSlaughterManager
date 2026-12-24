@@ -34,6 +34,7 @@
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
@@ -768,15 +769,65 @@ Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0
 // method it calls ("call"), in the order of the code; how far the read got, and the code's length. The assembly is read as
 // a file, as sexless-animals-check reads it — a method body is not given by the loaded assembly. The dash itself is drawn
 // in the game alone. An opcode the reader does not know throws: the read never passes silently.
-(List<(string Kind, string Name)> Steps, int End, int Length) Code(string type, string name)
-{
-    var steps = new List<(string, string)>();
-    using var assembly = new PEReader(File.OpenRead(mod.Location));
-    var metadata = assembly.GetMetadataReader();
-    var definition = metadata.MethodDefinitions.Select(metadata.GetMethodDefinition)
-        .First(m => metadata.GetString(m.Name) == name && metadata.GetString(metadata.GetTypeDefinition(m.GetDeclaringType()).Name) == type);
-    byte[] il = assembly.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes()!;
+// The operand of every opcode is taken from the table of System.Reflection.Emit.OpCodes (OperandType) — the reader keeps
+// no table of its own: one written by hand went apart from ECMA-335. Eight reserved values of ECMA-335 stand in that table
+// as opcodes without an operand — prefix7 … prefix1 (0xF8–0xFE) and prefixref (0xFF); they are not instructions, and the
+// reader leaves them out by name, whatever the case of the name in the runtime (0xFE is handled on its own in Read, as the
+// prefix of the two-byte opcodes). A byte the reader has no opcode for throws.
+var reserved = new HashSet<string>(["prefix1", "prefix2", "prefix3", "prefix4", "prefix5", "prefix6", "prefix7", "prefixref"], StringComparer.OrdinalIgnoreCase);
+var operandTypes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)f.GetValue(null))
+    .Where(o => !reserved.Contains(o.Name)).ToArray();
+var oneByte = operandTypes.Where(o => o.Size == 1).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
+var twoByte = operandTypes.Where(o => o.Size == 2).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
 
+// One instruction of a body of code: where it starts and how long it is — the opcode with its operand, — and the four
+// bytes after the opcode, for the opcodes that carry a token or a number. The body is any array of bytes: the reader is
+// checked on bodies the harness assembles itself.
+(int Start, int Length, int Op, int Second, int Token)[] Read(byte[] il)
+{
+    var read = new List<(int, int, int, int, int)>();
+    int i = 0;
+
+    while (i < il.Length)
+    {
+        int start = i;
+        int op = il[i++];
+
+        if (op == 0xFE && i == il.Length)
+        {
+            throw new InvalidOperationException("the code ends after FE — the prefix of the two-byte opcodes without its second byte");
+        }
+
+        int second = op == 0xFE ? il[i++] : -1;
+        int at = i;
+        int code = second >= 0 ? second : op;
+
+        if (!(second >= 0 ? twoByte : oneByte).TryGetValue(code, out OperandType operand))
+        {
+            throw new InvalidOperationException($"opcode {(second >= 0 ? "FE " : "")}{code:X2} is not known to the reader");
+        }
+
+        int size = operand switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+            OperandType.InlineVar => 2,
+            OperandType.InlineI8 or OperandType.InlineR => 8,
+            OperandType.InlineSwitch => checked(4 + 4 * BitConverter.ToInt32(il, at)),   // uint N, then N distances of four bytes
+            _ => 4,
+        };
+        int token = at + 4 <= il.Length ? BitConverter.ToInt32(il, at) : 0;
+        read.Add((start, i - start + size, op, second, token));
+        i = at + size;
+    }
+
+    return [.. read];
+}
+
+// The steps of a body of code, in its order: "key" with the literal for every string the code loads, "call" with the name
+// of the method for every method it calls.
+List<(string Kind, string Name)> StepsOf((int Start, int Length, int Op, int Second, int Token)[] instructions, MetadataReader metadata)
+{
     // The name of the method a call names, wherever it is defined: in the mod, in the game's stand-in or in a generic one.
     string MethodName(int token)
     {
@@ -798,34 +849,10 @@ Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0
         }
     }
 
-    int i = 0;
+    var steps = new List<(string, string)>();
 
-    while (i < il.Length)
+    foreach (var (_, _, op, second, token) in instructions)
     {
-        int op = il[i++];
-        int second = op == 0xFE ? il[i++] : -1;
-        int at = i;
-        int size = second >= 0 ? second switch
-        {
-            0x06 or 0x07 or 0x15 or 0x16 or 0x1C => 4,
-            >= 0x09 and <= 0x0E => 2,
-            0x12 => 1,
-            0x00 or 0x01 or 0x02 or 0x03 or 0x04 or 0x05 or 0x0F or 0x11 or 0x13 or 0x14 or 0x17 or 0x18 or 0x19 or 0x1A or 0x1D or 0x1E => 0,
-            _ => throw new InvalidOperationException($"opcode FE {second:X2} is not known to the reader"),
-        } : op switch
-        {
-            0x0E or 0x0F or 0x10 or 0x11 or 0x12 or 0x13 or 0x1F or 0xD2 or 0xDE => 1,
-            >= 0x2B and <= 0x37 => 1,
-            >= 0x46 and <= 0x4E => 1,
-            0x20 or 0x22 or 0xDD => 4,
-            0x21 or 0x23 => 8,
-            >= 0x38 and <= 0x44 => 4,
-            0x45 => 4 + 4 * BitConverter.ToInt32(il, at + 1),
-            0x27 or 0x28 or 0x29 or 0x6F or 0x70 or 0x71 or 0x72 or 0x73 or 0x74 or 0x75 or 0x79 or 0x7B or 0x7C or 0x7D or 0x7E or 0x7F or 0x80 or 0x81 or 0x8A or 0x8B or 0x8D or 0xA3 or 0xA4 or 0xA5 or 0xC2 or 0xC6 or 0xD0 or 0xD5 or 0xD6 => 4,
-            _ => 0,
-        };
-        int token = at + 4 <= il.Length ? BitConverter.ToInt32(il, at) : 0;
-
         if (second < 0)
         {
             if (op == 0x72)
@@ -837,12 +864,29 @@ Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0
                 steps.Add(("call", MethodName(token)));
             }
         }
-
-        i = at + size;
     }
 
-    return (steps, i, il.Length);
+    return steps;
 }
+
+// A method of the mod with its code, read from the assembly file, for as long as the question about it runs.
+T WithCode<T>(string type, string name, Func<byte[], MetadataReader, T> ask)
+{
+    using var assembly = new PEReader(File.OpenRead(mod.Location));
+    var metadata = assembly.GetMetadataReader();
+    var definition = metadata.MethodDefinitions.Select(metadata.GetMethodDefinition)
+        .First(m => metadata.GetString(m.Name) == name && metadata.GetString(metadata.GetTypeDefinition(m.GetDeclaringType()).Name) == type);
+
+    return ask(assembly.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes()!, metadata);
+}
+
+(List<(string Kind, string Name)> Steps, int End, int Length) Code(string type, string name) => WithCode(type, name, (il, metadata) =>
+{
+    var read = Read(il);
+
+    // How far the read got: the end of the last instruction.
+    return (StepsOf(read, metadata), read.Length == 0 ? 0 : read[^1].Start + read[^1].Length, il.Length);
+});
 
 // The tips of the dashes a method draws, one per call of the dash: the key the translator took right before the call
 // (the tip is the translated text), "raw <key>" — the key handed over as it is, "?" — neither; or why the code is not read.
@@ -903,6 +947,74 @@ Check("dash tip | the adults' male group's dash of a kind without sexes: the tra
 Check("dash tip | the young's male group's dash of the kind: the translated ASM.SexlessColumnsTip", dashTips.Length > 1 ? dashTips[1] : "no second dash", Key("SexlessColumnsTip"));
 Check("dash tip | the pregnant group's dash of a kind that cannot get pregnant: the translated ASM.PregnancyImpossibleTip", dashTips.Length > 2 ? dashTips[2] : "no third dash", Key("PregnancyImpossibleTip"));
 Check("dash tip | the row draws three dashes, and every tip is a translated text — no key itself", string.Join(" | ", dashTips), string.Join(" | ", [Key("SexlessColumnsTip"), Key("SexlessColumnsTip"), Key("PregnancyImpossibleTip")]));
+
+Console.WriteLine("The reader of the code itself — a tool of the rule above, not a rule of a spec: bodies of code assembled by the harness");
+// The instruction under test with its operand, then ret (0x2A): where each of the two starts and how long it is.
+string Bounds(byte[] body)
+{
+    try
+    {
+        return string.Join(" ", Read(body).Select(x => $"{x.Start}+{x.Length}"));
+    }
+    catch (Exception e)
+    {
+        return $"throws {(e.InnerException ?? e).GetType().Name}";
+    }
+}
+
+const string NoneThenRet = "0+1 1+1", TokenThenRet = "0+5 5+1";
+
+Check("reader | ldind.i1 … ldind.r4 (0x46–0x4E) have no operand: the next instruction follows at once", string.Join(" ", Enumerable.Range(0x46, 9).Select(op => Bounds([(byte)op, 0x2A]))), string.Join(" ", Enumerable.Repeat(NoneThenRet, 9)));
+Check("reader | conv.u1 (0xD2) has no operand: the next instruction follows at once", Bounds([0xD2, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.i.un (0x8A) has no operand: the next instruction follows at once", Bounds([0x8A, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.u.un (0x8B) has no operand: the next instruction follows at once", Bounds([0x8B, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.u (0xD5) has no operand: the next instruction follows at once", Bounds([0xD5, 0x2A]), NoneThenRet);
+Check("reader | add.ovf (0xD6) has no operand: the next instruction follows at once", Bounds([0xD6, 0x2A]), NoneThenRet);
+Check("reader | switch (0x45): the count and the targets are its operand, 4 + 4 * N — the next instruction follows the last target", Bounds([0x45, .. BitConverter.GetBytes(2), .. BitConverter.GetBytes(10), .. BitConverter.GetBytes(20), 0x2A]), "0+13 13+1");
+Check("reader | switch (0x45) with no target: the four bytes of the count alone", Bounds([0x45, 0, 0, 0, 0, 0x2A]), TokenThenRet);
+// A token that would read as code — a string load (0x72) and a copy of a structure (0x70): a reader taking the opcode as
+// operand-less reads past the instructions here.
+Check("reader | box (0x8C): its four-byte token is not read as code", Bounds([0x8C, 0x72, 0x70, 0, 0, 0x2A]), TokenThenRet);
+Check("reader | ldelema (0x8F): its four-byte token is not read as code", Bounds([0x8F, 0x72, 0x70, 0, 0, 0x2A]), TokenThenRet);
+// The steps the reader names — a key and a call — do not change when the opcode with its token stands before them: the
+// body is the drawing's own first string load and first call, with and without the opcode in front.
+(string WithOpcode, string Alone) StepsWith(byte opcode) => WithCode("SlaughterTableRow", "Draw", (il, metadata) =>
+{
+    var read = Read(il);
+    var key = read.First(x => x.Op == 0x72);
+    var call = read.First(x => x.Op is 0x28 or 0x6F or 0x73);
+    byte[] alone = [.. il[key.Start..(key.Start + key.Length)], .. il[call.Start..(call.Start + call.Length)], 0x2A];
+
+    string Show(byte[] body)
+    {
+        try
+        {
+            return string.Join(" | ", StepsOf(Read(body), metadata).Select(step => $"{step.Kind} {step.Name}"));
+        }
+        catch (Exception e)
+        {
+            return $"throws {(e.InnerException ?? e).GetType().Name}";
+        }
+    }
+
+    return (Show([opcode, 0x72, 0x70, 0, 0, .. alone]), Show(alone));
+});
+var boxSteps = StepsWith(0x8C);
+var ldelemaSteps = StepsWith(0x8F);
+Check("reader | box (0x8C) before a key and a call: the steps are the two instructions' own", boxSteps.WithOpcode, boxSteps.Alone);
+Check("reader | ldelema (0x8F) before a key and a call: the steps are the two instructions' own", ldelemaSteps.WithOpcode, ldelemaSteps.Alone);
+Check("reader | a one-byte opcode System.Reflection.Emit.OpCodes does not have (0x24) throws: it is not an instruction without an operand", Bounds([0x24, 0x2A]), "throws InvalidOperationException");
+Check("reader | a two-byte opcode System.Reflection.Emit.OpCodes does not have (FE 1B) throws", Bounds([0xFE, 0x1B, 0x2A]), "throws InvalidOperationException");
+// The reserved values of ECMA-335 stand in .NET's table as opcodes without an operand (prefix7 … prefixref, 0xF8–0xFF):
+// they are not instructions, and each throws at the start of the code and after an instruction (a nop, 0x00). 0xFE is the
+// prefix of the two-byte opcodes: a code ending right after it is not read silently either.
+const string Throws = "throws InvalidOperationException";
+
+Check("reader | the reserved byte 0xF8 (prefix7) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xF8, 0x2A])} ; {Bounds([0x00, 0xF8, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFC (prefix3) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFC, 0x2A])} ; {Bounds([0x00, 0xFC, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFD (prefix2) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFD, 0x2A])} ; {Bounds([0x00, 0xFD, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFF (prefixref) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFF, 0x2A])} ; {Bounds([0x00, 0xFF, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the code ending right after 0xFE — the prefix of the two-byte opcodes without its second byte — throws: it is not read silently", Bounds([0x00, 0xFE]), Throws);
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
