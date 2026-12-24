@@ -182,12 +182,16 @@ var applied = new KindPrioritySettings();
 applied.FromPreset(saved.ToPreset());
 Check("applies whole", Show(applied, true, true), "DiseasePriorityRule:Flu, TrainingPriorityRule:Tameness");
 
-// ---- ASM-0044: the rules of Specs/presets.md that are logic and were not covered — on the real mod assembly. Main's files
-// are built here from main's own DTOs through the legacy serializer — the reader's own writer: both are broken alike by a
-// renamed field, and such a file stays green while a real file of main stops reading. One file of main, of a kind without a
-// sex, is a literal string fixed in the harness (earlyMainText) and read by the version-1 readers: a renamed field turns
-// those checks red. A file of an earlier build is a literal in two rules only: «Смена Settings-DTO» and «Дополнение
-// невыпущенной версии».
+// ---- ASM-0044: the rules of Specs/presets.md that are logic and were not covered — on the real mod assembly. Most of
+// main's files here are built from main's own DTOs through the legacy serializer — the reader's own writer: both are broken
+// alike by a renamed field, and such a file stays green while a real file of main stops reading. Two kinds of text are fixed
+// in the harness as literals instead. The version-2 strings of an earlier build (writtenEarlier, beforeSexless) are read in
+// two rules: «Смена Settings-DTO» and «Дополнение невыпущенной версии». Main's file of an earlier build, of a kind without a
+// sex (earlyMainText), is read by the version-1 readers in three: «Чтение версий», «Файл main и вид без пола» and «Старая
+// раскладка» — a renamed field turns those checks red. Every other file of main in these three rules — the file of all kinds
+// and its lists (mainText, conditionsText, mainListText, mainCullText), the kinds' files of the rule about the kinds without
+// a sex (lumenMainText, cowMainText, goneMainText) and the plain file of the old layout (plainMain) — is still built from
+// today's DTOs.
 // The folders need the root of the preset tree: the stand-in's Application takes one (set here), the game's own property is
 // read-only — where the Unity types come from the game's UnityStubs.dll (1.7) the folder checks are skipped with a line.
 const string FileRule = "Единая форма файла", LayoutRule = "Раскладка на диске", AllRule = "All", KindRule = "Kind",
