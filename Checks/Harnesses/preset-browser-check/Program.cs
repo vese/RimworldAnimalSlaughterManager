@@ -382,8 +382,8 @@ Check($"{ListRule}: окно особого списка не показывае
 Console.WriteLine("имя файла: фильтр символов, лимит 40, данные для сохранения");
 string? Filter(string name) => (string?)saveRowType.GetMethod("FilterFileName", Static)!.Invoke(null, [name]);
 // Every printable character of the game's list and one control character, the tab: the platform's own (: * ? " < > | / \ and the
-// tab, one of its 32 control characters) and the game's constant tail (/ \ { } ! @ # $ % ^ &; / and \ are in both parts). The other
-// 31 control characters of the platform's list are not in the sample.
+// tab, one of its 32 control characters) and the game's constant tail (/\{}<>:*|!@#$%^&*?; eight characters are in both parts,
+// / \ < > : * | ?). The other 31 control characters of the platform's list are not in the sample.
 var filtered = Filter("a:b*c?d\"e<f>g|h{i}j!k@l#m$n%o^p&q/r\\y\tsz");
 Check($"{NameRule}: FilterFileName убирает каждый печатный символ списка недопустимых игры и один управляющий — таб, держит прочие",
     $"{filtered}|{filtered!.All(c => !GenText.GetInvalidFilenameCharacters().Contains(c))}", "abcdefghijklmnopqrysz|True");
