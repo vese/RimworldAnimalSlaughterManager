@@ -1,7 +1,14 @@
 // The decision table of ASM.KindPrioritySettings.FromPreset, run on the real mod and integration assemblies outside
 // the game: the game's assembly is a stand-in holding the same members, the table registers the defs a preset may name.
+// The second part (ASM-0044) is the rest of Specs/presets.md that is logic: the file form, the repository and its folders,
+// the format versions, main's files and the kinds without a sex.
+// the game: the game's assembly is a stand-in holding the same members, the table registers the defs a preset may name.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
 using ASM;
 using RimWorld;
 using Verse;
@@ -175,6 +182,529 @@ Check("its entries have the def names", string.Join(", ", saved.ToPreset((true, 
 var applied = new KindPrioritySettings();
 applied.FromPreset(saved.ToPreset());
 Check("applies whole", Show(applied, true, true), "DiseasePriorityRule:Flu, TrainingPriorityRule:Tameness");
+
+// ---- ASM-0044: the rules of Specs/presets.md that are logic and were not covered — on the real mod assembly. Main's files
+// are built here from main's own DTOs through the legacy serializer; a file of an earlier build is a reference string. The
+// folders need the root of the preset tree: the stand-in's Application takes one (set here), the game's own property is
+// read-only — where the Unity types come from the game's UnityStubs.dll (1.7) the folder checks are skipped with a line.
+const string FileRule = "Единая форма файла", LayoutRule = "Раскладка на диске", AllRule = "All", KindRule = "Kind",
+    SexlessFileRule = "Kind — файл вида без пола", ListRule = "PriorityList", SpecialRule = "SpecialList", SexlessRule = "Вид без пола",
+    NoSliceRule = "Нет среза", VersionsRule = "Чтение версий", DtoRule = "Смена Settings-DTO", ModelRule = "Смена файловой модели",
+    UnreleasedRule = "Дополнение невыпущенной версии", OldLayoutRule = "Старая раскладка", MainSexlessRule = "Файл main и вид без пола";
+
+// The registrations the game runs from the mod's static constructors: the preset converters from theirs, the rule converters
+// by hand — as special-conditions-check registers them; the integration's own registration asks the running mods.
+RuntimeHelpers.RunClassConstructor(typeof(PresetsRegistration).TypeHandle);
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionCullRuleConverter());
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionProtectRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffAnyRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
+// The conditions' converters: the core registers its own from a constructor that asks no mod — it runs here as it does
+// in the game; the integration's two are added by hand like its rules' ones above.
+RuntimeHelpers.RunClassConstructor(typeof(SpecialSettingsRegistration).TypeHandle);
+RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
+RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
+
+ThingDef Kind(string name, bool hasGenders = true) => GenDefDatabase.Register(new ThingDef
+{
+    defName = name,
+    label = name.ToLowerInvariant(),
+    race = new RaceProperties { hasGenders = hasGenders, lifeStageAges = [new LifeStageAge { def = new LifeStageDef { reproductive = true } }] }
+});
+
+var cow = Kind("Cow");
+var lumen = Kind("Lumen", hasGenders: false);
+
+string Tell(BasePriorityRulePreset preset) => preset switch
+{
+    DiseaseRulePreset d => $"Disease:{d.Has}:{d.Disease}",
+    TrainingRulePreset t => $"Training:{t.Has}:{t.Trainable}",
+    PriorityTraitRulePreset t => $"Trait:{t.Has}:{t.Trait}",
+    PregnancyRulePreset p => $"Pregnancy:{p.Has}",
+    BondRulePreset => "Bond",
+    _ => preset.GetType().Name
+};
+
+string TellCondition(SpecialListConditionPreset? condition) => condition switch
+{
+    null => "none",
+    PregnancyConditionPreset p => $"Pregnancy:{p.Has}",
+    TraitConditionPreset t => $"Trait:{t.Has}:{t.Trait}",
+    _ => condition.GetType().Name
+};
+
+string TellSpecial(BaseSpecialRulePreset preset) => preset switch
+{
+    ConditionProtectRulePreset p => $"Protect[{TellCondition(p.Condition)}:{p.KeepCount}]",
+    ConditionCullRulePreset p => $"Cull[{TellCondition(p.Condition)}]",
+    _ => preset.GetType().Name
+};
+
+string TellList(IEnumerable<BasePriorityRulePreset> rules) => string.Join(", ", rules.Select(Tell));
+string TellSpecials(IEnumerable<BaseSpecialRulePreset> rules) => string.Join(", ", rules.Select(TellSpecial));
+string TellBuckets(PrioritySettingsPreset preset) => string.Join(" ", everyBucket.Select(bucket => $"{bucket}={preset.GetBucket(bucket).Count}"));
+string TellPrefs(PreferenceSettingsPreset preset) => string.Join("/", everyBucket.Select(preset.GetBucket));
+
+ConditionProtectRulePreset Protect(SpecialListConditionPreset condition, int keep = 1) => new() { Condition = condition, KeepCount = keep };
+ConditionCullRulePreset Cull(SpecialListConditionPreset condition) => new() { Condition = condition };
+
+// A preset entry over a text written to a file of its own — as the repository's listing would give it.
+var files = Path.Combine(Path.GetTempPath(), "asm-preset-check", Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(files);
+
+PresetEntry Entry(string name, string text, PresetScope scope, string? bucket = null)
+{
+    var path = Path.Combine(files, name + ".xml");
+    File.WriteAllText(path, text);
+    return new PresetEntry { name = name, path = path, scope = scope, bucket = bucket };
+}
+
+XElement Content(PresetFile file) => XElement.Parse(XElement.Parse(PresetSerializer.Serialize(file)).Element("Content")!.Value);
+string Brief(PresetFile file) => $"{file.Version}|{file.Scope}|{file.Bucket}|{file.Type}";
+
+// The root of the preset folders: where the stand-in's Application takes one, the folder checks run; where the property is
+// read-only (the game's own UnityStubs.dll), they are skipped with a line.
+var setRoot = typeof(UnityEngine.Application).GetProperty("persistentDataPath")?.SetMethod;
+var folders = setRoot != null;
+var root = Path.Combine(files, "game");
+string PresetFolder(params string[] parts) => Path.Combine(root, "AnimalSlaughterManagerPresets", Path.Combine(parts));
+string Rel(string path) => Path.GetRelativePath(PresetFolder(), path).Replace('\\', '/');
+
+if (folders)
+{
+    setRoot!.Invoke(null, [root]);
+}
+else
+{
+    Console.WriteLine("skip: the preset folders — this build's UnityEngine.Application takes no root (the Unity types come from the game's UnityStubs.dll); the folder checks do not run");
+}
+
+bool RefusesToWrite(Func<object?> write)
+{
+    try
+    {
+        write();
+        return false;
+    }
+    catch (NotSupportedException)
+    {
+        return true;
+    }
+}
+
+Console.WriteLine("единая форма файла: обёртка Preset, чтение в два шага");
+var cowSlice = new KindPreset
+{
+    AnimalDefName = "Cow",
+    Preferences = new PreferenceSettingsPreset { MalePref = SlaughterPreference.YoungestFirst },
+    Priorities = new PrioritySettingsPreset { PriorityRulesAdultMale = [Disease("Flu")], PriorityRulesYoungFemale = [Training("Tameness"), new BondRulePreset()] },
+    ProtectRules = [Protect(new PregnancyConditionPreset { Has = true }, 2)],
+    ForceCullRules = []
+};
+var lumenSlice = new KindPreset
+{
+    AnimalDefName = "Lumen",
+    Priorities = new PrioritySettingsPreset { PriorityRulesAdultSexless = [new BondRulePreset()], PriorityRulesYoungSexless = [Disease("Flu")] }
+};
+var priorityPreset = new PriorityListPreset { Rules = [Disease("Flu"), Trait("AnimalTrait_Stubborn")] };
+var specialPreset = new SpecialListPreset { List = SpecialListKind.Protect, Rules = [Protect(new PregnancyConditionPreset { Has = true }, 3)] };
+var cullPreset = new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new PregnancyConditionPreset { Has = true })] };
+var allPreset = new AllKindsPreset { Kinds = [cowSlice, lumenSlice] };
+
+var kindFile = new V2KindPresetConverter().ToFile(cowSlice, PresetScope.Kind);
+var allFile = new V2AllKindsPresetConverter().ToFile(allPreset, PresetScope.All);
+var priorityFile = new V2PriorityListPresetConverter().ToFile(priorityPreset, PresetScope.PriorityList, "AdultMale");
+var specialFile = new V2SpecialListPresetConverter().ToFile(specialPreset, PresetScope.SpecialList, "Keep");
+var cullFile = new V2SpecialListPresetConverter().ToFile(cullPreset, PresetScope.SpecialList, "ForceCull");
+
+Check($"{FileRule}: конвертеры версии 2 пишут одну обёртку — версию формата, скоуп и тип модели контента; корзина — только у списков",
+    $"{Brief(kindFile)} ; {Brief(allFile)} ; {Brief(priorityFile)} ; {Brief(specialFile)}",
+    "2|Kind||Kind ; 2|All||AllKinds ; 2|PriorityList|AdultMale|PriorityList ; 2|SpecialList|Keep|SpecialList");
+
+var kindXml = XElement.Parse(PresetSerializer.Serialize(kindFile));
+Check($"{FileRule}: текст файла — корень Preset с атрибутом версии и элементами скоупа, типа и контента; Source не пишется",
+    $"{kindXml.Name.LocalName}|{(string?)kindXml.Attribute("Version")}|{string.Join(",", kindXml.Elements().Select(e => e.Name.LocalName))}|{kindXml.ToString().Contains("Source")}",
+    "Preset|2|Scope,Type,Content|False");
+
+var kindContent = Content(kindFile);
+var allContent = Content(allFile);
+var priorityContent = Content(priorityFile);
+var specialContent = Content(specialFile);
+{
+}
+{
+}
+Check($"{FileRule}: контент — сериализованная модель контента: у вида — имя вида, возраст, списки и особые правила; у всех — элемент Kind на вид; у списков — правила",
+    $"{kindContent.Name.LocalName}|{(string?)kindContent.Attribute("AnimalDefName")}|{string.Join(",", kindContent.Elements().Select(e => e.Name.LocalName))} ; " +
+    $"{allContent.Name.LocalName}|{string.Join(",", allContent.Elements().Select(e => e.Name.LocalName))} ; " +
+    $"{priorityContent.Name.LocalName}|{string.Join(",", priorityContent.Elements().Select(e => e.Name.LocalName))} ; " +
+    $"{specialContent.Name.LocalName}|{string.Join(",", specialContent.Elements().Select(e => e.Name.LocalName))}",
+    "V2KindPreset|Cow|Preferences,PriorityRulesAdultMale,PriorityRulesYoungMale,PriorityRulesAdultFemale,PriorityRulesYoungFemale,ProtectRules,ForceCullRules ; " +
+    "V2AllKindsPreset|Kind,Kind ; PriorityList|Rules ; SpecialList|List,Rules");
+
+var kindText = PresetSerializer.Serialize(kindFile);
+var wrapper = PresetSerializer.Deserialize(kindText);
+var kindBack = wrapper is null ? null : PresetSerializer.DeserializeContent<V2KindPreset>(wrapper, wrapper.Type);
+var kindDto = new V2KindPresetConverter().ToModel(kindFile)!;
+Check($"{FileRule}: чтение в два шага — Deserialize даёт обёртку, DeserializeContent по типу обёртки — модель контента",
+    wrapper is null ? "null" : $"{Brief(wrapper)}|{kindBack?.AnimalDefName}|{(kindBack is null ? "null" : TellList(kindDto.Priorities.PriorityRulesYoungFemale))}",
+    "2|Kind||Kind|Cow|Training:False:Tameness, Bond");
+Check($"{FileRule}: контент с чужим именем типа не читается — null", PresetSerializer.DeserializeContent<V2KindPreset>(wrapper!, "PriorityList") is null, true);
+Log.Errors.Clear();
+Check($"{FileRule}: текст с иным корнем — не файл текущего формата: null, без ошибки в логе",
+    (PresetSerializer.Deserialize("<SlaughterPreset><Kind animal=\"Cow\" /></SlaughterPreset>") is null, Log.Errors.Count), (true, 0));
+
+Console.WriteLine("чтение версий: 2 — конвертером V2, новее — не читается с предупреждением, 1 — через Legacy");
+string Legacy<T>(T dto)
+{
+    var sb = new StringBuilder();
+    using (var writer = new StringWriter(sb))
+    {
+        PresetSectionSerialization.GetSerializer(typeof(T)).Serialize(writer, dto);
+    }
+    return sb.ToString();
+}
+
+XmlElement Section(string xml)
+{
+    var document = new XmlDocument();
+    document.LoadXml(xml);
+    return document.DocumentElement!;
+}
+
+ConditionDto Cond(string type, bool has = true) => new() { type = type, has = has, inheritMode = "" };
+
+LegacyKindDto MainKind(string animal, string male = "OldestFirst", string female = "OldestFirst", string maleYoung = "OldestFirst",
+    string femaleYoung = "OldestFirst", List<ConditionDto>? adultMale = null, List<ConditionDto>? youngMale = null, List<ConditionDto>? adultFemale = null,
+    List<ConditionDto>? youngFemale = null, params XmlElement[] sections) => new()
+{
+    animal = animal, malePref = male, femalePref = female, maleYoungPref = maleYoung, femaleYoungPref = femaleYoung,
+    PrioAdultMale = adultMale, PrioYoungMale = youngMale, PrioAdultFemale = adultFemale, PrioYoungFemale = youngFemale,
+    IntegrationSections = [.. sections]
+};
+
+LegacyPresetDto MainFile(params LegacyKindDto[] kinds) => new() { Kinds = [.. kinds] };
+var keepSection = Section("<atsTraits><KeepTraits><Trait trait=\"AnimalTrait_Stubborn\" keepCount=\"2\" /></KeepTraits></atsTraits>");
+var cullSection = Section("<atsTraits><ForceCullTraits><Trait trait=\"AnimalTrait_Stubborn\" /></ForceCullTraits></atsTraits>");
+// Every kind of a sample carries a section: the ATS legacy reader asks each kind for its section or its flat lists (a kind
+// with neither makes the reading of the whole file fail — a finding of this harness, reported with the task).
+var emptySection = Section("<atsTraits />");
+
+// Main's file of all kinds: Cow with sexes — an age and two lists; Lumen without sexes — what the females' lists held was its own.
+var mainText = Legacy(MainFile(
+    MainKind("Cow", male: "YoungestFirst", adultMale: [Cond("Bond"), Cond("Pregnancy", has: false)], youngFemale: [Cond("Pregnancy")], sections: [keepSection]),
+    MainKind("Lumen", female: "YoungestFirst", femaleYoung: "YoungestFirst", adultMale: [Cond("Pregnancy")], youngMale: [Cond("Bond")],
+        adultFemale: [Cond("Bond"), Cond("Pregnancy", has: false)], youngFemale: [Cond("Pregnancy")], sections: [emptySection])));
+var conditionsText = Legacy(new ConditionPresetDto { bucket = "AdultMale", conditions = [Cond("Bond"), Cond("Pregnancy", has: false)] });
+var mainListText = Legacy(MainFile(MainKind("Cow", sections: [keepSection])));
+var mainCullText = Legacy(MainFile(MainKind("Cow", sections: [cullSection])));
+
+var v2 = PresetRepository.ReadKindSettings(Entry("v2 one", kindText, PresetScope.Kind), cow);
+Check($"{VersionsRule}: файл версии 2 читается конвертером версии 2 — через репозиторий", v2 is null ? "null" : TellList(v2.Priorities.PriorityRulesYoungFemale), "Training:False:Tameness, Bond");
+var newerText = kindText.Replace("Version=\"2\"", "Version=\"3\"");
+Log.Errors.Clear();
+Check($"{VersionsRule}: файл более новой версии — Deserialize даёт null и пишет предупреждение в лог",
+    (PresetSerializer.Deserialize(newerText) is null, Log.Errors.Count, Log.Errors.FirstOrDefault()?.Contains("newer") ?? false), (true, 1, true));
+Log.Errors.Clear();
+Check($"{VersionsRule}: файл более новой версии через репозиторий — null",
+    (PresetRepository.ReadKindSettings(Entry("v3 one", newerText, PresetScope.Kind), cow) is null, Log.Errors.Count(error => !error.Contains("newer"))), (true, 0));
+Log.Errors.Clear();
+
+var mainEntry = Entry("main one", mainText, PresetScope.All);
+var mainKinds = PresetRepository.ReadAllKindsSettings(mainEntry)?.Kinds ?? new List<KindPreset>();
+Check($"{VersionsRule}: файл main читает конвертер версии 1 всех настроек (V1AllKindsPresetConverter) — виды и возраст, срез вида без пола приведён к его корзинам",
+    string.Join(", ", mainKinds.Select(k => $"{k.AnimalDefName}:{TellPrefs(k.Preferences)}")),
+    "Cow:YoungestFirst/OldestFirst/OldestFirst/OldestFirst/OldestFirst/OldestFirst, Lumen:OldestFirst/OldestFirst/OldestFirst/OldestFirst/YoungestFirst/YoungestFirst");
+var mainKind = PresetRepository.ReadKindSettings(Entry("main kind", mainText, PresetScope.Kind), cow);
+Check($"{VersionsRule}: файл main читает конвертер версии 1 вида (V1KindPresetConverter): первый срез файла — списки из условий, возраст, спец-правила",
+    mainKind is null ? "null" : $"{mainKind.AnimalDefName}|{TellList(mainKind.Priorities.PriorityRulesAdultMale)}|{mainKind.Preferences.MalePref}|{TellSpecials(mainKind.ProtectRules)}",
+    "Cow|Bond, Pregnancy:False|YoungestFirst|TraitProtectRulePreset");
+var conditions = PresetRepository.ReadPriorityList(Entry("conditions one", conditionsText, PresetScope.PriorityList, "AdultMale"), cow, RuleBucket.AdultMale);
+Check($"{VersionsRule}: файл списка условий main читает конвертер версии 1 списка (V1PriorityListPresetConverter)", conditions is null ? "null" : TellList(conditions.Rules), "Bond, Pregnancy:False");
+var mainList = PresetRepository.ReadSpecialList(Entry("keep one", mainListText, PresetScope.SpecialList, "Keep"), cow, SpecialListKind.Protect);
+Check($"{VersionsRule}: файл особого списка main (носитель одного вида) читает конвертер версии 1 списка (V1SpecialListPresetConverter)",
+    mainList is null ? "null" : $"{mainList.List}|{TellSpecials(mainList.Rules)}", "Protect|TraitProtectRulePreset");
+Check($"{VersionsRule}: версия 1 только читается — ToFile конвертеров V1 бросает NotSupportedException",
+    $"{RefusesToWrite(() => new V1AllKindsPresetConverter().ToFile(allPreset, PresetScope.All))} {RefusesToWrite(() => new V1KindPresetConverter().ToFile(cowSlice, PresetScope.Kind))} " +
+    $"{RefusesToWrite(() => new V1PriorityListPresetConverter().ToFile(priorityPreset, PresetScope.PriorityList))} {RefusesToWrite(() => new V1SpecialListPresetConverter().ToFile(specialPreset, PresetScope.SpecialList))}",
+    "True True True True");
+Log.Errors.Clear();
+var alien = Entry("alien one", "<Something><x /></Something>", PresetScope.All);
+Check($"{VersionsRule}: корень не из тех семейств — все чтения репозитория дают null, без ошибки",
+    $"{PresetRepository.ReadAllKindsSettings(alien) is null} {PresetRepository.ReadKindSettings(alien, cow) is null} {PresetRepository.ReadPriorityList(alien, cow, RuleBucket.AdultMale) is null} {PresetRepository.ReadSpecialList(alien, cow, SpecialListKind.Protect) is null} {Log.Errors.Count}",
+    "True True True True 0");
+Log.Errors.Clear();
+var ghost = new PresetEntry { name = "ghost one", path = Path.Combine(files, "missing", "ghost one.xml"), scope = PresetScope.Kind };
+Check($"{VersionsRule}: файл пресета не найден — чтение даёт null и ошибку в логе с именем пресета",
+    (PresetRepository.ReadKindSettings(ghost, cow) is null, Log.Errors.Count(error => error.Contains("ghost one"))), (true, 1));
+Log.Errors.Clear();
+
+Console.WriteLine("смена Settings-DTO: файл не меняется, недостающие поля DTO берут по умолчанию");
+const string Xsi = "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"";
+PriorityListPreset ReadList(string content) => new V2PriorityListPresetConverter().ToModel(new PresetFile { Version = 2, Scope = PresetScope.PriorityList, Type = "PriorityList", Content = content })!;
+string Form(PresetFile file, string content) => string.Join(" ; ", (content is null ? Content(file) : XElement.Parse(content)).Descendants("Rule").Select(e => $"{e.Attributes().FirstOrDefault(a => a.Name.LocalName == "type")?.Value}:{string.Join(",", e.Elements().Select(c => c.Name.LocalName))}"));
+var writtenEarlier = $"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Bond\"><Has>true</Has></Rule><Rule xsi:type=\"Pregnancy\"><Has>false</Has></Rule></Rules></PriorityList>";
+var withoutField = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Pregnancy\" /><Rule xsi:type=\"Bond\" /></Rules></PriorityList>");
+Check($"{DtoRule}: файл без полей правила (Pregnancy и Bond без Has) читается: поля DTO — по умолчанию, без ошибки",
+    ($"{TellList(withoutField.Rules)}", Log.Errors.Count), ("Pregnancy:False, Bond", 0));
+var earlier = ReadList(writtenEarlier);
+var todayFile = new V2PriorityListPresetConverter().ToFile(new PriorityListPreset { Rules = [new BondRulePreset { Has = true }, new PregnancyRulePreset { Has = false }] }, PresetScope.PriorityList);
+var today = new V2PriorityListPresetConverter().ToModel(todayFile)!;
+Check($"{DtoRule}: файл, записанный раньше (строка-эталон), читается теми же DTO, что даёт сегодняшняя запись", $"{TellList(earlier.Rules)} = {TellList(today.Rules)}", "Bond, Pregnancy:False = Bond, Pregnancy:False");
+var todayForm = Form(todayFile, null);
+Check($"{DtoRule}: файловая модель не меняется — сегодняшняя запись даёт те же элементы Rule с теми же полями, что строка-эталон",
+    $"{Form(todayFile, writtenEarlier)} = {todayForm}", "Bond:Has ; Pregnancy:Has = Bond:Has ; Pregnancy:Has");
+
+Console.WriteLine("смена файловой модели: версия 2 пишется и читается, 1 только читается, прочих конвертеров нет");
+Check($"{ModelRule}: текущая версия формата — 2", PresetFormat.CurrentVersion, 2);
+Check($"{ModelRule}: конвертеры версии 2 пишут и читают — модель через файл та же",
+    $"{new V2KindPresetConverter().ToModel(kindFile)!.AnimalDefName}|{TellList(new V2PriorityListPresetConverter().ToModel(priorityFile)!.Rules)}|{new V2SpecialListPresetConverter().ToModel(specialFile)!.List}|{new V2AllKindsPresetConverter().ToModel(allFile)!.Kinds.Count}",
+    "Cow|Disease:True:Flu, Trait:True:AnimalTrait_Stubborn|Protect|2");
+Check($"{ModelRule}: модели и конвертеры прежних версий остались — файлы версий 1 и 2 читаются оба",
+    $"{(mainKind is null ? "null" : mainKind.AnimalDefName)}|{(v2 is null ? "null" : v2.AnimalDefName)}", "Cow|Cow");
+Check($"{ModelRule}: версии 0 и 3 — конвертера нет: null", $"{PresetRepository.ReadKindSettings(Entry("v0 one", kindText.Replace("Version=\"2\"", "Version=\"0\""), PresetScope.Kind), cow) is null} {PresetRepository.ReadKindSettings(Entry("v3 two", newerText, PresetScope.Kind), cow) is null}", "True True");
+Log.Errors.Clear();
+Check($"{ModelRule}: версия 1 только читается — её конвертер не пишет", RefusesToWrite(() => new V1AllKindsPresetConverter().ToFile(allPreset, PresetScope.All)), true);
+
+Console.WriteLine("дополнение невыпущенной версии: файл версии 2 без полей вида без пола читается");
+// The content of a version-2 file as an earlier build wrote it, before the kinds without a sex had their fields.
+var beforeSexless = $"<V2KindPreset AnimalDefName=\"Cow\" {Xsi}><Preferences MalePref=\"YoungestFirst\" FemalePref=\"OldestFirst\" MaleYoungPref=\"OldestFirst\" FemaleYoungPref=\"OldestFirst\" /><PriorityRulesAdultMale><Rule xsi:type=\"Disease\"><Has>true</Has><Disease>Flu</Disease></Rule></PriorityRulesAdultMale><PriorityRulesYoungMale /><PriorityRulesAdultFemale /><PriorityRulesYoungFemale /><ProtectRules /><ForceCullRules /></V2KindPreset>";
+var beforeModel = new V2KindPresetConverter().ToModel(new PresetFile { Version = 2, Scope = PresetScope.Kind, Type = "Kind", Content = beforeSexless })!;
+var beforeWrapper = PresetSerializer.Deserialize(PresetSerializer.Serialize(new PresetFile { Version = 2, Scope = PresetScope.Kind, Type = "Kind", Content = beforeSexless }))!;
+Check($"{UnreleasedRule}: списки вида без пола пусты", $"{TellList(beforeModel.Priorities.PriorityRulesAdultSexless)}|{TellList(beforeModel.Priorities.PriorityRulesYoungSexless)}", "|");
+Check($"{UnreleasedRule}: возраст его корзин — значение по умолчанию", $"{beforeModel.Preferences.SexlessPref}|{beforeModel.Preferences.SexlessYoungPref}|{default(SlaughterPreference)}", "OldestFirst|OldestFirst|OldestFirst");
+Check($"{UnreleasedRule}: версия файла осталась 2, остальное прочитано", $"{beforeWrapper.Version}|{beforeModel.AnimalDefName}|{TellList(beforeModel.Priorities.PriorityRulesAdultMale)}|{beforeModel.Preferences.MalePref}", "2|Cow|Disease:True:Flu|YoungestFirst");
+
+Console.WriteLine("файл main и вид без пола");
+// Main's file of a kind without sexes: its working lists and directions were the females' when it was written.
+var lumenMainText = Legacy(MainFile(MainKind("Lumen", male: "YoungestFirst", maleYoung: "YoungestFirst", female: "YoungestFirst", femaleYoung: "YoungestFirst",
+    adultMale: [Cond("Pregnancy")], youngMale: [Cond("Bond")], adultFemale: [Cond("Bond"), Cond("Pregnancy", has: false)], youngFemale: [Cond("Pregnancy")], sections: [emptySection])));
+var cowMainText = Legacy(MainFile(MainKind("Cow", male: "YoungestFirst", adultMale: [Cond("Bond"), Cond("Pregnancy", has: false)], sections: [emptySection])));
+var goneMainText = Legacy(MainFile(MainKind("Gone", female: "YoungestFirst", adultFemale: [Cond("Bond")], sections: [emptySection])));
+var lumenSliceV1 = PresetRepository.ReadKindSettings(Entry("lumen main", lumenMainText, PresetScope.Kind), lumen)!;
+Check($"{MainSexlessRule}: срез вида без пола — его две корзины получают списки женских корзин файла того же возраста",
+    $"{TellList(lumenSliceV1.Priorities.PriorityRulesAdultSexless)}|{TellList(lumenSliceV1.Priorities.PriorityRulesYoungSexless)}", "Bond, Pregnancy:False|Pregnancy:True");
+Check($"{MainSexlessRule}: и направления возраста женских корзин того же возраста", $"{lumenSliceV1.Preferences.SexlessPref}|{lumenSliceV1.Preferences.SexlessYoungPref}", "YoungestFirst|YoungestFirst");
+Check($"{MainSexlessRule}: женские и мужские корзины пусты и по умолчанию",
+    $"{TellList(lumenSliceV1.Priorities.PriorityRulesAdultMale)}/{TellList(lumenSliceV1.Priorities.PriorityRulesYoungMale)}/{TellList(lumenSliceV1.Priorities.PriorityRulesAdultFemale)}/{TellList(lumenSliceV1.Priorities.PriorityRulesYoungFemale)}|{TellPrefs(lumenSliceV1.Preferences)}",
+    "///|OldestFirst/OldestFirst/OldestFirst/OldestFirst/YoungestFirst/YoungestFirst");
+var currentSlice = new V2KindPresetConverter().ToModel(new V2KindPresetConverter().ToFile(new KindPreset
+{
+    AnimalDefName = "Lumen",
+    Priorities = new PrioritySettingsPreset { PriorityRulesAdultSexless = [new BondRulePreset(), new PregnancyRulePreset { Has = false }], PriorityRulesYoungSexless = [new PregnancyRulePreset { Has = true }] }
+}, PresetScope.Kind))!;
+Check($"{MainSexlessRule}: срез такой, как у пресета текущей версии, сохранённого с этого вида", $"{TellBuckets(lumenSliceV1.Priorities)} = {TellBuckets(currentSlice.Priorities)}",
+    $"{TellBuckets(currentSlice.Priorities)} = {TellBuckets(currentSlice.Priorities)}");
+var cowSliceV1 = PresetRepository.ReadKindSettings(Entry("cow main", cowMainText, PresetScope.Kind), cow)!;
+Check($"{MainSexlessRule}: вид с полом читается как прежде — свои списки и возраст", $"{cowSliceV1.AnimalDefName}|{TellList(cowSliceV1.Priorities.PriorityRulesAdultMale)}|{cowSliceV1.Preferences.MalePref}", "Cow|Bond, Pregnancy:False|YoungestFirst");
+var goneSliceV1 = PresetRepository.ReadKindSettings(Entry("gone main", goneMainText, PresetScope.Kind), cow)!;
+Check($"{MainSexlessRule}: вид, которого игра больше не знает, читается как прочитано", $"{goneSliceV1.AnimalDefName}|{TellList(goneSliceV1.Priorities.PriorityRulesAdultFemale)}|{goneSliceV1.Preferences.FemalePref}|{TellList(goneSliceV1.Priorities.PriorityRulesAdultSexless)}", "Gone|Bond|YoungestFirst|");
+var sexlessBucket = PresetRepository.ReadPriorityList(Entry("lumen all", lumenMainText, PresetScope.All), lumen, RuleBucket.AdultSexless);
+Check($"{MainSexlessRule}: срез корзины AdultSexless из пресета Kind/All берётся из женской взрослой файла", sexlessBucket is null ? "null" : TellList(sexlessBucket.Rules), "Bond, Pregnancy:False");
+var cowToLumen = PresetRepository.ReadKindSettings(Entry("cow to lumen", cowMainText, PresetScope.Kind), lumen)!;
+var sexlessTarget = new SlaughterSettings().GetKindSettings(lumen);
+sexlessTarget.FromPreset(cowToLumen, lumen);
+Check($"{MainSexlessRule}: файл main вида с полом, применённый к виду без пола, не заполняет ни одного списка вида",
+    $"{sexlessTarget.ToPreset(lumen).AnimalDefName}|{TellBuckets(sexlessTarget.prioritySettings.ToPreset(null))}",
+    "Lumen|AdultMale=0 YoungMale=0 AdultFemale=0 YoungFemale=0 AdultSexless=0 YoungSexless=0");
+
+Console.WriteLine("нет среза: репозиторий");
+var allEntry = Entry("all slice", PresetSerializer.Serialize(allFile), PresetScope.All);
+var hen = Kind("Hen");
+Check($"{NoSliceRule}: пресет All без этого вида — среза нет (null); с видом — срез вида",
+    $"{PresetRepository.ReadKindSettings(allEntry, hen) is null}|{PresetRepository.ReadKindSettings(allEntry, cow)?.AnimalDefName}", "True|Cow");
+var emptySliceText = PresetSerializer.Serialize(new V2KindPresetConverter().ToFile(new KindPreset { AnimalDefName = "Cow" }, PresetScope.Kind));
+var sliceEntry = Entry("slice empty", emptySliceText, PresetScope.Kind);
+Check($"{NoSliceRule}: пустой срез правил не читается — ReadPriorityList даёт null", PresetRepository.ReadPriorityList(sliceEntry, cow, RuleBucket.AdultMale) is null, true);
+Check($"{NoSliceRule}: пустой список особых правил не читается — ReadSpecialList даёт null", PresetRepository.ReadSpecialList(sliceEntry, cow, SpecialListKind.Protect) is null, true);
+Check($"{NoSliceRule}: вид вне пресета — и его списки не читаются", $"{PresetRepository.ReadPriorityList(allEntry, hen, RuleBucket.AdultMale) is null} {PresetRepository.ReadSpecialList(allEntry, hen, SpecialListKind.Protect) is null}", "True True");
+
+Console.WriteLine("All: настройки настроенных видов карты");
+var map = new ASM_MapComp(new Map()).settings;
+var cowSettings = map.GetKindSettings(cow);
+_ = map.GetKindSettings(lumen);
+cowSettings.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule());
+cowSettings.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.YoungestFirst);
+Check($"{AllRule}: ToPreset — только настроенные виды: вид с правилом и своим направлением возраста в пресете, вид без настроек — нет",
+    string.Join(",", map.ToPreset().Kinds.Select(k => k.AnimalDefName)), "Cow");
+Check($"{AllRule}: файл — элемент Kind на каждый вид пресета; читается тем же конвертером версии 2",
+    $"{string.Join(",", allContent.Elements().Select(e => (string?)e.Attribute("AnimalDefName")))} ; {string.Join(",", new V2AllKindsPresetConverter().ToModel(allFile)!.Kinds.Select(k => k.AnimalDefName))}",
+    "Cow,Lumen ; Cow,Lumen");
+Log.Errors.Clear();
+map.FromPreset(new AllKindsPreset { Kinds = [new KindPreset { AnimalDefName = "Gone" }, cowSlice] });
+Check($"{AllRule}: FromPreset — вид, которого игра не знает, пропускает: без ошибки, настроек ему не завелось; вид вне пресета не тронут",
+    (Log.Errors.Count, map.AllKindSettings.Keys.Any(d => d.defName == "Gone"), string.Join(",", map.AllKindSettings.Keys.OrderBy(d => d.defName, StringComparer.Ordinal).Select(d => d.defName))),
+    (0, false, "Cow,Lumen"));
+Console.WriteLine("      (на замене игры DefDatabase.GetNamed всегда промахивается — замена настроек известного вида проверена у KindSettings.FromPreset в правиле «Kind»)");
+
+Console.WriteLine("Kind: настройки одного вида");
+var one = new ASM_MapComp(new Map()).settings.GetKindSettings(cow);
+one.preferenceSettings.Set(RuleBucket.AdultMale, SlaughterPreference.YoungestFirst);
+one.prioritySettings.Add(RuleBucket.AdultMale, new DiseasePriorityRule { disease = flu });
+one.prioritySettings.Add(RuleBucket.YoungFemale, new TrainingPriorityRule { trainable = tameness });
+one.specialRules.protectRules.Add([new ConditionProtectRule(Protect(new PregnancyConditionPreset { Has = true }, 2))]);
+var kindPreset = one.ToPreset(cow);
+Check($"{KindRule}: ToPreset вида с полом — имя вида, возраст, шесть корзин (заполнены его; вида без пола пусты), оба списка особых правил",
+    $"{kindPreset.AnimalDefName}|{TellPrefs(kindPreset.Preferences)}|{TellBuckets(kindPreset.Priorities)}|{kindPreset.ProtectRules.Count}/{kindPreset.ForceCullRules.Count}",
+    "Cow|YoungestFirst/OldestFirst/OldestFirst/OldestFirst/OldestFirst/OldestFirst|AdultMale=1 YoungMale=0 AdultFemale=0 YoungFemale=1 AdultSexless=0 YoungSexless=0|1/0");
+var lumenOne = new ASM_MapComp(new Map()).settings.GetKindSettings(lumen);
+lumenOne.prioritySettings.Add(RuleBucket.AdultSexless, new BondPriorityRule());
+lumenOne.prioritySettings.Add(RuleBucket.YoungSexless, new DiseasePriorityRule { disease = flu });
+lumenOne.preferenceSettings.Set(RuleBucket.AdultSexless, SlaughterPreference.YoungestFirst);
+var lumenPreset = lumenOne.ToPreset(lumen);
+Check($"{KindRule}: виду без пола ToPreset даёт его две корзины — прочие пусты", TellBuckets(lumenPreset.Priorities), "AdultMale=0 YoungMale=0 AdultFemale=0 YoungFemale=0 AdultSexless=1 YoungSexless=1");
+// The preset is taken; then the kind gets rules of its own the preset does not hold.
+one.prioritySettings.Add(RuleBucket.YoungMale, new BondPriorityRule());
+one.specialRules.forceCullRules.Add([new ConditionCullRule(Cull(new PregnancyConditionPreset { Has = true }))]);
+one.FromPreset(kindPreset, cow);
+Check($"{KindRule}: FromPreset заменяет настройки вида: прежнее правило ушло, списки, возраст и особые правила — из пресета",
+    $"{TellList(one.prioritySettings.ToPreset(cow).PriorityRulesAdultMale)}|{TellBuckets(one.prioritySettings.ToPreset(cow))}|{one.preferenceSettings.Get(RuleBucket.AdultMale)}|{one.specialRules.protectRules.Count}/{one.specialRules.forceCullRules.Count}",
+    "Disease:True:Flu|AdultMale=1 YoungMale=0 AdultFemale=0 YoungFemale=1 AdultSexless=0 YoungSexless=0|YoungestFirst|1/0");
+// All six buckets live in a kind's settings; the preset fills the kind's own, the others are emptied with the rest.
+lumenOne.prioritySettings.FromPreset([new BondRulePreset()], RuleBucket.AdultMale);
+lumenOne.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.YoungestFirst);
+lumenOne.FromPreset(lumenPreset, lumen);
+Check($"{KindRule}: виду без пола приходят только его корзины — прочие пусты и по умолчанию, как у его пресета",
+    $"{TellBuckets(lumenOne.prioritySettings.ToPreset(null))}|{TellPrefs(lumenOne.preferenceSettings.ToPreset(null))}",
+    "AdultMale=0 YoungMale=0 AdultFemale=0 YoungFemale=0 AdultSexless=1 YoungSexless=1|OldestFirst/OldestFirst/OldestFirst/OldestFirst/YoungestFirst/OldestFirst");
+
+Console.WriteLine("Kind — файл вида без пола: элементы списков вида без пола — только с правилами, атрибуты возраста — всегда");
+Check($"{SexlessFileRule}: файл вида с полом — без элементов списков вида без пола; атрибуты SexlessPref и SexlessYoungPref пишутся всегда",
+    $"{kindContent.Element("PriorityRulesAdultSexless") is null} {kindContent.Element("PriorityRulesYoungSexless") is null} {string.Join(",", kindContent.Element("Preferences")!.Attributes().Select(a => a.Name.LocalName))}",
+    "True True MalePref,FemalePref,MaleYoungPref,FemaleYoungPref,SexlessPref,SexlessYoungPref");
+var lumenFile = new V2KindPresetConverter().ToFile(lumenPreset, PresetScope.Kind);
+var lumenContent = Content(lumenFile);
+Check($"{SexlessFileRule}: вид без пола с правилами — оба элемента в файле, каждый со своими Rule; возраст его корзин — атрибутами",
+    $"{lumenContent.Element("PriorityRulesAdultSexless")?.Elements("Rule").Count()} {lumenContent.Element("PriorityRulesYoungSexless")?.Elements("Rule").Count()} {(string?)lumenContent.Element("Preferences")!.Attribute("SexlessPref")}",
+    "1 1 YoungestFirst");
+var lumenBack = new V2KindPresetConverter().ToModel(lumenFile)!;
+var cowBack = new V2KindPresetConverter().ToModel(kindFile)!;
+Check($"{SexlessFileRule}: читаются назад: списки вида без пола — те, возраст его корзин — тот; у вида с полом списки без пола пусты",
+    $"{TellList(lumenBack.Priorities.PriorityRulesAdultSexless)}|{TellList(lumenBack.Priorities.PriorityRulesYoungSexless)}|{lumenBack.Preferences.SexlessPref}|{cowBack.Priorities.PriorityRulesAdultSexless.Count}/{cowBack.Priorities.PriorityRulesYoungSexless.Count}",
+    "Bond|Disease:True:Flu|YoungestFirst|0/0");
+
+Console.WriteLine("PriorityList: упорядоченный список правил корзины");
+Check($"{ListRule}: ToFile — правила в порядке списка, корзина — в файле",
+    $"{TellList(new V2PriorityListPresetConverter().ToModel(priorityFile)!.Rules)}|{(string?)XElement.Parse(PresetSerializer.Serialize(priorityFile)).Element("Bucket")}",
+    "Disease:True:Flu, Trait:True:AnimalTrait_Stubborn|AdultMale");
+Check($"{ListRule}: ReadPriorityList пресета своего скоупа возвращает тот же порядок",
+    TellList(PresetRepository.ReadPriorityList(Entry("list two", PresetSerializer.Serialize(priorityFile), PresetScope.PriorityList, "AdultMale"), cow, RuleBucket.AdultMale)?.Rules ?? []), "Disease:True:Flu, Trait:True:AnimalTrait_Stubborn");
+
+Console.WriteLine("SpecialList: правила только своего списка");
+var protectSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+protectSet.Add([new ConditionProtectRule(Protect(new PregnancyConditionPreset { Has = true }, 3))]);
+Check($"{SpecialRule}: ToPreset — правила только своего списка, список назван",
+    $"{protectSet.ToPreset().List}|{TellSpecials(protectSet.ToPreset().Rules)}", "Protect|Protect[Pregnancy:True:3]");
+Check($"{SpecialRule}: файл — элемент List с именем списка", specialContent.Element("List")?.Value, "Protect");
+Check($"{SpecialRule}: пресет другого списка не применяется — ReadSpecialList даёт null",
+    PresetRepository.ReadSpecialList(Entry("cull one", PresetSerializer.Serialize(cullFile), PresetScope.SpecialList, "ForceCull"), cow, SpecialListKind.Protect) is null, true);
+Check($"{SpecialRule}: пресет другого списка не применяется — FromPreset отвечает false, список прежний",
+    (protectSet.FromPreset(cullPreset, cow), protectSet.Count), (false, 1));
+
+if (folders)
+{
+    Console.WriteLine("корень папок пресетов задан обёрткой: запись репозитория, папки скоупов, файлы main");
+    PresetRepository.Save("kind one", PresetScope.Kind, cowSlice);
+    var savedPath = PresetFolder("Kind", "kind one.xml");
+    var savedWrapper = File.Exists(savedPath) ? PresetSerializer.Deserialize(File.ReadAllText(savedPath)) : null;
+    Check($"{FileRule}: репозиторий пишет файл <имя>.xml — обёртка текущей версии, читается назад тем же конвертером",
+        (File.Exists(savedPath), savedWrapper is null ? "null" : Brief(savedWrapper),
+            PresetRepository.ReadKindSettings(new PresetEntry { name = "kind one", path = savedPath, scope = PresetScope.Kind }, cow)?.AnimalDefName),
+        (true, "2|Kind||Kind", "Cow"));
+
+    PresetRepository.Save("all one", PresetScope.All, allPreset);
+    PresetRepository.Save("list one", PresetScope.PriorityList, priorityPreset, "AdultMale");
+    PresetRepository.Save("special one", PresetScope.SpecialList, specialPreset, "Keep");
+    Check($"{LayoutRule}: запись каждого скоупа кладёт файл в папку скоупа — списки в папку своей корзины",
+        $"{File.Exists(PresetFolder("All", "all one.xml"))} {File.Exists(PresetFolder("Kind", "kind one.xml"))} {File.Exists(PresetFolder("PriorityList", "AdultMale", "list one.xml"))} {File.Exists(PresetFolder("SpecialList", "Keep", "special one.xml"))}",
+        "True True True True");
+    Check($"{LayoutRule}: GetScopeFolder — та папка: папка скоупа, у списка — со своей корзиной",
+        $"{Rel(PresetRepository.GetScopeFolder(PresetScope.All))} {Rel(PresetRepository.GetScopeFolder(PresetScope.Kind))} {Rel(PresetRepository.GetScopeFolder(PresetScope.PriorityList, "AdultMale"))} {Rel(PresetRepository.GetScopeFolder(PresetScope.SpecialList, "Keep"))}",
+        "All Kind PriorityList/AdultMale SpecialList/Keep");
+    Check($"{LayoutRule}: списки читают каждую папку корзины и ставят корзину именем папки; вид и все — только свою папку",
+        $"{string.Join(",", PresetRepository.ListPresets(PresetScope.PriorityList).OrderBy(e => e.name, StringComparer.Ordinal).Select(e => $"{e.name}/{e.bucket}"))} ; " +
+        $"{string.Join(",", PresetRepository.ListPresets(PresetScope.SpecialList).Select(e => $"{e.name}/{e.bucket}"))} ; " +
+        $"{string.Join(",", PresetRepository.ListPresets(PresetScope.Kind).Select(e => $"{e.name}/{e.bucket}"))} ; " +
+        $"{string.Join(",", PresetRepository.ListPresets(PresetScope.All).Select(e => $"{e.name}/{e.bucket}"))}",
+        "list one/AdultMale ; special one/Keep ; kind one/ ; all one/");
+    var missingFolder = PresetFolder("PriorityList", "YoungFemale");
+    var existed = Directory.Exists(missingFolder);
+    PresetRepository.OpenFolder(missingFolder);
+    Check($"{LayoutRule}: OpenFolder папки, которой ещё нет, создаёт её", (existed, Directory.Exists(missingFolder)), (false, true));
+    var listEntry = new PresetEntry { name = "list one", path = PresetFolder("PriorityList", "AdultMale", "list one.xml"), scope = PresetScope.PriorityList, bucket = "AdultMale" };
+    Check($"{ListRule}: Save пишет пресет корзины в её папку, ReadPriorityList своего скоупа читает его оттуда тем же порядком",
+        (Rel(listEntry.path), TellList(PresetRepository.ReadPriorityList(listEntry, cow, RuleBucket.AdultMale)?.Rules ?? [])), ("PriorityList/AdultMale/list one.xml", "Disease:True:Flu, Trait:True:AnimalTrait_Stubborn"));
+
+    Console.WriteLine("вид без пола: корзины AdultSexless и YoungSexless — папки свои");
+    Check($"{SexlessRule}: корзины вида без пола — AdultSexless и YoungSexless, папки носят их имена",
+        $"{PriorityPresetBuckets.GetBucket(RuleBucket.AdultSexless)} {PriorityPresetBuckets.GetBucket(RuleBucket.YoungSexless)} {PriorityPresetBuckets.GetKey("AdultSexless")}",
+        "AdultSexless YoungSexless AdultSexless");
+    PresetRepository.Save("sexless one", PresetScope.PriorityList, new PriorityListPreset { Rules = [new BondRulePreset()] }, "AdultSexless");
+    Check($"{SexlessRule}: файл лежит в PriorityList/AdultSexless/ и в списке с этой корзиной",
+        (File.Exists(PresetFolder("PriorityList", "AdultSexless", "sexless one.xml")), string.Join(",", PresetRepository.ListPresets(PresetScope.PriorityList).OrderBy(e => e.name, StringComparer.Ordinal).Select(e => $"{e.name}/{e.bucket}"))),
+        (true, "list one/AdultMale,sexless one/AdultSexless"));
+
+    Console.WriteLine("старая раскладка: файлы main в корне и в дереве List/");
+    foreach (var (place, text) in new[]
+    {
+        ("old main.xml", mainText), ("List/Keep/old keep.xml", mainListText), ("List/ForceCull/old cull.xml", mainCullText),
+        ("List/Cull/old cull list.xml", mainListText), ("List/Spare/old spare.xml", mainListText),
+        ("List/Conditions/AdultFemale/old conditions.xml", Legacy(new ConditionPresetDto { bucket = "AdultFemale", conditions = [Cond("Bond"), Cond("Pregnancy", has: false)] }))
+    })
+    {
+        var placePath = PresetFolder(place.Split('/'));
+        Directory.CreateDirectory(Path.GetDirectoryName(placePath)!);
+        File.WriteAllText(placePath, text);
+    }
+    var oldMain = PresetRepository.ListPresets(PresetScope.All).Single(e => e.name == "old main");
+    Check($"{OldLayoutRule}: файл main в корне показывается окном всех настроек — скоуп All", $"{oldMain.scope}|{oldMain.bucket}", "All|");
+    Check($"{OldLayoutRule}: и читается — все виды файла",
+        string.Join(",", (PresetRepository.ReadAllKindsSettings(oldMain)?.Kinds ?? new List<KindPreset>()).Select(k => k.AnimalDefName)), "Cow,Lumen");
+    var specialEntries = PresetRepository.ListPresets(PresetScope.SpecialList).OrderBy(e => e.name, StringComparer.Ordinal).ToList();
+    Check($"{OldLayoutRule}: List/Keep и List/ForceCull — окном особого списка с корзинами Keep и ForceCull",
+        string.Join(", ", specialEntries.Select(e => $"{e.name}/{e.bucket}")), "old cull/ForceCull, old keep/Keep, special one/Keep");
+    Check($"{OldLayoutRule}: читаются своими списками",
+        $"{PresetRepository.ReadSpecialList(specialEntries.Single(e => e.name == "old keep"), cow, SpecialListKind.Protect)?.List}|{PresetRepository.ReadSpecialList(specialEntries.Single(e => e.name == "old cull"), cow, SpecialListKind.ForceCull)?.List}",
+        "Protect|ForceCull");
+    var oldConditions = PresetRepository.ListPresets(PresetScope.PriorityList).Single(e => e.name == "old conditions");
+    var oldConditionsList = PresetRepository.ReadPriorityList(oldConditions, cow, RuleBucket.AdultFemale);
+    Check($"{OldLayoutRule}: List/Conditions/<папка> — окном правил с именем папки; читается списком",
+        $"{oldConditions.bucket}|{(oldConditionsList is null ? "null" : TellList(oldConditionsList.Rules))}", "AdultFemale|Bond, Pregnancy:False");
+    Check($"{OldLayoutRule}: пресеты списков Cull и Spare не показываются",
+        $"{PresetRepository.ListPresets(PresetScope.SpecialList).Count(e => e.bucket is "Cull" or "Spare")}|{PresetRepository.ListPresets(PresetScope.PriorityList).Count(e => e.bucket is "Cull" or "Spare")}", "0|0");
+    Check($"{OldLayoutRule}: новые пресеты особых списков пишутся только в папки Keep и ForceCull",
+        $"{SpecialListPresetBuckets.GetBucket(SpecialListKind.Protect)} {SpecialListPresetBuckets.GetBucket(SpecialListKind.ForceCull)}", "Keep ForceCull");
+    // A file of main without condition lists: the age and the protection rules alone.
+    var plainMain = PresetRepository.ReadAllKindsSettings(Entry("plain main", Legacy(MainFile(MainKind("Cow", male: "YoungestFirst", female: "YoungestFirst", sections: [keepSection]))), PresetScope.All))?.Kinds.SingleOrDefault();
+    Check($"{OldLayoutRule}: файл main без списков условий читается по возрасту и правилам защиты",
+        plainMain is null ? "null" : $"{TellPrefs(plainMain.Preferences)}|{string.Join(" ", everyBucket.Select(bucket => plainMain.Priorities.GetBucket(bucket).Count))}|{plainMain.ProtectRules.Count}|{string.Join(",", plainMain.ProtectRules.OfType<TraitProtectRulePreset>().Select(r => r.keepCount))}",
+        "YoungestFirst/OldestFirst/YoungestFirst/OldestFirst/OldestFirst/OldestFirst|0 0 0 0 0 0|1|2");
+}
+
+try
+{
+    if (folders)
+    {
+        Directory.Delete(root, true);
+    }
+
+    Directory.Delete(files, true);
+}
+catch
+{
+    // The tables' own files under the temp folder: nothing to do when one stays.
+}
 
 Console.WriteLine($"{checks} checks, {failures} mismatch(es)");
 return failures;

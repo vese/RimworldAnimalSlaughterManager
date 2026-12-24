@@ -127,6 +127,17 @@ namespace UnityEngine
         public static Color color { get; set; }
     }
 
+    // The same member CoreModule has; the value is set by a table (the real property is read-only): the root of the preset
+    // folders the mod reads (PresetRepository) and the folder button's OpenURL, which does nothing here.
+    public static class Application
+    {
+        public static string persistentDataPath { get; set; } = string.Empty;
+
+        public static void OpenURL(string url)
+        {
+        }
+    }
+
     public static class Mathf
     {
         public const float PI = 3.14159274f;
