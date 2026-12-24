@@ -161,7 +161,7 @@ namespace RimWorld
         public int GetDirectRelationsCount(PawnRelationDef def, Predicate<Pawn>? predicate = null) => Counts.TryGetValue(def, out int count) ? count : 0;
     }
 
-    public class CompProperties_EggLayer
+    public class CompProperties_EggLayer : CompProperties
     {
         public float eggLayIntervalDays;
         public Verse.ThingDef eggUnfertilizedDef = null!;
