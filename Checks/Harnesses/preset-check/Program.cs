@@ -2,7 +2,6 @@
 // the game: the game's assembly is a stand-in holding the same members, the table registers the defs a preset may name.
 // The second part (ASM-0044) is the rest of Specs/presets.md that is logic: the file form, the repository and its folders,
 // the format versions, main's files and the kinds without a sex.
-// the game: the game's assembly is a stand-in holding the same members, the table registers the defs a preset may name.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -184,8 +183,12 @@ applied.FromPreset(saved.ToPreset());
 Check("applies whole", Show(applied, true, true), "DiseasePriorityRule:Flu, TrainingPriorityRule:Tameness");
 
 // ---- ASM-0044: the rules of Specs/presets.md that are logic and were not covered — on the real mod assembly. Main's files
-// are built here from main's own DTOs through the legacy serializer; a file of an earlier build is a reference string. The
-// folders need the root of the preset tree: the stand-in's Application takes one (set here), the game's own property is
+// are built here from main's own DTOs through the legacy serializer — the reader's own writer: both are broken alike by a
+// renamed field, and such a file stays green while a real file of main stops reading. One file of main, of a kind without a
+// sex, is a literal string fixed in the harness (earlyMainText) and read by the version-1 readers: a renamed field turns
+// those checks red. A file of an earlier build is a literal in two rules only: «Смена Settings-DTO» and «Дополнение
+// невыпущенной версии».
+// The folders need the root of the preset tree: the stand-in's Application takes one (set here), the game's own property is
 // read-only — where the Unity types come from the game's UnityStubs.dll (1.7) the folder checks are skipped with a line.
 const string FileRule = "Единая форма файла", LayoutRule = "Раскладка на диске", AllRule = "All", KindRule = "Kind",
     SexlessFileRule = "Kind — файл вида без пола", ListRule = "PriorityList", SpecialRule = "SpecialList", SexlessRule = "Вид без пола",
@@ -341,10 +344,6 @@ var kindContent = Content(kindFile);
 var allContent = Content(allFile);
 var priorityContent = Content(priorityFile);
 var specialContent = Content(specialFile);
-{
-}
-{
-}
 Check($"{FileRule}: контент — сериализованная модель контента: у вида — имя вида, возраст, списки и особые правила; у всех — элемент Kind на вид; у списков — правила",
     $"{kindContent.Name.LocalName}|{(string?)kindContent.Attribute("AnimalDefName")}|{string.Join(",", kindContent.Elements().Select(e => e.Name.LocalName))} ; " +
     $"{allContent.Name.LocalName}|{string.Join(",", allContent.Elements().Select(e => e.Name.LocalName))} ; " +
@@ -519,6 +518,22 @@ Check($"{MainSexlessRule}: файл main вида с полом, применё�
     $"{sexlessTarget.ToPreset(lumen).AnimalDefName}|{TellBuckets(sexlessTarget.prioritySettings.ToPreset(null))}",
     "Lumen|AdultMale=0 YoungMale=0 AdultFemale=0 YoungFemale=0 AdultSexless=0 YoungSexless=0");
 
+// Main's file of a kind without a sex as an earlier build wrote it — a literal, not what today's DTOs give through the legacy
+// serializer: a renamed field of the DTOs breaks that writer and the reader alike, and the files built above stay green, while
+// this one stops reading. The kind carries a protection section of the ATS integration and a condition list in every bucket.
+const string earlyMainText = """<SlaughterPreset><Kind animal="Lumen"><malePref>YoungestFirst</malePref><femalePref>YoungestFirst</femalePref><maleYoungPref>YoungestFirst</maleYoungPref><femaleYoungPref>YoungestFirst</femaleYoungPref><PrioAdultMale><Cond type="Pregnancy" has="true" inheritMode="" /></PrioAdultMale><PrioYoungMale><Cond type="Bond" has="true" inheritMode="" /></PrioYoungMale><PrioAdultFemale><Cond type="Bond" has="true" inheritMode="" /><Cond type="Pregnancy" has="false" inheritMode="" /></PrioAdultFemale><PrioYoungFemale><Cond type="Pregnancy" has="true" inheritMode="" /></PrioYoungFemale><atsTraits><KeepTraits><Trait trait="AnimalTrait_Stubborn" keepCount="2" /></KeepTraits></atsTraits></Kind></SlaughterPreset>""";
+var earlySlice = PresetRepository.ReadKindSettings(Entry("early main", earlyMainText, PresetScope.Kind), lumen)!;
+Check($"{VersionsRule}: файл main ранней сборки (буквальная строка, не файл сегодняшних DTO) читает конвертер версии 1 вида — имя вида, возраст, спец-правила секции atsTraits",
+    $"{earlySlice.AnimalDefName}|{TellPrefs(earlySlice.Preferences)}|{TellSpecials(earlySlice.ProtectRules)}",
+    "Lumen|OldestFirst/OldestFirst/OldestFirst/OldestFirst/YoungestFirst/YoungestFirst|TraitProtectRulePreset");
+Check($"{VersionsRule}: он же — конвертером версии 1 всех настроек (V1AllKindsPresetConverter): один вид с его возрастом и спец-правилами",
+    string.Join(", ", (PresetRepository.ReadAllKindsSettings(Entry("early all", earlyMainText, PresetScope.All))?.Kinds ?? []).Select(k => $"{k.AnimalDefName}:{TellPrefs(k.Preferences)}:{k.ProtectRules.Count}")),
+    "Lumen:OldestFirst/OldestFirst/OldestFirst/OldestFirst/YoungestFirst/YoungestFirst:1");
+Check($"{MainSexlessRule}: срез вида без пола буквального файла main — обе его корзины с женскими списками того же возраста",
+    $"{TellList(earlySlice.Priorities.PriorityRulesAdultSexless)}|{TellList(earlySlice.Priorities.PriorityRulesYoungSexless)}", "Bond, Pregnancy:False|Pregnancy:True");
+Check($"{MainSexlessRule}: срез корзины YoungSexless из пресета Kind/All берётся из женской молодой файла",
+    TellList(PresetRepository.ReadPriorityList(Entry("early all sexless", earlyMainText, PresetScope.All), lumen, RuleBucket.YoungSexless)?.Rules ?? []), "Pregnancy:True");
+
 Console.WriteLine("нет среза: репозиторий");
 var allEntry = Entry("all slice", PresetSerializer.Serialize(allFile), PresetScope.All);
 var hen = Kind("Hen");
@@ -660,6 +675,7 @@ if (folders)
     {
         ("old main.xml", mainText), ("List/Keep/old keep.xml", mainListText), ("List/ForceCull/old cull.xml", mainCullText),
         ("List/Cull/old cull list.xml", mainListText), ("List/Spare/old spare.xml", mainListText),
+        ("early build.xml", earlyMainText),
         ("List/Conditions/AdultFemale/old conditions.xml", Legacy(new ConditionPresetDto { bucket = "AdultFemale", conditions = [Cond("Bond"), Cond("Pregnancy", has: false)] }))
     })
     {
@@ -671,6 +687,10 @@ if (folders)
     Check($"{OldLayoutRule}: файл main в корне показывается окном всех настроек — скоуп All", $"{oldMain.scope}|{oldMain.bucket}", "All|");
     Check($"{OldLayoutRule}: и читается — все виды файла",
         string.Join(",", (PresetRepository.ReadAllKindsSettings(oldMain)?.Kinds ?? new List<KindPreset>()).Select(k => k.AnimalDefName)), "Cow,Lumen");
+    var earlyOld = PresetRepository.ListPresets(PresetScope.All).Single(e => e.name == "early build");
+    var earlyOldSlice = PresetRepository.ReadKindSettings(earlyOld, lumen);
+    Check($"{OldLayoutRule}: файл main ранней сборки (буквальная строка) в корне читается — вид без пола с его двумя корзинами",
+        earlyOldSlice is null ? "null" : $"{earlyOldSlice.AnimalDefName}|{TellList(earlyOldSlice.Priorities.PriorityRulesAdultSexless)}|{TellList(earlyOldSlice.Priorities.PriorityRulesYoungSexless)}", "Lumen|Bond, Pregnancy:False|Pregnancy:True");
     var specialEntries = PresetRepository.ListPresets(PresetScope.SpecialList).OrderBy(e => e.name, StringComparer.Ordinal).ToList();
     Check($"{OldLayoutRule}: List/Keep и List/ForceCull — окном особого списка с корзинами Keep и ForceCull",
         string.Join(", ", specialEntries.Select(e => $"{e.name}/{e.bucket}")), "old cull/ForceCull, old keep/Keep, special one/Keep");

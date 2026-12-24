@@ -3,7 +3,7 @@
 // вид без пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All»: a harness that stays green on a broken
 // build is no check. The caller backs the file up and restores it. A mutation is a literal found once in its file, or a
 // regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-presets.js <worktree> <M1..M18> | --list
+//   node mutate-presets.js <worktree> <M1..M20> | --list
 const fs = require('fs');
 const path = require('path');
 const [root, id] = process.argv.slice(2);
@@ -16,6 +16,7 @@ const legacyLists = 'Source/AnimalSlaughterManager/Legacy/Presets/LegacyListPres
 const kindSettings = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.cs';
 const slaughterSettings = 'Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs';
 const specialSet = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
+const legacyDto = 'Source/AnimalSlaughterManager/Legacy/Presets/LegacyPresetDto.cs';
 const mutations = {
   // ---- Единая форма файла
   // The repository writes the file without the extension.
@@ -50,7 +51,12 @@ const mutations = {
   // ---- All: a kind that is not customized comes into the preset.
   M17: [slaughterSettings, 'if (kv.Value.Customized)', 'if (true)'],
   // ---- SpecialList: a preset of the other list is applied.
-  M18: [specialSet, 'if (dto.List != List)', 'if (false)']
+  M18: [specialSet, 'if (dto.List != List)', 'if (false)'],
+  // ---- Файл main и вид без пола: the young list of the kind's own buckets is not taken from the young females.
+  M19: [slices, 'slice.Priorities.SetBucket(own, slice.Priorities.GetBucket(females));', 'if (RuleBuckets.IsAdult(own)) slice.Priorities.SetBucket(own, slice.Priorities.GetBucket(females));'],
+  // ---- Чтение версий: a field of main's file is renamed — the writer of the DTOs and their reader are broken alike, the files
+  // the harness builds stay green; the literal file of an earlier build (the young females' list) stops reading.
+  M20: [legacyDto, '[XmlArray("PrioYoungFemale")]', '[XmlArray("PrioYoungFemaleOld")]']
 };
 if (root && id === '--list') {
   console.log(Object.keys(mutations).join(' '));

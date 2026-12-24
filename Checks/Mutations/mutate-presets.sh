@@ -28,6 +28,7 @@ FILES=(
   "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.cs"
   "$W/Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs"
   "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs"
+  "$W/Source/AnimalSlaughterManager/Legacy/Presets/LegacyPresetDto.cs"
 )
 caught=0
 survived=0
@@ -36,7 +37,7 @@ for f in "${FILES[@]}"; do
   [ -f "$f" ] || { echo "no file $f: the tree does not hold the code these mutations break"; exit 2; }
 done
 B="$(mktemp -d)"
-# The copies are numbered, not named: two files of the list share a name (the language files of the two languages).
+# The copies are numbered by the file's place in the list.
 for i in "${!FILES[@]}"; do cp "${FILES[$i]}" "$B/$i.src"; done
 restore() { for i in "${!FILES[@]}"; do cp "$B/$i.src" "${FILES[$i]}"; done; }
 trap 'restore; rm -rf "$B"' EXIT
