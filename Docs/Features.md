@@ -60,6 +60,7 @@ flowchart LR
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
         DBG["Settings/IndividualProtection/<br/>IndividualProtectionDebugActions<br/>отладочное действие «ASM / Log individual protection»"]:::entry
+        DBGA["Alerts/Settings/KindSettings/KindPrioritySettings/<br/>PriorityRuleProblemsDebugActions<br/>отладочные действия «ASM / Rule problems alert check: …», «ASM / Log rule problems state»"]:::entry
     end
 
     subgraph RW["RimWorld"]
@@ -77,6 +78,7 @@ flowchart LR
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
     COL["Patches/ASM_PawnTables.xml<br/>Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
     AL["Alerts/Alert_PriorityRuleProblems"] --> ALERTS
+    DBGA -->|"шаг клика"| AL
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
