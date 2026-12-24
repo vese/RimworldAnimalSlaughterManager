@@ -79,6 +79,15 @@ M3 $W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Legacy/Trait
 M4 $R
 M5 $R
 M6 $R
+M9 $S/Slaughter/SlaughterListBuilder.cs
+M10 $S/Slaughter/SlaughterListBuilder.cs
+M11 $S/Slaughter/SlaughterListBuilder.cs
+M12 $S/Slaughter/SlaughterListBuilder.cs
+M13 $S/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyConditionOptionsSource.cs
+M14 $S/Presets/PresetRepository.cs
+M15 $S/Presets/PresetRepository.cs
+M16 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/SpecialSettingsTab.cs
+M17 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/SpecialRulesListSection.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

@@ -9,6 +9,8 @@
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
     <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
+    <!-- The stand-in of Unity's types for 1.6: the tab, its sections and the menus hold them (the rules alone did not). -->
+    <UnityStub Condition="'$(UnityStub)' == ''">..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</UnityStub>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
@@ -26,6 +28,9 @@
     <!-- 1.7: the assemblies take Unity's types from the game's own UnityStubs.dll (run-net10.sh passes its path). A
          condition's label color (SpecialListCondition.LabelColor, ASM-0024) is one of them: without the assembly the
          harness fails with «Could not load file or assembly 'UnityStubs'» as soon as it touches a condition. -->
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+      <HintPath>$(UnityStub)</HintPath>
+    </Reference>
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
       <HintPath>$(UnityStubReal)</HintPath>
     </Reference>
