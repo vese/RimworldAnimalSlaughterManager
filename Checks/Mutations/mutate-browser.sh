@@ -34,7 +34,7 @@ for f in "${FILES[@]}"; do
   [ -f "$f" ] || { echo "no file $f: the tree does not hold the code these mutations break"; exit 2; }
 done
 B="$(mktemp -d)"
-# The copies are numbered, not named: two files of the list share a name (the language files of the two languages).
+# The copies are numbered by the file's place in the list.
 for i in "${!FILES[@]}"; do cp "${FILES[$i]}" "$B/$i.src"; done
 restore() { for i in "${!FILES[@]}"; do cp "$B/$i.src" "${FILES[$i]}"; done; }
 trap 'restore; rm -rf "$B"' EXIT
