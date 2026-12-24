@@ -19,7 +19,7 @@
 //   --tree defaults to the repository holding this script, --version to 1.7 (the assemblies counted as the tested ones).
 //   --ats adds Animal Traits System to the test mods and gives every scenario the parameter ats=true (false without the flag).
 //   --ag adds Animal Genetics (Mlie.AnimalGenetics) to the test mods after the mod and gives every scenario the parameter ag=true (false without the flag).
-//   Without --scenario the run is mod-settings.lua, then smoke.lua (Checks/README.md lists the scenarios and what they check).
+//   Without --scenario the run is mod-settings.lua, then smoke.lua, then alert-click.lua (Checks/README.md lists the scenarios and what they check).
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
 //   call, 30), --scenario-timeout (seconds per scenario call, 240: a scenario that starts a debug game generates the map
@@ -58,7 +58,7 @@ const RUN_LUA_TOOL = 'rimworld_rimbridge_run_lua_file';
 const CORE_TOOLS = ['games_status', 'games_start', 'games_connect', 'games_call_tool', 'games_stop', 'games_get_attention', 'games_ack_attention', 'games_tool_names'];
 const MAX_FAIL_LINES = 6;
 const CONFIG_FILES = ['ModsConfig.xml', 'Prefs.xml'];
-const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua']; // without --scenario: no map needed, then the map
+const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua', 'alert-click.lua']; // without --scenario: no map needed, then the map, then the alert on a map
 const GAME_START_LIMIT = 300000; // the limit of the call games_start (270 s) with its reserve: a game process of this run is created within it
 
 const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats] [--ag]
