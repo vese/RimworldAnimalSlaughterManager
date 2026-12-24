@@ -382,9 +382,9 @@ Check($"{ListRule}: окно особого списка не показывае
 Console.WriteLine("имя файла: фильтр символов, лимит 40, данные для сохранения");
 string? Filter(string name) => (string?)saveRowType.GetMethod("FilterFileName", Static)!.Invoke(null, [name]);
 // Every character of the game's list: the platform's own (: * ? " < > |) and the game's constant tail (/ \ { } ! @ # $ % ^ &).
-var filtered = Filter("a:b*c?d\"e<f>g|h{i}j!k@l#m$n%o^p&q\tsz");
+var filtered = Filter("a:b*c?d\"e<f>g|h{i}j!k@l#m$n%o^p&q/r\\y\tsz");
 Check($"{NameRule}: FilterFileName убирает каждый символ списка недопустимых и держит прочие",
-    $"{filtered}|{filtered!.All(c => !GenText.GetInvalidFilenameCharacters().Contains(c))}", "abcdefghijklmnopqsz|True");
+    $"{filtered}|{filtered!.All(c => !GenText.GetInvalidFilenameCharacters().Contains(c))}", "abcdefghijklmnopqrysz|True");
 var clean = Filter("clean name");
 Check($"{NameRule}: чистое имя возвращается тем же объектом", ReferenceEquals(clean, "clean name"), true);
 Check($"{NameRule}: лимит имени — 40 (лимит ванили)", saveRowType.GetField("MaxNameLength", Static)!.GetRawConstantValue(), 40);
