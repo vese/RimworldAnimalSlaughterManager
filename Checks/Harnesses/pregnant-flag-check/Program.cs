@@ -770,10 +770,13 @@ Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0
 // a file, as sexless-animals-check reads it — a method body is not given by the loaded assembly. The dash itself is drawn
 // in the game alone. An opcode the reader does not know throws: the read never passes silently.
 // The operand of every opcode is taken from the table of System.Reflection.Emit.OpCodes (OperandType) — the reader keeps
-// no table of its own: one written by hand went apart from ECMA-335. The three reserved bytes .NET's table lists
-// (prefixref, prefix2, prefix3) are not instructions, and the reader does not take them either.
+// no table of its own: one written by hand went apart from ECMA-335. Eight reserved values of ECMA-335 stand in that table
+// as opcodes without an operand — prefix7 … prefix1 (0xF8–0xFE) and prefixref (0xFF); they are not instructions, and the
+// reader leaves them out by name, whatever the case of the name in the runtime (0xFE is handled on its own in Read, as the
+// prefix of the two-byte opcodes). A byte the reader has no opcode for throws.
+var reserved = new HashSet<string>(["prefix1", "prefix2", "prefix3", "prefix4", "prefix5", "prefix6", "prefix7", "prefixref"], StringComparer.OrdinalIgnoreCase);
 var operandTypes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)f.GetValue(null))
-    .Where(o => !o.Name.StartsWith("prefix", StringComparison.Ordinal)).ToArray();
+    .Where(o => !reserved.Contains(o.Name)).ToArray();
 var oneByte = operandTypes.Where(o => o.Size == 1).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
 var twoByte = operandTypes.Where(o => o.Size == 2).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
 
@@ -789,6 +792,12 @@ var twoByte = operandTypes.Where(o => o.Size == 2).ToDictionary(o => (int)(byte)
     {
         int start = i;
         int op = il[i++];
+
+        if (op == 0xFE && i == il.Length)
+        {
+            throw new InvalidOperationException("the code ends after FE — the prefix of the two-byte opcodes without its second byte");
+        }
+
         int second = op == 0xFE ? il[i++] : -1;
         int at = i;
         int code = second >= 0 ? second : op;
@@ -996,6 +1005,16 @@ Check("reader | box (0x8C) before a key and a call: the steps are the two instru
 Check("reader | ldelema (0x8F) before a key and a call: the steps are the two instructions' own", ldelemaSteps.WithOpcode, ldelemaSteps.Alone);
 Check("reader | a one-byte opcode System.Reflection.Emit.OpCodes does not have (0x24) throws: it is not an instruction without an operand", Bounds([0x24, 0x2A]), "throws InvalidOperationException");
 Check("reader | a two-byte opcode System.Reflection.Emit.OpCodes does not have (FE 1B) throws", Bounds([0xFE, 0x1B, 0x2A]), "throws InvalidOperationException");
+// The reserved values of ECMA-335 stand in .NET's table as opcodes without an operand (prefix7 … prefixref, 0xF8–0xFF):
+// they are not instructions, and each throws at the start of the code and after an instruction (a nop, 0x00). 0xFE is the
+// prefix of the two-byte opcodes: a code ending right after it is not read silently either.
+const string Throws = "throws InvalidOperationException";
+
+Check("reader | the reserved byte 0xF8 (prefix7) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xF8, 0x2A])} ; {Bounds([0x00, 0xF8, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFC (prefix3) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFC, 0x2A])} ; {Bounds([0x00, 0xFC, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFD (prefix2) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFD, 0x2A])} ; {Bounds([0x00, 0xFD, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFF (prefixref) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFF, 0x2A])} ; {Bounds([0x00, 0xFF, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the code ending right after 0xFE — the prefix of the two-byte opcodes without its second byte — throws: it is not read silently", Bounds([0x00, 0xFE]), Throws);
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
