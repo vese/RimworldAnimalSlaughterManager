@@ -1,8 +1,12 @@
 // The condition rules of the special lists, run on the real mod and integration assemblies outside the game: what a
 // save of each format loads into — the current one, the branch's trait rules by their class names, main's elements
 // without one — what such a rule writes back, its file form in the V2 presets (the new one, and the trait one it
-// replaces), whom it matches, and how a replaced condition splits the rule. Not here: the tab's drawing and the
-// add menus — they are the engine's. The game's assembly is a stand-in with
+// replaces), whom it matches, and how a replaced condition splits the rule. Then the rules of Specs/special-rules.md that
+// the lists meet outside their own window: the slaughter list with the protection rules (the herd's list is the engine's —
+// «Несколько правил», «Разные полы — разные правила», «Защищённых не бьют», «Защита сильнее»), the kind's slice of a preset
+// («Срез из пресета вида»), the pregnancy entry of the add menus («Пункт «Беременность» меню условий») and the tab's two
+// lists, their add menus and its notices («Общая вкладка»). Not here: the tab's drawing and the
+// open menus — they are the engine's. The game's assembly is a stand-in with
 // the Scribe members the rules reach (asm-stub/ScribeTree.cs); the integration's is a stand-in too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 #pragma warning disable CS0612, CS0618
@@ -228,5 +232,251 @@ Check("a copy for each condition, each with the rule's scope", string.Join(", ",
     "protect[disease:has:Flu keep=4 Adult/Any], protect[disease:no:Flu keep=4 Adult/Any], protect[trait:has:Nuzzle keep=4 Adult/Any]");
 Check("the rule itself is left as it was", ShowRule(rule), "protect[trait:has:Nuzzle keep=4 Adult/Any]");
 
+Console.WriteLine("«Несколько правил» — the slaughter list with the protection rules");
+Console.WriteLine("«Разные полы — разные правила» — a rule takes the animals of its sex alone");
+// Vanilla's stages of a kind: a baby and a juvenile that cannot breed, an adult that can; a kind without sexes, and
+// the kinds the game makes as one sex. The cows are adult females of one age: nothing tells one from another but the
+// hediffs, and nothing below depends on the order of equals.
+ThingDef Kind(string name, bool hasGenders = true, Gender forceGender = Gender.None, params bool[] stages)
+{
+    var def = new ThingDef { defName = name, label = name.ToLowerInvariant() };
+    def.race = new RaceProperties
+    {
+        hasGenders = hasGenders,
+        forceGender = forceGender,
+        lifeStageAges = [.. stages.Select(flag => new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = flag } })]
+    };
+    return def;
+}
+
+var cow = GenDefDatabase.Register(Kind("Cow", stages: [false, false, true]));
+var hen = Kind("Hen", stages: [false, false, true]);
+var lumen = Kind("Lumen", hasGenders: false, stages: [false, false, true]);
+var insect = Kind("Insect", stages: [false, false, false]);
+var queen = Kind("Queen", forceGender: Gender.Female, stages: [false, false, true]);
+var stallion = Kind("Stallion", forceGender: Gender.Male, stages: [false, false, true]);
+RimWorld.HediffDefOf.Pregnant = new HediffDef { defName = "Pregnant", label = "pregnant" };
+RimWorld.PawnRelationDefOf.Bond = new RimWorld.PawnRelationDef { defName = "Bond", label = "bond" };
+var nextId = 1;
+
+// A colony animal of the kind, an adult of five years.
+Pawn Animal(ThingDef kind, string name, Gender gender, params HediffDef[] hediffs)
+{
+    var pawn = new Pawn
+    {
+        def = kind,
+        LabelShort = name,
+        gender = gender,
+        thingIDNumber = nextId++,
+        health = new() { hediffSet = new() { hediffs = [.. hediffs.Select(hediff => new Hediff { def = hediff })] } }
+    };
+    pawn.ageTracker.AgeBiologicalTicks = (long)(5f * RimWorld.GenDate.TicksPerYear);
+    pawn.ageTracker.CurLifeStage.reproductive = true;
+    return pawn;
+}
+
+// The settings of a map holding one kind's settings; the kind's settings with its protection rules, or with a
+// force-cull rule and its protection rules; the vanilla config of the kind (the limits, -1 — none).
+SlaughterSettings SettingsOf(KindSettings kind)
+{
+    var settings = new SlaughterSettings();
+    settings.kindSettings[cow] = kind;
+    return settings;
+}
+
+KindSettings KindOf(params ConditionProtectRule[] keeping)
+{
+    var kind = new KindSettings();
+    kind.specialRules.protectRules.Add(keeping);
+    return kind;
+}
+
+KindSettings Culling(ConditionCullRule cullRule, params ConditionProtectRule[] keeping)
+{
+    var kind = new KindSettings();
+    kind.specialRules.forceCullRules.Add([cullRule]);
+    kind.specialRules.protectRules.Add(keeping);
+    return kind;
+}
+
+AutoSlaughterConfig ConfigOf(int females = -1, int total = -1) => new() { animal = cow, maxFemales = females, maxTotal = total };
+
+// The engine's list of the herd as the map component builds it, and its names whatever order equals came in.
+List<Pawn> EngineList(List<Pawn> herd, SlaughterSettings settings, params AutoSlaughterConfig[] configs) =>
+    SlaughterListBuilder.Build(herd, settings, new AutoSlaughterManager { configs = [.. configs] }, new SlaughterSelectionLog(false));
+
+string Sorted(List<Pawn> list) => string.Join(", ", list.Select(pawn => pawn.LabelShort).OrderBy(label => label, StringComparer.Ordinal));
+
+var cowP1 = Animal(cow, "P1", Gender.Female, nuzzle);
+var cows = new List<Pawn> { cowP1, Animal(cow, "P2", Gender.Female), Animal(cow, "P3", Gender.Female) };
+var twoRules = KindOf(new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 1 }, new ConditionProtectRule { condition = new DiseaseCondition { has = false, disease = flu }, keepCount = 1 });
+Check("two rules on one animal: it is protected once", SlaughterListBuilder.CountProtectedByRules(cows, SettingsOf(twoRules), cow), 1);
+var byBucket = EngineList(cows, SettingsOf(twoRules), ConfigOf(females: 2));
+Check("and it takes one place of its bucket's limit", $"{byBucket.Count}/{byBucket.Contains(cowP1)}", "1/False");
+
+var bull = Animal(cow, "M", Gender.Male, nuzzle);
+var cowF = Animal(cow, "F", Gender.Female, nuzzle);
+var ofBothSexes = new List<Pawn> { bull, cowF };
+var femalesOnly = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 2, genderScope = GenderScope.Female };
+Check("a rule of the females with a free place takes no male", SlaughterListBuilder.CountProtectedByRules(ofBothSexes, SettingsOf(KindOf(femalesOnly)), cow), 1);
+var onePerSex = KindOf(new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 1, genderScope = GenderScope.Female }, new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 1, genderScope = GenderScope.Male });
+Check("two rules, one per sex, hold both", SlaughterListBuilder.CountProtectedByRules(ofBothSexes, SettingsOf(onePerSex), cow), 2);
+var bareBull = Animal(cow, "M2", Gender.Male);
+var malesOnly = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 2, genderScope = GenderScope.Male };
+Check("a rule of the males alone takes no female", SlaughterListBuilder.CountProtectedByRules([bareBull, cowF], SettingsOf(KindOf(malesOnly)), cow), 0);
+
+Console.WriteLine("«Защищённых не бьют» — a protected animal stays out of the slaughter list");
+var keepNuzzle = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 1 };
+var byRule = SettingsOf(KindOf(keepNuzzle));
+byBucket = EngineList(cows, byRule, ConfigOf(females: 2));
+Check("not by the limits: another animal goes in its place", byBucket.Contains(cowP1), false);
+Check("it counts toward its bucket's limit", byBucket.Count, 1);
+var byTotal = EngineList(cows, byRule, ConfigOf(total: 2));
+Check("and toward the total limit", $"{byTotal.Count}/{byTotal.Contains(cowP1)}", "1/False");
+var cullNuzzle = new ConditionCullRule { condition = HasTrait(nuzzle) };
+var culledWithProtection = Sorted(EngineList([cowP1], SettingsOf(Culling(cullNuzzle, keepNuzzle))));
+var culledWithoutProtection = Sorted(EngineList([cowP1], SettingsOf(Culling(cullNuzzle))));
+Check("nor by a force-cull rule; without the protection rule the same animal is culled by it", $"{culledWithProtection}/{culledWithoutProtection}", "/P1");
+
+Console.WriteLine("«Защита сильнее» — protection wins over a force-cull rule");
+var ofBothRules = new List<Pawn> { Animal(cow, "P1", Gender.Female, nuzzle, flu), Animal(cow, "P2", Gender.Female, nuzzle) };
+var keepFlu = new ConditionProtectRule { condition = new DiseaseCondition { has = true, disease = flu }, keepCount = 1 };
+Check("an animal of both a protection and a force-cull rule is not slaughtered", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle, keepFlu)))), "P2");
+Check("without the protection rule it is culled", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle)))), "P1, P2");
+
+Console.WriteLine("«Срез из пресета вида» — a kind's file read as one of the lists");
+// The preset files of the run are in a folder of the temporary ones, of this run alone: another run, or what a fallen
+// one left, keeps its own. The folder goes at the end of the block.
+var folder = Path.Combine(Path.GetTempPath(), "asm-special-conditions-check", Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(folder);
+PresetEntry EntryOf(string name, PresetScope scope) => new() { name = name, path = Path.Combine(folder, name + ".xml"), date = DateTime.Now, scope = scope };
+void WritePreset(PresetEntry entry, PresetFile preset) => File.WriteAllText(entry.path, PresetSerializer.Serialize(preset));
+// The rules a preset gives the list as the list of the kind would take them; null when it gives none.
+string Readable(PresetEntry entry, ThingDef target, SpecialListKind list)
+{
+    var dto = PresetRepository.ReadSpecialList(entry, target, list);
+
+    if (dto == null)
+    {
+        return "null";
+    }
+
+    var slice = new SpecialRulesSet<ISpecialRule>(list);
+    slice.FromPreset(dto, target);
+    return string.Join(", ", slice.rules.Select(ShowRule));
+}
+
+var kindOfFile = new KindSettings();
+kindOfFile.specialRules.protectRules.Add([new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 2 }]);
+kindOfFile.specialRules.forceCullRules.Add([new ConditionCullRule { condition = HasTrait(flu) }]);
+kindOfFile.prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule { has = true });
+var kindEntry = EntryOf("kind", PresetScope.Kind);
+WritePreset(kindEntry, new V2KindPresetConverter().ToFile(kindOfFile.ToPreset(cow), PresetScope.Kind));
+Check("the kind's file as the protection list: its protection rules", Readable(kindEntry, cow, SpecialListKind.Protect), "protect[trait:has:Nuzzle keep=2 Both/Any]");
+Check("as the force-cull list: its force-cull rules", Readable(kindEntry, cow, SpecialListKind.ForceCull), "cull[trait:has:Flu Both/Any]");
+
+// Applying the slice: the list it was read for is replaced, the other list and the priorities stay.
+string Priorities(KindSettings kind) => string.Join(", ", kind.prioritySettings.Get(RuleBucket.AdultFemale).Select(r => $"{r.GetType().Name}:{((PregnancyPriorityRule)r).has}"));
+var kindOfWindow = new KindSettings();
+kindOfWindow.specialRules.protectRules.Add([new ConditionProtectRule { condition = HasTrait(flu), keepCount = 3 }]);
+kindOfWindow.specialRules.forceCullRules.Add([cullNuzzle]);
+kindOfWindow.prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule { has = false });
+var applied = kindOfWindow.specialRules.protectRules.FromPreset(PresetRepository.ReadSpecialList(kindEntry, cow, SpecialListKind.Protect)!, cow);
+Check("applying the slice replaces that list alone", $"{applied}: {ShowSettings(kindOfWindow.specialRules)} | {Priorities(kindOfWindow)}",
+    "True: protect[trait:has:Nuzzle keep=2 Both/Any] || cull[trait:has:Nuzzle Both/Any] | PregnancyPriorityRule:False");
+
+var kindOfHen = new KindSettings();
+kindOfHen.specialRules.protectRules.Add([new ConditionProtectRule { condition = new DiseaseCondition { has = true, disease = flu }, keepCount = 1 }]);
+var allEntry = EntryOf("all", PresetScope.All);
+WritePreset(allEntry, new V2AllKindsPresetConverter().ToFile(new AllKindsPreset { Kinds = [kindOfFile.ToPreset(cow), kindOfHen.ToPreset(hen)] }, PresetScope.All));
+Check("a preset of all kinds: this kind's own slice", $"{Readable(allEntry, cow, SpecialListKind.Protect)} | {Readable(allEntry, hen, SpecialListKind.Protect)}",
+    "protect[trait:has:Nuzzle keep=2 Both/Any] | protect[disease:has:Flu keep=1 Both/Any]");
+Check("a kind the file doesn't know: nothing", Readable(allEntry, lumen, SpecialListKind.Protect), "null");
+Check("a kind whose list is empty: nothing", Readable(allEntry, hen, SpecialListKind.ForceCull), "null");
+Directory.Delete(folder, true);
+
+Console.WriteLine("«Пункт «Беременность» меню условий» — the add menus of the lists");
+// The pregnancy entry of a list's add menu for the kind, as the menu shows it: nothing when the kind gets none, gray
+// or plain.
+string PregnancyEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+    return string.Join(", ", options.Where(option => option.Label.Contains("Pregnancy")).Select(option => $"{option.GetType().Name}: {option.Label}"));
+}
+
+Check("a kind whose animals can get pregnant: the entry", PregnancyEntry(cow, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
+Check("a kind without a sex: no entry at all, gray or plain", PregnancyEntry(lumen, SpecialListKind.Protect), "");
+Check("a kind with sexes but no stage to breed at: none", PregnancyEntry(insect, SpecialListKind.Protect), "");
+Check("a kind the game makes males only: none", PregnancyEntry(stallion, SpecialListKind.Protect), "");
+Check("one it makes females: the entry", PregnancyEntry(queen, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
+Check("no kind: the entry", PregnancyEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
+Check("the force-cull list offers it too", PregnancyEntry(cow, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralPregnancy");
+var menuOptions = new List<FloatMenuOption>();
+var addedByEntry = new List<ISpecialRule>();
+new ConditionSpecialRulesSource().AddRuleOptions(menuOptions, SpecialListKind.Protect, cow, addedByEntry.AddRange);
+menuOptions.Single(option => option.Label == "ASM.CondGeneralPregnancy").action!.Invoke();
+Check("the entry adds a protection rule of the condition pregnant, in its variant has", string.Join(", ", addedByEntry.Select(ShowRule)), "protect[pregnancy:has keep=1 Adult/Female]");
+
+Console.WriteLine("«Общая вкладка» — the lists of the tab, their add menus and the notices");
+const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+var tabType = typeof(SpecialSettingsTab);
+// The add menu a list's add button opens, as the section builds it.
+string OpenAddMenu(object section)
+{
+    Find.WindowStack.Windows.Clear();
+    section.GetType().GetMethod("OpenAddMenu", hidden)!.Invoke(section, null);
+    return string.Join(", ", ((FloatMenu)Find.WindowStack.Windows[^1]).Options.Select(option => option.Label));
+}
+
+string NoticesOf(SpecialSettingsTab tab) => string.Join(", ", ((List<TaggedString>)tabType.GetField("missingModNotices", hidden)!.GetValue(tab)!).Select(notice => notice.RawText));
+
+var present = new RecordingSource("Present");
+ServiceRegistry.Add<ISpecialRulesSource>(present);
+ServiceRegistry.Add<ISpecialRulesSource>(new ConditionSpecialRulesSource());
+var firstTab = new SpecialSettingsTab(new KindSettings(), cow);
+var sections = tabType.GetFields(hidden)
+    .Where(field => field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(SpecialRulesListSection<>))
+    .Select(field => field.FieldType.GetGenericArguments()[0].Name);
+Check("the tab is two lists of the mod — protection and force cull", string.Join(", ", sections), "IProtectRule, ISpecialRule");
+var protectSection = tabType.GetField("protectList", hidden)!.GetValue(firstTab)!;
+var forceCullSection = tabType.GetField("forceCullList", hidden)!.GetValue(firstTab)!;
+var protectMenu = OpenAddMenu(protectSection);
+var forceCullMenu = OpenAddMenu(forceCullSection);
+Check("the add menu of each list is the available sources' entries, for that list",
+    $"{string.Join(",", present.Asked)}/{protectMenu.Contains("Present")}/{protectMenu.Contains("ASM.CondGeneralPregnancy")}/{forceCullMenu.Contains("Present")}/{forceCullMenu.Contains("ASM.CondGeneralPregnancy")}",
+    "Protect,ForceCull/True/True/True/True");
+Check("a tab without a source that has nothing: no notices", NoticesOf(firstTab), "");
+
+// A source whose mod is missing joins after the first tab was built: the lists of the tab built next never ask it.
+var missing = new RecordingSource("Missing", available: false);
+ServiceRegistry.Add<ISpecialRulesSource>(missing);
+var secondTab = new SpecialSettingsTab(new KindSettings(), cow);
+OpenAddMenu(tabType.GetField("protectList", hidden)!.GetValue(secondTab)!);
+OpenAddMenu(tabType.GetField("forceCullList", hidden)!.GetValue(secondTab)!);
+Check("a source without content is asked for no entries", string.Join(",", missing.Asked), "");
+Check("and its notice is on the tab, once", NoticesOf(secondTab), "Missing");
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
+
+// An integration's contribution to the lists, in place of one: remembers the lists it is asked for and brings one entry
+// to each; without content it brings its notice alone.
+sealed class RecordingSource(string name, bool available = true) : ISpecialRulesSource
+{
+    public readonly List<string> Asked = [];
+
+    public bool Available => available;
+
+    public TaggedString MissingModNotice => name;
+
+    public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width) => 0f;
+
+    public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add)
+    {
+        Asked.Add(list.ToString());
+        options.Add(new FloatMenuOption(name, () => add([])));
+    }
+
+    public bool DrawRowContent(UnityEngine.Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => false;
+}
