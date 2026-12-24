@@ -36,11 +36,18 @@ const mutations = {
   M7: [repository, 'return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;', 'return new PriorityListPreset { Rules = rules };'],
   // ---- Чтение версий: a file of a newer version is read.
   M8: [serializer, 'if (file != null && file.Version > PresetFormat.CurrentVersion)', 'if (file != null && file.Version > int.MaxValue)'],
-  // ---- Файл main и вид без пола: the slices of a kind without a sex are not brought to its own buckets.
+  // ---- Файл main и вид без пола, Чтение версий, Старая раскладка: the slices of a kind without a sex are not brought to its own
+  // buckets. Red: the kind's own buckets and the current-version preset saved from the kind (M9–M11); the main file read by the
+  // version-1 converter of all settings (M9); the literal main file of an earlier build — its slice (M9, M11) and its reading by
+  // both version-1 converters (M9, M10) or by the kind's one (M11); the two Kind/All buckets taken from the females' lists (M9);
+  // the same literal file put into the root of the old layout (M9).
   M9: [slices, /        foreach \(var \(own, females\) in RuleBuckets\.SexlessWithFemales\)\r?\n        \{\r?\n(?:            [^\n]*\r?\n){4}        \}\r?\n/, ''],
   M10: [slices, /        foreach \(var bucket in new\[\] \{ RuleBucket\.AdultMale, RuleBucket\.YoungMale \}\)\r?\n        \{\r?\n(?:            [^\n]*\r?\n){2}        \}\r?\n/, ''],
   M11: [kindConverter, 'return model is null ? null : V1KindSlicesHelper.ToOwnBuckets(model);', 'return model;'],
-  // ---- Kind — файл вида без пола: the lists and the age of the kind's own buckets do not travel.
+  // ---- Kind — файл вида без пола, Файл main и вид без пола: the lists and the age of the kind's own buckets do not travel — M12
+  // does not write the adult sexless list, M13 writes and M14 reads the age of the buckets as the oldest first. Red: the kind's
+  // file read back — the lists, the age (M12–M14); the age written as an attribute in the file of a kind with rules (M13); the
+  // slice of the kind's current-version preset saved from it (M12).
   M12: [v2Kind, 'PriorityRulesAdultSexless = ToDtoRules(content.PriorityRulesAdultSexless ?? []),', 'PriorityRulesAdultSexless = [],'],
   M13: [v2Kind, 'SexlessPref = model.Preferences.SexlessPref,', 'SexlessPref = SlaughterPreference.OldestFirst,'],
   M14: [v2Kind, 'SexlessPref = content.Preferences.SexlessPref,', 'SexlessPref = SlaughterPreference.OldestFirst,'],
