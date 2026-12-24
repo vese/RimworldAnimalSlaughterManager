@@ -2,6 +2,9 @@
 # Runs every mutation of mutate-browser.js against the preset-browser-check harness: each must turn it red — of the
 # rule «Чтение папок пресетов» of Specs/presets.md (the preset folders are read at opening and after a save, an
 # overwrite, a delete or an apply; a frame only sorts and filters what was read).
+# Since ASM-0044 (M29…) the table also breaks the window rules of the same spec — «Скоупы окна», «Метки чужих скоупов»,
+# «SpecialList», «Перезапись», «Удаление», «Имя файла», «Вид без пола» и «Нет среза» — in the windows of the kind, of the list,
+# of the special list, in the entry and in the row of the name: those files are backed up and restored too.
 #   bash Checks/Mutations/mutate-browser.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's file is
 # backed up and restored (on an interrupt too); its assemblies are rebuilt from the file at the end.
@@ -16,7 +19,14 @@ T="$(cd "$(dirname "$0")/.." && pwd)"
 solo "$0" "$@" || exit 2; H="${3:-preset-browser-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
-FILES=("$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs")
+FILES=(
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Models/PresetEntry.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs"
+)
 caught=0
 survived=0
 
@@ -24,7 +34,7 @@ for f in "${FILES[@]}"; do
   [ -f "$f" ] || { echo "no file $f: the tree does not hold the code these mutations break"; exit 2; }
 done
 B="$(mktemp -d)"
-# The copies are numbered, not named: two files of the list share a name (the language files of the two languages).
+# The copies are numbered by the file's place in the list.
 for i in "${!FILES[@]}"; do cp "${FILES[$i]}" "$B/$i.src"; done
 restore() { for i in "${!FILES[@]}"; do cp "$B/$i.src" "${FILES[$i]}"; done; }
 trap 'restore; rm -rf "$B"' EXIT
