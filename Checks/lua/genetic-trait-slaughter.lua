@@ -75,7 +75,7 @@
 --                [ASM] gt-check rules: refused - 1 animal of the kind on the map is not the check's own | priority 0 | protect 0 | cull 0 | config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False
 --                [ASM] gt-check restore: state nothing saved | priority 0 | protect 0 | cull 0
 --                [ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0
---                [ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0
+--                the four lines of restore, as above
 --   no-ag         without --ag only, before start: the map opens, the case rules refuses, the colony animals are as many
 --                as before the case, and restore finds no state
 --                [ASM] gt-check rules: Animal Genetics counts no genetic trait
@@ -97,7 +97,10 @@
 -- map's name in its first line, the indented lines - by the game's log), the window of the kind's settings (the label's
 -- click and the threshold field), an animal without a record of the genetic trait and a value that is not a finite
 -- number. "other N" in a list line counts cows of the player's the action did not make: with N above 0 the case's limits
--- count them too and the lines differ - therefore a case refuses while the map has such an animal (phase foreign).
+-- count them too and the lines differ - therefore a case refuses while the map has such an animal (phase foreign). The
+-- refusal stands at the moment of the case: an animal of the kind that comes to the map after the case (bought, tamed,
+-- born) is counted by the case's limits as before, and restore leaves it as it is - it takes out only the animals the
+-- check made.
 -- The phases after restore go in a fixed order and each one leaves the map as it found it: again (a case, then restore),
 -- empty (restore with no state), foreign (the state as empty leaves it: no state, no cow of the check's).
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
@@ -905,9 +908,12 @@ end
 -- @phase foreign
 -- 9. (6) a cow of the player's the check did not make: the case rules refuses with one line - the kind's settings and the
 -- game's config as they stand - and keeps no state (restore finds nothing to restore); the cow killed, the case works and
--- restore ends as in phase restore. The cow is spawned by the bridge and tamed by the game's developer action as in
--- protection-travel.lua; killed by the game's "T: Damage To Death" - the first use of that action in a scenario of the
--- tree (a live precedent: meat-corpse-labels.lua of the common kit).
+-- restore ends as in phase restore: its answer is compared by the same four lines, the same way as there. The refusal
+-- stands at the moment of the case: an animal of the kind that comes to the map after the case (bought, tamed, born) is
+-- counted by the case's limits as before, and restore leaves it as it is - it takes out only the animals the check made.
+-- The cow is spawned by the bridge and tamed by the game's developer action as in protection-travel.lua; killed by the
+-- game's "T: Damage To Death" - the first use of that action in a scenario of the tree (a live precedent:
+-- meat-corpse-labels.lua of the common kit).
 local checks = 0
 local failures = 0
 local ag = params.ag or false
@@ -915,6 +921,9 @@ local wantRefusal = "[ASM] gt-check rules: refused - 1 animal of the kind on the
 local wantNothing = "[ASM] gt-check restore: state nothing saved | priority 0 | protect 0 | cull 0"
 local wantList = "[ASM] gt-check rules: list asmgt low, asmgt norm | kept asmgt high | other 0"
 local wantState = "[ASM] gt-check restore: state restored | priority 0 | protect 0 | cull 0"
+local wantConfig = "[ASM] gt-check restore: config total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False | before total -1, males -1, males young -1, females -1, females young -1, bonded False, pregnant False"
+local wantGameList = "[ASM] gt-check restore: game list none"
+local wantAnimals = "[ASM] gt-check restore: animals 0 | named 0"
 local col = nil
 local near = nil
 local sp = nil
@@ -941,6 +950,9 @@ local seenRefusal = false
 local seenNothing = false
 local seenList = false
 local seenState = false
+local seenConfig = false
+local seenGameList = false
+local seenAnimals = false
 if ag == true then
     col = rb.call("rimworld/list_colonists", { currentMapOnly = true })
     if col.result.count > 0 then
@@ -1028,6 +1040,15 @@ if ag == true then
                 if message == wantState then
                     seenState = true
                 end
+                if message == wantConfig then
+                    seenConfig = true
+                end
+                if message == wantGameList then
+                    seenGameList = true
+                end
+                if message == wantAnimals then
+                    seenAnimals = true
+                end
             end
         end
     end
@@ -1071,11 +1092,11 @@ else
         rb.print("FAIL foreign case: got " .. got .. " (bridge: " .. why .. "), expected " .. wantList)
     end
     checks = checks + 1
-    if seenState == true then
+    if seenState == true and seenConfig == true and seenGameList == true and seenAnimals == true then
         rb.print("ok foreign restored")
     else
         failures = failures + 1
-        rb.print("FAIL foreign restored: got " .. gotRestore .. " (bridge: " .. why .. "), expected " .. wantState)
+        rb.print("FAIL foreign restored: got " .. gotRestore .. " (bridge: " .. why .. "), expected " .. wantState .. " / " .. wantConfig .. " / " .. wantGameList .. " / " .. wantAnimals)
     end
     rb.print(checks .. " checks, " .. failures .. " failures")
 end
