@@ -1066,7 +1066,7 @@ Check("reader | the code ending on the count of the targets of switch — withou
 Check("reader | switch (0x45) with the count 0x80000000, the top bit set: throws the reader's exception, not an overflow of a signed count", Outcome([0x45, 0, 0, 0, 0x80, 0x2A]), $"{TargetsCut}2147483648 distances of four bytes do not fit in the body");
 Check("reader | switch (0x45) with the count 0xFFFFFFFE after a nop: throws the reader's exception — the reader does not step back out of the code", Outcome([0x00, 0x45, 0xFE, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967294 distances of four bytes do not fit in the body");
 Check("reader | switch (0x45) with the count 0xFFFFFFFF: throws about the targets — not about the bytes the reader would read in their place", Outcome([0x45, 0xFF, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967295 distances of four bytes do not fit in the body");
-Check("reader | a code ending on the operand of another opcode — ldc.i4 (0x20), ldstr (0x72) and ldc.i8 (0x23) — is read without an exception: the last instruction overhangs the end, and the rule sees it", $"{Bounds([0x20])} ; {Bounds([0x72])} ; {Bounds([0x23])}", "0+5 ; 0+5 ; 0+9");
+Check("reader | a code ending on the operand of another opcode — ldc.i4 (0x20), ldstr (0x72) and ldc.r8 (0x23) — is read without an exception: the last instruction overhangs the end, and the rule sees it", $"{Bounds([0x20])} ; {Bounds([0x72])} ; {Bounds([0x23])}", "0+5 ; 0+5 ; 0+9");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
