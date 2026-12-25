@@ -105,6 +105,8 @@ namespace UnityEngine
 
         public static Color black => new(0f, 0f, 0f);
 
+        public static Color green => new(0f, 1f, 0f);
+
         public static Color gray => new(0.5f, 0.5f, 0.5f);
 
         public static Color red => new(1f, 0f, 0f);
