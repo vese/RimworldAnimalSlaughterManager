@@ -768,7 +768,10 @@ Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0
 // The code of a method of the mod, as far as the tip of a dash needs it: every string literal it loads ("key") and every
 // method it calls ("call"), in the order of the code; how far the read got, and the code's length. The assembly is read as
 // a file, as sexless-animals-check reads it — a method body is not given by the loaded assembly. The dash itself is drawn
-// in the game alone. An opcode the reader does not know throws: the read never passes silently.
+// in the game alone. An opcode the reader does not know throws, and so does a code that ends after FE or where the count
+// of the targets of switch, or the targets themselves, does not lie within the body: there the read never passes silently.
+// A code cut on the operand of any other opcode is read to the overhanging end of its last instruction — the rule sees
+// that the code is not read to its end.
 // The operand of every opcode is taken from the table of System.Reflection.Emit.OpCodes (OperandType) — the reader keeps
 // no table of its own: one written by hand went apart from ECMA-335. Eight reserved values of ECMA-335 stand in that table
 // as opcodes without an operand — prefix7 … prefix1 (0xF8–0xFE) and prefixref (0xFF); they are not instructions, and the
@@ -813,9 +816,28 @@ var twoByte = operandTypes.Where(o => o.Size == 2).ToDictionary(o => (int)(byte)
             OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
             OperandType.InlineVar => 2,
             OperandType.InlineI8 or OperandType.InlineR => 8,
-            OperandType.InlineSwitch => checked(4 + 4 * BitConverter.ToInt32(il, at)),   // uint N, then N distances of four bytes
+            OperandType.InlineSwitch => 4,   // uint N — the count; its N distances of four bytes are added below, where the count is read
             _ => 4,
         };
+
+        if (operand == OperandType.InlineSwitch)
+        {
+            // The count has no sign, and it is counted in long: taken for a signed number, it sends the reader back or
+            // around its own bytes. The count and the targets must lie within the body — a code that ends on them throws.
+            if (at + 4 > il.Length)
+            {
+                throw new InvalidOperationException("the code ends inside the count of the targets of switch — not all of its four bytes are in the body");
+            }
+
+            uint count = BitConverter.ToUInt32(il, at);
+
+            if (at + 4L + 4L * count > il.Length)
+            {
+                throw new InvalidOperationException($"the code ends inside the targets of switch — {count} distances of four bytes do not fit in the body");
+            }
+
+            size = (int)(4L + 4L * count);
+        }
         int token = at + 4 <= il.Length ? BitConverter.ToInt32(il, at) : 0;
         read.Add((start, i - start + size, op, second, token));
         i = at + size;
@@ -1015,6 +1037,36 @@ Check("reader | the reserved byte 0xFC (prefix3) at the start of the code and af
 Check("reader | the reserved byte 0xFD (prefix2) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFD, 0x2A])} ; {Bounds([0x00, 0xFD, 0x2A])}", $"{Throws} ; {Throws}");
 Check("reader | the reserved byte 0xFF (prefixref) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFF, 0x2A])} ; {Bounds([0x00, 0xFF, 0x2A])}", $"{Throws} ; {Throws}");
 Check("reader | the code ending right after 0xFE — the prefix of the two-byte opcodes without its second byte — throws: it is not read silently", Bounds([0x00, 0xFE]), Throws);
+// The count of the targets of switch has no sign, and the count and the targets must lie within the body. Taken for a
+// signed number, the count sends the reader back — out of the code, or into the bytes of its own count —, and a body cut
+// on its targets was read to an end beyond the code. A whole switch is read by ECMA-335: 4 + 4 * N bytes, and the last
+// target may end exactly at the end of the body. What the reader says of a body it refuses is the type and the message of
+// its exception: the reader's own exceptions are told from an exception of the runtime by both.
+string Outcome(byte[] body)
+{
+    try
+    {
+        return $"read {string.Join(" ", Read(body).Select(x => $"{x.Start}+{x.Length}"))}";
+    }
+    catch (Exception e)
+    {
+        Exception thrown = e.InnerException ?? e;
+
+        return $"throws {thrown.GetType().Name}: {thrown.Message}";
+    }
+}
+
+const string CountCut = "throws InvalidOperationException: the code ends inside the count of the targets of switch — not all of its four bytes are in the body";
+const string TargetsCut = "throws InvalidOperationException: the code ends inside the targets of switch — ";
+
+Check("reader | switch (0x45) with one target, then ret: 4 + 4 bytes — the next instruction follows the target", Bounds([0x45, 1, 0, 0, 0, 0x10, 0, 0, 0, 0x2A]), "0+9 9+1");
+Check("reader | switch (0x45) whose last target ends exactly at the end of the code — one target, two targets, no target: read to the end, no exception", $"{Bounds([0x45, 1, 0, 0, 0, 0x10, 0, 0, 0])} ; {Bounds([0x45, 2, 0, 0, 0, 0x10, 0, 0, 0, 0x20, 0, 0, 0])} ; {Bounds([0x45, 0, 0, 0, 0])}", "0+9 ; 0+13 ; 0+5");
+Check("reader | switch (0x45) whose targets are cut by the end of the code — the second of two by half, all of three — throws: it is not read to an end beyond the code", $"{Outcome([0x45, 2, 0, 0, 0, 0x10, 0, 0, 0, 0, 0])} ; {Outcome([0x45, 3, 0, 0, 0])}", $"{TargetsCut}2 distances of four bytes do not fit in the body ; {TargetsCut}3 distances of four bytes do not fit in the body");
+Check("reader | the code ending on the count of the targets of switch — without its bytes and with three of its four — throws", $"{Outcome([0x45])} ; {Outcome([0x45, 0, 0, 0])}", $"{CountCut} ; {CountCut}");
+Check("reader | switch (0x45) with the count 0x80000000, the top bit set: throws the reader's exception, not an overflow of a signed count", Outcome([0x45, 0, 0, 0, 0x80, 0x2A]), $"{TargetsCut}2147483648 distances of four bytes do not fit in the body");
+Check("reader | switch (0x45) with the count 0xFFFFFFFE after a nop: throws the reader's exception — the reader does not step back out of the code", Outcome([0x00, 0x45, 0xFE, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967294 distances of four bytes do not fit in the body");
+Check("reader | switch (0x45) with the count 0xFFFFFFFF: throws about the targets — not about the bytes the reader would read in their place", Outcome([0x45, 0xFF, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967295 distances of four bytes do not fit in the body");
+Check("reader | a code ending on the operand of another opcode — ldc.i4 (0x20), ldstr (0x72) and ldc.i8 (0x23) — is read without an exception: the last instruction overhangs the end, and the rule sees it", $"{Bounds([0x20])} ; {Bounds([0x72])} ; {Bounds([0x23])}", "0+5 ; 0+5 ; 0+9");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
