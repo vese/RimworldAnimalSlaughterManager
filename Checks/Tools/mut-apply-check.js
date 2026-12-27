@@ -5,7 +5,7 @@
 //   node Checks/Tools/mut-apply-check.js [<repoRoot>] <set> [<id>...]
 // <set> is the name in mutate-<set>.js; without ids every mutation of the table is applied (its --list or --ids, else
 // its lines). The table is called the way the runner of the set calls it (Checks/Mutations/mutate-<set>.sh): with the
-// tree first, or with the one file of the set (mutate-layout.js: <file> <id>) — that file is taken from the runner's
+// tree first, or with the one file of the set, when the table names no file — that file is taken from the runner's
 // own paths, as checks/review/mut-files.mjs does. A mutation that does not apply is reported with the table's own
 // words, not with the banner of Node. An unknown set — `unknown set <name>`, exit code 2, before the scratch folder
 // is made.

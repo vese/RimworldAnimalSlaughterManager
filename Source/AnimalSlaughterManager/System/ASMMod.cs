@@ -36,6 +36,14 @@ public class ASMMod : Mod
             SettingsChangeTracker.Raise();
         }
 
+        // The reset of the mod's settings is asked first, like the resets of a kind's settings; the game's own
+        // settings window writes the file on closing.
+        list.Gap();
+        if (list.ButtonText(ASMKeys.ResetModSettings.Translate()))
+        {
+            ResetConfirmationHelper.Ask(Settings.HasSomethingToReset(), ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);
+        }
+
         list.End();
     }
 
