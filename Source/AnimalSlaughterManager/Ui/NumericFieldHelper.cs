@@ -6,13 +6,15 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The whole-number field of the mod — one for every place the mod asks a whole number: the threshold of the genetic
-/// trait rule and condition, the limit columns of the slaughter manager. The field of the game shown by its value,
-/// without a buffer of its own: the typed text goes to the owner through <see cref="Draw"/>, the owner applies it, and
-/// the next frame the field shows the value again. So an emptied field is at once the lowest bound with the cursor after
-/// it, a number beyond the bounds is the nearest bound, a text that is not taken brings the former value back — all while
-/// typing, not at leaving the field. The game's own numeric field (<c>Widgets.TextFieldNumeric</c>) keeps an emptied
-/// field empty; here it is the lowest bound.
+/// The whole-number field of the mod. Its clients today are the genetic trait rule and condition — the threshold of
+/// both. A client to come is the limit column <c>Max</c> of the slaughter manager: today it goes through
+/// <c>DigitsOnlyTextHelper</c> directly, and the keep count of a protection rule keeps its former field. The field of
+/// the game shown by its value, without a buffer of its own: the typed text goes to the owner through
+/// <see cref="Draw"/>, the owner applies it, and the next frame the field shows the value again. So an emptied field
+/// is at once the lowest bound, a number beyond the bounds is the nearest bound, a text that is not taken brings the
+/// former value back — all while typing, not at leaving the field. Where the cursor stands is the game's own field,
+/// not this helper: the specs name it a criterion to look at in the game. The game's own numeric field
+/// (<c>Widgets.TextFieldNumeric</c>) keeps an emptied field empty; here it is the lowest bound.
 /// </summary>
 public static class NumericFieldHelper
 {
