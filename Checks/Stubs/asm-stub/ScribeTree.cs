@@ -180,9 +180,14 @@ namespace Verse
             }
         }
 
+        /// <summary>The objects the last pass ran (their ExposeData in PostLoadInit), in its order: a table asks
+        /// whether a root of its own got the pass, as a loaded map's settings do.</summary>
+        public List<IExposable> Run { get; } = new();
+
         public void DoAllPostLoadInits()
         {
             var pending = saveables.ToArray();
+            Run.Clear();
 
             try
             {
@@ -190,6 +195,7 @@ namespace Verse
                 {
                     Scribe.mode = LoadSaveMode.PostLoadInit;
                     saveable.ExposeData();
+                    Run.Add(saveable);
                 }
             }
             finally

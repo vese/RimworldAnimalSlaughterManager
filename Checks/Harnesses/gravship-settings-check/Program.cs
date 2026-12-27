@@ -232,6 +232,40 @@ source.HandDownMap();
 Check("…nor does the launch map's settings handing their map down", stock.map == null && stock.globalSettings.preferenceSettings.map == null, true);
 Check("…the launch map's settings keep their map", source.map == launch, true);
 
+Console.WriteLine("the copy is read as a load reads: the post-load pass comes to its root too, as to a loaded map's settings");
+Fresh();
+launch = LaunchMap();
+GravshipSettingsHelper.CaptureFrom(launch);
+Check("…the stock's root went through the post-load pass", Scribe.loader.initer.Run.Contains(Store().stock), true);
+
+Console.WriteLine("the launch in the game's order: the engine is off its map before the game's method returns (GravshipUtility.GenerateGravship despawns it)");
+Fresh();
+launch = LaunchMap();
+source = launch.GetComponent<ASM_MapComp>()!.settings;
+var launchTree = Xml(source);
+var engine = new EngineOn(launch);
+GravshipSettingsHelper.BeforeLaunch(engine.Map);
+Check("…the stock is taken before the game's method, while the engine stands on its map", Store().HasStock && Xml(Store().stock!) == launchTree, true);
+engine.DeSpawn();
+Check("…the game's method takes the engine off its map", engine.Map == null, true);
+GravshipSettingsHelper.CaptureFrom(engine.Map);
+Check("…the map of an engine off its map gives nothing — why the stock is taken before the method", !Store().HasStock, true);
+GravshipSettingsHelper.BeforeLaunch(launch);
+GravshipSettingsHelper.AfterLaunch(true);
+Check("…the method returned a ship: the stock stays for the landing", Store().HasStock, true);
+var landed = NewMap();
+var landedComp = landed.GetComponent<ASM_MapComp>()!;
+var landedOwn = landedComp.settings;
+ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
+GravshipSettingsHelper.ApplyTo(landed, false);
+Check("…and the landing in A replaces the landing map's settings with it", !ReferenceEquals(landedComp.settings, landedOwn) && Xml(landedComp.settings) == launchTree, true);
+GravshipSettingsHelper.BeforeLaunch(launch);
+GravshipSettingsHelper.AfterLaunch(false);
+Check("the method returned no ship: the stock taken before it is dropped", !Store().HasStock, true);
+GravshipSettingsHelper.BeforeLaunch(launch);
+GravshipSettingsHelper.LaunchBroke();
+Check("the making of the ship broke: the stock taken before it is dropped", !Store().HasStock, true);
+
 Console.WriteLine("the landing: mode × stock × a new or an existing map");
 Fresh();
 source = Fill(new SlaughterSettings());
@@ -359,3 +393,11 @@ Check("…the landing in A replaces the settings with what was taken in B", !Ref
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
+// The engine of the ship as far as the launch reaches it: it stands on a map until the game takes it off (Thing.Map
+// is null after DeSpawn) — the harness's own stand-in, the game's Building_GravEngine being of no stand-in.
+sealed class EngineOn(Map map)
+{
+    public Map? Map { get; private set; } = map;
+
+    public void DeSpawn() => Map = null;
+}

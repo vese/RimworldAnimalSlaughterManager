@@ -42,7 +42,10 @@ public class GravshipSettingsStore : IExposable
             var copy = new SlaughterSettings();
             Scribe.loader.InitLoading(path);
             copy.ExposeData();
-            // Ends the reading with the passes of every load: the cross references and the post-load inits.
+            // Ends the reading with the passes of every load: the cross references and the post-load inits. The root
+            // is registered for the post-load pass by hand — the game registers what its extractor reads, and the
+            // settings of a map get the pass as a loaded component; the copy is read directly, so it would not.
+            Scribe.loader.initer.RegisterForPostLoadInit(copy);
             Scribe.loader.FinalizeLoading();
             stock = copy;
         }

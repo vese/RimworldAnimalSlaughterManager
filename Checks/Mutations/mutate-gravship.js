@@ -1,7 +1,7 @@
 // Breaks one line of the stock of a gravship flight on purpose (Specs/gravship-settings.md): a harness that stays green
 // on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found once in
 // its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-gravship.js <worktree> <M141..M148> | --list
+//   node mutate-gravship.js <worktree> <M141..M152> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -31,6 +31,13 @@ const mutations = {
   M147: [store, / {8}comp\.InitSettings\(\);\r?\n/, ''],
   // M148: a ship without a stock replaces the settings with nothing.
   M148: [store, 'if (stock == null)', 'if (false)'],
+  // The launch in the game's order (ASM-0095, the fix of the self-check): the stock is taken before the game's method —
+  // after it the engine is off its map —, kept only when the ship is there, dropped when the making broke; the copy's
+  // root gets the post-load pass.
+  M149: [helper, 'public static void BeforeLaunch(Map? launchMap) => CaptureFrom(launchMap);', 'public static void BeforeLaunch(Map? launchMap) { }'],
+  M150: [helper, / {8}if \(!shipMade\)\r?\n {8}\{\r?\n {12}Stock\?\.Clear\(\);\r?\n {8}\}\r?\n/, ''],
+  M151: [helper, 'public static void LaunchBroke() => Stock?.Clear();', 'public static void LaunchBroke() { }'],
+  M152: [store, / {12}Scribe\.loader\.initer\.RegisterForPostLoadInit\(copy\);\r?\n/, ''],
 };
 
 if (root && id === '--list') {
