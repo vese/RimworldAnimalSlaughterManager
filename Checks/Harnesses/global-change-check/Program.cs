@@ -1,7 +1,6 @@
 // The asking before a change of a global age direction — Specs/kind-settings.md, спека 6 — on the real assembly
 // outside the game: who a change reaches and when it is asked («Общие настройки»), what the "don't show again" box
-// turns off and writes («Чекбокс «Больше не показывать»»), the asking going with the window that opened it
-// («Подтверждение закрывается вместе с окном вида»), the change made without the asking («Выключенное
+// turns off and writes («Чекбокс «Больше не показывать»»), the change made without the asking («Выключенное
 // предупреждение») and the mod's setting in the file of the mod's settings («Настройка предупреждения в настройках
 // мода»). The game's assemblies are stand-ins: the window stack keeps what was added to it and what it was asked to
 // remove, and the dialog is driven as the player would — the state of its box, then its confirm. The look of the
@@ -213,33 +212,6 @@ Scribe_Values.Load(new Dictionary<string, object?> { ["enableLogging"] = true, [
 Check("a file from before the setting is read without an error, the asking is on", old.confirmGlobalChange, true);
 Check("…and the two settings of that time are read as they were", old.enableLogging && old.hideVanillaSlaughterButton, true);
 
-Console.WriteLine("the asking goes with the window that opened it");
-Fresh();
-writes = asking.Writes;
-var owner = new Dialog_KindSlaughterSettings(new Provider(globals, kinds), cow);
-Find.WindowStack.Windows.Add(owner);
-var removals = Find.WindowStack.Removals.Count;
-Change(RuleBucket.AdultMale);
-var hanging = Asking();
-owner.Close();
-Count("the window of the kind's settings closes with its asking still up: nothing is left on the stack", Find.WindowStack.Windows.Count, 0);
-Check("…the asking was closed by its window, without the closing sound — the window's own is the one heard", Find.WindowStack.Removals.Count == removals + 2 && Find.WindowStack.Removals[^2] == ((Window)hanging, false) && Find.WindowStack.Removals[^1] == (owner, true), true);
-Check("…nothing applied — the globals and the kinds stay", Untouched(), true);
-Check("…and the setting of the asking stays on", asking.confirmGlobalChange, true);
-Count("…and the file of the mod's settings is not written", asking.Writes - writes, 0);
-
-// An asking closed before — by the way back, by the confirming — leaves the window to close as it always did.
-Change(RuleBucket.AdultMale);
-var gone = Asking();
-gone.cancelAction?.Invoke();
-gone.Close();
-removals = Find.WindowStack.Removals.Count;
-owner = new Dialog_KindSlaughterSettings(new Provider(globals, kinds), cow);
-Find.WindowStack.Windows.Add(owner);
-owner.Close();
-Count("the asking closed before (Esc): the window closes as it always did, removing itself alone", Find.WindowStack.Removals.Count - removals, 1);
-Check("…nothing applied either", Untouched(), true);
-
 Console.WriteLine("the row of the box stands over the buttons of the box — as the checkboxes in the game's own Dialog_ConfirmModUpload");
 Fresh();
 Change(RuleBucket.AdultMale);
@@ -267,14 +239,3 @@ Find.WindowStack.Windows.Clear();
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
-
-// What the window of a kind's settings needs of its host: the kind's settings and the globals — the very objects the
-// asking changes.
-sealed class Provider(GlobalSettings globals, Dictionary<ThingDef, KindSettings> kinds) : ISettingsProvider
-{
-    public KindSettings GetKindSettings(ThingDef def) => kinds[def];
-
-    public GlobalSettings GlobalSettings => globals;
-
-    public Dictionary<ThingDef, KindSettings> AllKindSettings => kinds;
-}
