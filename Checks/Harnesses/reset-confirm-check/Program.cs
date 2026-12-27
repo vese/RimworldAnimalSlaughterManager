@@ -14,6 +14,7 @@ using System.Runtime.CompilerServices;
 using ASM;
 using Verse;
 
+
 var failures = 0;
 var checks = 0;
 
@@ -570,8 +571,19 @@ void Click(string label)
 ];
 const string Button = ASMKeys.ResetModSettings;
 
-// Every setting in the order of the window: on or off. The defaults are what a fresh settings has.
-string GetValues(ASMSettings s) => string.Join("/", toggles.Select(toggle => toggle.Get(s) ? "on" : "off"));
+// The mode of a gravship flight (Specs/gravship-settings.md, «Сброс режима»): the dropdown of the row shows the key of
+// its label; a choice from the dropdown sets the mode.
+string ModeLabel(GravshipSettingsMode mode) => mode switch
+{
+    GravshipSettingsMode.Carry => ASMKeys.GravshipSettingsCarry,
+    GravshipSettingsMode.CarryToNewMap => ASMKeys.GravshipSettingsNewMap,
+    _ => ASMKeys.GravshipSettingsStay,
+};
+
+// Every setting in the order of the window: on or off, then the mode of a gravship flight. The defaults are what a fresh
+// settings has.
+string GetToggles(ASMSettings s) => string.Join("/", toggles.Select(toggle => toggle.Get(s) ? "on" : "off"));
+string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode;
 var defaults = GetValues(new ASMSettings());
 void ChangeAll()
 {
@@ -579,6 +591,8 @@ void ChangeAll()
     {
         toggle.Set(ASMMod.Settings, !toggle.Get(ASMMod.Settings));
     }
+
+    ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
 }
 
 // The file of the mod's settings as the game writes it on closing the window: the labels written, in letter order.
@@ -592,16 +606,18 @@ string GetSettingsFile()
 string GetFrame() => string.Join(" | ", Listing_Standard.Drawn);
 string GetBoxes() => string.Join("/", Listing_Standard.Boxes.Select(box => box.Ticked ? "on" : "off"));
 
-// The frame as the window is to draw it: the six checkboxes in the order of the window, then the reset button under them.
-var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {Button}";
+// The frame as the window is to draw it: the six checkboxes in the order of the window, the dropdown of the gravship mode
+// under them, then the reset button.
+var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | button {Button}";
+var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | button {Button}";
 
 NewSettings();
 Draw();
 Same("the frame: six checkboxes, then one button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
 ChangeAll();
 Draw();
-Same("…the same frame with every setting changed", GetFrame(), expectedFrame);
-Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetValues(ASMMod.Settings));
+Same("…the same frame with every setting changed — the dropdown now shows A", GetFrame(), changedFrame);
+Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetToggles(ASMMod.Settings));
 
 Console.WriteLine("the settings at their defaults: nothing to reset — no asking, nothing changes");
 NewSettings();
@@ -621,8 +637,8 @@ Fresh();
 SetEverything(cattle);
 ChangeAll();
 Check("every setting changed: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
-Same("…and the file the game would write on closing holds all six settings", GetSettingsFile(),
-    "confirmGlobalChange,enableLogging,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,useSlaughterSignals");
+Same("…and the file the game would write on closing holds all seven settings", GetSettingsFile(),
+    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,useSlaughterSignals");
 DropMarks();
 world = World();
 version = SettingsChangeTracker.Version;
@@ -643,7 +659,7 @@ Confirm(Asking("«Сброс настроек мода» a third time", ofMod: t
 Count("the confirming button closes the asking", Find.WindowStack.Windows.Count, 0);
 Same("…and every setting is at its default — what a fresh settings has", GetValues(ASMMod.Settings), defaults);
 Draw();
-Same("…and the next frame shows every box at its default", GetBoxes(), defaults);
+Same("…and the next frame shows every box at its default", GetBoxes(), GetToggles(ASMMod.Settings));
 Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
 Same("…the file the game writes on closing holds no setting — a value equal to its default is not written", GetSettingsFile(), "");
 Check("…the settings of the kinds and the globals are not touched", World() == world, true);
@@ -653,6 +669,40 @@ DropMarks();
 Click(Button);
 Count("the button pressed again, the settings at their defaults: no asking", Find.WindowStack.Windows.Count, 0);
 Check("…and nothing changes — the settings and the change tracker", GetValues(ASMMod.Settings) == defaults && SettingsChangeTracker.Version == version + 1, true);
+
+Console.WriteLine("the mode of a gravship flight: a row of a dropdown in the window of the mod's settings, reset with the rest");
+NewSettings();
+Fresh();
+Draw();
+Same("the frame: six checkboxes, the dropdown of the mode showing B, then the reset button under them", GetFrame(), expectedFrame);
+Check("…the tooltip of the row tells what travels with the ship", TooltipHandler.Tips.Any(text => text == ASMKeys.SettingGravshipSettingsDesc), true);
+Click(ASMKeys.GravshipSettingsStay);
+var menus = Find.WindowStack.Windows.OfType<FloatMenu>().ToList();
+Count("…a click on the dropdown opens one menu", menus.Count, 1);
+Same("…of the three modes in their order: B, A, C", string.Join(" | ", menus[0].Options.Select(option => option.Label)), $"{ASMKeys.GravshipSettingsStay} | {ASMKeys.GravshipSettingsCarry} | {ASMKeys.GravshipSettingsNewMap}");
+menus[0].Options[1].action();
+Find.WindowStack.Windows.Remove(menus[0]); // as the game's choosing closes the menu
+Same("…choosing A sets the mode to A", ASMMod.Settings.gravshipSettingsMode.ToString(), "Carry");
+Draw();
+Same("…and the dropdown of the next frame shows A", GetFrame(), changedFrame);
+Check("the mode changed alone: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+Same("…and the file the game writes on closing names the mode alone", GetSettingsFile(), "gravshipSettingsMode");
+DropMarks();
+world = World();
+version = SettingsChangeTracker.Version;
+Click(Button);
+Confirm(Asking("«Сброс настроек мода» with only the mode changed", ofMod: true));
+Same("…confirmed: the mode is back at B, the checkboxes are as they were", GetValues(ASMMod.Settings), defaults);
+Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…the file holds nothing again", GetSettingsFile(), "");
+Count("…the change tracker is not told: the mode is read at the landing alone", SettingsChangeTracker.Version - version, 0);
+Same("…and no map is marked", GetMarks(), "clean, clean");
+NewSettings();
+Fresh();
+DropMarks();
+ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.CarryToNewMap;
+Count("the reset called directly with only C changed tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
+Same("…and the mode is back at B", ASMMod.Settings.gravshipSettingsMode.ToString(), "StayWithMap");
 
 Console.WriteLine("…Enter confirms too");
 NewSettings();

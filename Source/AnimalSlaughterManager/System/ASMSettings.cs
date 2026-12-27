@@ -4,8 +4,8 @@ namespace ASM;
 
 /// <summary>
 /// Mod settings, serialized to the mod's config: the verbose-logging toggle, the hidden vanilla button, the
-/// asking before a global age direction changes, the showing of the items a kind can't use and the signals in
-/// the slaughter order.
+/// asking before a global age direction changes, the showing of the items a kind can't use, the signals in the
+/// slaughter order and the mode of a gravship flight.
 /// </summary>
 public class ASMSettings : ModSettings
 {
@@ -35,6 +35,12 @@ public class ASMSettings : ModSettings
     /// still computed and shown in the verbose log (<c>Specs/slaughter-list.md</c>).</summary>
     public bool useSlaughterSignals = true;
 
+    /// <summary>What becomes of the mod's settings of the launch map when its gravship flies (Odyssey): B — they stay
+    /// with their map, A — the ship replaces the settings of any landing map with them, C — of a new map alone
+    /// (<c>Specs/gravship-settings.md</c>). The vanilla auto-slaughter limits travel in every mode: the game carries
+    /// them. Read at the landing alone, so a change is reported to no one.</summary>
+    public GravshipSettingsMode gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref enableLogging, "enableLogging", false);
@@ -43,6 +49,7 @@ public class ASMSettings : ModSettings
         Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);
         Scribe_Values.Look(ref showRuleProblemsAlert, "showRuleProblemsAlert", true);
         Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
+        Scribe_Values.Look(ref gravshipSettingsMode, "gravshipSettingsMode", GravshipSettingsMode.StayWithMap);
         base.ExposeData();
     }
 
@@ -53,7 +60,8 @@ public class ASMSettings : ModSettings
         || !confirmGlobalChange
         || !showImpossibleItems
         || !showRuleProblemsAlert
-        || !useSlaughterSignals;
+        || !useSlaughterSignals
+        || gravshipSettingsMode != GravshipSettingsMode.StayWithMap;
 
     /// <summary>Returns every setting to its default. The file is not written here: the game's settings window
     /// writes it on closing. The change of the signals setting is reported to the change tracker, as its checkbox
@@ -67,6 +75,7 @@ public class ASMSettings : ModSettings
         showImpossibleItems = true;
         showRuleProblemsAlert = true;
         useSlaughterSignals = true;
+        gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
 
         if (useSignals != useSlaughterSignals)
         {

@@ -11,11 +11,33 @@ namespace Verse
 {
     public abstract class Listing
     {
-        public virtual void Begin(Rect rect) { }
+        // Vanilla Listing.curY: where the next row of the frame begins. Begin sets it at the top of the rect; GetRect hands
+        // a row out and moves it on, Gap moves it on alone. Only the rows a mod asks for by their height are laid out
+        // (GetRect); the checkboxes and the buttons of the listing record themselves and lay nothing out.
+        public float curY;
+
+        public float ColumnWidth { get; private set; }
+
+        public virtual void Begin(Rect rect)
+        {
+            curY = rect.y;
+            ColumnWidth = rect.width;
+        }
 
         public virtual void End() { }
 
-        public void Gap(float gapHeight = 12f) { }
+        public void Gap(float gapHeight = 12f)
+        {
+            curY += gapHeight;
+        }
+
+        public Rect GetRect(float height, float widthPct = 1f)
+        {
+            var rect = new Rect(0f, curY, ColumnWidth * widthPct, height);
+            curY += height;
+
+            return rect;
+        }
     }
 
     public class Listing_Standard : Listing
@@ -35,6 +57,7 @@ namespace Verse
 
         public override void Begin(Rect rect)
         {
+            base.Begin(rect);
             Boxes.Clear();
             Buttons.Clear();
             Drawn.Clear();
