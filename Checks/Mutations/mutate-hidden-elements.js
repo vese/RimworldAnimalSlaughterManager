@@ -2,7 +2,7 @@
 // build is no check (Specs/hidden-elements.md, hidden-elements-check). The caller backs the files up and restores
 // them. A mutation is a literal found once in its file, or a regular expression (it may then span lines; the tree is
 // CRLF).
-//   node mutate-hidden-elements.js <worktree> <M1..M13> | --list
+//   node mutate-hidden-elements.js <worktree> <M1..M15> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -23,7 +23,8 @@ const mutations = {
   M4: [patch, 'if (!ASMMod.Settings.hideVanillaSlaughterButton)', 'if (ASMMod.Settings.hideVanillaSlaughterButton)'],
   // Postfix: the manager's button stands right against the vanilla one, without the gap.
   M5: [patch, '+ UIConstants.GapY', ''],
-  // GetVanillaButtonRect: the vanilla rect is not limited to the vanilla button's width — on a narrow tab it is as wide as the tab.
+  // GetVanillaButtonRect: the vanilla rect is not limited to the vanilla button's width — on a wide tab both buttons take
+  // the whole width of the tab (on a narrow one the mutant changes nothing: its 200 is under 260 anyway).
   M6: [patch, 'Mathf.Min(rect.width, VanillaButtonWidth)', 'rect.width'],
   // GetVanillaButtonRect: the tab's x and y are swapped — the buttons are not at the top left of the tab.
   M7: [patch, 'new Rect(rect.x, rect.y,', 'new Rect(rect.y, rect.x,'],
@@ -39,6 +40,11 @@ const mutations = {
   M12: [mod, 'ref Settings.hideVanillaSlaughterButton,', 'ref Settings.confirmGlobalChange,'],
   // DoSettingsWindowContents: the checkbox has no tooltip.
   M13: [mod, 'ASMKeys.SettingHideVanillaSlaughterButtonDesc.Translate()', '(string?)null'],
+  // Postfix: a click on the manager's button opens nothing — the button is drawn and pressed for nothing.
+  M14: [patch, 'Find.WindowStack.Add(new Dialog_SlaughterManager(map.GetComponent<ASM_MapComp>()));', ''],
+  // Postfix: the vanilla rect is not forgotten after the tab's frame — with the setting on, a later call of the vanilla
+  // button in the same rect is skipped outside the tab (the finalizer forgets it only when the tab's own code throws).
+  M15: [patch, /\r?\n[ \t]*vanillaButtonRect = null;(?=\r?\n\s*var buttonRect = GetVanillaButtonRect\(rect\);)/, ''],
 };
 
 if (root && id === '--list') {
