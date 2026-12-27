@@ -392,7 +392,7 @@ public static class SlaughterListBuilder
         {
             var type = source.GetType();
             string key = type.FullName ?? type.Name;
-            Log.ErrorOnce($"[ASM] The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());
+            LogHelper.ErrorOnce(pawn.Map, $"The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());
             return (0f, type.Name);
         }
     }

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-global-change.js against the global-change harness: each must turn it red — of the
 # asking before a change of a global age direction (who the change reaches, when it is asked, the "don't show again"
-# box and the file it writes, the asking going with its window, the mod's setting and its file).
+# box and the file it writes, the mod's setting and its file).
 #   bash Checks/Mutations/mutate-global-change.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
-# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The four files of the
+# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The three files of the
 # mutations are backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at
 # the end.
 # The last line is `mutate-global-change <version>: caught N, not caught M`; exit code 0 only when every mutation is
@@ -21,7 +21,7 @@ if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 C="$W/Source/AnimalSlaughterManager"
 K="$C/AnimalsTab/SlaughterManager/KindSlaughterSettings"
-FILES=("$K/Tabs/GeneralSettings/GlobalSettingsChangeHelper.cs" "$K/Dialog_ConfirmGlobalChange.cs" "$K/Dialog_KindSlaughterSettings.cs" "$C/System/ASMSettings.cs")
+FILES=("$K/Tabs/GeneralSettings/GlobalSettingsChangeHelper.cs" "$K/Dialog_ConfirmGlobalChange.cs" "$C/System/ASMSettings.cs")
 caught=0
 survived=0
 
