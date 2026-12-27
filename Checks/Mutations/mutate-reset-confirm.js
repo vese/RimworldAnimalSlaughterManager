@@ -1,7 +1,7 @@
 // Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
 // green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
 // once in its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-reset-confirm.js <worktree> <M1..M28> | --list
+//   node mutate-reset-confirm.js <worktree> <M1..M46> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -14,6 +14,8 @@ const special = window + 'Tabs/SpecialSettings/SpecialSettingsTab.cs';
 const kind = core + 'Settings/KindSettings/KindSettings.cs';
 const ruleSet = core + 'Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs';
 const preferences = core + 'Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs';
+const modEntry = core + 'System/ASMMod.cs';
+const modSettings = core + 'System/ASMSettings.cs';
 
 // What a tab passes the helper — whether there is something to reset and the text of the asking — and the box it opens.
 const prioritiesAsked = 'Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate';
@@ -59,6 +61,37 @@ const mutations = {
   M26: [ruleSet, / {8}if \(hadRules\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
   M27: [preferences, /SlaughterPreference\.OldestFirst;\r?\n {8}SettingsChangeTracker\.Raise\(\);\r?\n/, 'SlaughterPreference.OldestFirst;\n'],
   M28: [preferences, / {8}SettingsChangeTracker\.Raise\(\);\r?\n {4}\}\r?\n\r?\n {4}public bool Matches\(BasePreferenceSettings other\) =>/, '    }\n\n    public bool Matches(BasePreferenceSettings other) =>'],
+  // The reset button of the mod's settings window (ASM-0114): when it asks, what it opens, what the confirming runs.
+  M29: [modEntry, 'Ask(Settings.HasSomethingToReset(), ', 'Ask(true, '],
+  M30: [modEntry, 'ResetConfirmationHelper.Ask(Settings.HasSomethingToReset(), ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);', 'Settings.Reset();'],
+  M31: [modEntry, 'list.ButtonText(ASMKeys.ResetModSettings.Translate())', 'list.ButtonText(ASMKeys.ResetKind.Translate())'],
+  M32: [modEntry, 'ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);', 'ASMKeys.ConfirmResetKind.Translate(), Settings.Reset);'],
+  M33: [modEntry, 'ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);', 'ASMKeys.ConfirmResetModSettings.Translate(), () => { });'],
+  // The reset of the mod's settings (ASMSettings.Reset): a setting left as it was.
+  M34: [modSettings, / {8}enableLogging = false;/, '        enableLogging = true;'],
+  M35: [modSettings, / {8}hideVanillaSlaughterButton = false;/, '        hideVanillaSlaughterButton = true;'],
+  M36: [modSettings, / {8}confirmGlobalChange = true;/, '        confirmGlobalChange = false;'],
+  M37: [modSettings, / {8}showImpossibleItems = true;/, '        showImpossibleItems = false;'],
+  M38: [modSettings, / {8}showRuleProblemsAlert = true;/, '        showRuleProblemsAlert = false;'],
+  M39: [modSettings, / {8}useSlaughterSignals = true;/, '        useSlaughterSignals = false;'],
+  // …tells the change tracker nothing, or every time (its checkbox tells it only when the setting of the signals changed).
+  M40: [modSettings, / {8}if \(useSignals != useSlaughterSignals\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
+  M41: [modSettings, 'if (useSignals != useSlaughterSignals)', 'if (true)'],
+  // What there is to reset in the mod's settings: a setting the asking forgets, the asking always, never.
+  M42: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        false || hideVanillaSlaughterButton'],
+  M43: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        true || hideVanillaSlaughterButton'],
+  M44: [modSettings, /\r?\n {8}\|\| !useSlaughterSignals;/, ';'],
+  M45: [modSettings, /\r?\n {8}\|\| !confirmGlobalChange/, ''],
+  // The order of the frame (the self-check's finding, 22.12.2026): the asking button drawn above the checkboxes as well —
+  // the same block once more before the boxes, so the click is made by it as before: where the button stands in the frame
+  // is seen by the frame checks of the harness alone.
+  M46: [modEntry, / {8}list\.Begin\(inRect\);\r?\n/, `        list.Begin(inRect);
+        if (list.ButtonText(ASMKeys.ResetModSettings.Translate()))
+        {
+            ResetConfirmationHelper.Ask(Settings.HasSomethingToReset(), ASMKeys.ConfirmResetModSettings.Translate(), Settings.Reset);
+        }
+
+`],
 };
 
 if (root && id === '--list') {

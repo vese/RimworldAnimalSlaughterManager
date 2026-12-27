@@ -301,7 +301,7 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек,<br/>кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
@@ -347,6 +347,7 @@ flowchart TB
     CSR -->|"реализует"| IFS
     ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
+    SET -->|"«Сброс настроек мода»"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]

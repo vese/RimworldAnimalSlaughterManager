@@ -3,8 +3,8 @@
 // tables of the three shapes the kit holds — [file, [from, to]], [file, from, to] and [[from, to]] — and a regular
 // expression as «from».
 //   node anchors.js <mutate-*.js> <worktree> [<file>]
-// The third shape names no file: its script takes the file on its own command line (mutate-layout.js), so the file is
-// given to anchors.js as the third argument, relative to the worktree or absolute. The table is cut from the script
+// The third shape names no file: its script takes the file on its own command line, so the file is given to anchors.js
+// as the third argument, relative to the worktree or absolute. The table is cut from the script
 // before its usage check — the first line «if (!<argument> || !mutations[id]) {», whatever the argument is named;
 // where there is no such line, the script is not run and the check stops with code 2 (until 19.12.2026, ASM-0054, the
 // cut knew one spelling, with «root»: a script naming the argument otherwise was run whole and read the worktree
