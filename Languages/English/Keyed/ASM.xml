@@ -159,7 +159,7 @@
   <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>The age-based slaughter order for every kind on this map. The slaughter settings belong to each map, and presets do not carry this common order: set it anew on another map. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Manage presets...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Delete preset '{0}'?</ASM.ConfirmDelete>
   <ASM.Copy>Copy</ASM.Copy>
