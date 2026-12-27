@@ -5,7 +5,7 @@
 // of the sources' values and its range, the comparison (the smaller signal first, then the sick ones) and the log line of the
 // animal. A harness that stays green on a broken build is no check. The caller backs the files up and restores them. A mutation
 // is a literal found once in its file.
-//   node mutate-genetic-trait-signals.js <worktree> <V1..V2 W1..W3 A1 M1..M4 R1 N2 T1..T5 R2 N1 C1..C17 L1..L3> | --list
+//   node mutate-genetic-trait-signals.js <worktree> <V1..V2 W1..W3 A1 M1..M4 R1 N2 T1..T5 R2 N1 C1..C18 L1..L3> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -83,6 +83,8 @@ const mutations = {
   C15: [core, 'var parts = describe ? new List<string>() : null;', 'var parts = new List<string>();'],
   C16: [core, 'return (signal, parts == null ? "" : string.Join(", ", parts), ', 'return (signal, parts == null ? null! : string.Join(", ", parts), '],
   C17: [core, 'string.Join(", ", parts)', 'string.Join(" ", parts)'],
+  // The log line's separator after the parts: a semicolon instead of the comma (the owner's remark of the port, ASM-0116).
+  C18: [core, '$" ({signals.Parts})")}, " +', '$" ({signals.Parts})")}; " +'],
   // The log line of the animal: the parts of the sources dropped; a part with one decimal; the mean with one decimal.
   L1: [core, '(signals.Parts.Length == 0 ? "" : $" ({signals.Parts})")', '""'],
   L2: [core, 'parts?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}");', 'parts?.Add($"{source.Name} {value.ToString("0.0", CultureInfo.InvariantCulture)}");'],
