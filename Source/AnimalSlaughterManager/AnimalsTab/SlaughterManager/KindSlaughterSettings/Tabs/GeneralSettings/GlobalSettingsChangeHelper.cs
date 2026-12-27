@@ -44,8 +44,8 @@ public static class GlobalSettingsChangeHelper
     /// shows (Dialog_ConfirmGlobalChange). The reached are the ones the change comes to: of the followers, the kinds
     /// that have the bucket — and so does a kind of the map without settings of its own, by the spec's rule of a
     /// kind without its own settings: it follows the globals as long as its window has not been opened, so the lists
-    /// name it, while its settings are not made. The others are every other kind of the bucket's sex: a follower
-    /// without the bucket, a kind with a direction of its own and a kind without settings that has no such bucket.
+    /// name it, while its settings are not made. The others are the kinds of the bucket's sex that have settings
+    /// and a direction of their own in at least one bucket — the only kind of that sex the change leaves alone.
     /// A kind of the other sex — without sexes for a bucket of males or females, with sexes for a bucket without a
     /// sex — is in neither list: the change is not about its animals. Both lists come from the same followers as
     /// the change itself — read before the global moves —, in one order: by the kind's def name, the same in every
