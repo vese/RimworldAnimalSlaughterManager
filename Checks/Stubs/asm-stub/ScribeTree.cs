@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 
@@ -15,7 +16,7 @@ namespace Verse
     {
         private readonly Stack<XmlElement> nodes = new();
 
-        internal XmlDocument Document { get; } = new();
+        internal XmlDocument Document { get; private set; } = new();
 
         internal XmlElement Current => nodes.Peek();
 
@@ -23,6 +24,38 @@ namespace Verse
         {
             nodes.Clear();
             nodes.Push(root);
+        }
+
+        // The game's file API as far as the mod's stock of a gravship flight reaches it (GravshipSettingsStore.Capture):
+        // InitSaving starts a new document under a root of the given name and the saving mode; FinalizeSaving writes the
+        // document to the file and ends the mode. The file is read back through ScribeLoader.InitLoading, so what comes
+        // out is a new object of the loader's making — a copy, as in the game.
+        private string? savingFile;
+
+        public string? CurPath => nodes.Count > 0 ? nodes.Peek().Name : null;
+
+        public void InitSaving(string filePath, string documentElementName)
+        {
+            Document = new XmlDocument();
+            savingFile = filePath;
+            var root = Document.CreateElement(documentElementName);
+            Document.AppendChild(root);
+            Start(root);
+            Scribe.mode = LoadSaveMode.Saving;
+        }
+
+        public void FinalizeSaving()
+        {
+            if (Scribe.mode != LoadSaveMode.Saving)
+            {
+                Log.Error("Called FinalizeSaving() but current mode is " + Scribe.mode);
+                return;
+            }
+
+            nodes.Clear();
+            Document.Save(savingFile);
+            savingFile = null;
+            Scribe.mode = LoadSaveMode.Inactive;
         }
 
         public bool EnterNode(string label)
@@ -58,10 +91,45 @@ namespace Verse
 
         public XmlNode? curXmlParent;
 
+        // The two passes the game's every load ends with (ScribeLoader.FinalizeLoading: CrossRefHandler, PostLoadIniter).
+        // Nothing of a settings tree refers to an object by an ID, and what a settings mends on load it mends in its own
+        // ExposeData (SlaughterSettings, PostLoadInit) — both passes are empty here; the mod calls them as the game does.
+        public CrossRefHandler crossRefs = new();
+        public PostLoadIniter initer = new();
+
         internal void Start(XmlNode root)
         {
             parents.Clear();
             curXmlParent = root;
+        }
+
+        // The game's file API: InitLoading reads the file and stands on its root in the loading mode; FinalizeLoading
+        // leaves the tree and ends the mode with the two passes.
+        public void InitLoading(string filePath)
+        {
+            var document = new XmlDocument();
+            document.Load(filePath);
+            // A load of the game starts with nothing waiting for the post-load pass: what the tables' ScribeTree.Load
+            // registered without the pass is not this load's.
+            initer = new PostLoadIniter();
+            crossRefs = new CrossRefHandler();
+            Start(document.DocumentElement);
+            Scribe.mode = LoadSaveMode.LoadingVars;
+        }
+
+        public void FinalizeLoading()
+        {
+            if (Scribe.mode != LoadSaveMode.LoadingVars)
+            {
+                Log.Error("Called FinalizeLoading() but current mode is " + Scribe.mode);
+                return;
+            }
+
+            crossRefs.ResolveAllCrossReferences();
+            initer.DoAllPostLoadInits();
+            parents.Clear();
+            curXmlParent = null;
+            Scribe.mode = LoadSaveMode.Inactive;
         }
 
         public bool EnterNode(string nodeName)
@@ -91,6 +159,47 @@ namespace Verse
                 curXmlParent = parents.Pop();
             }
         }
+    }
+
+    public sealed class CrossRefHandler
+    {
+        public void ResolveAllCrossReferences() { }
+    }
+
+    public sealed class PostLoadIniter
+    {
+        private readonly HashSet<IExposable> saveables = new();
+
+        // Vanilla's: the extractor registers every deep object it reads; the pass runs their ExposeData once more, in
+        // PostLoadInit — what a settings mends on load it mends there (SlaughterSettings).
+        public void RegisterForPostLoadInit(IExposable saveable)
+        {
+            if (saveable != null)
+            {
+                saveables.Add(saveable);
+            }
+        }
+
+        public void DoAllPostLoadInits()
+        {
+            var pending = saveables.ToArray();
+
+            try
+            {
+                foreach (var saveable in pending)
+                {
+                    Scribe.mode = LoadSaveMode.PostLoadInit;
+                    saveable.ExposeData();
+                }
+            }
+            finally
+            {
+                saveables.Clear();
+                Scribe.mode = LoadSaveMode.Inactive;
+            }
+        }
+
+        public void Clear() => saveables.Clear();
     }
 
     public static class ScribeExtractor
@@ -136,6 +245,7 @@ namespace Verse
 
                 var value = (T)(ctorArgs.Length != 0 ? Activator.CreateInstance(type, ctorArgs) : Activator.CreateInstance(type));
                 ((IExposable)value).ExposeData();
+                Scribe.loader.initer.RegisterForPostLoadInit(value as IExposable);
                 Scribe.loader.ExitNode();
 
                 return value;

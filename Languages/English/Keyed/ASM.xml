@@ -145,6 +145,11 @@
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too. On by default.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingGravshipSettings>Mod settings on a gravship flight</ASM.SettingGravshipSettings>
+  <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself; presets do not travel.</ASM.SettingGravshipSettingsDesc>
+  <ASM.GravshipSettingsStay>Stay with their map</ASM.GravshipSettingsStay>
+  <ASM.GravshipSettingsCarry>Travel with the ship, replacing the landing map's settings</ASM.GravshipSettingsCarry>
+  <ASM.GravshipSettingsNewMap>Travel with the ship to a new map only</ASM.GravshipSettingsNewMap>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Disease...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Injury...</ASM.CondAddInjury>
@@ -159,7 +164,7 @@
   <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>The age-based slaughter order for every kind. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings. On a gravship flight the settings can be carried by the ship itself — that is a mode in the mod's settings.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Manage presets...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Delete preset '{0}'?</ASM.ConfirmDelete>
   <ASM.Copy>Copy</ASM.Copy>

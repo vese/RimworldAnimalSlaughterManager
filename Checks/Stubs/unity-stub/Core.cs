@@ -121,10 +121,26 @@ namespace UnityEngine
     {
     }
 
-    // Only what the mod's gray menu option reaches: the tint it sets around a draw.
+    // Only what the mod's gray menu option and the dropdown of a row reach: the tint the first sets around a draw; the
+    // enabled flag and the text anchor the second sets around its button and label.
     public static class GUI
     {
         public static Color color { get; set; }
+
+        public static bool enabled { get; set; } = true;
+    }
+
+    public enum TextAnchor
+    {
+        UpperLeft,
+        UpperCenter,
+        UpperRight,
+        MiddleLeft,
+        MiddleCenter,
+        MiddleRight,
+        LowerLeft,
+        LowerCenter,
+        LowerRight
     }
 
     public static class Mathf
