@@ -53,6 +53,8 @@
   Кнопка рисуется через перегрузку `Widgets.ButtonText(Rect, string, bool, bool, bool, TextAnchor?)`; мод скрывает её
   prefix'ом на этой перегрузке — вызов опознаётся по прямоугольнику и подписи (`ManageAutoSlaughter`) на время
   отрисовки вкладки.
+- **`UnityEngine.TextAnchor`** лежит в `UnityEngine.TextRenderingModule`, не в `CoreModule` (декомпиляция 1.7): сборка мода 1.6 привязывает тип именно к нему в сигнатуре `Widgets.ButtonText(Rect, string, bool, bool, bool, TextAnchor?)` — сверено по ссылкам сборок мода (в сборке 1.6 ссылка на `UnityEngine.TextRenderingModule` есть, в сборке 1.7 её нет — тип идёт из `UnityStubs.dll` игры). Поэтому стаб типа — отдельная сборка с именем модуля (`Checks/Stubs/unity-stub-text`), а не часть стаба `Assembly-CSharp`.
+- **`Verse.TooltipHandler.TipRegion(Rect, TipSignal)`** (`Verse/TooltipHandler.cs:79`) и неявные преобразования `TipSignal` из `string` и `TaggedString` (`Verse/TipSignal.cs:103`, `:108`; декомпиляция 1.7): вызов двумя аргументами — строкой или `TaggedString` — идёт в эту перегрузку.
 - **`Verse.GUI.enabled`** — блокирует все контролы (drawn grey + не кликабельны).
 - **`Verse.ReorderableWidget`**: `NewGroup` только на Repaint (кэшировать groupID), `Reorderable` — на каждой строке. В non-draggable окне реордер работает без `ClaimDragHandle`. Колбэк переупорядочения получает `(from,to)` до `RemoveAt`.
 - **`Verse.TexButton`**: `Search`, `Delete`, `CloseXSmall`, `Copy`, `Paste`, `Suspend`, `Infinity`, `Info`. Нет Save/галочки.
