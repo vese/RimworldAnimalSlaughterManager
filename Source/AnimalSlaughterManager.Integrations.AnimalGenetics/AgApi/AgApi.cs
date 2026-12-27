@@ -57,7 +57,7 @@ public static class AgApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] reading the genetic trait {geneticTrait.defName} failed: {ex}");
+            LogHelper.Error(null, $"reading the genetic trait {geneticTrait.defName} failed: {ex}");
             value = 1f;
             return false;
         }

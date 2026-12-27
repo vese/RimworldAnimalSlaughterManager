@@ -28,7 +28,7 @@ tree_hashes() { (cd "$W" && find Source Languages -type f -not -path '*/bin/*' -
 # An empty list is not a passed table: it did not run (a broken script, a tree without the file, MUTATIONS naming none of its
 # mutations) - until 18.12.2026 the run wrote «caught 0, not caught 0» and exited 0, as if every mutation were caught. Known before
 # any build.
-ids="$(echo "M1 M2 M3 M4 M5 M6 M7 M8")" || { echo "mutate-mapwindow: STOP $A the table does not list its mutations"; exit 2; }
+ids="$(echo "M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M11")" || { echo "mutate-mapwindow: STOP $A the table does not list its mutations"; exit 2; }
 [ -n "$ids" ] || { echo "mutate-mapwindow: STOP $A the table lists no mutations"; exit 2; }
 if [ -n "${MUTATIONS:-}" ]; then
   picked=""
