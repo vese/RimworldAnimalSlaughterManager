@@ -53,6 +53,9 @@ namespace Verse
     {
         public ThingDef def = null!;
         public int thingIDNumber;
+
+        // Vanilla's: the map the thing is on — null for a thing off the maps (a caravan, a container).
+        public Map? Map { get; set; }
     }
 
     // As in the game, a pawn is a thing with components (ThingWithComps, Slaughter.cs).
@@ -88,6 +91,7 @@ namespace Verse
     public class HediffSet
     {
         public List<Hediff> hediffs = new();
+        public Hediff? GetFirstHediffOfDef(HediffDef def, bool mustBeVisible = false) => hediffs.FirstOrDefault(hediff => hediff.def == def);
 
         public bool HasHediff(HediffDef def, bool mustBeVisible = false) => hediffs.Any(hediff => hediff.def == def);
 
@@ -151,6 +155,9 @@ namespace Verse
     public class Hediff
     {
         public HediffDef def = null!;
+
+        // Vanilla's: how bad the hediff is — the progress of a pregnancy.
+        public float Severity { get; set; }
     }
 
     public class HediffComp
