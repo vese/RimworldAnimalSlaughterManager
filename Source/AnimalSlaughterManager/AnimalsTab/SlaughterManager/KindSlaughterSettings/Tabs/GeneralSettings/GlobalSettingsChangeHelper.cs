@@ -44,18 +44,26 @@ public static class GlobalSettingsChangeHelper
     /// shows (Dialog_ConfirmGlobalChange). The reached are the ones the change comes to: of the followers, the kinds
     /// that have the bucket — and so does a kind of the map without settings of its own, by the spec's rule of a
     /// kind without its own settings: it follows the globals as long as its window has not been opened, so the lists
-    /// name it, while its settings are not made. The others are every other kind: a follower without the bucket, a
-    /// kind with a direction of its own and a kind without settings that has no such bucket. Both come from the same
-    /// followers as the change itself — read before the global moves —, in one order: by the kind's def name, the
-    /// same in every language.
+    /// name it, while its settings are not made. The others are every other kind of the bucket's sex: a follower
+    /// without the bucket, a kind with a direction of its own and a kind without settings that has no such bucket.
+    /// A kind of the other sex — without sexes for a bucket of males or females, with sexes for a bucket without a
+    /// sex — is in neither list: the change is not about its animals. Both lists come from the same followers as
+    /// the change itself — read before the global moves —, in one order: by the kind's def name, the same in every
+    /// language.
     /// </summary>
     public static (List<ThingDef> Reached, List<ThingDef> NotReached) GetKindsByReaching(Dictionary<ThingDef, KindSettings> kindSettings, RuleBucket bucket, List<ThingDef> followers, List<ThingDef> kindsWithoutSettings)
     {
         var withBucket = followers.Concat(kindsWithoutSettings).Where(def => HasBucket(def, bucket)).ToList();
-        var notReached = kindSettings.Keys.Concat(kindsWithoutSettings).Where(def => !withBucket.Contains(def));
+        var notReached = kindSettings.Keys.Concat(kindsWithoutSettings).Where(def => IsOfBucketsSex(def, bucket) && !withBucket.Contains(def));
 
         return (GetOrdered(withBucket), GetOrdered(notReached));
     }
+
+    /// <summary>
+    /// Whether the change can be about the kind's animals at all: they are of the bucket's sex — a kind without
+    /// sexes has the two buckets without a sex, every other kind the four others (KindPrioritySettings.GetBuckets).
+    /// </summary>
+    private static bool IsOfBucketsSex(ThingDef def, RuleBucket bucket) => KindSexHelper.IsSexless(def) == RuleBuckets.IsSexless(bucket);
 
     /// <summary>
     /// How many kinds the asking does not name by a line, though the change reaches them: the kinds of the game

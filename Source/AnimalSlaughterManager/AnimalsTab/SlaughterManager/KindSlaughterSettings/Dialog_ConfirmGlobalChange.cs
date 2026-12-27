@@ -8,8 +8,8 @@ namespace ASM;
 /// <summary>
 /// The asking before a change of a global age direction (the "General" tab, GlobalSettingsChangeHelper): the vanilla
 /// message box — the text, «Confirm» and «GoBack» — with the lists of the kinds the change reaches and does not
-/// reach under the text — the first ending with the number of the kinds without settings of their own —, and one
-/// more row over its buttons, the "don't show again" box.
+/// reach under the text — a list with nothing in it is not drawn —, and one more row over its buttons, the
+/// "don't show again" box.
 /// Confirmed with the box ticked, it turns the asking off (ASMSettings.confirmGlobalChange) and writes the mod's
 /// settings at once: the game writes them only where they are asked for, and this window is not the mod's settings
 /// window. The mod's settings window turns the asking back on. The window that opened the asking closes it with
@@ -30,8 +30,8 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     private const float KindIndent = 2f * UIConstants.GapX;
 
     /// <summary>
-    /// What the lists keep when the screen has no more room: three lines — a title and two kinds, or a title and
-    /// the line of an empty list. A lower window would take the lists away altogether.
+    /// What the lists keep when the screen has no more room: three lines — a title and two kinds. A lower window
+    /// would take the lists away altogether.
     /// </summary>
     private const float ListsLeastLines = 3f;
 
@@ -97,9 +97,10 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// the box take — but no taller than ten lines of the lists (ListsMostLines), and leaving the screen's margins
     /// above and below itself: then the lists keep what is left of the room, as long as that is three lines
     /// (ListsLeastLines); on a screen with less room than that the three lines win and the window goes over the
-    /// margins. (The window's own two margins are counted outside the lists: hence the screen's four.)
+    /// margins. (The window's own two margins are counted outside the lists: hence the screen's four.) With no
+    /// list to draw the lists take no line at all.
     /// </summary>
-    public override Vector2 InitialSize => new(BoxWidth, 2f * Margin + answer.textHeight + 2f * ListsGap + Mathf.Max(ListsLeastLines * lineHeight, Mathf.Min(Mathf.Min(answer.ListsHeight, UI.screenHeight - 4f * Margin - answer.textHeight - 2f * ListsGap - BoxRowGap - BoxRowHeight - ButtonHeight), ListsMostLines * lineHeight + ListsGap)) + BoxRowGap + BoxRowHeight + ButtonHeight);
+    public override Vector2 InitialSize => new(BoxWidth, 2f * Margin + answer.textHeight + 2f * ListsGap + (answer.HasLists() ? Mathf.Max(ListsLeastLines * lineHeight, Mathf.Min(Mathf.Min(answer.ListsHeight, UI.screenHeight - 4f * Margin - answer.textHeight - 2f * ListsGap - BoxRowGap - BoxRowHeight - ButtonHeight), answer.GetListsMostHeight(lineHeight))) : 0f) + BoxRowGap + BoxRowHeight + ButtonHeight);
 
     /// <summary>
     /// The vanilla box — the text and its buttons — in the whole rect, then the lists of the kinds between the text
@@ -125,35 +126,47 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
     /// <summary>The top of the row of the box: a gap above the buttons.</summary>
     private static float GetBoxRowTop(Rect inRect) => inRect.height - ButtonHeight - BoxRowGap - BoxRowHeight;
 
-    // Both lists in one scroll view, the reached kinds first: each title stays with its kinds, and the scroll bar
-    // is spent on the lists alone — what does not fit scrolls, as in the mod's other lists (PresetList).
+    // Both lists in one scroll view, the reached kinds first — each one that has a line to show: a list with
+    // neither a kind to name nor a number to tell is not drawn and takes no line. Each title stays with its kinds,
+    // and the scroll bar is spent on the lists alone — what does not fit scrolls, as in the mod's other lists
+    // (PresetList). With neither list there is no scroll view.
     private void DrawLists(Rect rect)
     {
+        if (!answer.HasLists())
+        {
+            return;
+        }
+
         var view = new Rect(0f, 0f, rect.width - UIConstants.ScrollbarWidth, Mathf.Max(answer.ListsHeight, rect.height));
         Widgets.BeginScrollView(rect, ref answer.scroll, view);
-        var y = DrawList(view, 0f, ASMKeys.ConfirmGlobalChangeReached.Translate(answer.kinds.Reached.Count), answer.kinds.Reached, answer.GetNumberLine()) + ListsGap;
-        DrawList(view, y, ASMKeys.ConfirmGlobalChangeNotReached.Translate(answer.kinds.NotReached.Count), answer.kinds.NotReached);
+        var y = 0f;
+
+        if (answer.HasFirstList())
+        {
+            y = DrawList(view, y, ASMKeys.ConfirmGlobalChangeReached.Translate(answer.GetReachedCount()), answer.kinds.Reached, answer.GetNumberLine()) + ListsGap;
+        }
+
+        if (answer.HasSecondList())
+        {
+            DrawList(view, y, ASMKeys.ConfirmGlobalChangeNotReached.Translate(answer.kinds.NotReached.Count), answer.kinds.NotReached);
+        }
+
         Widgets.EndScrollView();
     }
 
     /// <summary>
-    /// One list in the view: its title with the number of the kinds, then a line per kind — or the one line of an
-    /// empty list — and the line of the number of the kinds without settings of their own under them, when the asking
-    /// has one: it belongs to the kinds of this list, which then is not empty. A kind's line is the kind's label in
-    /// one line: the game's label with an ellipsis, which cuts a name too long for the line instead of wrapping it
-    /// over the next kind, as the lines are measured one line each. Returns the low edge of what was drawn.
+    /// One list in the view — one that is drawn, and so has a kind to name or a number to tell: its title with
+    /// the number of the kinds, then a line per kind, and the line of the number of the kinds without settings of
+    /// their own under them, when the asking has one: it belongs to the kinds of this list. A kind's line is the
+    /// kind's label in one line: the game's label with an ellipsis, which cuts a name too long for the line instead
+    /// of wrapping it over the next kind, as the lines are measured one line each. Returns the low edge of what was
+    /// drawn.
     /// </summary>
     private float DrawList(Rect view, float y, TaggedString title, List<ThingDef> kinds, string? number = null)
     {
         Widgets.Label(new Rect(view.x, y, view.width, Text.LineHeight), title);
         y += lineHeight;
         var line = new Rect(view.x + KindIndent, y, view.width - KindIndent, Text.LineHeight);
-
-        if (kinds.Count == 0 && number == null)
-        {
-            Widgets.Label(line, ASMKeys.ConfirmGlobalChangeNoKinds.Translate());
-            return y + lineHeight;
-        }
 
         foreach (var kind in kinds)
         {
@@ -193,20 +206,38 @@ public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
         /// <summary>The height of the text of the box in the small font.</summary>
         public float textHeight;
 
-        /// <summary>The height of both lists as drawn: the titles, the lines — one for an empty list, one for the number — and the air between them.</summary>
+        /// <summary>The height of the lists as drawn: the titles, the lines — one for the number — and the air between them when both are drawn; a list that is not drawn takes none of it.</summary>
         public float ListsHeight;
 
         /// <summary>The text of the last line of the first list: the number of the kinds without settings of its own — null when there is no such kind.</summary>
         public string? GetNumberLine() => kindsWithoutSettings > 0 ? ASMKeys.ConfirmGlobalChangeKindsWithoutSettings.Translate(kindsWithoutSettings).ToString() : null;
 
+        /// <summary>The number in the title of the first list: the kinds it names by a line and the kinds without settings of its own that its last line tells.</summary>
+        public int GetReachedCount() => kinds.Reached.Count + kindsWithoutSettings;
+
+        /// <summary>Whether the first list is drawn: it has a kind to name or a number to tell.</summary>
+        public bool HasFirstList() => kinds.Reached.Count > 0 || kindsWithoutSettings > 0;
+
+        /// <summary>Whether the second list is drawn: it has a kind to name.</summary>
+        public bool HasSecondList() => kinds.NotReached.Count > 0;
+
+        /// <summary>Whether there is a list to draw at all.</summary>
+        public bool HasLists() => HasFirstList() || HasSecondList();
+
+        /// <summary>
+        /// The most the lists take: ten lines, and the air between them when both are drawn — it is not counted
+        /// in the ten, and with one list there is none.
+        /// </summary>
+        public float GetListsMostHeight(float lineHeight) => ListsMostLines * lineHeight + (HasFirstList() && HasSecondList() ? ListsGap : 0f);
+
         public void Measure(float textHeight, float lineHeight)
         {
             this.textHeight = textHeight;
-            ListsHeight = (2 + GetLineCount(kinds.Reached, kindsWithoutSettings > 0) + GetLineCount(kinds.NotReached, false)) * lineHeight + ListsGap;
+            ListsHeight = (GetLineCount(HasFirstList(), kinds.Reached, kindsWithoutSettings > 0) + GetLineCount(HasSecondList(), kinds.NotReached, false)) * lineHeight + (HasFirstList() && HasSecondList() ? ListsGap : 0f);
         }
 
-        /// <summary>The lines of one list: a line per kind and the number's line when there is one — or the one line of an empty list.</summary>
-        private static int GetLineCount(List<ThingDef> kinds, bool hasNumber) => hasNumber ? kinds.Count + 1 : Math.Max(1, kinds.Count);
+        /// <summary>The lines of one list: none when it is not drawn; else its title, a line per kind and the number's line when there is one.</summary>
+        private static int GetLineCount(bool drawn, List<ThingDef> kinds, bool hasNumber) => drawn ? 1 + kinds.Count + (hasNumber ? 1 : 0) : 0;
 
         public void Confirm()
         {
