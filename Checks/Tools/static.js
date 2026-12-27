@@ -7,6 +7,9 @@
 //                 the XmlRoot of the preset model and the XmlType of the version-2 file model name the condition's class,
 //                 or the kind of the priority rule (its class name without PriorityRule); comments are cut, a
 //                 declaration starts at the start of its line
+//   log lines   — every line the mod writes to the game's log goes through LogHelper: no direct Log.* call
+//                 outside it, no [ASM] or ASM: written elsewhere, and a line without a map only
+//                 in the files the rule "Карта в строке лога" lists (Specs/slaughter-list.md)
 //   eol         — text files of the working tree end with CRLF and have no lone LF or CR; shell scripts have no CR
 // The last line is "static: N checks, M failures"; the exit code is 1 when a check fails.
 const fs = require('fs');
@@ -234,6 +237,37 @@ const ruleNames = nameProblems('priority rule', '<kind>PriorityRule', rules,
     (rule) => rule.name.endsWith('PriorityRule') ? rule.name.slice(0, -'PriorityRule'.length) : null);
 check('priority rule file names', ruleNames.length === 0, firstProblems(ruleNames)
     ?? `${rules.length} priority rules, each <kind> in the XmlRoot of its preset model and the XmlType of its file model`);
+
+// --- log lines: every line the mod writes to the game's log goes through LogHelper (Specs/slaughter-list.md, "Карта в
+// строке лога") — the tag is written there alone, and a line is written without a map only where the rule lists it. Both
+// projects are read as one, the mod and the integrations; comments are cut, a line of a comment is not a call.
+const helperWhere = 'Source/AnimalSlaughterManager/System/LogHelper.cs';
+const outsideHelper = walk(path.join(root, 'Source')).filter((file) => file.endsWith('.cs'))
+    .map((file) => ({ where: path.relative(root, file).split(path.sep).join('/'), text: withoutComments(fs.readFileSync(file, 'utf8')) }))
+    .filter((file) => file.where !== helperWhere);
+const directCalls = outsideHelper.filter((file) => /\bLog\.\w+\(/.test(file.text)).map((file) => file.where);
+check('log lines go through LogHelper', directCalls.length === 0,
+    directCalls.length ? `a direct Log.* in [${directCalls}]` : `${outsideHelper.length} files of Source, none writing to the log outside LogHelper.cs`);
+const ownTags = outsideHelper.filter((file) => /\[ASM\]|\bASM:/.test(file.text)).map((file) => file.where);
+check("the tag is the helper's alone", ownTags.length === 0,
+    ownTags.length ? `the tag written in [${ownTags}]` : 'no [ASM] or ASM: outside LogHelper.cs');
+// The files the rule names as writing without a map: preset files, the rule and the condition by one hediff, the
+// integrations, the debug action (the whole map at once, and without the game).
+const withoutMap = [
+    'Presets/PresetSerializer.cs', 'Presets/PresetRepository.cs', 'Presets/Converters/V2/V2RuleConversion.cs',
+    'Legacy/Presets/LegacyPresets.cs', 'Legacy/Presets/LegacyRulePresets.cs',
+    'Settings/KindSettings/KindPrioritySettings/Rules/Hediff/HediffPriorityRule.cs',
+    'Settings/KindSettings/SpecialSettings/Conditions/Hediff/HediffCondition.cs',
+    'Settings/IndividualProtection/IndividualProtectionDebugActions.cs',
+].map((file) => 'Source/AnimalSlaughterManager/' + file).concat([
+    'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/AgApi/AgApi.cs',
+    'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AtsApi/AtsApi.cs',
+]).sort();
+const writtenWithoutMap = outsideHelper.filter((file) => /LogHelper\.(Message|Warning|Error|ErrorOnce)\(\s*null\s*,/.test(file.text)).map((file) => file.where).sort();
+const notListed = writtenWithoutMap.filter((where) => !withoutMap.includes(where));
+const notWritten = withoutMap.filter((where) => !writtenWithoutMap.includes(where));
+check('lines without a map are where the spec lists them', notListed.length === 0 && notWritten.length === 0,
+    notListed.length || notWritten.length ? `not listed [${notListed}], listed but writing none [${notWritten}]` : `${withoutMap.length} files, those of the rule "Карта в строке лога"`);
 
 // --- line endings: tracked files and new files of the folders the repository already holds
 // -z: a name with a non-ASCII character or a quote comes as it is, not quoted
