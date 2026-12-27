@@ -28,7 +28,8 @@ const mutations = {
   M6: [patch, 'Mathf.Min(rect.width, VanillaButtonWidth)', 'rect.width'],
   // GetVanillaButtonRect: the tab's x and y are swapped — the buttons are not at the top left of the tab.
   M7: [patch, 'new Rect(rect.x, rect.y,', 'new Rect(rect.y, rect.x,'],
-  // Finalizer: the vanilla rect stays set when the tab's own code throws — a later call in the same rect is skipped outside the tab.
+  // Finalizer: the vanilla rect is not forgotten by the finalizer — it stays set after the finalizer's call, and the vanilla call
+  // in that rect is still skipped; the harness calls the finalizer directly, without an exception.
   M8: [patch, /public static Exception\? Finalizer\(\)\s*\{\s*vanillaButtonRect = null;\s*/, 'public static Exception? Finalizer()\r\n    {\r\n        '],
   // ExposeData: the setting is written under another name — what was written before is not read back.
   M9: [settings, '"hideVanillaSlaughterButton", false', '"hideVanillaSlaughterButtonX", false'],
@@ -42,8 +43,8 @@ const mutations = {
   M13: [mod, 'ASMKeys.SettingHideVanillaSlaughterButtonDesc.Translate()', '(string?)null'],
   // Postfix: a click on the manager's button opens nothing — the button is drawn and pressed for nothing.
   M14: [patch, 'Find.WindowStack.Add(new Dialog_SlaughterManager(map.GetComponent<ASM_MapComp>()));', ''],
-  // Postfix: the vanilla rect is not forgotten after the tab's frame — with the setting on, a later call of the vanilla
-  // button in the same rect is skipped outside the tab (the finalizer forgets it only when the tab's own code throws).
+  // Postfix: the vanilla rect is not forgotten in the postfix — it stays set after the tab's frame, and the vanilla call in that
+  // rect is still skipped; seen by the harness, which ends the frame without the finalizer (in the game a finalizer runs after every call).
   M15: [patch, /\r?\n[ \t]*vanillaButtonRect = null;(?=\r?\n\s*var buttonRect = GetVanillaButtonRect\(rect\);)/, ''],
 };
 
