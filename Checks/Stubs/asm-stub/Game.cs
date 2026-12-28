@@ -93,6 +93,29 @@ namespace Verse
         public List<Map> maps = new();
 
         public List<Map> Maps => maps;
+
+        // Vanilla's Game.CurrentMap (Verse/Game.cs): the map at currentMapIndex, none at -1. Its setter takes the index of
+        // the map among the game's and then the game tells its map UI and the ambient sound of the switch (nothing of it
+        // here); a map that is not among the game's is not set. Find.CurrentMap is this property in the game (Verse/Find.cs:
+        // Current.Game?.CurrentMap) — the setter carries it along, as a harness sets it by hand for a switch of its own.
+        private sbyte currentMapIndex = -1;
+
+        public Map? CurrentMap
+        {
+            get => currentMapIndex < 0 ? null : maps[currentMapIndex];
+            set
+            {
+                var index = value == null ? -1 : maps.IndexOf(value);
+
+                if (index < 0 && value != null)
+                {
+                    return;
+                }
+
+                currentMapIndex = (sbyte)index;
+                Find.CurrentMap = CurrentMap;
+            }
+        }
     }
 
     public static class GameComponentUtility

@@ -310,7 +310,7 @@ flowchart TB
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
         COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
-        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
+        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
@@ -338,7 +338,6 @@ flowchart TB
     SET -.->|"showRuleProblemsAlert"| ACP
     ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
-    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
