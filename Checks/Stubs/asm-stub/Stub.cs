@@ -53,6 +53,9 @@ namespace Verse
     {
         public ThingDef def = null!;
         public int thingIDNumber;
+
+        // Vanilla's: the map the thing is on — null for a thing off the maps (a caravan, a container).
+        public Map? Map { get; set; }
     }
 
     // As in the game, a pawn is a thing with components (ThingWithComps, Slaughter.cs).
@@ -88,6 +91,7 @@ namespace Verse
     public class HediffSet
     {
         public List<Hediff> hediffs = new();
+        public Hediff? GetFirstHediffOfDef(HediffDef def, bool mustBeVisible = false) => hediffs.FirstOrDefault(hediff => hediff.def == def);
 
         public bool HasHediff(HediffDef def, bool mustBeVisible = false) => hediffs.Any(hediff => hediff.def == def);
 
@@ -130,6 +134,22 @@ namespace Verse
     {
         // Null for a def that is not a pawn's, as in the game.
         public RaceProperties race = null!;
+
+        // The comps the def is made of, as far as a table sets them: whether a def has a comp is asked
+        // (the gatherable kinds of Animal Genetics).
+        public List<CompProperties> comps = new();
+
+        public bool HasComp(Type compType) => comps.Any(comp => comp.compClass == compType);
+
+        // Vanilla's lookup: the first comp of the asked type, null when the def has none (a row of the manager's table
+        // asks for the egg layer of its kind).
+        public T? GetCompProperties<T>() where T : CompProperties => comps.OfType<T>().FirstOrDefault();
+    }
+
+    // The properties of a comp of a def: the class the comp is made of.
+    public class CompProperties
+    {
+        public Type? compClass;
     }
 
     public class HediffDef : Def
@@ -155,6 +175,9 @@ namespace Verse
     public class Hediff
     {
         public HediffDef def = null!;
+
+        // Vanilla's: how bad the hediff is — the progress of a pregnancy.
+        public float Severity { get; set; }
     }
 
     public class HediffComp
