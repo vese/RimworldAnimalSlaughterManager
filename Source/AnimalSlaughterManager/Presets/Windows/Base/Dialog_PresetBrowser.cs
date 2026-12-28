@@ -35,6 +35,10 @@ public abstract class Dialog_PresetBrowser : MapWindow
     // The presets of each offered scope as last read from the folders — by ReloadEntries, never by a frame.
     private readonly Dictionary<PresetScope, List<PresetEntry>> entries = [];
 
+    // The question of a Load this window asked and the player has not answered yet; null = none. It leaves with the
+    // window (PreClose).
+    private Dialog_MessageBox? loadQuestion;
+
     /// <summary>The target the presets apply to (a kind's or bucket's label): the argument the
     /// subclass's title key translates with and the name the no-slice message quotes.</summary>
     protected TaggedString targetLabel;
@@ -53,7 +57,7 @@ public abstract class Dialog_PresetBrowser : MapWindow
     protected virtual string PresetsFolder => PresetRepository.GetScopeFolder(OfferedScopes.Max());
 
     private EntryRowController RowController =>
-        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, ApplyAndReload, OverwriteEntry, DeleteEntry,
+        field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, AskLoad, OverwriteEntry, DeleteEntry,
             targetLabel, MarkColumnWidth);
 
     private const float MarkColumnMinWidth = 80f;
@@ -127,6 +131,10 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>The delete-confirmation message for the entry.</summary>
     protected virtual string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDelete.Translate(), entry.name);
 
+    /// <summary>The load-confirmation message for the entry: names the preset and what its confirming replaces.</summary>
+    protected virtual TaggedString GetConfirmLoadText(PresetEntry entry) =>
+        ASMKeys.ConfirmLoadPreset.Translate(entry.name, ASMKeys.LoadTargetKind.Translate(targetLabel));
+
     public override void DoWindowContents(Rect inRect)
     {
         var font = Text.Font;
@@ -173,6 +181,72 @@ public abstract class Dialog_PresetBrowser : MapWindow
         ReloadEntries();
 
         return applied;
+    }
+
+    /// <summary>The row's Load, as the row's other questions (overwrite, delete): asks first — the game's message box
+    /// with «Load» and «No» — and only the confirming loads the preset. A refusal — «No», Esc, the cross — changes
+    /// nothing: the preset is not applied, the folders are not read again, nothing is reported. Enter does nothing,
+    /// as the game's decision boxes without an action of their own.</summary>
+    private void AskLoad(PresetEntry entry)
+    {
+        // The box of the game with «Load» and «No»; the last argument is Esc's own action — empty, so that Esc closes
+        // the question as a refusal, as it closes the game's own confirmations.
+        var question = new Dialog_MessageBox(GetConfirmLoadText(entry),
+            ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry),
+            ASMKeys.No.Translate(), null, null, false, null, delegate { })
+        { doCloseX = true };
+
+        // The question is the window's while it is up: it leaves with the window (PreClose).
+        loadQuestion = question;
+
+        Find.WindowStack.Add(question);
+    }
+
+    /// <summary>The question of a Load goes with the window, whichever way the window closes — the player left the map
+    /// (MapWindow), the kind's window closed, another preset window opened: its confirming would change a target the
+    /// player no longer sees. Without the close sound.</summary>
+    public override void PreClose()
+    {
+        base.PreClose();
+
+        loadQuestion?.Close(doCloseSound: false);
+    }
+
+    /// <summary>The confirmed load: applies the preset, reads the folders again and reports — «Preset loaded», or the
+    /// no-slice message when the preset had no usable slice for this target. A question that outlived the window
+    /// (the window is not on the stack) loads nothing: no target is left that the player sees.</summary>
+    private void LoadEntry(PresetEntry entry)
+    {
+        if (!IsOnStack())
+        {
+            return;
+        }
+
+        if (ApplyAndReload(entry))
+        {
+            Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
+        }
+        else
+        {
+            Messages.Message(ASMKeys.PresetNoSlice.Translate(targetLabel), MessageTypeDefOf.RejectInput, false);
+        }
+    }
+
+    /// <summary>Whether the window is still on the game's window stack — open; a closed window is not on it. The
+    /// stack is asked by its count and indexer, as the mod's windows walk it.</summary>
+    private bool IsOnStack()
+    {
+        var stack = Find.WindowStack;
+
+        for (var i = 0; i < stack.Count; i++)
+        {
+            if (stack[i] == this)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Deletes the preset and reads the folders again: its row leaves the list at once.</summary>

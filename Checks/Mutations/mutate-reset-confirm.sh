@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-reset-confirm.js against the reset-confirm harness: each must turn it red — of the
-# asking before a reset in the window of a kind's settings (when it is asked, what it opens and lets through, what each
-# confirmed reset leaves, and the header buttons wired to it).
+# asking before a reset in the window of a kind's settings and the reset button of the window of the mod's settings
+# (when it is asked, what it opens and lets through, what each confirmed reset leaves, and the buttons wired to it).
 #   bash Checks/Mutations/mutate-reset-confirm.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
-# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The six files of the
+# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The eight files of the
 # mutations are backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at
 # the end.
 # The last line is `mutate-reset-confirm <version>: caught N, not caught M`; exit code 0 only when every mutation is
@@ -20,7 +20,7 @@ if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 C="$W/Source/AnimalSlaughterManager"
 K="$C/AnimalsTab/SlaughterManager/KindSlaughterSettings"
-FILES=("$K/Tabs/ResetConfirmationHelper.cs" "$K/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs" "$K/Tabs/SpecialSettings/SpecialSettingsTab.cs" "$C/Settings/KindSettings/KindSettings.cs" "$C/Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs" "$C/Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs")
+FILES=("$K/Tabs/ResetConfirmationHelper.cs" "$K/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs" "$K/Tabs/SpecialSettings/SpecialSettingsTab.cs" "$C/Settings/KindSettings/KindSettings.cs" "$C/Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs" "$C/Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs" "$C/System/ASMMod.cs" "$C/System/ASMSettings.cs")
 caught=0
 survived=0
 

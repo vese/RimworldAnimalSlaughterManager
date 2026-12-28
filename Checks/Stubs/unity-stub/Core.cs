@@ -105,6 +105,8 @@ namespace UnityEngine
 
         public static Color black => new(0f, 0f, 0f);
 
+        public static Color green => new(0f, 1f, 0f);
+
         public static Color gray => new(0.5f, 0.5f, 0.5f);
 
         public static Color red => new(1f, 0f, 0f);
@@ -125,6 +127,17 @@ namespace UnityEngine
     public static class GUI
     {
         public static Color color { get; set; }
+    }
+
+    // The same member CoreModule has; the value is set by a table (the real property is read-only): the root of the preset
+    // folders the mod reads (PresetRepository) and the folder button's OpenURL, which does nothing here.
+    public static class Application
+    {
+        public static string persistentDataPath { get; set; } = string.Empty;
+
+        public static void OpenURL(string url)
+        {
+        }
     }
 
     public static class Mathf
