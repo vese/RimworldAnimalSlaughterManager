@@ -307,7 +307,7 @@ flowchart TB
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
         COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
-        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
+        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]

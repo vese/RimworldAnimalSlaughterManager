@@ -1,5 +1,6 @@
-using RimWorld;
+using System.Collections.Generic;
 using System.Linq;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -20,11 +21,7 @@ internal static class SlaughterTable
             return;
         }
 
-        var sorted = configs
-            .Where(c => c?.animal != null)
-            .OrderBy(c => CountTotal(map!, c.animal) > 0 ? 0 : 1)
-            .ThenBy(c => c.animal.LabelCap.ToString())
-            .ToList();
+        var sorted = GetOrderedConfigs(map!, configs);
 
         float contentH = SlaughterColumns.HeaderH + RowGap + sorted.Count * (SlaughterColumns.RowH + RowGap);
         var (view, _) = ScrollViewLayout.GetLayout(outRect, SlaughterColumns.TableWidth, contentH, RowGap);
@@ -45,6 +42,15 @@ internal static class SlaughterTable
 
         Widgets.EndScrollView();
     }
+
+    /// <summary>The table's rows in the order they are drawn: a row for every config with an animal — the kinds that
+    /// have animals on the map first, the rest below, each group by name. The list given is left as it is.</summary>
+    public static List<AutoSlaughterConfig> GetOrderedConfigs(Map map, List<AutoSlaughterConfig> configs) =>
+        configs
+            .Where(c => c?.animal != null)
+            .OrderBy(c => CountTotal(map, c.animal) > 0 ? 0 : 1)
+            .ThenBy(c => c.animal.LabelCap.ToString())
+            .ToList();
 
     public static int CountTotal(Map map, ThingDef def)
     {
