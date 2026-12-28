@@ -11,11 +11,11 @@
 // removed — another made current, or none — closes its windows the same way; the closing by a map change is not
 // the player's: the kind window's report on closing is not shown, while the player's own closing still shows it;
 // the asking before a change of the global settings (Dialog_ConfirmGlobalChange, the game's message box with one
-// more row — the one window that cannot be a MapWindow) goes with the kind window that opened it: on a map change
-// the window closes it, nothing applied. The preset windows opened from the kind window (the kind's, a priorities
-// list's, a special rules list's) go with it too — whichever way it closes, without the close sound — while the
-// window of all the settings' presets, opened from the slaughter manager, stays (ASM-0031, Specs/presets.md,
-// «Окно пресетов закрывается вместе с окном настроек вида»).
+// more row) is named as the one window that cannot be a MapWindow — and nothing of its closing is checked here:
+// while it is open, the map cannot be changed (Docs/RimworldApi.md). The preset windows opened from the kind window
+// (the kind's, a priorities list's, a special rules list's) go with it — whichever way it closes, without the close
+// sound — while the window of all the settings' presets, opened from the slaughter manager, stays (ASM-0031,
+// Specs/presets.md, «Окно пресетов закрывается вместе с окном настроек вида»).
 // The alert of the conflicts in the priority lists (ASM-0092, Specs/kind-settings.md, «Оповещение о конфликтах» and
 // «Настройка оповещения о конфликтах»; Specs/validation-rules.md, «Оповещение о проблемах на всех картах»): the click's own
 // step opens the first kind with problems of the current map, or — with a kind's window open — the kind after its own, all
@@ -153,7 +153,7 @@ Check("the windows of the mod and of the integration", TypeNames(windowTypes),
     "Dialog_ConfirmGlobalChange, Dialog_KindPrioritiesListPresetBrowser, Dialog_KindSettingsPresetBrowser, Dialog_KindSlaughterSettings, Dialog_SettingsPresetBrowser, " +
     "Dialog_SlaughterManager, Dialog_SpecialSettingsListPresetBrowser, Dialog_TraitPicker");
 // The one window not on MapWindow is the asking before a change of the global settings: the game's message box with
-// one more row. It goes with the kind window that opened it — the last of the "Смена карты" blocks.
+// one more row. While it is open, the map cannot be changed (Docs/RimworldApi.md), so it needs no closing of its own.
 var notOnMap = windowTypes.Where(type => !typeof(MapWindow).IsAssignableFrom(type)).ToList();
 Check("each derives from MapWindow: those that do not", TypeNames(notOnMap), "Dialog_ConfirmGlobalChange");
 Check("…and the one that does not is the game's message box", notOnMap.Count == 1 && typeof(Dialog_MessageBox).IsAssignableFrom(notOnMap[0]), true);
@@ -231,28 +231,6 @@ Check("but no report", Messages.Shown.Count, 0);
 Check("and no message box", stack.Windows.OfType<Dialog_MessageBox>().Count(), 0);
 Check("without the close sound", Sounds(), "0/1 with the close sound");
 
-Console.WriteLine("Смена карты: the asking before a change of the global settings goes with the window that opened it");
-// The asking is not a MapWindow: the kind window closes it with itself (its PreClose), whichever way the window
-// closes — on a map change too, and then nothing is applied.
-ASMMod.Settings = new ASMSettings();
-Reset(mapA);
-var asked = Open(new Dialog_KindSlaughterSettings(compA.settings, cow));
-var globals = compA.settings.GlobalSettings;
-var other = globals.preferenceSettings.Get(RuleBucket.AdultMale) == SlaughterPreference.YoungestFirst ? SlaughterPreference.OldestFirst : SlaughterPreference.YoungestFirst;
-GlobalSettingsChangeHelper.Change(globals, compA.settings.AllKindSettings, RuleBucket.AdultMale, other);
-var askings = stack.Windows.OfType<Dialog_ConfirmGlobalChange>().ToArray();
-Check("a change on the «General» tab: one asking over the kind window", $"{askings.Length} asking, {(askings.Length == 1 && stack.Windows[^1] == askings[0] ? "on top" : "not on top")}", "1 asking, on top");
-Check("nothing applied before the confirming", globals.preferenceSettings.Get(RuleBucket.AdultMale) != other, true);
-Frames(3);
-Check("three frames on: the asking is still up — it is not a window of the map", OpenOf(askings), "1/1 open");
-Find.CurrentMap = mapB;
-Frames(1);
-Check("the map changes: the kind window is closed", stack.Windows.Contains(asked), false);
-Check("and the asking with it, though it is not a MapWindow — closed by its window", OpenOf(askings), "0/1 open");
-Check("nothing applied", globals.preferenceSettings.Get(RuleBucket.AdultMale) != other, true);
-Check("without the close sound — neither of the two", Sounds(), "0/2 with the close sound");
-Check("and the setting of the asking stays on — nothing was confirmed", ASMMod.Settings.confirmGlobalChange, true);
-
 Console.WriteLine("Оповещение о конфликтах: the click opens the next kind with problems, and the window it closes reports nothing");
 // The alert of the conflicts in the priority lists (Alert_PriorityRuleProblems; «Оповещение о конфликтах» and «Настройка
 // оповещения о конфликтах» Specs/kind-settings.md; «Оповещение о проблемах на всех картах» Specs/validation-rules.md): the
@@ -261,6 +239,8 @@ Console.WriteLine("Оповещение о конфликтах: the click opens
 // game does for a jump of the player's. The game draws the alert and takes the click itself; what the click does is the
 // alert's own static step, the whole of OnClick — called here. The kind window the click closes is not the player's
 // closing: no report, no message box («Проверка при закрытии»).
+// The alert reads the mod's settings at every report: the mod's settings object is there, as the game has it loaded.
+ASMMod.Settings = new ASMSettings();
 var pig = GenDefDatabase.Register(new ThingDef
 {
     defName = "Pig",

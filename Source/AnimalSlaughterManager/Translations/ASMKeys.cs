@@ -120,6 +120,9 @@ public static class ASMKeys
     public const string ConfirmLoadPreset = "ASM.ConfirmLoadPreset";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
     public const string ConfirmGlobalChangeDontShowAgain = "ASM.ConfirmGlobalChangeDontShowAgain";
+    public const string ConfirmGlobalChangeReached = "ASM.ConfirmGlobalChangeReached";
+    public const string ConfirmGlobalChangeNotReached = "ASM.ConfirmGlobalChangeNotReached";
+    public const string ConfirmGlobalChangeKindsWithoutSettings = "ASM.ConfirmGlobalChangeKindsWithoutSettings";
     public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
