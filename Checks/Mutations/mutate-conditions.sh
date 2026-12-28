@@ -90,6 +90,11 @@ M14 $S/Presets/PresetRepository.cs
 M15 $S/Presets/PresetRepository.cs
 M16 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/SpecialSettingsTab.cs
 M17 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/SpecialRulesListSection.cs
+M18 $S/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyConditionOptionsSource.cs
+M19 $S/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyConditionOptionsSource.cs
+M20 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/SpecialRulesListSection.cs
+M21 $S/Slaughter/SlaughterListBuilder.cs
+M22 $S/Slaughter/SlaughterListBuilder.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"
