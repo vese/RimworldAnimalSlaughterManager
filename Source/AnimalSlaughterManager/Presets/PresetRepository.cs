@@ -137,15 +137,15 @@ public static class PresetRepository
     /// <summary>The full preset model; the version-1 formats migrate into it.</summary>
     public static AllKindsPreset? ReadAllKindsSettings(PresetEntry entry) => ReadAllKindsSettings(GetFile(entry));
 
-    /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope
-    /// presets the slice matching the target def. The caller applies it to the settings itself.</summary>
-    public static KindPreset? ReadKindSettings(PresetEntry entry, ThingDef targetDef) =>
-        ReadKindSettings(GetFile(entry), targetDef);
+    /// <summary>The preset's kind slice: Kind-scope presets carry the single kind, All-scope presets the slice of the
+    /// given source def (the kind chosen for the load; the target's own by default). The caller applies it itself.</summary>
+    public static KindPreset? ReadKindSettings(PresetEntry entry, ThingDef targetDef, string? sourceDefName = null) =>
+        ReadKindSettings(GetFile(entry), targetDef, sourceDefName);
 
-    /// <summary>A priority rule list of a PriorityList preset, or the matching bucket's slice
-    /// of a Kind/All preset (cross-scope import); the version-1 formats migrate into the
-    /// model. Null when nothing readable.</summary>
-    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket)
+    /// <summary>A priority rule list of a PriorityList preset, or the given bucket's slice (the one
+    /// chosen for the load; by default the target's) of a Kind/All preset's source kind (cross-scope import);
+    /// the version-1 formats migrate into the model. Null when nothing readable.</summary>
+    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket, string? sourceDefName = null)
     {
         var file = GetFile(entry);
 
@@ -156,7 +156,7 @@ public static class PresetRepository
 
         if (file.Scope is PresetScope.All or PresetScope.Kind)
         {
-            var kindSettings = ReadKindSettings(file, targetDef);
+            var kindSettings = ReadKindSettings(file, targetDef, sourceDefName);
 
             if (kindSettings is null)
             {
@@ -171,10 +171,10 @@ public static class PresetRepository
         return null;
     }
 
-    /// <summary>A special-rules list of a SpecialList preset of this list kind, or the kind's
-    /// matching slice of a Kind/All preset (cross-scope import); the version-1 format migrates
-    /// into the model. Null when nothing readable.</summary>
-    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef, SpecialListKind list)
+    /// <summary>A special-rules list of a SpecialList preset of this list kind, or the matching slice
+    /// of a Kind/All preset's source kind (cross-scope import; by default the target's own kind);
+    /// the version-1 format migrates into the model. Null when nothing readable.</summary>
+    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef, SpecialListKind list, string? sourceDefName = null)
     {
         var file = GetFile(entry);
 
@@ -187,7 +187,7 @@ public static class PresetRepository
 
         if (file.Scope is PresetScope.All or PresetScope.Kind)
         {
-            var kind = ReadKindSettings(file, targetDef);
+            var kind = ReadKindSettings(file, targetDef, sourceDefName);
             var rules = list == SpecialListKind.Protect ? kind?.ProtectRules : kind?.ForceCullRules;
 
             return rules is { Count: > 0 } ? new SpecialListPreset { List = list, Rules = rules } : null;
@@ -214,7 +214,7 @@ public static class PresetRepository
     private static AllKindsPreset? ReadAllKindsSettings(PresetFile file) =>
         PresetConverterFactory.GetConverter<AllKindsPreset>(file.Version)?.ToModel(file);
 
-    private static KindPreset? ReadKindSettings(PresetFile file, ThingDef targetDef)
+    private static KindPreset? ReadKindSettings(PresetFile file, ThingDef targetDef, string? sourceDefName)
     {
         if (file.Scope is PresetScope.Kind)
         {
@@ -223,7 +223,7 @@ public static class PresetRepository
 
         if (file.Scope is PresetScope.All)
         {
-            return ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);
+            return ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == (sourceDefName ?? targetDef.defName));
         }
 
         return null;

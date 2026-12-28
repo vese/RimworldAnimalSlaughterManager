@@ -111,7 +111,6 @@
   <ASM.PasteConditions>Paste</ASM.PasteConditions>
   <ASM.CondPresets>Presets...</ASM.CondPresets>
   <ASM.CondPresetTitle>Priority presets: {0}</ASM.CondPresetTitle>
-  <ASM.CondPresetCrossBucket>Saved from bucket: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.Condition>Condition</ASM.Condition>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
@@ -218,8 +217,8 @@
   <ASM.PresetKindMark>[Kind]</ASM.PresetKindMark>
   <ASM.PresetPriorityListMark>[Priorities]</ASM.PresetPriorityListMark>
   <ASM.PresetSpecialListMark>[Special]</ASM.PresetSpecialListMark>
-  <ASM.TipAllToKind>All-animals preset. Only the settings for {0} are applied.</ASM.TipAllToKind>
-  <ASM.TipAllToList>All-animals preset. Only the '{0}' list of {1} is applied.</ASM.TipAllToList>
+  <ASM.TipAllToKind>All-animals preset. The settings of one kind of the preset are loaded — {0} by default; the kind is chosen in the confirmation.</ASM.TipAllToKind>
+  <ASM.TipAllToList>All-animals preset. The '{0}' list of one kind of the preset is loaded — {1} by default; the kind is chosen in the confirmation.</ASM.TipAllToList>
   <ASM.TipKindToList>Kind preset. Only the '{0}' list is applied.</ASM.TipKindToList>
   <ASM.ConfirmDeleteList>Delete list preset '{0}'?</ASM.ConfirmDeleteList>
   <ASM.ConfirmDeleteKind>Delete kind preset '{0}'?</ASM.ConfirmDeleteKind>
@@ -230,4 +229,8 @@
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
+  <ASM.LoadSourceKind>Kind in the preset:</ASM.LoadSourceKind>
+  <ASM.LoadSourceBucket>Bucket of the kind:</ASM.LoadSourceBucket>
+  <ASM.TipKindToPriorities>Kind preset. One bucket of the kind's settings is loaded — '{0}' by default; the bucket is chosen in the confirmation.</ASM.TipKindToPriorities>
+  <ASM.TipAllToPriorities>All-animals preset. One bucket of one kind of the preset is loaded — '{0}' of {1} by default; the kind and the bucket are chosen in the confirmation.</ASM.TipAllToPriorities>
 </LanguageData>

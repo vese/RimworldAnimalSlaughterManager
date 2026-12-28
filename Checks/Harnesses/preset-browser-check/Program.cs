@@ -8,8 +8,11 @@
 // nothing. What the row buttons and the name field call is drawn by EntryRow and SaveRow — the game.
 // The second part (ASM-0044) is the rest of the window rules of the spec on the real windows, built by their constructors:
 // the scopes, the marks, overwrite, delete, the name, the folders, the kinds without a sex and the no-slice.
+// The third part (ASM-0010) is the rule «Выбор источника загрузки»: the question of a Load of a broader-scope preset with the
+// rows of the choice of the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...] [-p:UnityStub=...]
 using System.Reflection;
+using UnityEngine;
 using System.Runtime.CompilerServices;
 using ASM;
 using RimWorld;
@@ -45,7 +48,7 @@ var applyAndReload = browserType.GetMethod("ApplyAndReload", Private);
 var askLoad = browserType.GetMethod("AskLoad", Private);
 var filterBuffer = browserType.GetField("filterBuffer", Private);
 var scopesState = browserType.GetField("scopesState", Private);
-var missing = new[] { "ReloadEntries", "Gather", "SaveAndReload", "OverwriteEntry", "DeleteEntry", "ApplyAndReload", "AskLoad", "filterBuffer", "scopesState" }
+var missing = new[] { "ReloadEntries", "Gather", "SaveAndReload", "OverwriteEntry", "DeleteEntry", "ApplyAndReload", "AskLoad", "GetLoadChoice", "ApplyFrom", "filterBuffer", "scopesState" }
     .Where(name => browserType.GetMember(name, Private).Length == 0).ToList();
 
 if (missing.Count > 0)
@@ -125,7 +128,7 @@ deleteEntry!.Invoke(browser, [listOld]);
 
 Check($"{Rule}: после удаления папки читаются снова — строка удалённого уходит", (Rows().Contains("List old"), browser.Reads.Count), (false, 12));
 
-var applied = (bool)applyAndReload!.Invoke(browser, [allNewest])!;
+var applied = (bool)applyAndReload!.Invoke(browser, [allNewest, null])!;
 
 Check($"{Rule}: после применения папки читаются снова — применён пресет, ответ применения сохранён",
     (string.Join(", ", browser.Applied), applied, browser.Reads.Count), ("All newest", true, 15));
@@ -262,7 +265,8 @@ var needed = new (Type Type, string Name, BindingFlags Flags)[]
 {
     (browserType, "OfferedScopes", Private), (browserType, "HasData", Private), (browserType, "PresetsFolder", Private),
     (browserType, "GetRowMark", Private), (browserType, "GetRowTip", Private), (browserType, "CanOverwrite", Private), (browserType, "CanDelete", Private),
-    (browserType, "Apply", Private), (browserType, "entries", Private), (specialBrowserType, "CanApply", Private),
+    (browserType, "Apply", Private), (browserType, "GetLoadChoice", Private), (browserType, "ApplyFrom", Private), (browserType, "entries", Private),
+    (specialBrowserType, "CanApply", Private),
     (typeof(PresetEntry), "DeletableFrom", Any), (saveRowType, "FilterFileName", Static), (saveRowType, "MaxNameLength", Static),
     (typeof(Window), "optionalTitle", Any)
 };
@@ -322,7 +326,7 @@ var specialHasData = false;
 var allBrowser = new Dialog_SettingsPresetBrowser(comp);
 var kindBrowser = new Dialog_KindSettingsPresetBrowser(cow, cowSettings);
 var listBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, cowSettings.prioritySettings);
-var specialBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, _ => true, () => specialHasData);
+var specialBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true, () => specialHasData);
 var entriesField = browserType.GetField("entries", Private)!;
 var frameScopes = new List<PresetScope> { PresetScope.PriorityList, PresetScope.Kind, PresetScope.All };
 
@@ -366,11 +370,12 @@ Check($"{MarksRule}: окно списка — All и Kind помечены св
     string.Join("|", new[] { allRow, kindRow, otherBucket, ownBucket }.Select(entry => Text(listBrowser, "GetRowMark", entry) ?? "")),
     "ASM.PresetAllMark|ASM.PresetKindMark|ASM.YoungFemales|ASM.AdultMales");
 
-// The stand-in's translator gives a key with its arguments in brackets: the tip of a cross-scope row of the list window.
-string CondScopeTip(PresetScope scope) => "ASM.CondPresetCrossBucket".Translate(scope.ToString());
-Check($"{MarksRule}: окно списка — подсказка у строк Kind и All называет их скоуп, у списка своей корзины её нет",
+// The stand-in's translator gives a key with its arguments in brackets: the tips of the cross-scope rows of the list window name
+// the bucket of the target and the kind (ASM-0010: the load of a Kind or All preset takes one bucket, chosen in the question).
+var bucketTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultMale);
+Check($"{MarksRule}: окно списка — подсказка у строк Kind и All говорит о выборе корзины в вопросе загрузки, у списка своей корзины её нет",
     $"{Text(listBrowser, "GetRowTip", allRow)}|{Text(listBrowser, "GetRowTip", kindRow)}|{Text(listBrowser, "GetRowTip", ownBucket) ?? ""}",
-    $"{CondScopeTip(PresetScope.All)}|{CondScopeTip(PresetScope.Kind)}|");
+    $"{"ASM.TipAllToPriorities".Translate(bucketTitle, cow.LabelCap)}|{"ASM.TipKindToPriorities".Translate(bucketTitle)}|");
 Check($"{MarksRule}: окно особого списка — All и Kind помечены своим скоупом и с подсказкой, список своего скоупа — без пометки",
     $"{Text(specialBrowser, "GetRowMark", allRow)}|{Text(specialBrowser, "GetRowMark", kindRow)}|{Text(specialBrowser, "GetRowMark", ownList) ?? ""}|" +
     $"{Text(specialBrowser, "GetRowTip", allRow) is { } allTip && allTip.StartsWith("ASM.TipAllToList", StringComparison.Ordinal)}|" +
@@ -442,6 +447,263 @@ Check($"{SliceRule}: Apply окна вида для пресета без сре
 Check($"{SliceRule}: настройки при этом прежние", $"{Lists(cowSettings)}|{cowSettings.preferenceSettings.femalePref}", listsBefore);
 Check($"{SliceRule}: а пресет со срезом — истина, и настройки вида из него",
     ((bool)browserType.GetMethod("Apply", Private)!.Invoke(kindBrowser, [SliceEntry("With slice", sliceText)])!, cowSettings.preferenceSettings.femalePref), (true, SlaughterPreference.YoungestFirst));
+
+// ---- ASM-0010: the rule «Выбор источника загрузки» on the real windows: the question of a Load of a preset of a broader
+// scope carries the rows of the choice of the source. The windows stand on the stand-in's window stack before the asking, as the
+// browser above; the choice is made by the row's own step (Select) — the one a menu item calls; the files are written to the
+// temp folder, as the no-slice ones. Not here: the drawing of the rows and the button, the float menu and the clicks — the game.
+Console.WriteLine("выбор источника загрузки: вопрос загрузки пресета более широкого скоупа");
+const string SourceRule = "Выбор источника загрузки";
+var askLoadStep = browserType.GetMethod("AskLoad", Private)!;
+var boar = Kind("Boar");
+var hen = Kind("Hen");
+
+string AllText(params KindPreset[] slices) => PresetSerializer.Serialize(new V2AllKindsPresetConverter().ToFile(new AllKindsPreset { Kinds = [.. slices] }, PresetScope.All));
+string KindText(KindPreset slice) => PresetSerializer.Serialize(new V2KindPresetConverter().ToFile(slice, PresetScope.Kind));
+PresetEntry SourceFile(string name, PresetScope scope, string text)
+{
+    var path = Path.Combine(sliceFiles, name + ".xml");
+    File.WriteAllText(path, text);
+    return new PresetEntry { name = name, path = path, scope = scope };
+}
+
+// A slice with the age direction of its females as given (it tells the slices apart after a load), as many bond rules in the
+// buckets given, a protection rule keeping as many pawns as given and — or — a force-cull rule.
+PrioritySettingsPreset Rules(params (RuleBucket Bucket, int Rules)[] lists)
+{
+    var priorities = new PrioritySettingsPreset();
+
+    foreach (var (bucket, rules) in lists)
+    {
+        priorities.SetBucket(bucket, Enumerable.Repeat(new BondRulePreset(), rules).Cast<BasePriorityRulePreset>().ToList());
+    }
+
+    return priorities;
+}
+KindPreset Slice(string defName, PrioritySettingsPreset? priorities = null, int protectKeep = 0, bool cull = false, SlaughterPreference females = SlaughterPreference.OldestFirst) => new()
+{
+    AnimalDefName = defName,
+    Preferences = new PreferenceSettingsPreset { FemalePref = females },
+    Priorities = priorities ?? new PrioritySettingsPreset(),
+    ProtectRules = protectKeep > 0 ? [new ConditionProtectRulePreset { Condition = new PregnancyConditionPreset { Has = true }, KeepCount = protectKeep }] : [],
+    ForceCullRules = cull ? [new ConditionCullRulePreset { Condition = new PregnancyConditionPreset { Has = true } }] : []
+};
+
+// The real windows: the kind's (built above), the list of the adult males and of the adult females, and the special list with
+// the delegates of its section.
+var maleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultMale);
+var femaleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultFemale);
+var sexlessTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultSexless);
+var maleBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, cowSettings.prioritySettings);
+var femaleBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultFemale, cowSettings.prioritySettings);
+var protect = cowSettings.specialRules.protectRules;
+var protectBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.PresetTitleKeep", SpecialListKind.Protect, _ => { },
+    (e, kindName) => PresetRepository.ReadSpecialList(e, cow, SpecialListKind.Protect, kindName) is { } dto && protect.FromPreset(dto, cow),
+    () => protect.HasRules);
+
+// The window alone on the stack, its folders read once — as its opening reads them; the lists it read stay at hand, to tell a re-read.
+Dialog_PresetBrowser Open(Dialog_PresetBrowser window)
+{
+    Find.WindowStack.Windows.Clear();
+    reloadEntries!.Invoke(window, []);
+    Find.WindowStack.Windows.Add(window);
+    return window;
+}
+List<PresetEntry>? ListsRead(Dialog_PresetBrowser window, PresetScope scope)
+{
+    ((Dictionary<PresetScope, List<PresetEntry>>)entriesField.GetValue(window)!).TryGetValue(scope, out var lists);
+    return lists;
+}
+// The press of the row's Load: the question it opened, on top of the window.
+Dialog_MessageBox PressLoad(Dialog_PresetBrowser window, PresetEntry entry)
+{
+    askLoadStep.Invoke(window, [entry]);
+    return Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last();
+}
+PresetLoadChoice? ChoiceOf(Dialog_MessageBox question) => question as Dialog_ConfirmPresetLoad is { Choice: { } choice } ? choice : null;
+string Labels(PresetLoadRow? row) => row is null ? "" : string.Join("|", row.Labels.Select(label => label.ToString()));
+string Source(PresetLoadChoice choice) => $"{choice.Source.KindDefName ?? "null"}|{choice.Source.Bucket?.ToString() ?? "null"}";
+// The settings of the target as the loads below change them: the females' age direction, the rule lists of the buckets, the protection list.
+string CowState() => $"{cowSettings.preferenceSettings.femalePref}|{Lists(cowSettings)}|{protect.Count}|{string.Join(",", protect.ToPreset().Rules.OfType<ConditionProtectRulePreset>().Select(rule => rule.KeepCount))}";
+// The rows of a question in the inner rect of its own size; the text's height measured as the window measures it.
+void CheckLayout(string name, Dialog_MessageBox question, int rows)
+{
+    var size = question.InitialSize;
+    var inRect = new Rect(0f, 0f, size.x - 2f * 18f, size.y - 2f * 18f);
+    var rects = ((Dialog_ConfirmPresetLoad)question).GetRowRects(inRect);
+    var font = Verse.Text.Font;
+    Verse.Text.Font = GameFont.Small;
+    var textHeight = Verse.Text.CalcHeight(question.text.ToString(), size.x - 2f * 18f - UIConstants.ScrollbarWidth);
+    Verse.Text.Font = font;
+    var apart = true;
+
+    for (var i = 1; i < rects.Count; i++)
+    {
+        apart &= rects[i].yMin >= rects[i - 1].yMax;
+    }
+
+    Check($"{SourceRule}: раскладка {name} — ширина 640, прямоугольников по числу строк, первый на промежутк ниже текста, последний целиком выше кнопок, строки не пересекаются",
+        (size.x, rects.Count, rects[0].y - textHeight, rects[^1].yMax <= inRect.height - 35f, apart), (640f, rows, 10f, true, true));
+}
+
+// The window of a kind, an All preset with five kinds — one of them (Zebra) a defName the game does not know, listed in the file out of order.
+var five = SourceFile("Five", PresetScope.All, AllText(Slice("Zebra"), Slice("Hen", females: SlaughterPreference.YoungestFirst, protectKeep: 5), Slice("Cow"), Slice("Lumen", cull: true), Slice("Boar")));
+cowSettings.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.OldestFirst);
+Messages.Shown.Clear();
+Open(kindBrowser);
+var fiveQuestion = PressLoad(kindBrowser, five);
+var fiveChoice = ChoiceOf(fiveQuestion);
+Check($"{SourceRule}: окно вида, All с пятью видами — вопрос с выбором открыт: одно окно вопроса поверх окна пресетов; одна строка «Вид в пресете» с каждым видом пресета по имени, кнопка нажимается, выбран текущий вид; источник — Cow",
+    (Find.WindowStack.Windows.Count, Find.WindowStack.Windows[0] == kindBrowser, Find.WindowStack.Windows[^1] == fiveQuestion, fiveQuestion is Dialog_ConfirmPresetLoad, fiveChoice?.Rows.Count ?? -1, fiveChoice?.Kind?.Caption.ToString(),
+        Labels(fiveChoice?.Kind), fiveChoice?.Kind?.IsPressable ?? false, fiveChoice?.Kind?.Selected ?? -1, fiveChoice is null ? "" : Source(fiveChoice)),
+    (2, true, true, true, 1, "ASM.LoadSourceKind", $"{boar.LabelCap}|{cow.LabelCap}|{hen.LabelCap}|{lumen.LabelCap}|Zebra", true, 1, "Cow|null"));
+Check($"{SourceRule}: кнопки и поля вопроса с выбором — как у вопроса без выбора: «Загрузить» и «Нет»; «Нет» без действия своего; крестик закрывает; Esc — отказ с пустым действием; Enter без действия; текст называет пресет и цель",
+    $"{fiveQuestion.buttonAText}|{fiveQuestion.buttonBText}|{fiveQuestion.buttonBAction == null}|{fiveQuestion.doCloseX}|{fiveQuestion.cancelAction != null}|{fiveQuestion.acceptAction == null}|{fiveQuestion.text.ToString()}",
+    $"ASM.LoadPreset|ASM.No|True|True|True|True|{"ASM.ConfirmLoadPreset".Translate(five.name, "ASM.LoadTargetKind".Translate(cow.LabelCap))}");
+CheckLayout("окна с одной строкой", fiveQuestion, 1);
+fiveChoice!.Kind!.Select(2);
+Check($"{SourceRule}: выбор строки «Hen» тем же шагом, что зовёт пункт меню, — источник: Hen", Source(fiveChoice), "Hen|null");
+var fiveLists = ListsRead(kindBrowser, PresetScope.All);
+fiveQuestion.buttonAAction?.Invoke();
+fiveQuestion.Close();
+Check($"{SourceRule}: «Загрузить» в вопросе с выбором закрывает его, применяет настройки из среза выбранного вида, читает папки снова и сообщает «Пресет загружен»",
+    (Find.WindowStack.Windows.Contains(fiveQuestion), cowSettings.preferenceSettings.femalePref, ReferenceEquals(ListsRead(kindBrowser, PresetScope.All), fiveLists), string.Join("|", Messages.Shown)),
+    (false, SlaughterPreference.YoungestFirst, false, "ASM.PresetLoaded"));
+
+// All without the current kind: the first by name is chosen, and the load goes — the slice of that kind.
+cowSettings.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.YoungestFirst);
+Messages.Shown.Clear();
+var two = SourceFile("Two", PresetScope.All, AllText(Slice("Hen", females: SlaughterPreference.YoungestFirst), Slice("Boar")));
+Open(kindBrowser);
+var twoQuestion = PressLoad(kindBrowser, two);
+var twoChoice = ChoiceOf(twoQuestion);
+Check($"{SourceRule}: All без текущего вида — выбран первый по имени (Boar)", (Labels(twoChoice?.Kind), twoChoice?.Kind?.Selected ?? -1), ($"{boar.LabelCap}|{hen.LabelCap}", 0));
+twoQuestion.buttonAAction?.Invoke();
+twoQuestion.Close();
+Check($"{SourceRule}: подтверждение загружает срез первого вида — настройки из пресета Boar, сообщение «Пресет загружен»", (cowSettings.preferenceSettings.femalePref, string.Join("|", Messages.Shown)), (SlaughterPreference.OldestFirst, "ASM.PresetLoaded"));
+
+// All with one kind: the button shows it and does not press.
+var one = SourceFile("One", PresetScope.All, AllText(Slice("Cow")));
+Open(kindBrowser);
+var oneChoice = ChoiceOf(PressLoad(kindBrowser, one));
+Check($"{SourceRule}: All с одним видом — одна строка, кнопка показывает его и не нажимается", (oneChoice?.Rows.Count ?? -1, oneChoice?.Kind?.IsPressable ?? false, oneChoice?.Kind?.CurrentLabel.ToString()), (1, false, cow.LabelCap.ToString()));
+Find.WindowStack.Windows.Clear();
+
+// All without a single readable kind: the game's box without the rows, and the confirming reports the no-slice.
+var nobody = SourceFile("Nobody", PresetScope.All, AllText());
+var stateBeforeNobody = CowState();
+Messages.Shown.Clear();
+Open(kindBrowser);
+var nobodyQuestion = PressLoad(kindBrowser, nobody);
+Check($"{SourceRule}: All без единого читаемого вида — окно вопроса игры без строк (точный тип, без окна с выбором)", nobodyQuestion.GetType() == typeof(Dialog_MessageBox), true);
+nobodyQuestion.buttonAAction?.Invoke();
+nobodyQuestion.Close();
+Check($"{SourceRule}: его подтверждение — «нет среза», настройки прежние", (CowState() == stateBeforeNobody, string.Join("|", Messages.Shown)), (true, $"ASM.PresetNoSlice[{cow.LabelCap}]"));
+
+// The window of the list of the adult males, a Kind preset with rules in two buckets.
+var listKind = SourceFile("ListKind", PresetScope.Kind, KindText(Slice("Cow",  Rules((RuleBucket.AdultMale, 1), (RuleBucket.AdultFemale, 2)))));
+Messages.Shown.Clear();
+Open(maleBrowser);
+var listKindQuestion = PressLoad(maleBrowser, listKind);
+var listKindChoice = ChoiceOf(listKindQuestion);
+Check($"{SourceRule}: окно списка, пресет Kind с правилами в двух корзинах — одна строка «Корзина вида» с корзинами, где есть правила, выбрана текущая",
+    (listKindQuestion is Dialog_ConfirmPresetLoad, listKindChoice?.Rows.Count ?? -1, listKindChoice?.Kind is null, Labels(listKindChoice?.Bucket), listKindChoice?.Bucket?.Caption.ToString(), listKindChoice?.Bucket?.Selected ?? -1, listKindChoice is null ? "" : Source(listKindChoice)),
+    (true, 1, true, $"{maleTitle}|{femaleTitle}", "ASM.LoadSourceBucket", 0, "null|AdultMale"));
+CheckLayout("окна списка с одной строкой", listKindQuestion, 1);
+listKindChoice!.Bucket!.Select(1);
+Check($"{SourceRule}: выбор строки «AdultFemale» — источник: AdultFemale пресета Kind", Source(listKindChoice), "null|AdultFemale");
+listKindQuestion.buttonAAction?.Invoke();
+listKindQuestion.Close();
+Check($"{SourceRule}: подтверждение — в AdultMale вида приходит список AdultFemale пресета (2 правила), сообщение «Пресет загружен»", (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (2, "ASM.PresetLoaded"));
+
+// The same preset in the window of another bucket: the current bucket is chosen though it is not the first.
+Find.WindowStack.Windows.Clear();
+Open(femaleBrowser);
+var femaleChoice = ChoiceOf(PressLoad(femaleBrowser, listKind));
+Check($"{SourceRule}: окно списка другой корзины — по умолчанию выбрана текущая корзина, хотя она не первая", femaleChoice?.Bucket?.Selected ?? -1, 1);
+Find.WindowStack.Windows.Clear();
+
+// The window of the list of the adult males, an All preset: the kind row, and the bucket row under it.
+var listAll = SourceFile("ListAll", PresetScope.All, AllText(Slice("Hen"), Slice("Lumen",  Rules((RuleBucket.AdultSexless, 3))), Slice("Cow",  Rules((RuleBucket.AdultMale, 1), (RuleBucket.AdultFemale, 2)))));
+Messages.Shown.Clear();
+Open(maleBrowser);
+var listAllQuestion = PressLoad(maleBrowser, listAll);
+var listAllChoice = ChoiceOf(listAllQuestion);
+Check($"{SourceRule}: окно списка, All с правилами у двух видов — две строки: вид («Cow|Lumen», выбрана Cow) и корзина («AdultMales|AdultFemales», выбрана текущая)",
+    (listAllChoice?.Rows.Count ?? -1, listAllChoice?.Rows[0] == listAllChoice?.Kind, listAllChoice?.Rows[1] == listAllChoice?.Bucket, Labels(listAllChoice?.Kind), listAllChoice?.Kind?.Selected ?? -1, Labels(listAllChoice?.Bucket), listAllChoice?.Bucket?.Selected ?? -1),
+    (2, true, true, $"{cow.LabelCap}|{lumen.LabelCap}", 0, $"{maleTitle}|{femaleTitle}", 0));
+CheckLayout("окна списка с двумя строками", listAllQuestion, 2);
+listAllChoice!.Kind!.Select(1);
+Check($"{SourceRule}: смена вида на Lumen пересобирает строку корзины — одна корзина (AdultSexless), выбрана: текущей у вида нет; источник — Lumen и AdultSexless",
+    (Labels(listAllChoice.Bucket), listAllChoice.Bucket?.Selected ?? -1, Source(listAllChoice), listAllChoice.Rows[1] == listAllChoice.Bucket), (sexlessTitle.ToString(), 0, "Lumen|AdultSexless", true));
+listAllQuestion.buttonAAction?.Invoke();
+listAllQuestion.Close();
+Check($"{SourceRule}: подтверждение — в AdultMale Коровой приходят правила AdultSexless лума (3), сообщение «Пресет загружен»", (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (3, "ASM.PresetLoaded"));
+
+// A Kind preset with empty lists: the game's box, and the no-slice with the bucket's title.
+var emptyKind = SourceFile("EmptyKind", PresetScope.Kind, KindText(Slice("Cow")));
+var listsBeforeEmpty = Lists(cowSettings);
+Messages.Shown.Clear();
+Open(maleBrowser);
+var emptyQuestion = PressLoad(maleBrowser, emptyKind);
+Check($"{SourceRule}: окно списка, пресет Kind с пустыми списками — окно вопроса игры без строк", emptyQuestion.GetType() == typeof(Dialog_MessageBox), true);
+emptyQuestion.buttonAAction?.Invoke();
+emptyQuestion.Close();
+Check($"{SourceRule}: его подтверждение — «нет среза» с заголовком корзины, список прежний", (Lists(cowSettings) == listsBeforeEmpty, string.Join("|", Messages.Shown)), (true, $"ASM.PresetNoSlice[{maleTitle}]"));
+
+// The window of the special list of the protection with the delegates of its section, an All preset.
+var protectAll = SourceFile("ProtectAll", PresetScope.All, AllText(Slice("Lumen", cull: true), Slice("Hen", protectKeep: 5), Slice("Cow", protectKeep: 2)));
+Messages.Shown.Clear();
+Open(protectBrowser);
+var protectQuestion = PressLoad(protectBrowser, protectAll);
+var protectChoice = ChoiceOf(protectQuestion);
+Check($"{SourceRule}: окно особого списка, All — одна строка с видами, у которых есть список этого типа («Cow|Hen»), выбрана Cow",
+    (protectQuestion is Dialog_ConfirmPresetLoad, protectChoice?.Rows.Count ?? -1, protectChoice?.Kind is null ? "" : Labels(protectChoice.Kind), protectChoice?.Kind?.Selected ?? -1), (true, 1, $"{cow.LabelCap}|{hen.LabelCap}", 0));
+protectChoice!.Kind!.Select(1);
+protectQuestion.buttonAAction?.Invoke();
+protectQuestion.Close();
+Check($"{SourceRule}: подтверждение — список защиты вида получает правила выбранного вида (Hen), сообщение «Пресет загружен»", (protect.Count, string.Join(",", protect.ToPreset().Rules.OfType<ConditionProtectRulePreset>().Select(rule => rule.KeepCount)), string.Join("|", Messages.Shown)), (1, "5", "ASM.PresetLoaded"));
+
+// The presets that are asked without the rows: a Kind preset in the window of the special list and of the kind, the own-scope list preset.
+var protectKind = SourceFile("ProtectKind", PresetScope.Kind, KindText(Slice("Cow", protectKeep: 7)));
+Find.WindowStack.Windows.Clear();
+Open(protectBrowser);
+Check($"{SourceRule}: окно особого списка, пресет Kind — окно вопроса игры без строк", PressLoad(protectBrowser, protectKind).GetType() == typeof(Dialog_MessageBox), true);
+Open(kindBrowser);
+Check($"{SourceRule}: окно вида, пресет своего скоупа (Kind) — окно вопроса игры без строк", PressLoad(kindBrowser, protectKind).GetType() == typeof(Dialog_MessageBox), true);
+Open(maleBrowser);
+Check($"{SourceRule}: окно списка, пресет своей корзины (PriorityList) — окно вопроса игры без строк", PressLoad(maleBrowser, ownBucket).GetType() == typeof(Dialog_MessageBox), true);
+Open(allBrowser);
+Check($"{SourceRule}: окно всех настроек, строка All — окно вопроса игры без строк", PressLoad(allBrowser, five).GetType() == typeof(Dialog_MessageBox), true);
+
+// The refusals of the question with the rows — «No», Esc, the cross: nothing is applied, the folders are not read again, nothing is reported.
+Messages.Shown.Clear();
+var stateBeforeRefusals = CowState();
+Open(kindBrowser);
+void RefuseChoice(string how, Action<Dialog_MessageBox> refusal)
+{
+    var question = PressLoad(kindBrowser, five);
+    var lists = ListsRead(kindBrowser, PresetScope.All);
+    refusal(question);
+    Check($"{SourceRule}: отказ — {how}: вопрос с выбором закрыт, ничего не применено, папки не перечитаны, сообщений нет",
+        (Find.WindowStack.Windows.Contains(question), CowState() == stateBeforeRefusals, ReferenceEquals(ListsRead(kindBrowser, PresetScope.All), lists), Messages.Shown.Count), (false, true, true, 0));
+}
+RefuseChoice("кнопка «Нет»", b => { b.buttonBAction?.Invoke(); b.Close(); });
+RefuseChoice("Esc", b => { b.cancelAction?.Invoke(); b.Close(); });
+RefuseChoice("крестик", b => b.Close());
+
+// The question with the rows leaves with the window that asked it, without the close sound; its confirming, taken before and run
+// after, applies nothing.
+var outlivedChoice = PressLoad(kindBrowser, five);
+var confirmingChoiceLater = outlivedChoice.buttonAAction;
+var stateAtClose = CowState();
+kindBrowser.Close(doCloseSound: false);
+Check($"{SourceRule}: закрытие окна пресетов закрывает и его вопрос с выбором — без звука закрытия",
+    (Find.WindowStack.Windows.Contains(outlivedChoice), Find.WindowStack.Windows.Contains(kindBrowser), Find.WindowStack.Removals.Count(removal => removal.Window == outlivedChoice && !removal.Sound)), (false, false, 1));
+Find.WindowStack.Windows.Add(new Dialog_MessageBox("Another window"));
+confirmingChoiceLater?.Invoke();
+Check($"{SourceRule}: подтверждение вопроса с выбором, пережившего закрытие окна, ничего не применяет — ничего не применено, сообщений нет", (CowState() == stateAtClose, Messages.Shown.Count), (true, 0));
+Find.WindowStack.Windows.Clear();
 
 // The root of the preset folders: where the stand-in's Application takes one, the folder checks run; where the property is
 // read-only (the game's own UnityStubs.dll), they are skipped with a line.

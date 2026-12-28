@@ -125,7 +125,7 @@ Window[] OpenMapA()
         Open(new Dialog_SettingsPresetBrowser(compA)),
         Open(new Dialog_KindSettingsPresetBrowser(cow, kind)),
         Open(new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, kind.prioritySettings)),
-        Open(new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, _ => true)),
+        Open(new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true)),
         Open(picker),
     ];
 }
@@ -150,13 +150,15 @@ var windowTypes = new[] { typeof(MapWindow).Assembly, integration }
     .Where(type => type.IsClass && !type.IsAbstract && typeof(Window).IsAssignableFrom(type))
     .ToList();
 Check("the windows of the mod and of the integration", TypeNames(windowTypes),
-    "Dialog_ConfirmGlobalChange, Dialog_KindPrioritiesListPresetBrowser, Dialog_KindSettingsPresetBrowser, Dialog_KindSlaughterSettings, Dialog_SettingsPresetBrowser, " +
+    "Dialog_ConfirmGlobalChange, Dialog_ConfirmPresetLoad, Dialog_KindPrioritiesListPresetBrowser, Dialog_KindSettingsPresetBrowser, Dialog_KindSlaughterSettings, Dialog_SettingsPresetBrowser, " +
     "Dialog_SlaughterManager, Dialog_SpecialSettingsListPresetBrowser, Dialog_TraitPicker");
-// The one window not on MapWindow is the asking before a change of the global settings: the game's message box with
-// one more row. While it is open, the map cannot be changed (Docs/RimworldApi.md), so it needs no closing of its own.
+// The windows not on MapWindow are two of the game's message box: the asking before a change of the global settings, with
+// one more row — while it is open, the map cannot be changed (Docs/RimworldApi.md), so it needs no closing of its own —, and
+// the question of a Load of a preset of a broader scope, with the rows of the choice of the source (ASM-0010): it leaves
+// with the preset window that asked it.
 var notOnMap = windowTypes.Where(type => !typeof(MapWindow).IsAssignableFrom(type)).ToList();
-Check("each derives from MapWindow: those that do not", TypeNames(notOnMap), "Dialog_ConfirmGlobalChange");
-Check("…and the one that does not is the game's message box", notOnMap.Count == 1 && typeof(Dialog_MessageBox).IsAssignableFrom(notOnMap[0]), true);
+Check("each derives from MapWindow: those that do not", TypeNames(notOnMap), "Dialog_ConfirmGlobalChange, Dialog_ConfirmPresetLoad");
+Check("…and those that do not are the game's message boxes", notOnMap.Count == 2 && notOnMap.All(type => typeof(Dialog_MessageBox).IsAssignableFrom(type)), true);
 
 Console.WriteLine("Смена карты: a window belongs to the map current when it opened, and stays while that map is current");
 Reset(mapA);
@@ -469,7 +471,7 @@ for (var which = 0; which < 3; which++)
     {
         0 => new Dialog_KindSettingsPresetBrowser(cow, kindOfCow),
         1 => new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, kindOfCow.prioritySettings),
-        _ => new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, _ => true),
+        _ => new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true),
     };
     Open(preset);
     var name = preset.GetType().Name;

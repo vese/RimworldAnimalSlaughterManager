@@ -86,7 +86,6 @@ public static class ASMKeys
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
     public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
-    public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";
     public const string ValidationDuplicate = "ASM.ValidationDuplicate";
@@ -146,6 +145,8 @@ public static class ASMKeys
     public const string KeepTraitsHelp = "ASM.KeepTraitsHelp";
     public const string KindPresets = "ASM.KindPresets";
     public const string LoadPreset = "ASM.LoadPreset";
+    public const string LoadSourceBucket = "ASM.LoadSourceBucket";
+    public const string LoadSourceKind = "ASM.LoadSourceKind";
     public const string LoadTargetKind = "ASM.LoadTargetKind";
     public const string LoadTargetPriorities = "ASM.LoadTargetPriorities";
     public const string LoadTargetSpecialList = "ASM.LoadTargetSpecialList";
@@ -214,8 +215,10 @@ public static class ASMKeys
     public const string TabPriorities = "ASM.TabPriorities";
     public const string TipAllToKind = "ASM.TipAllToKind";
     public const string TipAllToList = "ASM.TipAllToList";
+    public const string TipAllToPriorities = "ASM.TipAllToPriorities";
     public const string TipIndiv = "ASM.TipIndiv";
     public const string TipKindToList = "ASM.TipKindToList";
+    public const string TipKindToPriorities = "ASM.TipKindToPriorities";
     public const string TipTraits = "ASM.TipTraits";
     public const string Trait = "ASM.Trait";
     public const string TraitListPresets = "ASM.TraitListPresets";
