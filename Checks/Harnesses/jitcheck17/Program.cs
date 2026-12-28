@@ -1,7 +1,7 @@
 // Static check of the mod's 1.7 assemblies where the game cannot run: the assemblies are loaded the way the game
 // loads them (references resolved from the game folder, the Harmony mod and ATS) and every method is JIT-compiled,
 // so a type or member that is missing at runtime shows up here. Nothing of the mod or the game is executed.
-//   dotnet run -c Release -- <gameDir> <harmonyAssembliesDir> <atsAssembly> <modAssembliesDir>
+//   dotnet run -c Release -- <gameDir> <harmonyAssembliesDir> <atsAssembly> <modAssembliesDir> [<agAssembly>]
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -10,6 +10,8 @@ var gameDir = args[0];
 var harmonyDir = args[1];
 var atsAssembly = args[2];
 var modDir = args[3];
+// Animal Genetics's DLL for the integration of it (optional: a tree without the integration passes none).
+var agAssembly = args.Length > 4 ? args[4] : "";
 
 // A folder without assemblies is not a pass: nothing was checked.
 if (Directory.GetFiles(modDir, "*.dll").Length == 0)
@@ -18,7 +20,7 @@ if (Directory.GetFiles(modDir, "*.dll").Length == 0)
     return 1;
 }
 
-var context = new GameLoadContext(gameDir, harmonyDir, atsAssembly, modDir);
+var context = new GameLoadContext(gameDir, harmonyDir, atsAssembly, modDir, agAssembly);
 var failures = new List<string>();
 var prepared = 0;
 var skipped = 0;
@@ -108,7 +110,7 @@ return failures.Count == 0 ? 0 : 1;
 
 // Resolves references by simple name from the mod's folder, the Harmony mod's folder and the game folder, with the
 // redirects the game's runtime applies to old Unity references. Framework assemblies fall back to the runtime.
-sealed class GameLoadContext(string gameDir, string harmonyDir, string atsAssembly, string modDir) : AssemblyLoadContext
+sealed class GameLoadContext(string gameDir, string harmonyDir, string atsAssembly, string modDir, string agAssembly) : AssemblyLoadContext
 {
     private static readonly (string Prefix, string Target)[] RedirectsFromUnity =
     [
@@ -135,6 +137,11 @@ sealed class GameLoadContext(string gameDir, string harmonyDir, string atsAssemb
         if (simpleName == "AnimalTraits" && File.Exists(atsAssembly))
         {
             return LoadFromAssemblyPath(atsAssembly);
+        }
+
+        if (simpleName == "AnimalGenetics" && agAssembly.Length > 0 && File.Exists(agAssembly))
+        {
+            return LoadFromAssemblyPath(agAssembly);
         }
 
         return null;

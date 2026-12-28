@@ -93,7 +93,7 @@ internal static class V2RuleConversion
 
     private static T? Missing<T>(Type type) where T : class
     {
-        Log.ErrorOnce($"ASM: no V2 rule converter is registered for {type.Name}; the rule is skipped.", type.FullName.GetHashCode());
+        LogHelper.ErrorOnce(null, $"no V2 rule converter is registered for {type.Name}; the rule is skipped.", type.FullName.GetHashCode());
         return null;
     }
 }

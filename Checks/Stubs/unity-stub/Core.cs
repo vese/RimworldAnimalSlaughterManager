@@ -105,6 +105,8 @@ namespace UnityEngine
 
         public static Color black => new(0f, 0f, 0f);
 
+        public static Color green => new(0f, 1f, 0f);
+
         public static Color gray => new(0.5f, 0.5f, 0.5f);
 
         public static Color red => new(1f, 0f, 0f);
@@ -122,7 +124,8 @@ namespace UnityEngine
     }
 
     // Only what the mod's gray menu option and the dropdown of a row reach: the tint the first sets around a draw; the
-    // enabled flag and the text anchor the second sets around its button and label.
+    // enabled flag the second sets around its button and label. The text anchor is not here: it comes from the stand-in
+    // of its own module (unity-stub-text).
     public static class GUI
     {
         public static Color color { get; set; }
@@ -130,17 +133,15 @@ namespace UnityEngine
         public static bool enabled { get; set; } = true;
     }
 
-    public enum TextAnchor
+    // The same member CoreModule has; the value is set by a table (the real property is read-only): the root of the preset
+    // folders the mod reads (PresetRepository) and the folder button's OpenURL, which does nothing here.
+    public static class Application
     {
-        UpperLeft,
-        UpperCenter,
-        UpperRight,
-        MiddleLeft,
-        MiddleCenter,
-        MiddleRight,
-        LowerLeft,
-        LowerCenter,
-        LowerRight
+        public static string persistentDataPath { get; set; } = string.Empty;
+
+        public static void OpenURL(string url)
+        {
+        }
     }
 
     public static class Mathf
