@@ -140,6 +140,10 @@ namespace Verse
         public List<CompProperties> comps = new();
 
         public bool HasComp(Type compType) => comps.Any(comp => comp.compClass == compType);
+
+        // Vanilla's lookup: the first comp of the asked type, null when the def has none (a row of the manager's table
+        // asks for the egg layer of its kind).
+        public T? GetCompProperties<T>() where T : CompProperties => comps.OfType<T>().FirstOrDefault();
     }
 
     // The properties of a comp of a def: the class the comp is made of.
