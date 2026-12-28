@@ -1,11 +1,12 @@
 // Breaks one line of the genetic trait rule of Animal Genetics on purpose (ASM-0096: «Строка правила по генетической черте», «Генетическая черта без данных»,
 // «Пункт «Генетическая черта...» меню добавления» Specs/kind-settings.md, «Избыточность по порогу», «Исчерпание генетической черты»,
-// «Правила разных генетических черт» Specs/validation-rules.md, «Правило по генетической черте в пресете» Specs/presets.md): the comparison
+// «Правила разных генетических черт» Specs/validation-rules.md, «Правило по генетической черте в пресете» Specs/presets.md; ASM-0109: the field
+// of the threshold of the rule and «Поле правила в строке» Specs/integrations.md — the shared whole-number field of the mod): the comparison
 // with the threshold, the field of the threshold, the direction switch, the duplicate, the kind the rule works for,
 // the notice of a genetic trait without data, the label, the threshold of a file, the closure of the genetic trait group, the menu of
 // the genetic traits and the question whether the mod counts a genetic trait. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-genetic-trait-rule.js <worktree> <G1..G13 V1..V5 O1..O3 A1 A2> | --list
+//   node mutate-genetic-trait-rule.js <worktree> <G1..G17 V1..V5 O1..O3 A1 A2> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -18,7 +19,7 @@ const menu = rules + 'GeneticTraitRuleOptionsSource.cs';
 const api = integration + 'AgApi/AgApi.cs';
 
 const comparison = 'return above ? value > threshold : value < threshold;';
-const bounds = 'percent < MinThresholdPercent || percent > MaxThresholdPercent';
+const field = 'Source/AnimalSlaughterManager/Ui/NumericFieldHelper.cs';
 const tracked = 'if (AgApi.IsGeneticTraitTracked(geneticTrait))';
 const fullGeneticTrait = 'byIndex[below].threshold > byIndex[above].threshold';
 
@@ -27,9 +28,15 @@ const mutations = {
   G1: [rule, comparison, 'return above ? value >= threshold : value <= threshold;'],
   G2: [rule, comparison, 'return above ? value < threshold : value > threshold;'],
   // The field of the threshold: no upper bound; the current value is taken for a change; percent is not a share.
-  G3: [rule, bounds, 'percent < MinThresholdPercent'],
-  G4: [rule, bounds + ' || percent == GetThresholdPercent()', bounds],
+  G3: [field, 'Math.Min(max, number)', 'number'],
+  G4: [rule, 'percent == GetThresholdPercent()', 'false'],
   G5: [rule, 'threshold = percent / 100f;', 'threshold = percent;'],
+  // The shared whole-number field of the mod (ASM-0109): an emptied field gives the top bound, a sign, a letter and a
+  // space pass, a common number gives the top bound and the bottom bound is gone.
+  G14: [field, 'value = min;', 'value = max;'],
+  G15: [field, 'DigitsOnlyTextHelper.GetDigitsOnly(text) != text', 'false'],
+  G16: [field, '!int.TryParse(digits, NumberStyles.None', 'int.TryParse(digits, NumberStyles.None'],
+  G17: [field, 'Math.Max(min, Math.Min(max, number))', 'Math.Min(max, number)'],
   // The direction switch sticks.
   G6: [rule, 'protected override void ChangeVariantInternal() => above = !above;', 'protected override void ChangeVariantInternal() => above = true;'],
   // The label names the other direction.
