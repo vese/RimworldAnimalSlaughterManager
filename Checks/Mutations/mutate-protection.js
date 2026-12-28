@@ -70,9 +70,12 @@ if (!root || !mutations[id]) {
 const [file, from, to] = mutations[id];
 const full = path.join(root, file);
 const text = fs.readFileSync(full, 'utf8');
-const found = from instanceof RegExp ? text.match(from)?.[0] : text.split(from).length - 1 === 1 ? from : null;
+// The anchor must be found exactly once — a regular expression is counted by a global search over its source: found
+// twice, the replace below would silently rewrite the first match, which may be another line than the one meant.
+const found = from instanceof RegExp ? text.match(from)?.[0] : from;
+const count = from instanceof RegExp ? (text.match(new RegExp(from.source, from.flags.includes('g') ? from.flags : from.flags + 'g')) || []).length : text.split(from).length - 1;
 
-if (!found) {
+if (count !== 1) {
   console.error(`${id}: ${from instanceof RegExp ? 'the pattern' : 'the line'} is not found exactly once in ${file}`);
   process.exit(1);
 }
