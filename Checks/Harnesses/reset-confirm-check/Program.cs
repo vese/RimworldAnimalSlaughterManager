@@ -613,7 +613,7 @@ var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.
 
 NewSettings();
 Draw();
-Same("the frame: six checkboxes, then one button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
+Same("the frame: six checkboxes, the dropdown of the mode, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
 ChangeAll();
 Draw();
 Same("…the same frame with every setting changed — the dropdown now shows A", GetFrame(), changedFrame);

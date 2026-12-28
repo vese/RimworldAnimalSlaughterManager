@@ -1,7 +1,7 @@
 // Breaks one line of the stock of a gravship flight on purpose (Specs/gravship-settings.md): a harness that stays green
 // on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found once in
 // its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-gravship.js <worktree> <M141..M152> | --list
+//   node mutate-gravship.js <worktree> <M141..M158> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -10,6 +10,7 @@ const core = 'Source/AnimalSlaughterManager/';
 const store = core + 'Settings/Gravship/GravshipSettingsStore.cs';
 const helper = core + 'Settings/Gravship/GravshipSettingsHelper.cs';
 const modSettings = core + 'System/ASMSettings.cs';
+const comp = core + 'Settings/ASM_GameComp.cs';
 
 const replace = 'var replace = mode == GravshipSettingsMode.Carry || (mode == GravshipSettingsMode.CarryToNewMap && !existingMap);';
 
@@ -34,10 +35,19 @@ const mutations = {
   // The launch in the game's order (ASM-0095, the fix of the self-check): the stock is taken before the game's method —
   // after it the engine is off its map —, kept only when the ship is there, dropped when the making broke; the copy's
   // root gets the post-load pass.
-  M149: [helper, 'public static void BeforeLaunch(Map? launchMap) => CaptureFrom(launchMap);', 'public static void BeforeLaunch(Map? launchMap) { }'],
+  M149: [helper, / {8}CaptureFrom\(launchMap\);\r?\n/, ''],
   M150: [helper, / {8}if \(!shipMade\)\r?\n {8}\{\r?\n {12}Stock\?\.Clear\(\);\r?\n {8}\}\r?\n/, ''],
-  M151: [helper, 'public static void LaunchBroke() => Stock?.Clear();', 'public static void LaunchBroke() { }'],
+  // M151: a launch that ended without its postfix seeing the ship keeps the stock — the finalizer does not drop it.
+  M151: [helper, / {8}stockUnconfirmed = false;\r?\n {8}Stock\?\.Clear\(\);\r?\n/, '            stockUnconfirmed = false;\n'],
   M152: [store, / {12}Scribe\.loader\.initer\.RegisterForPostLoadInit\(copy\);\r?\n/, ''],
+  // The groups no mutation of the first round reached: the stock in the save, the marking of the landing map's list,
+  // the default of the mode's field, the reset by a map without the mod's component; the mark of the launch.
+  M153: [comp, / {8}gravshipSettings\.ExposeData\(\);\r?\n/, ''],
+  M154: [store, / {8}comp\.MarkDirty\(\);\r?\n/, ''],
+  M155: [modSettings, 'public GravshipSettingsMode gravshipSettingsMode = GravshipSettingsMode.StayWithMap;', 'public GravshipSettingsMode gravshipSettingsMode = GravshipSettingsMode.Carry;'],
+  M156: [helper, / {12}store\?\.Clear\(\);\r?\n/, ''],
+  M157: [helper, / {8}stockUnconfirmed = true;\r?\n/, ''],
+  M158: [helper, / {8}if \(!stockUnconfirmed\)\r?\n {8}\{\r?\n {12}return;\r?\n {8}\}\r?\n/, ''],
 };
 
 if (root && id === '--list') {

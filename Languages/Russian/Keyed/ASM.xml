@@ -145,9 +145,9 @@
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
-  <ASM.SettingGravshipSettings>Настройки мода при перелёте гравикорабля</ASM.SettingGravshipSettings>
-  <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама, пресеты не едут.</ASM.SettingGravshipSettingsDesc>
-  <ASM.GravshipSettingsStay>Остаются у своей карты</ASM.GravshipSettingsStay>
+  <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
+  <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама.</ASM.SettingGravshipSettingsDesc>
+  <ASM.GravshipSettingsStay>Остаются у каждой карты</ASM.GravshipSettingsStay>
   <ASM.GravshipSettingsCarry>Едут с кораблём, заменяя настройки карты приземления</ASM.GravshipSettingsCarry>
   <ASM.GravshipSettingsNewMap>Едут с кораблём только на новую карту</ASM.GravshipSettingsNewMap>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>

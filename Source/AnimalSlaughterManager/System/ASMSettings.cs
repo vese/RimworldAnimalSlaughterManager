@@ -35,8 +35,8 @@ public class ASMSettings : ModSettings
     /// still computed and shown in the verbose log (<c>Specs/slaughter-list.md</c>).</summary>
     public bool useSlaughterSignals = true;
 
-    /// <summary>What becomes of the mod's settings of the launch map when its gravship flies (Odyssey): B — they stay
-    /// with their map, A — the ship replaces the settings of any landing map with them, C — of a new map alone
+    /// <summary>What becomes of the slaughter settings of the launch map when its gravship flies (Odyssey): B — they stay
+    /// with each map, A — the ship replaces the settings of any landing map with them, C — of a new map alone
     /// (<c>Specs/gravship-settings.md</c>). The vanilla auto-slaughter limits travel in every mode: the game carries
     /// them. Read at the landing alone, so a change is reported to no one.</summary>
     public GravshipSettingsMode gravshipSettingsMode = GravshipSettingsMode.StayWithMap;

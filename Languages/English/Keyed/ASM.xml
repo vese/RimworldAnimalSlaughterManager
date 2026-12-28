@@ -145,9 +145,9 @@
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too. On by default.</ASM.SettingUseSlaughterSignalsDesc>
-  <ASM.SettingGravshipSettings>Mod settings on a gravship flight</ASM.SettingGravshipSettings>
-  <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself; presets do not travel.</ASM.SettingGravshipSettingsDesc>
-  <ASM.GravshipSettingsStay>Stay with their map</ASM.GravshipSettingsStay>
+  <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>
+  <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself.</ASM.SettingGravshipSettingsDesc>
+  <ASM.GravshipSettingsStay>Stay with each map</ASM.GravshipSettingsStay>
   <ASM.GravshipSettingsCarry>Travel with the ship, replacing the landing map's settings</ASM.GravshipSettingsCarry>
   <ASM.GravshipSettingsNewMap>Travel with the ship to a new map only</ASM.GravshipSettingsNewMap>
   <ASM.AlertConditionDesc>Some animal kinds have duplicate or contradictory conditions in their slaughter priority lists:</ASM.AlertConditionDesc>

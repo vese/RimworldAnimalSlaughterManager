@@ -5,7 +5,7 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The stock of the mod's settings a gravship flight carries: a copy of the launch map's settings, taken at the launch
+/// The stock of the slaughter settings a gravship flight carries: a copy of the launch map's settings, taken at the launch
 /// (<see cref="Capture"/>) whatever the mode is, and given to the landing map at the landing as the mode says
 /// (<see cref="Apply"/>). Kept by the game's component (<see cref="ASM_GameComp.gravshipSettings"/>): the launch map is
 /// not always left — with a gravanchor left behind it stays — but the stock must not point at it, so the stock is a copy
@@ -22,7 +22,7 @@ public class GravshipSettingsStore : IExposable
     public bool HasStock => stock != null;
 
     /// <summary>
-    /// Takes a copy of the settings of the launch map, whatever the mode is: the stock is applied by the mode at the
+    /// Takes a copy of the slaughter settings of the launch map, whatever the mode is: the stock is applied by the mode at the
     /// landing, and the mode may be changed in flight. The copy is made by the game's own Scribe — the settings write
     /// their tree to a file of the temporary folder and a new settings reads it back — the road a save takes, so every
     /// part of the copy is a new object, as after a load. A failed taking leaves no stock: a flight without one replaces
@@ -53,7 +53,7 @@ public class GravshipSettingsStore : IExposable
         {
             stock = null;
             Scribe.ForceStop();
-            Log.Error("[ASM] The settings of the launch map could not be taken for the gravship flight; the flight carries none. " + ex);
+            LogHelper.Error(from.map, "The slaughter settings of the map could not be taken for the gravship flight; the flight carries none. " + ex);
         }
         finally
         {
