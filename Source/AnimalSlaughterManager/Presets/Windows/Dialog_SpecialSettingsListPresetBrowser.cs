@@ -80,4 +80,8 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
     protected override bool CanDelete(PresetEntry entry) => entry.DeletableFrom(PresetScope.SpecialList);
 
     protected override string GetConfirmDeleteText(PresetEntry entry) => string.Format(ASMKeys.ConfirmDeleteList.Translate(), entry.name);
+
+    // Only this list's rules are replaced, whatever scope the preset is of.
+    protected override TaggedString GetConfirmLoadText(PresetEntry entry) => ASMKeys.ConfirmLoadPreset.Translate(entry.name,
+        ASMKeys.LoadTargetSpecialList.Translate(targetLabel, (list == SpecialListKind.Protect ? ASMKeys.KeepTraits : ASMKeys.ForceCullTraits).Translate()));
 }

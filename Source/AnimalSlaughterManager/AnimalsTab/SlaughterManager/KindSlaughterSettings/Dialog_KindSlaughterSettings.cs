@@ -85,8 +85,7 @@ public class Dialog_KindSlaughterSettings : MapWindow
         // The preset windows opened from this window — the kind's, a priorities list's, a special rules list's — go
         // with it, whichever way the window closes: the player closed the settings, not the presets, so without the
         // close sound. The window of all the settings' presets is opened from the slaughter manager, not from here:
-        // it stays. The stack is walked by its indexer from the top, as the asking below is: a closed window leaves
-        // it under the loop.
+        // it stays. The stack is walked by its indexer from the top: a closed window leaves it under the loop.
         for (var i = Find.WindowStack.Count - 1; i >= 0; i--)
         {
             if (Find.WindowStack[i] is Dialog_PresetBrowser presets and not Dialog_SettingsPresetBrowser)
@@ -95,17 +94,9 @@ public class Dialog_KindSlaughterSettings : MapWindow
             }
         }
 
-        // The asking about a change of a global age direction (the "General" tab) was opened from this window: it
-        // goes with the window, nothing applied — whichever way the window closes while the question is still up.
-        // The stack is walked by its indexer, as the game's own removals do, from the top: the asking leaves it
-        // under the loop. Without the closing sound: the window's own is the one heard.
-        for (var i = Find.WindowStack.Count - 1; i >= 0; i--)
-        {
-            if (Find.WindowStack[i] is Dialog_ConfirmGlobalChange asking)
-            {
-                asking.Close(doCloseSound: false);
-            }
-        }
+        // The asking about a change of a global age direction (Dialog_ConfirmGlobalChange) is not closed here: while it is
+        // open, this window cannot be closed — the game absorbs the input around a message box and pauses
+        // (Docs/RimworldApi.md).
 
         // The report is for the player who closes the window; when the window closes because its map was left
         // (MapWindow), there is nothing to report on the map the player came to, and when it closes because the

@@ -99,7 +99,7 @@ flowchart TB
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
         S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>сигнал — среднее значений IPawnSlaughterSignals → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>следующие совпавшие правила → сигнал — среднее значений IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
@@ -301,13 +301,13 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек,<br/>кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
         COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
-        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
+        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
@@ -335,7 +335,6 @@ flowchart TB
     SET -.->|"showRuleProblemsAlert"| ACP
     ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
-    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
@@ -347,6 +346,7 @@ flowchart TB
     CSR -->|"реализует"| IFS
     ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
+    SET -->|"«Сброс настроек мода»"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]

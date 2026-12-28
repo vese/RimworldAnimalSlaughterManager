@@ -36,7 +36,7 @@ public static class LegacyPresets
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] Could not read {what}: {ex}");
+            LogHelper.Error(null, $"Could not read {what}: {ex}");
             return null;
         }
     }
@@ -126,7 +126,7 @@ public static class LegacyPresets
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] Could not convert {Reading(source, "a preset of main")}: {ex}");
+            LogHelper.Error(null, $"Could not convert {Reading(source, "a preset of main")}: {ex}");
             return null;
         }
     }

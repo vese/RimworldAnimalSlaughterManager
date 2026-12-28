@@ -117,7 +117,8 @@ var checkedLists = 0;
     for (int i = 0; i < rules.Length; i++)
     {
         matched += counts[i];
-        redundant[i] = counts[i] == 0;
+        // A rule with a twin carries the duplicate message alone, marked redundant or not: the enumeration expects nothing of it.
+        redundant[i] = counts[i] == 0 && !rules.Where((_, j) => j != i).Any(rule => rule.IsDuplicate(rules[i]));
         exhausts[i] = counts[i] > 0 && matched == animals.Count;
     }
 

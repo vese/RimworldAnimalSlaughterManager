@@ -53,6 +53,9 @@ namespace Verse
     {
         public ThingDef def = null!;
         public int thingIDNumber;
+
+        // Vanilla's: the map the thing is on — null for a thing off the maps (a caravan, a container).
+        public Map? Map { get; set; }
     }
 
     // As in the game, a pawn is a thing with components (ThingWithComps, Slaughter.cs).
@@ -88,6 +91,7 @@ namespace Verse
     public class HediffSet
     {
         public List<Hediff> hediffs = new();
+        public Hediff? GetFirstHediffOfDef(HediffDef def, bool mustBeVisible = false) => hediffs.FirstOrDefault(hediff => hediff.def == def);
 
         public bool HasHediff(HediffDef def, bool mustBeVisible = false) => hediffs.Any(hediff => hediff.def == def);
 
@@ -99,6 +103,8 @@ namespace Verse
         public string? defName;
         public List<DefModExtension>? modExtensions;
         public string? label;
+        // Vanilla's description of the def; HediffDef.Description gives it back.
+        public string? description;
 
         public virtual string Label => label ?? defName ?? "";
 
@@ -128,6 +134,22 @@ namespace Verse
     {
         // Null for a def that is not a pawn's, as in the game.
         public RaceProperties race = null!;
+
+        // The comps the def is made of, as far as a table sets them: whether a def has a comp is asked
+        // (the gatherable kinds of Animal Genetics).
+        public List<CompProperties> comps = new();
+
+        public bool HasComp(Type compType) => comps.Any(comp => comp.compClass == compType);
+
+        // Vanilla's lookup: the first comp of the asked type, null when the def has none (a row of the manager's table
+        // asks for the egg layer of its kind).
+        public T? GetCompProperties<T>() where T : CompProperties => comps.OfType<T>().FirstOrDefault();
+    }
+
+    // The properties of a comp of a def: the class the comp is made of.
+    public class CompProperties
+    {
+        public Type? compClass;
     }
 
     public class HediffDef : Def
@@ -137,6 +159,11 @@ namespace Verse
         public bool countsAsAddedPartOrImplant;
         // The class a hediff of the def is made of; vanilla's is Hediff itself.
         public Type? hediffClass;
+        // Vanilla's stages of the hediff with what they add to stats and capacities.
+        public List<HediffStage>? stages;
+
+        // Vanilla's: descriptionShort when the def has one, otherwise description (the stand-in holds the one field).
+        public string? Description => description;
     }
 
     // Vanilla's classes of hediffs, as far as the mod reads them: a hediff, one with comps — the injury, the missing
@@ -144,6 +171,9 @@ namespace Verse
     public class Hediff
     {
         public HediffDef def = null!;
+
+        // Vanilla's: how bad the hediff is — the progress of a pregnancy.
+        public float Severity { get; set; }
     }
 
     public class HediffComp
@@ -224,6 +254,13 @@ namespace Verse
         public static implicit operator TaggedString(string text) => new TaggedString(text);
 
         public static implicit operator string(TaggedString tagged) => tagged.RawText;
+
+        // Vanilla's three: a tagged string joined with another one or with a string stays tagged.
+        public static TaggedString operator +(TaggedString t1, TaggedString t2) => new(t1.RawText + t2.RawText);
+
+        public static TaggedString operator +(string t1, TaggedString t2) => new(t1 + t2.RawText);
+
+        public static TaggedString operator +(TaggedString t1, string t2) => new(t1.RawText + t2);
 
         public string Resolve() => RawText;
 

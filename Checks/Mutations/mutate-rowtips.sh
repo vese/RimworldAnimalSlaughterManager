@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-rowtips.js against the rule-row-tips harness: each must turn it red.
 #   bash Checks/Mutations/mutate-rowtips.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
-# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's file is
-# backed up and restored (on an interrupt too); its assemblies are rebuilt from the file at the end.
+# MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's files are
+# backed up and restored (on an interrupt too); its assemblies are rebuilt from the files at the end.
 # The last line is `mutate-rowtips <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
 # MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
 # assemblies are not rebuilt (the last build failed).
@@ -13,7 +13,16 @@ T="$(cd "$(dirname "$0")/.." && pwd)"
 solo "$0" "$@" || exit 2; H="${3:-rule-row-tips-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
-FILES=("$W/Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs")
+FILES=(
+  "$W/Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs"
+  "$W/Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionSpecialRulesSource.cs"
+  "$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/KindPrioritySettings/Rules/Trait/TraitPriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Disease/DiseaseCondition.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Hediff/HediffPriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Hediff/HediffCondition.cs"
+)
 caught=0
 survived=0
 

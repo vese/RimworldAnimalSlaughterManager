@@ -6,6 +6,9 @@
 // lists — every kind keeps itself through a copy, its preset model, a save and the V2 file form, tests, names and
 // switches by its own code, and neither the special rules nor the priority rules name the other's types. «Цвет подписи
 // условия»: the color a condition hands its row for the label — a trait's is the trait's own, every other is white.
+// «Цвет подписи правила» of Specs/kind-settings.md (ASM-0076): the same for a rule of the priority lists — a trait
+// rule's is the trait's own, every other is white; written out apart from the conditions' expectations, as the two
+// families keep their own property.
 // The game's assembly is a stand-in with the Scribe members the rules reach (asm-stub/ScribeTree.cs). The expectations
 // are written out here: no rule of the priority lists is asked for what a condition should do.
 // Not here: the row's drawing and the add menus — they are the engine's.
@@ -236,9 +239,12 @@ Pawn PawnOf(Gender gender, bool adult, TrainabilityDef? trainability, TrainableD
     return pawn;
 }
 
-// Two skills an animal of the middle trainability can learn; the stand-in's list of them is what the rules count.
-var haul = GenDefDatabase.Register(new TrainableDef { defName = "Haul", label = "haul", requiredTrainability = TrainabilityDefOf.Intermediate });
+// Two skills the game offers an animal of the middle trainability — default ones: the game's rule for an animal counts
+// only those, and since ASM-0078 «fully trained» of the level condition asks the game about the animal itself, as the
+// rule of the priority lists does. The stand-in's list of them is what the rules count.
+var haul = GenDefDatabase.Register(new TrainableDef { defName = "Haul", label = "haul", requiredTrainability = TrainabilityDefOf.Intermediate, defaultTrainable = true });
 rescue.requiredTrainability = TrainabilityDefOf.Intermediate;
+rescue.defaultTrainable = true;
 TrainableUtility.TrainableDefsInListOrder.Clear();
 TrainableUtility.TrainableDefsInListOrder.AddRange([rescue, haul]);
 
@@ -282,11 +288,11 @@ void Cycle(string kind, SpecialListCondition condition, Pawn[] pawns, params (st
 
 Cycle("bond", new BondCondition(), [], (T(ASMKeys.CondBondHas), ""), (T(ASMKeys.CondBondMissing), ""));
 Cycle("pregnancy", new PregnancyCondition(), animals, (T(ASMKeys.CondPregnantHas), ""), (T(ASMKeys.CondPregnantMissing), "0,1,2,3,4"));
-Cycle("disease", new DiseaseCondition { disease = flu }, animals, ($"{T(ASMKeys.CondHas)}[Flu]", "3"), ($"{T(ASMKeys.CondMissing)}[Flu]", "0,1,2,4"));
+Cycle("disease", new DiseaseCondition { disease = flu }, animals, ($"{T(ASMKeys.CondHasDisease)}[Flu]", "3"), ($"{T(ASMKeys.CondNoDisease)}[Flu]", "0,1,2,4"));
 Cycle("any disease", new DiseaseAnyCondition(), animals, (T(ASMKeys.CondDiseaseAnyHas), "3"), (T(ASMKeys.CondDiseaseAnyMissing), "0,1,2,4"));
 Cycle("training", new TrainingCondition { trainable = rescue }, animals, ($"{T(ASMKeys.CondTrainingLearned)}[Rescue]", "0,1"), ($"{T(ASMKeys.CondTrainingNot)}[Rescue]", "2,3,4"));
 Cycle("training level", new TrainingGeneralCondition(), animals, (T(ASMKeys.CondTrainingPartialOrFull), "0,1"), (T(ASMKeys.CondTrainingFull), "1"), (T(ASMKeys.CondTrainingNone), "2,3,4"), (T(ASMKeys.CondTrainingPartial), "0"));
-Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ASMKeys.CondHas)}[Nuzzle]", "0,1"), ($"{T(ASMKeys.CondMissing)}[Nuzzle]", "2,3,4"));
+Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ASMKeys.CondHasTrait)}[Nuzzle]", "0,1"), ($"{T(ASMKeys.CondNoTrait)}[Nuzzle]", "2,3,4"));
 
 // The trait set: two known ATS traits, a good and a bad one, and an animal carrying each. ATS is not active in the
 // stand-in, so no trait counts as inheritable: the «inheritable» filter names none, the rest — as their polarity says.
@@ -356,6 +362,36 @@ Check("label color | the trait set is white of every polarity", string.Join(" ",
 Check("label color | the mod's conditions are white", string.Join(", ", samples.Where(sample => sample.Condition.GetType().Assembly == typeof(ConditionSpecialRule).Assembly).Select(sample => sample.Condition).Where(condition => ShowColor(condition.LabelColor) != "1,1,1,1").Select(Show)), "");
 Check("label color | the rule hands its condition's color on, in both lists", $"{ShowColor(new ConditionProtectRule { condition = new TraitCondition { trait = known[0] } }.LabelColor)} {ShowColor(new ConditionCullRule { condition = new TraitCondition { trait = known[1] } }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
 Check("label color | a rule without a condition is white", ShowColor(new ConditionProtectRule().LabelColor), "1,1,1,1");
+
+// Rule: Цвет подписи правила (Specs/kind-settings.md). The color a rule of the priority lists hands its row for the
+// label: a trait rule's is the trait's own — green for a beneficial trait, red for a detrimental one — in both of its
+// variants; every other rule hands white, the row's own color: the mod's rules, the general trait rule (it names no
+// one trait) and a trait whose def did not load. The property is the priority lists' own, as the conditions' is theirs:
+// the base rule declares it, the trait rule alone overrides it, and no rule is a condition. The expectations are
+// written out here, apart from the conditions' above. How the row draws the label with it is the engine's — it is
+// looked at in the game.
+Console.WriteLine("a rule of the priority lists hands its row the color of its label");
+var ruleKinds = ofTheMod
+    .Where(type => type.IsClass && !type.IsAbstract && type.IsSubclassOf(typeof(BasePriorityRule)))
+    .Select(type => (BasePriorityRule)Activator.CreateInstance(type)!)
+    .ToList();
+foreach (var traitRule in ruleKinds.OfType<TraitPriorityRule>())
+{
+    traitRule.trait = known[0]; // with its trait: the one rule kind that is not white
+}
+var generalVariants = new[] { TraitType.Both, TraitType.Positive, TraitType.Negative }
+    .SelectMany(type => new[] { TraitInheritability.Both, TraitInheritability.Inheritable, TraitInheritability.NonInheritable }
+        .SelectMany(inheritability => new[] { true, false }.Select(has => new TraitGeneralPriorityRule { type = type, inheritability = inheritability, has = has })))
+    .ToList();
+string DeclaredBy(Type rule) => rule.GetProperty(nameof(BasePriorityRule.LabelColor))!.DeclaringType?.Name ?? "";
+
+Check("rule label color | a beneficial trait is green, a detrimental one is red", $"{ShowColor(new TraitPriorityRule { trait = known[0] }.LabelColor)} {ShowColor(new TraitPriorityRule { trait = known[1] }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
+Check("rule label color | the trait's own color, the one the trait table names the trait in", $"{ShowColor(new TraitPriorityRule { trait = known[0] }.LabelColor) == ShowColor(TraitDisplay.GetColor(known[0]))} {ShowColor(new TraitPriorityRule { trait = known[1] }.LabelColor) == ShowColor(TraitDisplay.GetColor(known[1]))}", "True True");
+Check("rule label color | the same in «missing»", $"{ShowColor(new TraitPriorityRule { trait = known[0], has = false }.LabelColor)} {ShowColor(new TraitPriorityRule { trait = known[1], has = false }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
+Check("rule label color | a trait whose def did not load is white", ShowColor(new TraitPriorityRule().LabelColor), "1,1,1,1");
+Check("rule label color | the general trait rule is white of every variant", string.Join(" ", generalVariants.Select(rule => ShowColor(rule.LabelColor))), string.Join(" ", Enumerable.Repeat("1,1,1,1", generalVariants.Count)));
+Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "10 kinds: TraitPriorityRule");
+Check("rule label color | the color is the priority lists' own property: the base rule declares it, the trait rule alone overrides it, and no rule is a condition", $"{DeclaredBy(typeof(BasePriorityRule))} {DeclaredBy(typeof(TraitPriorityRule))} {DeclaredBy(typeof(TraitGeneralPriorityRule))} {DeclaredBy(typeof(BondPriorityRule))} {typeof(SpecialListCondition).IsAssignableFrom(typeof(BasePriorityRule))} {typeof(BasePriorityRule).IsAssignableFrom(typeof(SpecialListCondition))}", "BasePriorityRule TraitPriorityRule BasePriorityRule BasePriorityRule False False");
 
 // The rule is its condition narrowed to an age group and a sex. Of the animals 0 and 3 are adult males, 1 and 2 adult
 // females, 4 a young female.
