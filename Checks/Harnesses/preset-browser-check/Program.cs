@@ -705,6 +705,52 @@ confirmingChoiceLater?.Invoke();
 Check($"{SourceRule}: подтверждение вопроса с выбором, пережившего закрытие окна, ничего не применяет — ничего не применено, сообщений нет", (CowState() == stateAtClose, Messages.Shown.Count), (true, 0));
 Find.WindowStack.Windows.Clear();
 
+// An All preset with a slice that names no kind — the element is missing, empty or blank (the file is hand-made or damaged):
+// the slice is skipped, as a kind the game does not know is: no empty label, no option; the other kinds are offered and load.
+KindPreset Nameless(string? defName) => new()
+{
+    AnimalDefName = defName!,
+    Preferences = new PreferenceSettingsPreset { FemalePref = SlaughterPreference.OldestFirst },
+    Priorities = new PrioritySettingsPreset(),
+    ProtectRules = [new ConditionProtectRulePreset { Condition = new PregnancyConditionPreset { Has = true }, KeepCount = 9 }]
+};
+int NamelessOf(PresetEntry entry) => PresetRepository.ReadAllKindsSettings(entry)?.Kinds.Count(slice => string.IsNullOrWhiteSpace(slice.AnimalDefName)) ?? -1;
+
+var namelessOne = SourceFile("NamelessOne", PresetScope.All, AllText(Nameless(null), Slice("Hen", females: SlaughterPreference.YoungestFirst, protectKeep: 5), Slice("Cow"), Slice("Boar")));
+cowSettings.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.OldestFirst);
+Messages.Shown.Clear();
+Open(kindBrowser);
+var namelessOneQuestion = PressLoad(kindBrowser, namelessOne);
+var namelessOneChoice = ChoiceOf(namelessOneQuestion);
+Check($"{SourceRule}: All, где у одной записи нет имени вида, — такой записи в строке нет: пустой подписи среди вариантов нет, остальные виды предложены по имени, выбран текущий вид",
+    (NamelessOf(namelessOne), namelessOneQuestion is Dialog_ConfirmPresetLoad, namelessOneChoice?.Kind is null ? "" : Labels(namelessOneChoice.Kind),
+        namelessOneChoice?.Kind is null || namelessOneChoice.Kind.Labels.Any(label => string.IsNullOrWhiteSpace(label.ToString())), namelessOneChoice?.Kind?.Selected ?? -1),
+    (1, true, $"{boar.LabelCap}|{cow.LabelCap}|{hen.LabelCap}", false, 1));
+namelessOneChoice!.Kind!.Select(2);
+namelessOneQuestion.buttonAAction?.Invoke();
+namelessOneQuestion.Close();
+Check($"{SourceRule}: выбор и загрузка работают и с такой записью в пресете — настройки из среза выбранного вида (Hen), сообщение «Пресет загружен»",
+    (cowSettings.preferenceSettings.femalePref, string.Join("|", Messages.Shown)), (SlaughterPreference.YoungestFirst, "ASM.PresetLoaded"));
+
+// An All preset of such slices only: the game's box without the rows in the windows of a kind, of a list and of a special
+// list; the confirming reports the no-slice, the settings are as before.
+var namelessAll = SourceFile("NamelessAll", PresetScope.All, AllText(Nameless(null), Nameless(""), Nameless(" ")));
+var stateBeforeNameless = CowState();
+Messages.Shown.Clear();
+Open(kindBrowser);
+var namelessAllQuestion = PressLoad(kindBrowser, namelessAll);
+var namelessAllBox = namelessAllQuestion.GetType() == typeof(Dialog_MessageBox);
+namelessAllQuestion.buttonAAction?.Invoke();
+namelessAllQuestion.Close();
+var namelessUntouched = CowState() == stateBeforeNameless && string.Join("|", Messages.Shown) == $"ASM.PresetNoSlice[{cow.LabelCap}]";
+Open(maleBrowser);
+var namelessListBox = PressLoad(maleBrowser, namelessAll).GetType() == typeof(Dialog_MessageBox);
+Open(protectBrowser);
+var namelessSpecialBox = PressLoad(protectBrowser, namelessAll).GetType() == typeof(Dialog_MessageBox);
+Check($"{SourceRule}: All, где записей без имени вида только и есть, — окно вопроса игры без строк в окнах вида, списка и особого списка; подтверждение — «нет среза», настройки прежние",
+    (NamelessOf(namelessAll), namelessAllBox, namelessListBox, namelessSpecialBox, namelessUntouched), (3, true, true, true, true));
+Find.WindowStack.Windows.Clear();
+
 // The root of the preset folders: where the stand-in's Application takes one, the folder checks run; where the property is
 // read-only (the game's own UnityStubs.dll), they are skipped with a line.
 var setRoot = typeof(UnityEngine.Application).GetProperty("persistentDataPath")?.SetMethod;

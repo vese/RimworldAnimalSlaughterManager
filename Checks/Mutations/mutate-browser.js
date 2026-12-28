@@ -7,7 +7,7 @@
 // Since ASM-0010 (M40…) the table breaks the choice of the load source too — the rule «Выбор источника загрузки» of the same
 // spec: the repository, the rows, the choice, the question with the rows and the windows that offer it. The mutations whose
 // line moved in ASM-0010 (M7, M12–M16, M19, M20) say so in their comment.
-//   node mutate-browser.js <worktree> <M1..M53> | --list
+//   node mutate-browser.js <worktree> <M1..M54> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -153,7 +153,9 @@ const mutations = {
   // ---- The window of a list offers no choice for an All preset.
   M52: [priorityBrowser, 'PresetScope.All ? PresetLoadChoice.ForPriorityList(', 'PresetScope.All && false ? PresetLoadChoice.ForPriorityList('],
   // ---- The window of a special list offers no choice for an All preset.
-  M53: [specialBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(', 'false ? PresetLoadChoice.ForSpecialList(']
+  M53: [specialBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(', 'false ? PresetLoadChoice.ForSpecialList('],
+  // ---- Slices of an All preset that name no kind are offered all the same (an empty label and option).
+  M54: [loadChoice, '.Where(slice => HasKindName(slice.AnimalDefName))', '']
 };
 
 if (root && id === '--list') {

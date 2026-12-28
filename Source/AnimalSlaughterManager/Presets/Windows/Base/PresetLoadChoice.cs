@@ -65,10 +65,12 @@ public sealed class PresetLoadChoice
     public static PresetLoadChoice? ForPriorityListOfKind(KindPreset? preset, ThingDef target, RuleBucket bucket) =>
         preset is null || GetNonEmptyBuckets(preset).Count == 0 ? null : new PresetLoadChoice(target, [preset], bucket, false);
 
-    // The choice over the kinds that fit, by name: the row of the kind over them all; null when there is none.
+    // The choice over the kinds that fit, by name: the row of the kind over them all; null when there is none. A slice
+    // without a kind's name — an All preset of a hand-made or damaged file — is skipped, as the load of an All preset skips
+    // a kind the game does not know: it has no name to show and no slice to read.
     private static PresetLoadChoice? ForKinds(IEnumerable<KindPreset> kinds, ThingDef target, RuleBucket? bucket) // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
     {
-        List<KindPreset> ordered = [.. kinds.OrderBy(kind => GetKindLabel(kind.AnimalDefName).ToString())];
+        List<KindPreset> ordered = [.. kinds.Where(slice => HasKindName(slice.AnimalDefName)).OrderBy(kind => GetKindLabel(kind.AnimalDefName).ToString())];
 
         return ordered.Count == 0 ? null : new PresetLoadChoice(target, ordered, bucket, true);
     }
@@ -157,4 +159,8 @@ public sealed class PresetLoadChoice
 
         return def != null ? def.LabelCap : defName;
     }
+
+    /// <summary>Whether the slice names its kind: an All preset is read by that name, and the name is the row's label. A
+    /// missing, empty or blank name is no name.</summary>
+    private static bool HasKindName(string? defName) => !string.IsNullOrWhiteSpace(defName);
 }
