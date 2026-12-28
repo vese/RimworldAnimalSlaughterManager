@@ -1,8 +1,10 @@
-// Breaks one line of the shared preset browser on purpose — the rules «Чтение папок пресетов» and «Подтверждение
-// загрузки пресета» of Specs/presets.md: a harness that stays green on a broken build is no check. The caller backs the
+// Breaks one line of the preset windows on purpose — the rules «Чтение папок пресетов» and «Подтверждение
+// загрузки пресета» of Specs/presets.md and, since ASM-0044 (M29…), its window rules «Скоупы окна», «Метки чужих скоупов»,
+// «SpecialList», «Перезапись», «Удаление», «Имя файла», «Вид без пола» и «Нет среза»: a harness that stays green on a broken
+// build is no check. The caller backs the
 // file up and restores it. A mutation is a literal found once in its file, or a regular expression (it may then span
 // lines; the tree is CRLF).
-//   node mutate-browser.js <worktree> <M1..M28> | --list
+//   node mutate-browser.js <worktree> <M1..M39> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -17,6 +19,13 @@ const refusing = 'ASMKeys.No.Translate(), null, null, false, null, delegate { })
 const loadedReport = /            Messages\.Message\(string\.Format\(ASMKeys\.PresetLoaded\.Translate\(\), entry\.name\), MessageTypeDefOf\.TaskCompletion, false\);\r?\n/;
 const closingQuestion = 'loadQuestion?.Close(doCloseSound: false);';
 const safeguard = 'if (!IsOnStack())';
+
+// The files of the window rules (ASM-0044).
+const kindBrowser = 'Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs';
+const priorityBrowser = 'Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs';
+const specialBrowser = 'Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs';
+const entry = 'Source/AnimalSlaughterManager/Presets/Models/PresetEntry.cs';
+const saveRow = 'Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs';
 
 const mutations = {
   // A frame reads the folders itself — the window as it was before the rule.
@@ -76,7 +85,28 @@ const mutations = {
   // The safeguard is upside down: the confirming of an open window applies nothing.
   M27: [browser, safeguard, 'if (IsOnStack())'],
   // The stack is read wrong: any other window on it passes for this one.
-  M28: [browser, 'if (stack[i] == this)', 'if (stack[i] != this)']
+  M28: [browser, 'if (stack[i] == this)', 'if (stack[i] != this)'],
+  // ---- ASM-0044: the window rules of Specs/presets.md in the real windows (the second block of preset-browser-check).
+  // ---- Перезапись: a preset of another scope or bucket can be overwritten.
+  M29: [kindBrowser, 'protected override bool CanOverwrite(PresetEntry entry) => entry.scope == PresetScope.Kind && HasData;', 'protected override bool CanOverwrite(PresetEntry entry) => HasData;'],
+  M30: [priorityBrowser, 'entry.scope == PresetScope.PriorityList && entry.bucket == folder && HasData;', 'entry.scope == PresetScope.PriorityList && HasData;'],
+  // ---- Удаление: a preset of the context's own scope is not deletable.
+  M31: [entry, 'public bool DeletableFrom(PresetScope context) => scope >= context;', 'public bool DeletableFrom(PresetScope context) => scope > context;'],
+  // ---- SpecialList: a preset of the other list is listed.
+  M32: [specialBrowser, 'protected override bool CanApply(PresetEntry entry) => entry.scope != PresetScope.SpecialList || entry.bucket == SpecialListPresetBuckets.GetBucket(list);', 'protected override bool CanApply(PresetEntry entry) => true;'],
+  // ---- Скоупы окна: the window of a kind offers its own scope alone.
+  M33: [kindBrowser, 'protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.Kind, PresetScope.All];', 'protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.Kind];'],
+  // ---- Метки чужих скоупов: the bucket of a list preset and the scope of an All row are not marked.
+  M34: [priorityBrowser, 'return KindPrioritySettings.GetTitle(kind, other);', 'return null;'],
+  M35: [kindBrowser, /    protected override string\? GetRowMark\(PresetEntry entry\) =>\r?\n        entry\.scope == PresetScope\.All \? ASMKeys\.PresetAllMark\.Translate\(\) : null;\r?\n/, '    protected override string? GetRowMark(PresetEntry entry) => null;\r\n'],
+  // ---- Имя файла: the characters of the game's list stay in the name.
+  M36: [saveRow, 'if (invalidNameChars.Contains(c))', 'if (false)'],
+  // ---- Перезапись: the overwrite is not reported.
+  M37: [browser, /        Messages\.Message\(string\.Format\(ASMKeys\.PresetOverwritten\.Translate\(\), e\.name\), MessageTypeDefOf\.TaskCompletion, false\);\r?\n/, ''],
+  // ---- Вид без пола: the title of the list window of a kind without a sex names a bucket of a kind with a sex.
+  M38: [priorityBrowser, 'targetLabel = KindPrioritySettings.GetTitle(kind, bucket);', 'targetLabel = ASMKeys.AdultMales.Translate();'],
+  // ---- Нет среза: a preset without a slice is applied all the same.
+  M39: [kindBrowser, /        if \(kd == null\)\r?\n        \{\r?\n            return false;\r?\n        \}\r?\n/, '']
 };
 
 if (root && id === '--list') {

@@ -43,6 +43,9 @@
   <ASM.OverwritePreset>Overwrite</ASM.OverwritePreset>
   <ASM.ConfirmGlobalChange>Change the age-based slaughter order for "{0}"? It changes for every kind whose order in all of its animal groups matches the common one. The settings of kinds with a different slaughter order stay as they are.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Don't show this again</ASM.ConfirmGlobalChangeDontShowAgain>
+  <ASM.ConfirmGlobalChangeReached>Applies to kinds ({0}):</ASM.ConfirmGlobalChangeReached>
+  <ASM.ConfirmGlobalChangeNotReached>Does not apply to kinds ({0}):</ASM.ConfirmGlobalChangeNotReached>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Kinds without slaughter settings: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Overwrite preset '{0}'?</ASM.ConfirmOverwrite>
   <ASM.ConfirmLoadPreset>Load preset '{0}'? {1} will be replaced by this preset.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Preset overwritten: {0}</ASM.PresetOverwritten>
