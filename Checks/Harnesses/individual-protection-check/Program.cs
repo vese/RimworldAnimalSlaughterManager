@@ -8,9 +8,8 @@
 // the protection stays with the animal that left for another map, for a caravan, for a new map in place of the old one;
 // lifted on one map — lifted everywhere. «Не забивать», «Вне лимитов»: the protected animal is in neither list and
 // holds no place in a limit. «Переключение»: the click protects and lifts and tells the list of the map stale; the gizmo
-// (isActive, its label) and the column's checkbox (GetValue, SetValue) show that one state. «Мод активен»: the mod's
-// list stands in for the game's on a map with a protected animal — on that map alone. «Только животные»: the gizmo and
-// the checkbox are offered to the player's animal on a map alone. The gizmo patch's postfix and the column's worker are
+// (isActive, its label) and the column's checkbox (GetValue, SetValue) show that one state. «Только животные»: the gizmo
+// and the checkbox are offered to the player's animal on a map alone. The gizmo patch's postfix and the column's worker are
 // asked as the game asks them, without Harmony; their drawing and their click, the place of the column on the tab, the
 // arrival of a caravan and of a gravship — in the game alone (Checks/lua/protection-travel.lua).
 // The game's assembly is a stand-in (asm-stub): Game makes its components as the game's does (Game.cs there), the game's
@@ -495,6 +494,7 @@ Check("animals only | the gizmo: an animal of another faction gets none", CountT
 Check("animals only | the gizmo: an animal off the maps gets none", CountToggles(inCaravan), 0);
 Check("animals only | the column: the checkbox for the player's animal on the map", HasCheckbox(tabCow), true);
 Check("animals only | the column: none for a human colonist", HasCheckbox(colonist), false);
+Check("animals only | the column: none for a mechanoid", HasCheckbox(mech), false);
 Check("animals only | the column: none for an animal of another faction", HasCheckbox(stranger), false);
 Check("animals only | the column: none for an animal off the maps", HasCheckbox(inCaravan), false);
 
