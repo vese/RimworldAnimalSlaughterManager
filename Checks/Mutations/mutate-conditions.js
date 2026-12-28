@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M6>
+//   node mutate-conditions.js <worktree> <M1..M8>
 const fs = require('fs');
 const path = require('path');
 
@@ -10,6 +10,7 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const set = core + 'Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const rule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const legacy = ats + 'Legacy/TraitProtectRule.cs';
+const kind = core + 'Settings/KindSettings/KindSettings.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once, or a regular expression).
 // M4 and M6 break WithConditions, the rules that take a replaced condition's place: they broke ConditionReplacements.cs
@@ -21,10 +22,14 @@ const mutations = {
     M4: [rule, ['var copy = (ConditionSpecialRule)Copy();', 'var copy = this;']],
     M5: [rule, [/^        && genderScope\.Matches\(pawn\)\r?\n/m, '']],
     M6: [rule, [/^            copy\.condition = condition;\r?\n/m, '']],
+    // M7 and M8 drop the filter that leaves out a rule whose condition named a def this game lacks — the list's preset
+    // and the kind's (special-conditions-check, «Неразрешившиеся def'ы в пресете»).
+    M7: [set, ['OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'OfType<T>().Where(r => r.WorksForKind(kind))];']],
+    M8: [kind, ['ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'ToProtectRule()).Where(r => r.WorksForKind(kind))];']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M6>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M8>');
     process.exit(2);
 }
 
