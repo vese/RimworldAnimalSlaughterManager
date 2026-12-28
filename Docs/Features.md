@@ -129,7 +129,7 @@ flowchart TB
 
 ## Мод: настройки
 
-Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`.
+Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -138,8 +138,8 @@ flowchart TB
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionStore — хранилище защиты игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
-        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
-        GSS["Settings/Gravship/<br/>GravshipSettingsStore — запас перелёта гравикорабля:<br/>копия настроек карты взлёта · stock · Capture · Apply · ExposeData<br/>GravshipSettingsHelper — CaptureFrom · ApplyTo<br/>Common/: GravshipSettingsMode"]
+        GC["Settings/ASM_GameComp.cs<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
+        GSS["Settings/Gravship/<br/>GravshipSettingsStore — запас перелёта гравикорабля:<br/>копия настроек забоя карты взлёта · stock · Capture · Apply · ExposeData<br/>GravshipSettingsHelper — TakeStock · KeepOrDropStock · DropStock · CaptureFrom · ApplyTo<br/>Common/: GravshipSettingsMode"]
         IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>Protection · IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, таблица менеджера, гизмо и колонка"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]

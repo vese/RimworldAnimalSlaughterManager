@@ -2,7 +2,7 @@
 # Runs every mutation of mutate-gravship.js against the gravship-settings harness: each must turn it red — of the stock of a gravship
 # gravship flight: what the launch takes, what each mode replaces, the stock spent, the stock a copy, the mode by default.
 #   bash mutate-gravship.sh <worktree> <asm-tools> [1.6|1.7] [harness] [extra dotnet run arguments...]
-# MUTATIONS="M143 M144" runs those mutations only. The stand-ins of the version are built first. The three files of the
+# MUTATIONS="M143 M144" runs those mutations only. The stand-ins of the version are built first. The four files of the
 # mutations are backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at
 # the end.
 # The last line is `mutate-gravship <version>: caught N, not caught M`; exit code 0 only when every mutation is
@@ -28,7 +28,7 @@ if [ $# -lt 4 ]; then shift $#; else shift 4; fi
 unity="C:/Program Files (x86)/Steam/steamapps/common/RimWorld/UnityStubs.dll"
 C="$W/Source/AnimalSlaughterManager"
 K="$C/AnimalsTab/SlaughterManager/KindSlaughterSettings"
-FILES=("$C/Settings/Gravship/GravshipSettingsStore.cs" "$C/Settings/Gravship/GravshipSettingsHelper.cs" "$C/System/ASMSettings.cs")
+FILES=("$C/Settings/Gravship/GravshipSettingsStore.cs" "$C/Settings/Gravship/GravshipSettingsHelper.cs" "$C/Settings/ASM_GameComp.cs" "$C/System/ASMSettings.cs")
 caught=0
 survived=0
 

@@ -23,19 +23,6 @@ namespace Verse
         /// </summary>
         public static List<(Rect rect, string label, bool ticked)> LabeledChecks { get; } = new();
 
-        /// <summary>
-        /// The button of a row of the game (the dropdown of a row draws its button with it, Ui/Dropdown.cs) and the
-        /// label. Nothing is drawn: the button records its label among what the frame drew (Listing_Standard.Drawn, as
-        /// "button <label>") and tells the click queued on its label (Clicks), as the listing's own button does; the label
-        /// records nothing — the order of the frame is told by the boxes and the buttons.
-        /// </summary>
-        public static bool ButtonText(Rect rect, string label, bool drawBackground = true, bool doMouseoverSound = true, bool active = true, TextAnchor? overrideTextAnchor = null)
-        {
-            Listing_Standard.Drawn.Add($"button {label}");
-
-            return Listing_Standard.Clicks.Remove(label);
-        }
-
         public static bool ButtonText(Rect rect, TaggedString label, bool drawBackground = true, bool doMouseoverSound = true, bool active = true, TextAnchor? overrideTextAnchor = null) =>
             ButtonText(rect, (string)label, drawBackground, doMouseoverSound, active, overrideTextAnchor);
 
@@ -58,36 +45,21 @@ namespace Verse
         /// </summary>
         public static List<(Rect Rect, string Label)> Buttons { get; } = new();
 
+        /// <summary>
+        /// The text button of a row of the game — the dropdown of a row draws its button with it (Ui/Dropdown.cs), the
+        /// vanilla "Manage auto-slaughter" one of the Animals tab and the slaughter manager's. Nothing is drawn: the button
+        /// remembers its rect and its label (Buttons), tells its label among what the frame drew (Listing_Standard.Drawn,
+        /// as "button <label>") and answers the click queued on its label — in Clicks or in the listing's own list
+        /// (Listing_Standard.Clicks) — as the mouse does in the game on the frame of the click.
+        /// </summary>
         public static bool ButtonText(Rect rect, string label, bool drawBackground = true, bool doMouseoverSound = true, bool active = true, TextAnchor? overrideTextAnchor = null)
         {
             Buttons.Add((rect, label));
+            Listing_Standard.Drawn.Add($"button {label}");
 
-            return Clicks.Remove(label);
+            bool pressed = Clicks.Remove(label);
+
+            return Listing_Standard.Clicks.Remove(label) || pressed;
         }
-    }
-
-    public readonly struct TipSignal
-    {
-        public TipSignal(string text, int priority = -1)
-        {
-            Text = text;
-        }
-
-        public string? Text { get; }
-
-        public static implicit operator TipSignal(string text) => new(text);
-
-        public static implicit operator TipSignal(TaggedString tagged) => new(tagged.RawText);
-    }
-
-    public static class TooltipHandler
-    {
-        /// <summary>The texts of the tooltips the frame hung, in the order of the frame; the rects are not kept — a table
-        /// that judges a placing of its own asks the widgets for their rects.</summary>
-        public static List<string?> Tips { get; } = new();
-
-        public static void TipRegion(Rect rect, TipSignal tip) => Tips.Add(tip.Text);
-
-        public static void TipRegion(Rect rect, string text, int priority = -1) => Tips.Add(text);
     }
 }

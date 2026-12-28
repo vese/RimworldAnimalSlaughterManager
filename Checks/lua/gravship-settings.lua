@@ -5,7 +5,8 @@
 --   node Checks/run-game-check.mjs --scenario gravship-settings.lua --manual
 --   (--version 1.6 for the 1.6 assemblies; the game in English)
 -- The phases, each ending with its own "N checks, M failures" (the runner sums them):
---   mode    (3)  the mod's settings are read and hold the field gravshipSettingsMode with one of its three values; the
+--   mode    (3)  the mod's settings are read and hold the field gravshipSettingsMode with one of its three values - or no
+--                field at all, which is B (the game writes no value equal to the default); the
 --                window of the mod's settings opens on the stack with the row of the mode (its look is for the eye) and
 --                closes; the running mods are listed - whether Odyssey is among them is printed;
 --   before  (1)  on the launch map, before the takeoff: the mode and the map summary are printed; by hand - give the map
@@ -26,7 +27,7 @@ local FIELD = "gravshipSettingsMode"
 local WINDOW = "RimWorld.Dialog_ModSettings"
 
 -- @phase mode
--- 1. the mod's settings hold the field of the mode, with one of its three values.
+-- 1. the mod's settings hold the field of the mode, with one of its three values - or no field, which is B.
 local settings = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local mode = "?"
 if settings.result.success == true then
@@ -46,9 +47,12 @@ if settings.result.success == true then
         end
     end
 end
+if settings.result.success == true and fieldName == "none" then
+    mode = "StayWithMap"
+end
 checks = checks + 1
-if settings.result.success == true and fieldName == FIELD and mode ~= "?" then
-    rb.print("ok mode read: " .. FIELD .. " = " .. mode .. " (StayWithMap is B, Carry is A, CarryToNewMap is C)")
+if settings.result.success == true and (fieldName == FIELD or mode == "StayWithMap") and mode ~= "?" then
+    rb.print("ok mode read: " .. FIELD .. " = " .. mode .. (fieldName == "none" and " (no field in the file: B)" or "") .. " (StayWithMap is B, Carry is A, CarryToNewMap is C)")
 else
     failures = failures + 1
     rb.print("FAIL mode read: field " .. fieldName .. ", value " .. mode .. "; " .. (settings.result.message or (settings.message or "no message")))
@@ -96,18 +100,27 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- note them; take off with the gravship (a gravengine on substructure, "Start gravship launch").
 local settingsB = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local modeB = "?"
+local foundB = false
 if settingsB.result.success == true then
     for _, f in ipairs(settingsB.result.root.children or {}) do
-        if f.name == FIELD and (f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap") then
-            modeB = f.value
+        if f.name == FIELD then
+            foundB = true
+
+            if f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap" then
+                modeB = f.value
+            end
         end
     end
+end
+
+if settingsB.result.success == true and not foundB then
+    modeB = "StayWithMap"
 end
 local summaryB = rb.call("rimworld/get_map_summary", {})
 local mapsB = summaryB.result.mapCount or "?"
 checks = checks + 1
 if settingsB.result.success == true and modeB ~= "?" then
-    rb.print("ok before the takeoff: mode " .. modeB .. ", maps " .. mapsB)
+    rb.print("ok before the takeoff: mode " .. modeB .. (foundB and "" or " (no field in the file: B)") .. ", maps " .. mapsB)
 else
     failures = failures + 1
     rb.print("FAIL before the takeoff: mode " .. modeB)
@@ -120,16 +133,25 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- whatever the mode was. By hand: save and load here (the stock is to survive the load: the landing map still gets it).
 local settingsF = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local modeF = "?"
+local foundF = false
 if settingsF.result.success == true then
     for _, f in ipairs(settingsF.result.root.children or {}) do
-        if f.name == FIELD and (f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap") then
-            modeF = f.value
+        if f.name == FIELD then
+            foundF = true
+
+            if f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap" then
+                modeF = f.value
+            end
         end
     end
 end
+
+if settingsF.result.success == true and not foundF then
+    modeF = "StayWithMap"
+end
 checks = checks + 1
 if settingsF.result.success == true and modeF ~= "?" then
-    rb.print("ok in flight: mode " .. modeF .. " - the landing goes by the mode at the landing")
+    rb.print("ok in flight: mode " .. modeF .. (foundF and "" or " (no field in the file: B)") .. " - the landing goes by the mode at the landing")
 else
     failures = failures + 1
     rb.print("FAIL in flight: mode " .. modeF)
@@ -142,18 +164,27 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- Mode B (StayWithMap): the landing map's own settings stay. Mode C (CarryToNewMap): replaced on a new map alone.
 local settingsA = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local modeA = "?"
+local foundA = false
 if settingsA.result.success == true then
     for _, f in ipairs(settingsA.result.root.children or {}) do
-        if f.name == FIELD and (f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap") then
-            modeA = f.value
+        if f.name == FIELD then
+            foundA = true
+
+            if f.value == "StayWithMap" or f.value == "Carry" or f.value == "CarryToNewMap" then
+                modeA = f.value
+            end
         end
     end
+end
+
+if settingsA.result.success == true and not foundA then
+    modeA = "StayWithMap"
 end
 local summaryA = rb.call("rimworld/get_map_summary", {})
 local mapsA = summaryA.result.mapCount or "?"
 checks = checks + 1
 if settingsA.result.success == true and modeA ~= "?" then
-    rb.print("ok after the landing: mode " .. modeA .. ", maps " .. mapsA)
+    rb.print("ok after the landing: mode " .. modeA .. (foundA and "" or " (no field in the file: B)") .. ", maps " .. mapsA)
 else
     failures = failures + 1
     rb.print("FAIL after the landing: mode " .. modeA)
