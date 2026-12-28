@@ -108,8 +108,6 @@ string ShowRule(ISpecialRule rule) => rule switch
 
 string ShowSettings(SpecialRulesSettings settings) => string.Join(", ", settings.protectRules.rules.Select(ShowRule)) + " || " + string.Join(", ", settings.forceCullRules.rules.Select(ShowRule));
 
-TraitPriorityRule Has(HediffDef trait) => new() { has = true, trait = trait };
-
 Console.WriteLine("a save of the current format");
 var saved = new SpecialRulesSettings();
 saved.protectRules.Add([new ConditionProtectRule { condition = new DiseaseCondition { has = false, disease = flu }, keepCount = 3, ageScope = AgeScope.Adult, genderScope = GenderScope.Female }]);
