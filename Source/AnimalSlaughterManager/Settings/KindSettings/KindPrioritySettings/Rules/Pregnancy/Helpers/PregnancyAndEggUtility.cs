@@ -13,7 +13,7 @@ public static class PregnancyAndEggUtility
 {
     private static readonly FieldInfo? EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
 
-    // The egg progress fails for every pawn or for none; one report is enough.
+    // The egg progress fails for every pawn or for none; one report is enough — it names the map of the first animal.
     private static bool eggProgressReported;
 
     // "Pregnant" for slaughter purposes: a mammal with the Pregnant hediff, or an egg-layer
@@ -69,7 +69,7 @@ public static class PregnancyAndEggUtility
 
         if (EggProgressField == null)
         {
-            ReportEggProgress("CompEggLayer.eggProgress is not found");
+            ReportEggProgress(p, "CompEggLayer.eggProgress is not found");
             return 0f;
         }
 
@@ -79,12 +79,13 @@ public static class PregnancyAndEggUtility
         }
         catch (Exception ex)
         {
-            ReportEggProgress($"it could not be read: {ex}");
+            ReportEggProgress(p, $"it could not be read: {ex}");
             return 0f;
         }
     }
 
-    private static void ReportEggProgress(string what)
+    // One line for the whole session, with the animal's map: outside the maps the animal has none, and the line goes without it.
+    private static void ReportEggProgress(Pawn? p, string what)
     {
         if (eggProgressReported)
         {
@@ -92,6 +93,6 @@ public static class PregnancyAndEggUtility
         }
 
         eggProgressReported = true;
-        Log.Error($"[ASM] The progress of a forming egg reads as 0 — {what}; pregnant egg-layers keep no \"closest to birth first\" order.");
+        LogHelper.Error(p?.Map, $"The progress of a forming egg reads as 0 — {what}; pregnant egg-layers keep no \"closest to birth first\" order.");
     }
 }

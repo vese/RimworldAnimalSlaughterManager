@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-pregnant.js against the pregnant-flag harness: each must turn it red — of the vanilla
 # flag of the pregnant against the mod's records (PregnantSlaughterSettings, its helper of the vanilla window, the
-# component's FinalizeInit, the answer to Notify_ConfigChanged and the map the root settings hand down for the log).
+# component's FinalizeInit, the answer to Notify_ConfigChanged and the map the root settings hand down for the log) and,
+# since ASM-0046, of the row of the manager's table: the rows' order, the indicator of the name, a count over its limit,
+# the kind away from the map and the egg (SlaughterRowHelper, SlaughterTable), the kind set up by priorities
+# (SlaughterSettings) and the two protection counts (SlaughterListBuilder).
 #   bash Checks/Mutations/mutate-pregnant.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's files are
 # backed up and restored (on an interrupt too); the assemblies are rebuilt from the files at the end.
@@ -24,6 +27,10 @@ FILES=(
   "$C/Slaughter/Patches/Patch_Notify.cs"
   "$C/Settings/SlaughterSettings.cs"
   "$C/Settings/PregnantSlaughter/PregnantSlaughterToggleHelper.cs"
+  "$C/AnimalsTab/SlaughterManager/Elements/SlaughterRowHelper.cs"
+  "$C/AnimalsTab/SlaughterManager/Elements/SlaughterTable.cs"
+  "$C/AnimalsTab/SlaughterManager/Elements/SlaughterTableRow.cs"
+  "$C/Slaughter/SlaughterListBuilder.cs"
 )
 caught=0
 survived=0

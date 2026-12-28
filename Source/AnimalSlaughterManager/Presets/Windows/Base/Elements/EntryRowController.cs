@@ -3,14 +3,14 @@ using Verse;
 
 namespace ASM;
 
-/// <summary>The row's policy from the browser: the marks and gating, the apply, overwrite and delete actions.</summary>
+/// <summary>The row's policy from the browser: the marks and gating, the load (asked first), overwrite and delete actions.</summary>
 internal sealed class EntryRowController(
     Func<PresetEntry, string?> getMark,
     Func<PresetEntry, string?> getTip,
     Func<PresetEntry, bool> canOverwrite,
     Func<PresetEntry, bool> canDelete,
     Func<PresetEntry, string> getConfirmDeleteText,
-    Func<PresetEntry, bool> apply,
+    Action<PresetEntry> load,
     Action<PresetEntry> overwrite,
     Action<PresetEntry> delete,
     TaggedString targetLabel,
@@ -21,7 +21,9 @@ internal sealed class EntryRowController(
     public Func<PresetEntry, bool> CanOverwrite => canOverwrite;
     public Func<PresetEntry, bool> CanDelete => canDelete;
     public Func<PresetEntry, string> GetConfirmDeleteText => getConfirmDeleteText;
-    public Func<PresetEntry, bool> Apply => apply;
+
+    /// <summary>The row's Load: asks first — only the confirming applies the preset.</summary>
+    public Action<PresetEntry> Load => load;
     public Action<PresetEntry> Overwrite => overwrite;
     public Action<PresetEntry> Delete => delete;
     public TaggedString TargetLabel => targetLabel;

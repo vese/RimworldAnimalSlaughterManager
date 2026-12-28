@@ -12,8 +12,7 @@ namespace ASM;
 /// "don't show again" box.
 /// Confirmed with the box ticked, it turns the asking off (ASMSettings.confirmGlobalChange) and writes the mod's
 /// settings at once: the game writes them only where they are asked for, and this window is not the mod's settings
-/// window. The mod's settings window turns the asking back on. The window that opened the asking closes it with
-/// itself (Dialog_KindSlaughterSettings.PreClose).
+/// window. The mod's settings window turns the asking back on.
 /// </summary>
 public class Dialog_ConfirmGlobalChange : Dialog_MessageBox
 {
