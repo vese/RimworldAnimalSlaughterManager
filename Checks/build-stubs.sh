@@ -13,12 +13,12 @@ case "$v" in
   1.6)
     # unity-stub too: preset-check and preset-browser-check take Unity's types from the stand-in on 1.6 (on 1.7 - from
     # the game's own UnityStubs.dll)
-    stubs="unity-stub asm-stub ats-stub"
+    stubs="unity-stub asm-stub ats-stub ag-stub"
     ;;
   1.7)
     unity="$(env_value RIMWORLD_GAME_DIR)"
     [ -n "$unity" ] || { echo "RIMWORLD_GAME_DIR is not set in .env: the 1.7 stand-ins need UnityStubs.dll of the game"; exit 2; }
-    stubs="unity-stub asm-stub17 ats-stub17"
+    stubs="unity-stub asm-stub17 ats-stub17 ag-stub17"
     props=("-p:UnityStubsReal=$(cygpath -m "$unity")/UnityStubs.dll")
     ;;
   *)

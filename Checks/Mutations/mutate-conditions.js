@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M17>
+//   node mutate-conditions.js <worktree> <M1..M22>
 const fs = require('fs');
 const path = require('path');
 
@@ -10,6 +10,7 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const set = core + 'Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const rule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const legacy = ats + 'Legacy/TraitProtectRule.cs';
+const kind = core + 'Settings/KindSettings/KindSettings.cs';
 const builder = core + 'Slaughter/SlaughterListBuilder.cs';
 const repository = core + 'Presets/PresetRepository.cs';
 const tab = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/';
@@ -25,10 +26,16 @@ const mutations = {
     M4: [rule, ['var copy = (ConditionSpecialRule)Copy();', 'var copy = this;']],
     M5: [rule, [/^        && genderScope\.Matches\(pawn\)\r?\n/m, '']],
     M6: [rule, [/^            copy\.condition = condition;\r?\n/m, '']],
+    // M7 and M8 drop the filter that leaves out a rule whose condition named a def this game lacks — the list's preset
+    // and the kind's (special-conditions-check, «Неразрешившиеся def'ы в пресете»).
+    M7: [set, ['OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'OfType<T>().Where(r => r.WorksForKind(kind))];']],
+    M8: [kind, ['ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'ToProtectRule()).Where(r => r.WorksForKind(kind))];']],
     // M9-M12 break the slaughter list's keeping of the protected animals, M13 the pregnancy entry of the add menus,
-    // M14 and M15 the kind's slice of a preset, M16 and M17 the tab's notices and the add menus of its lists
-    // (special-conditions-check, «Защищённых не бьют», «Защита сильнее», «Пункт «Беременность» меню условий»,
-    // «Срез из пресета вида», «Общая вкладка»).
+    // M14 and M15 the kind's slice of a preset, M16 and M17 the tab's notices and the add menus of its lists, M18 and
+    // M19 the pregnancy entry itself and the rule it adds, M20 the asking of the sources for the entries of the tab's
+    // add menus, M21 the protection of an animal under two rules, M22 the force-cull rules' filling of the slaughter
+    // list (special-conditions-check, «Несколько правил», «Защищённых не бьют», «Защита сильнее»,
+    // «Пункт «Беременность» меню условий», «Срез из пресета вида», «Общая вкладка»).
     M9: [builder, [/^        && !IndividualProtectionHelper\.IsProtected\(pawn\)\r?\n        && !protectedPawns\.Contains\(pawn\);/m, '        && !IndividualProtectionHelper.IsProtected(pawn);']],
     M10: [builder, ['bucket.ProtectedCount++;', 'bucket.ProtectedCount += 2;']],
     M11: [builder, ['CanAutoSlaughterNow(pawn, protectedPawns) && rules.Any(r => r.Matches(pawn))', 'AutoSlaughterManager.CanAutoSlaughterNow(pawn) && rules.Any(r => r.Matches(pawn))']],
@@ -38,10 +45,15 @@ const mutations = {
     M15: [repository, ['ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);', 'ReadAllKindsSettings(file)?.Kinds.FirstOrDefault();']],
     M16: [tab + 'SpecialSettingsTab.cs', ['.Where(source => !source.Available)', '']],
     M17: [tab + 'SpecialRulesListSection.cs', ['.Where(source => source.Available)', '']],
+    M18: [pregnancy, [/^ {12}options\.Add\(new FloatMenuOption\(ASMKeys\.CondGeneralPregnancy\.Translate\(\), \(\) => addCondition\(new PregnancyCondition \{ has = true \}\)\)\);\r?\n/m, '']],
+    M19: [pregnancy, ['addCondition(new PregnancyCondition { has = true })', 'addCondition(new PregnancyCondition { has = false })']],
+    M20: [tab + 'SpecialRulesListSection.cs', [/^ {12}source\.AddRuleOptions\(options, rules\.List, animalDef, added => rules\.Add\(added\.OfType<T>\(\)\)\);\r?\n/m, '']],
+    M21: [builder, ['result.AddRange(rule.SelectProtected(kindPawns));', 'result.AddRange(rule.SelectProtected(kindPawns.Where(p => !result.Contains(p)).ToList()));']],
+    M22: [builder, [/^ {20}slaughterList\.Add\(pawn\);\r?\n/m, '']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M17>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M22>');
     process.exit(2);
 }
 

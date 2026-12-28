@@ -10,7 +10,6 @@ const core = 'Source/AnimalSlaughterManager/';
 const window = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/';
 const helper = window + 'Tabs/GeneralSettings/GlobalSettingsChangeHelper.cs';
 const dialog = window + 'Dialog_ConfirmGlobalChange.cs';
-const kindWindow = window + 'Dialog_KindSlaughterSettings.cs';
 const settings = core + 'System/ASMSettings.cs';
 
 const mutations = {
@@ -31,8 +30,9 @@ const mutations = {
   M15: [settings, '"confirmGlobalChange", true)', '"confirmGlobalChanged", true)'],
   M16: [dialog, / {16}ASMMod\.Settings\.Write\(\);\r?\n/, ''],
   M17: [dialog, / {16}ASMMod\.Settings\.Write\(\);\r?\n {12}\}/, '            }\n            ASMMod.Settings.Write();'],
-  M18: [kindWindow, / {8}for \(var i = Find\.WindowStack\.Count - 1; i >= 0; i--\)\r?\n {8}\{\r?\n {12}if \(Find\.WindowStack\[i\] is Dialog_ConfirmGlobalChange asking\)\r?\n {12}\{\r?\n {16}asking\.Close\(doCloseSound: false\);\r?\n {12}\}\r?\n {8}\}\r?\n/, ''],
-  M19: [kindWindow, 'asking.Close(doCloseSound: false);', 'asking.Close();'],
+  // M18 and M19 broke the closing of the asking by the window that opened it — its loop in
+  // Dialog_KindSlaughterSettings.PreClose; both left with that closing (ASM-0101): the scenario was unreachable —
+  // while the asking is open, the map cannot be changed.
   // The row of the box over the buttons (the placing is judged by the rects the stand-ins remember):
   M20: [dialog, 'base.DoWindowContents(inRect);', 'base.DoWindowContents(new Rect(inRect.x, inRect.y, inRect.width, inRect.height - BoxRowGap - BoxRowHeight));'],
   M21: [dialog, 'inRect.height - ButtonHeight - BoxRowGap - BoxRowHeight', 'inRect.height'],
