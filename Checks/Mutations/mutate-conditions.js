@@ -10,6 +10,7 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const set = core + 'Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const rule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const legacy = ats + 'Legacy/TraitProtectRule.cs';
+const kind = core + 'Settings/KindSettings/KindSettings.cs';
 const builder = core + 'Slaughter/SlaughterListBuilder.cs';
 const repository = core + 'Presets/PresetRepository.cs';
 const tab = core + 'AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/';
@@ -25,6 +26,10 @@ const mutations = {
     M4: [rule, ['var copy = (ConditionSpecialRule)Copy();', 'var copy = this;']],
     M5: [rule, [/^        && genderScope\.Matches\(pawn\)\r?\n/m, '']],
     M6: [rule, [/^            copy\.condition = condition;\r?\n/m, '']],
+    // M7 and M8 drop the filter that leaves out a rule whose condition named a def this game lacks — the list's preset
+    // and the kind's (special-conditions-check, «Неразрешившиеся def'ы в пресете»).
+    M7: [set, ['OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'OfType<T>().Where(r => r.WorksForKind(kind))];']],
+    M8: [kind, ['ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];', 'ToProtectRule()).Where(r => r.WorksForKind(kind))];']],
     // M9-M12 break the slaughter list's keeping of the protected animals, M13 the pregnancy entry of the add menus,
     // M14 and M15 the kind's slice of a preset, M16 and M17 the tab's notices and the add menus of its lists
     // (special-conditions-check, «Защищённых не бьют», «Защита сильнее», «Пункт «Беременность» меню условий»,

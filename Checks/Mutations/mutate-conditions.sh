@@ -79,6 +79,8 @@ M3 $W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Legacy/Trait
 M4 $R
 M5 $R
 M6 $R
+M7 $S/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
+M8 $S/Settings/KindSettings/KindSettings.cs
 M9 $S/Slaughter/SlaughterListBuilder.cs
 M10 $S/Slaughter/SlaughterListBuilder.cs
 M11 $S/Slaughter/SlaughterListBuilder.cs
