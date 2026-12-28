@@ -57,6 +57,10 @@ namespace Verse
         // the mod's one itself.
         public List<MapComponent> components = new();
 
+        // Vanilla's Map.Parent (Verse/Map.cs: info.parent — RimWorld.Planet.MapParent); a harness gives it by hand, or
+        // leaves it null: a map without a parent.
+        public RimWorld.Planet.MapParent? Parent { get; set; }
+
         // Vanilla's lookup: the first component of the asked type, null when the map has none — the game's own loop
         // (Map.GetComponent<T>, Verse/Map.cs:1205), not OfType().FirstOrDefault(): the stand-in must not allocate where the
         // game does not (alert-maps-check counts the bytes of a repeated ask of the alert's list).
@@ -161,7 +165,7 @@ namespace RimWorld
         public int GetDirectRelationsCount(PawnRelationDef def, Predicate<Pawn>? predicate = null) => Counts.TryGetValue(def, out int count) ? count : 0;
     }
 
-    public class CompProperties_EggLayer
+    public class CompProperties_EggLayer : CompProperties
     {
         public float eggLayIntervalDays;
         public Verse.ThingDef eggUnfertilizedDef = null!;

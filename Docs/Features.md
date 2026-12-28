@@ -301,18 +301,18 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек,<br/>кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
         COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
-        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterColumns"]
+        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab · GlobalSettingsChangeHelper"]
-        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
+        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + списки видов + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
         RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
@@ -335,7 +335,6 @@ flowchart TB
     SET -.->|"showRuleProblemsAlert"| ACP
     ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
-    KD -->|"открытое подтверждение закрывается<br/>вместе с окном — PreClose"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
     PAWN --> GZP
@@ -347,6 +346,7 @@ flowchart TB
     CSR -->|"реализует"| IFS
     ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
+    SET -->|"«Сброс настроек мода»"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
 
     subgraph USE["Что читают и что открывают окна"]
