@@ -11,8 +11,8 @@
 // rule and no utility to tell a pregnant animal, so the rule of another group is a stand-in rule of this harness.
 // A kind the game trains in no skill has one animal, nothing learned (ASM-0069): the lists of the issue with their
 // marks — «not trained» and «fully trained» take the animal, the other levels and «learned X» take none and never
-// fire for the kind, by the rules' own Matches; the notice of the row stands on those — it is not a message of the
-// closure; the same lists without a kind show the kindless model.
+// fire for the kind, by the rules' own Matches; the notice of the row stands on all the levels and on «learned X» —
+// it is not a message of the closure; the same lists without a kind show the kindless model.
 // Where the assembly has no closure that takes a kind, the lists are validated without one.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 #pragma warning disable CS0612, CS0618
@@ -346,14 +346,24 @@ Check("no skill given: [«trained partially», «trained partly or fully», «le
 Check("the alert counts what the window of the kind marks: [«trained partly or fully», «fully trained»] — one rule, the exhausting one", GetAlertCount(beetle, partOrFull, full), 1);
 Check("the alert counts what the window of the kind marks: [«not trained», «fully trained»] — two rules, the exhausting one and the redundant one", GetAlertCount(beetle, none, full), 2);
 
-// The notice of the row — what tells the player of the rules that never fire; its text is asked by
-// training-applicability-check, so here only whether it stands. It stands on the three levels and on «learned X»,
-// not on «fully trained», which takes every animal of the kind.
-string GetNoticeMark(BasePriorityRule rule) => rule.GetKindWarning(beetle) is null ? "-" : "!";
+// The notice of the row — what tells the player of the rules that never fire; here which text each level carries, by
+// a letter (ASM-0078): `-` no notice, `N` the kind can't be trained in any skill, `A` the rule holds for every
+// animal of the kind, `S` the kind can't be trained in this skill, `?` any other text. The notice stands on all four
+// levels and on «learned X»: «not trained» and «fully trained» take every animal of the kind and carry `A`; «trained
+// partially» and «trained partly or fully» take none and carry `N`; «learned X» takes none and carries the text of a
+// rule about one skill the kind is not given. The texts themselves are asked by training-applicability-check.
+string GetNoticeMark(BasePriorityRule rule) => rule.GetKindWarning(beetle) switch
+{
+    null => "-",
+    ASMKeys.TrainingSetNotApplicableTip => "N",
+    ASMKeys.TrainingSetCoversAllTip => "A",
+    ASMKeys.TrainingNotApplicableTip => "S",
+    _ => "?",
+};
 
-Check("no skill given: the notice of the row on «not trained», «trained partially» and «trained partly or fully»; none on «fully trained»",
-    string.Join("", new[] { none, partial, partOrFull, full }.Select(GetNoticeMark)), "!!!-");
-Check("no skill given: the notice of the row on «learned X» of every skill", string.Join("", skills.Select(skill => GetNoticeMark(Learned(skill)))), "!!!!!!");
+Check("no skill given: the notice of the row stands on «not trained», «trained partially», «trained partly or fully» and «fully trained» — the first and the last carry «the rule holds for every animal of the kind», the two between «the kind can't be trained in any skill»",
+    string.Join("", new[] { none, partial, partOrFull, full }.Select(GetNoticeMark)), "ANNA");
+Check("no skill given: the notice of the row on «learned X» of every skill — «the kind can't be trained in this skill»", string.Join("", skills.Select(skill => GetNoticeMark(Learned(skill)))), "SSSSSS");
 Check("without a kind: no notice", partOrFull.GetKindWarning(null!), null);
 CheckNoErrors("without an error in the log");
 

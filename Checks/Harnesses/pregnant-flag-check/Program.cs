@@ -22,11 +22,25 @@
 // («Беременные»), the drag it starts gives every row it passes the pressed row's mode («Протягивание беременных»), and
 // both write the row as the table does — the record and the vanilla flag together («Переключатель мода пишет ванильный
 // флаг»). The mouse events are the game's; their steps are played here through the toggle's helper, by its name too.
+// The row of the manager's table (ASM-0046, nine rules of the same spec): what the row works out about its kind is asked
+// of SlaughterRowHelper — the indicator of the name, a count over its limit, a kind away from the map, the egg —, the rows'
+// order of SlaughterTable.GetOrderedConfigs, the row's counts of SlaughterTable.CountKind, the kind set up by priorities
+// (SlaughterSettings.KindHasCustomPreferenceSettings) and the two protection counts of SlaughterListBuilder against the
+// engine's list; the helpers are taken by their names too. The tips are the keys' texts, and the stand-in's translator
+// returns a key as it is: the expected lines are the constants of ASMKeys. «Подсказка прочерка»: the dash is drawn in the
+// game alone, so the row's drawing is read from its code by reflection — the tip of every dash is a key the translator
+// takes right before the call. The row on the screen — the colors, the dashes, the egg icon, the tips under the mouse — is
+// the game's.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using ASM;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 var mod = typeof(PregnantSlaughterSettings).Assembly;
@@ -39,6 +53,23 @@ var toggle = mod.GetType("ASM.PregnantSlaughterToggleHelper");
 var getNext = toggle?.GetMethod("GetNext", BindingFlags.Public | BindingFlags.Static);
 var getPaintTarget = toggle?.GetMethod("GetPaintTarget", BindingFlags.Public | BindingFlags.Static);
 var setMode = toggle?.GetMethod("Set", BindingFlags.Public | BindingFlags.Static);
+// What the row of the table works out about its kind (SlaughterRowHelper) and the order of the rows (SlaughterTable), by
+// their names: the build before the extraction has none, and the section of the row is red.
+const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
+var row = mod.GetType("ASM.SlaughterRowHelper");
+var table = mod.GetType("ASM.SlaughterTable");
+var hasProtectionRules = row?.GetMethod("HasProtectionRules", PublicStatic);
+var hasForceCullRules = row?.GetMethod("HasForceCullRules", PublicStatic);
+var hasPrioritySettings = row?.GetMethod("HasPrioritySettings", PublicStatic);
+var isOverLimit = row?.GetMethod("IsOverLimit", PublicStatic);
+var isAbsent = row?.GetMethod("IsAbsent", PublicStatic);
+var getIndicatorPrefix = row?.GetMethod("GetIndicatorPrefix", PublicStatic);
+var getIndicatorColor = row?.GetMethod("GetIndicatorColor", PublicStatic);
+var getIndicatorTipLines = row?.GetMethod("GetIndicatorTipLines", PublicStatic);
+var getEggDef = row?.GetMethod("GetEggDef", PublicStatic);
+var getEggLayIntervalText = row?.GetMethod("GetEggLayIntervalText", PublicStatic);
+var getOrderedConfigs = table?.GetMethod("GetOrderedConfigs", PublicStatic);
+var countKind = table?.GetMethod("CountKind", PublicStatic);
 
 var failures = 0;
 var checks = 0;
@@ -534,6 +565,508 @@ Check("landing | the table shows the brought state: the cows — Always, the hen
     $"{colony.Resolve(cow, againCow.allowSlaughterPregnant)} {colony.Resolve(hen, againHen.allowSlaughterPregnant)} {colony.Resolve(mare, againMare.allowSlaughterPregnant)}",
     "Always Never Defer");
 Check("list | the pregnant cow is culled", List(homeMgr, home, homeMap), "F5");
+
+// A colony animal of a kind: an adult female, as the cows of the herd are.
+Pawn Animal(ThingDef kind, string name)
+{
+    var pawn = new Pawn { def = kind, LabelShort = name, gender = Gender.Female, thingIDNumber = nextId++ };
+    pawn.ageTracker.AgeBiologicalTicks = (long)(5f * GenDate.TicksPerYear);
+    pawn.ageTracker.CurLifeStage.reproductive = true;
+
+    return pawn;
+}
+
+// A helper's answer for a check: "no helper" when the build has no such method, the type of the exception when the call
+// throws — a FAIL either way.
+object? Ask(MethodInfo? method, params object?[]? call)
+{
+    if (method is null)
+    {
+        return "no helper";
+    }
+
+    try
+    {
+        return method.Invoke(null, call);
+    }
+    catch (Exception e)
+    {
+        return $"Unhandled exception: {(e.InnerException ?? e).GetType().Name}";
+    }
+}
+
+// The lines of a tip as one text; any other answer as it is.
+string Lines(object? answer) => answer is List<string> lines ? string.Join("\n", lines) : answer?.ToString() ?? "null";
+
+// A key of the mod: the stand-in's translator gives the key back as the text, so the key is the expected line.
+string Key(string name) => (string)typeof(ASMKeys).GetField(name)!.GetRawConstantValue()!;
+
+Console.WriteLine("Rule: Строки — a row for every config with an animal; the kinds on the map first, each group by name");
+var alpaca = Kind("Alpaca");
+var zebra = Kind("Zebra");
+var (rowMap, rowMgr, rowComp) = ReadMap(game, [Config(cow, pregnant: true), Config(hen)]);
+rowMap.mapPawns.SpawnedColonyAnimals.Add(Animal(zebra, "Z1"));
+// The manager's configs as a save brings them: the kinds away from the map first; the last has no animal.
+var rows = new List<AutoSlaughterConfig> { Config(alpaca), Config(zebra), Config(cow, pregnant: true), Config(hen), new() };
+rowMgr.configs = rows;
+
+// The names of the rows' kinds from the skip-th on, the first `take` of them or all the rest; any other answer as it is.
+string RowNames(Map m, List<AutoSlaughterConfig> input, int skip, int? take = null)
+{
+    var answer = Ask(getOrderedConfigs, m, input);
+
+    if (answer is not List<AutoSlaughterConfig> ordered)
+    {
+        return answer?.ToString() ?? "null";
+    }
+
+    IEnumerable<string> names = ordered.Select(c => c.animal.LabelCap.ToString()).Skip(skip);
+
+    return string.Join(", ", take is int count ? names.Take(count) : names);
+}
+
+string Kinds(List<AutoSlaughterConfig> input) => string.Join(", ", input.Select(c => c?.animal?.defName ?? "no animal"));
+Check("rows | a row for every config with an animal — four of the five", Ask(getOrderedConfigs, rowMap, rows) is List<AutoSlaughterConfig> { Count: 4 }, true);
+Check("rows | the kinds with animals on the map come first, by name", RowNames(rowMap, rows, 0, 2), "Cow, Zebra");
+Check("rows | the kinds away from the map follow, by name", RowNames(rowMap, rows, 2), "Alpaca, Hen");
+Check("rows | the same order from the reversed list", RowNames(rowMap, [.. Enumerable.Reverse(rows)], 0), "Cow, Zebra, Alpaca, Hen");
+Check("rows | the list given is left as it was", Kinds(rows), "Alpaca, Zebra, Cow, Hen, no animal");
+
+Console.WriteLine("Rule: Подсветка — a limit set and the current count over it");
+Check("highlight | no limit (-1), nine animals: not over — the infinity is never painted red", Ask(isOverLimit, -1, 9), false);
+Check("highlight | four animals at a limit of three: over", Ask(isOverLimit, 3, 4), true);
+Check("highlight | three at a limit of three: not over — equal to the limit", Ask(isOverLimit, 3, 3), false);
+Check("highlight | no animals at no limit", Ask(isOverLimit, 0, 0), false);
+Check("highlight | one animal at a limit of zero: over", Ask(isOverLimit, 0, 1), true);
+
+Console.WriteLine("Rule: Вида нет на карте — zero counts and the name are gray for a kind without animals on the map");
+Check("absent | a current count of zero: the kind is away", Ask(isAbsent, 0), true);
+Check("absent | a current count of two: the kind is on the map", Ask(isAbsent, 2), false);
+
+// The row's current number of a kind (SlaughterTable.CountKind on the map): the total, and whether the row takes the kind
+// as away from the map.
+string Away(Map m, ThingDef kind)
+{
+    object?[] call = [m, kind, rows.First(c => c?.animal == kind), rowComp, null, null, null, null, null, null, null];
+    var answer = Ask(countKind, call);
+
+    if (answer is string text)
+    {
+        return text;
+    }
+
+    return $"{(int)call[4]!} → {Ask(isAbsent, (int)call[4]!)}";
+}
+
+var tableRows = (Ask(getOrderedConfigs, rowMap, rows) as List<AutoSlaughterConfig>)?.Select(c => c.animal).ToList() ?? [];
+Check("absent | the cow, three on the map: on it", Away(rowMap, cow), "3 → False");
+Check("absent | the hen, none on the map: away", Away(rowMap, hen), "0 → True");
+Check("absent | the order and the gray agree: every kind of the first group is on the map", string.Join(" | ", tableRows.Take(2).Select(kind => Away(rowMap, kind))), "3 → False | 1 → False");
+Check("absent | and every kind of the second group is away", string.Join(" | ", tableRows.Skip(2).Select(kind => Away(rowMap, kind))), "0 → True | 0 → True");
+
+Console.WriteLine("Rule: Индикатор — a kind with protection rules: the star and the green name");
+var (indMap, indMgr, indComp) = ReadMap(game, [Config(cow, pregnant: true), Config(hen)]);
+var ind = indComp.settings;
+Check("indicator | protection alone: the star", Ask(getIndicatorPrefix, true, false, false), "★ ");
+Check("indicator | protection alone: the name is green", Ask(getIndicatorColor, true, false, false, false), Color.green);
+Check("indicator | protection alone: the tip is the protection's line", Lines(Ask(getIndicatorTipLines, true, false, false, false)), Key("IndicatorProtection"));
+ind.GetKindSettings(cow).specialRules.protectRules.Add([new ConditionProtectRule { condition = new PregnancyCondition() }]);
+var cowProtection = Ask(hasProtectionRules, ind, cow);
+Check("indicator | on the map, the cow with a rule of protection: the kind has protection rules", cowProtection, true);
+Check("indicator | and the mark of its name is the star", Ask(getIndicatorPrefix, cowProtection, false, false), "★ ");
+Check("indicator | a kind without rules: no mark", Ask(getIndicatorPrefix, Ask(hasProtectionRules, ind, hen), false, false), "");
+Check("indicator | a kind without rules, on the map: the name is white", Ask(getIndicatorColor, false, false, false, false), Color.white);
+Check("indicator | a kind without rules, away from the map: the name is gray", Ask(getIndicatorColor, false, false, false, true), Color.gray);
+
+Console.WriteLine("Rule: Один индикатор на имя — one category is shown, the tip lists every one the kind is set up with");
+Check("one indicator | all three: the star — the protection is shown", Ask(getIndicatorPrefix, true, true, true), "★ ");
+Check("one indicator | all three: green", Ask(getIndicatorColor, true, true, true, false), Color.green);
+Check("one indicator | all three: the tip lists the priorities, the force-cull and the protection", Lines(Ask(getIndicatorTipLines, true, true, true, false)), string.Join("\n", [Key("IndicatorPriority"), Key("IndicatorForceCull"), Key("IndicatorProtection")]));
+Check("one indicator | the force-cull with the priorities: the arrow", Ask(getIndicatorPrefix, false, true, true), "▼ ");
+Check("one indicator | the force-cull with the priorities: red", Ask(getIndicatorColor, false, true, true, false), Color.red);
+Check("one indicator | the force-cull with the priorities: the tip lists the priorities and the force-cull", Lines(Ask(getIndicatorTipLines, false, true, true, false)), string.Join("\n", [Key("IndicatorPriority"), Key("IndicatorForceCull")]));
+Check("one indicator | the priorities alone: the rhombus", Ask(getIndicatorPrefix, false, false, true), "◆ ");
+Check("one indicator | the priorities alone: cyan", Ask(getIndicatorColor, false, false, true, false), Color.cyan);
+Check("one indicator | the priorities alone: the tip lists them", Lines(Ask(getIndicatorTipLines, false, false, true, false)), Key("IndicatorPriority"));
+Check("one indicator | a kind without sexes and without categories: no mark", Ask(getIndicatorPrefix, false, false, false), "");
+Check("one indicator | a kind without sexes and without categories: the name is white", Ask(getIndicatorColor, false, false, false, false), Color.white);
+Check("one indicator | a kind without sexes: the tip says where its animals are counted", Lines(Ask(getIndicatorTipLines, false, false, false, true)), Key("SexlessKindTip"));
+Check("one indicator | nothing set: the tip is empty", Lines(Ask(getIndicatorTipLines, false, false, false, false)), "");
+ind.GetKindSettings(cow).specialRules.forceCullRules.Add([new ConditionCullRule { condition = new BondCondition() }]);
+ind.GetKindSettings(cow).prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule());
+var cowCull = Ask(hasForceCullRules, ind, cow);
+var cowPriority = Ask(hasPrioritySettings, ind, cow);
+Check("one indicator | on the map, the cow set up in all three: the row sees all three", $"{cowProtection} {cowCull} {cowPriority}", "True True True");
+Check("one indicator | and the mark of its name: the star alone", Ask(getIndicatorPrefix, cowProtection, cowCull, cowPriority), "★ ");
+
+Console.WriteLine("Rule: Индикатор приоритетов — the kind counts as set up by priorities by its own age settings or by a rule");
+Check("priority indicator | a kind without settings of its own: not set up", ind.KindHasCustomPreferenceSettings(hen), false);
+ind.GetKindSettings(hen);
+Check("priority indicator | the kind's settings equal to the globals: not set up", ind.KindHasCustomPreferenceSettings(hen), false);
+ind.GetKindSettings(hen).prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule());
+Check("priority indicator | a rule of the priority lists: set up", ind.KindHasCustomPreferenceSettings(hen), true);
+Check("priority indicator | the row asks the same of the kind", Ask(hasPrioritySettings, ind, hen), true);
+var directions = new KindPreferenceSettings();
+directions.Set(RuleBucket.AdultFemale, SlaughterPreference.YoungestFirst);
+ind.GetKindSettings(mare).preferenceSettings.Reset(directions);
+Check("priority indicator | age settings of the kind's own: set up", ind.KindHasCustomPreferenceSettings(mare), true);
+
+Console.WriteLine("the row's three questions about a kind with nothing of its own — each answers no, without the kind's settings and with them");
+var (bareMap, bareMgr, bareComp) = ReadMap(game, [Config(hen), Config(mare)]);
+var bare = bareComp.settings;
+Check("indicator | a kind without settings of its own: no protection rules", Ask(hasProtectionRules, bare, hen), false);
+Check("one indicator | a kind without settings of its own: no force-cull rules", Ask(hasForceCullRules, bare, hen), false);
+Check("priority indicator | a kind without settings of its own: the row's question answers no", Ask(hasPrioritySettings, bare, mare), false);
+bare.GetKindSettings(hen);
+bare.GetKindSettings(mare);
+Check("indicator | the kind's settings are there, with no rule of protection: no protection rules", Ask(hasProtectionRules, bare, hen), false);
+Check("one indicator | the kind's settings are there, with no rule of force-cull: no force-cull rules", Ask(hasForceCullRules, bare, hen), false);
+Check("priority indicator | the kind's settings are there, equal to the globals: the row's question answers no", Ask(hasPrioritySettings, bare, mare), false);
+bare.GetKindSettings(hen).specialRules.forceCullRules.Add([new ConditionCullRule { condition = new BondCondition() }]);
+Check("one indicator | a rule of force-cull alone: force-cull rules, and no protection", $"{Ask(hasForceCullRules, bare, hen)} {Ask(hasProtectionRules, bare, hen)}", "True False");
+
+Console.WriteLine("Rule: Числа защиты — the counts of the protection columns are what the engine goes by");
+var protCow = Config(cow, females: KeepTwo, pregnant: true);
+var (protMap, protMgr, protComp) = ReadMap(game, [protCow, Config(hen)]);
+var prot = protComp.settings;
+var herd = protMap.mapPawns.SpawnedColonyAnimals;
+Check("protection counts | nothing set: no animal is kept by rules", SlaughterListBuilder.CountProtectedByRules(herd, prot, cow), 0);
+Check("protection counts | nothing set: no animal is protected individually", SlaughterListBuilder.CountIndividuallyProtected(herd, cow), 0);
+prot.GetKindSettings(cow).specialRules.protectRules.Add([new ConditionProtectRule { condition = new PregnancyCondition() }]);
+Check("protection counts | the cow's rule of protection keeps the pregnant cow", SlaughterListBuilder.CountProtectedByRules(herd, prot, cow), 1);
+Check("list | and the engine keeps the same: one cow over the limit — the protected one is not chosen", List(protMgr, prot, protMap), "F5");
+protCow.maxFemales = 3;
+Check("protection counts | another limit does not change the count", SlaughterListBuilder.CountProtectedByRules(herd, prot, cow), 1);
+Check("list | nobody over the limit: the protected one is chosen by nobody either", List(protMgr, prot, protMap), "");
+IndividualProtectionHelper.Toggle(herd[0]);
+Check("protection counts | the first cow marked in the game: one is protected individually", SlaughterListBuilder.CountIndividuallyProtected(herd, cow), 1);
+Check("protection counts | the mark of the game is no rule: the rules keep the pregnant cow alone", SlaughterListBuilder.CountProtectedByRules(herd, prot, cow), 1);
+Check("protection counts | another kind's row counts none of the cows", SlaughterListBuilder.CountIndividuallyProtected(herd, hen), 0);
+IndividualProtectionHelper.Toggle(herd[0]);
+Check("protection counts | the mark taken back: none", SlaughterListBuilder.CountIndividuallyProtected(herd, cow), 0);
+
+Console.WriteLine("Rule: Яйцекладущие — an egg-laying kind's count is shown with its own egg; the tip names the laying interval");
+var goose = Kind("Goose");
+var fertilized = new ThingDef { defName = "GooseEggFertilized", label = "goose egg (fertilized)" };
+var unfertilized = new ThingDef { defName = "GooseEggUnfertilized", label = "goose egg" };
+var layer = new CompProperties_EggLayer { eggLayIntervalDays = 1.5f, eggFertilizedDef = fertilized, eggUnfertilizedDef = unfertilized };
+// The egg a kind's count is shown with: the egg's name, or why there is none.
+string Egg(object? answer) => answer is ThingDef egg ? egg.defName ?? "no name" : answer is null ? "no egg" : answer.ToString()!;
+Check("eggs | a kind without the egg layer: no egg", Egg(Ask(getEggDef, cow)), "no egg");
+goose.comps.Add(layer);
+Check("eggs | both eggs of the kind: the fertilized one", Egg(Ask(getEggDef, goose)), "GooseEggFertilized");
+layer.eggFertilizedDef = null!;
+Check("eggs | the unfertilized egg alone: it", Egg(Ask(getEggDef, goose)), "GooseEggUnfertilized");
+// The interval is printed with the decimal separator of the current culture: here it is the invariant one.
+System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+Check("eggs | the laying interval of a day and a half", Ask(getEggLayIntervalText, goose), "1.5");
+layer.eggLayIntervalDays = 2f;
+Check("eggs | of two whole days: no fraction", Ask(getEggLayIntervalText, goose), "2");
+layer.eggLayIntervalDays = 0.75f;
+Check("eggs | of three quarters of a day", Ask(getEggLayIntervalText, goose), "0.75");
+
+// The code of a method of the mod, as far as the tip of a dash needs it: every string literal it loads ("key") and every
+// method it calls ("call"), in the order of the code; how far the read got, and the code's length. The assembly is read as
+// a file, as sexless-animals-check reads it — a method body is not given by the loaded assembly. The dash itself is drawn
+// in the game alone. An opcode the reader does not know throws, and so does a code that ends after FE or where the count
+// of the targets of switch, or the targets themselves, does not lie within the body: there the read never passes silently.
+// A code cut on the operand of any other opcode is read to the overhanging end of its last instruction — the rule sees
+// that the code is not read to its end.
+// The operand of every opcode is taken from the table of System.Reflection.Emit.OpCodes (OperandType) — the reader keeps
+// no table of its own: one written by hand went apart from ECMA-335. Eight reserved values of ECMA-335 stand in that table
+// as opcodes without an operand — prefix7 … prefix1 (0xF8–0xFE) and prefixref (0xFF); they are not instructions, and the
+// reader leaves them out by name, whatever the case of the name in the runtime (0xFE is handled on its own in Read, as the
+// prefix of the two-byte opcodes). A byte the reader has no opcode for throws.
+var reserved = new HashSet<string>(["prefix1", "prefix2", "prefix3", "prefix4", "prefix5", "prefix6", "prefix7", "prefixref"], StringComparer.OrdinalIgnoreCase);
+var operandTypes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)f.GetValue(null))
+    .Where(o => !reserved.Contains(o.Name)).ToArray();
+var oneByte = operandTypes.Where(o => o.Size == 1).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
+var twoByte = operandTypes.Where(o => o.Size == 2).ToDictionary(o => (int)(byte)o.Value, o => o.OperandType);
+
+// One instruction of a body of code: where it starts and how long it is — the opcode with its operand, — and the four
+// bytes after the opcode, for the opcodes that carry a token or a number. The body is any array of bytes: the reader is
+// checked on bodies the harness assembles itself.
+(int Start, int Length, int Op, int Second, int Token)[] Read(byte[] il)
+{
+    var read = new List<(int, int, int, int, int)>();
+    int i = 0;
+
+    while (i < il.Length)
+    {
+        int start = i;
+        int op = il[i++];
+
+        if (op == 0xFE && i == il.Length)
+        {
+            throw new InvalidOperationException("the code ends after FE — the prefix of the two-byte opcodes without its second byte");
+        }
+
+        int second = op == 0xFE ? il[i++] : -1;
+        int at = i;
+        int code = second >= 0 ? second : op;
+
+        if (!(second >= 0 ? twoByte : oneByte).TryGetValue(code, out OperandType operand))
+        {
+            throw new InvalidOperationException($"opcode {(second >= 0 ? "FE " : "")}{code:X2} is not known to the reader");
+        }
+
+        int size = operand switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+            OperandType.InlineVar => 2,
+            OperandType.InlineI8 or OperandType.InlineR => 8,
+            OperandType.InlineSwitch => 4,   // uint N — the count; its N distances of four bytes are added below, where the count is read
+            _ => 4,
+        };
+
+        if (operand == OperandType.InlineSwitch)
+        {
+            // The count has no sign, and it is counted in long: taken for a signed number, it sends the reader back or
+            // around its own bytes. The count and the targets must lie within the body — a code that ends on them throws.
+            if (at + 4 > il.Length)
+            {
+                throw new InvalidOperationException("the code ends inside the count of the targets of switch — not all of its four bytes are in the body");
+            }
+
+            uint count = BitConverter.ToUInt32(il, at);
+
+            if (at + 4L + 4L * count > il.Length)
+            {
+                throw new InvalidOperationException($"the code ends inside the targets of switch — {count} distances of four bytes do not fit in the body");
+            }
+
+            size = (int)(4L + 4L * count);
+        }
+        int token = at + 4 <= il.Length ? BitConverter.ToInt32(il, at) : 0;
+        read.Add((start, i - start + size, op, second, token));
+        i = at + size;
+    }
+
+    return [.. read];
+}
+
+// The steps of a body of code, in its order: "key" with the literal for every string the code loads, "call" with the name
+// of the method for every method it calls.
+List<(string Kind, string Name)> StepsOf((int Start, int Length, int Op, int Second, int Token)[] instructions, MetadataReader metadata)
+{
+    // The name of the method a call names, wherever it is defined: in the mod, in the game's stand-in or in a generic one.
+    string MethodName(int token)
+    {
+        int index = token & 0xFFFFFF;
+
+        switch (token >> 24)
+        {
+            case 0x06:
+                return metadata.GetString(metadata.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(index)).Name);
+            case 0x0A:
+                return metadata.GetString(metadata.GetMemberReference(MetadataTokens.MemberReferenceHandle(index)).Name);
+            case 0x2B:
+                EntityHandle method = metadata.GetMethodSpecification(MetadataTokens.MethodSpecificationHandle(index)).Method;
+
+                return method.Kind == HandleKind.MethodDefinition ? metadata.GetString(metadata.GetMethodDefinition((MethodDefinitionHandle)method).Name)
+                    : metadata.GetString(metadata.GetMemberReference((MemberReferenceHandle)method).Name);
+            default:
+                return "?";
+        }
+    }
+
+    var steps = new List<(string, string)>();
+
+    foreach (var (_, _, op, second, token) in instructions)
+    {
+        if (second < 0)
+        {
+            if (op == 0x72)
+            {
+                steps.Add(("key", metadata.GetUserString(MetadataTokens.UserStringHandle(token & 0xFFFFFF))));
+            }
+            else if (op is 0x28 or 0x6F or 0x73)
+            {
+                steps.Add(("call", MethodName(token)));
+            }
+        }
+    }
+
+    return steps;
+}
+
+// A method of the mod with its code, read from the assembly file, for as long as the question about it runs.
+T WithCode<T>(string type, string name, Func<byte[], MetadataReader, T> ask)
+{
+    using var assembly = new PEReader(File.OpenRead(mod.Location));
+    var metadata = assembly.GetMetadataReader();
+    var definition = metadata.MethodDefinitions.Select(metadata.GetMethodDefinition)
+        .First(m => metadata.GetString(m.Name) == name && metadata.GetString(metadata.GetTypeDefinition(m.GetDeclaringType()).Name) == type);
+
+    return ask(assembly.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes()!, metadata);
+}
+
+(List<(string Kind, string Name)> Steps, int End, int Length) Code(string type, string name) => WithCode(type, name, (il, metadata) =>
+{
+    var read = Read(il);
+
+    // How far the read got: the end of the last instruction.
+    return (StepsOf(read, metadata), read.Length == 0 ? 0 : read[^1].Start + read[^1].Length, il.Length);
+});
+
+// The tips of the dashes a method draws, one per call of the dash: the key the translator took right before the call
+// (the tip is the translated text), "raw <key>" — the key handed over as it is, "?" — neither; or why the code is not read.
+string[] DashTips(MethodInfo? method)
+{
+    if (method is null)
+    {
+        return ["no method"];
+    }
+
+    try
+    {
+        var (steps, end, length) = Code("SlaughterTableRow", "Draw");
+
+        if (end != length)
+        {
+            return [$"the code is not read to its end: {end} of {length}"];
+        }
+
+        var tips = new List<string>();
+
+        for (int i = 0; i < steps.Count; i++)
+        {
+            if (steps[i] is not { Kind: "call", Name: "Dash" })
+            {
+                continue;
+            }
+
+            // The translator's answer is a TaggedString, the dash takes a string: one conversion may stand between them — it carries the text on.
+            int translator = i - 1;
+
+            if (translator >= 0 && steps[translator].Kind == "call" && steps[translator].Name != "Translate")
+            {
+                translator--;
+            }
+
+            tips.Add(i < 2 ? "?" : translator >= 1 && steps[translator] is { Kind: "call", Name: "Translate" } && steps[translator - 1].Kind == "key" ? steps[translator - 1].Name
+                : steps[i - 1].Kind == "key" ? $"raw {steps[i - 1].Name}"
+                : "?");
+        }
+
+        return [.. tips];
+    }
+    catch (Exception e)
+    {
+        return [$"Unhandled exception: {(e.InnerException ?? e).GetType().Name}"];
+    }
+}
+
+Console.WriteLine("Rule: Подсказка прочерка — the tip over a dash is the translated text, not the key");
+// The row's drawing (SlaughterTableRow.Draw) hands its dashes their tips: two over the male groups of a kind without sexes,
+// one over the pregnant group of a kind that cannot get pregnant. The stand-in's translator gives the key back as the text,
+// so the tips are told by the code: each is a key the translator takes right before the dash.
+var draw = mod.GetType("ASM.SlaughterTableRow")?.GetMethod("Draw", PublicStatic);
+Check("dash tip | the row's drawing is found by its name", draw is not null, true);
+var dashTips = DashTips(draw);
+Check("dash tip | the adults' male group's dash of a kind without sexes: the translated ASM.SexlessColumnsTip", dashTips.Length > 0 ? dashTips[0] : "no dash", Key("SexlessColumnsTip"));
+Check("dash tip | the young's male group's dash of the kind: the translated ASM.SexlessColumnsTip", dashTips.Length > 1 ? dashTips[1] : "no second dash", Key("SexlessColumnsTip"));
+Check("dash tip | the pregnant group's dash of a kind that cannot get pregnant: the translated ASM.PregnancyImpossibleTip", dashTips.Length > 2 ? dashTips[2] : "no third dash", Key("PregnancyImpossibleTip"));
+Check("dash tip | the row draws three dashes, and every tip is a translated text — no key itself", string.Join(" | ", dashTips), string.Join(" | ", [Key("SexlessColumnsTip"), Key("SexlessColumnsTip"), Key("PregnancyImpossibleTip")]));
+
+Console.WriteLine("The reader of the code itself — a tool of the rule above, not a rule of a spec: bodies of code assembled by the harness");
+// The instruction under test with its operand, then ret (0x2A): where each of the two starts and how long it is.
+string Bounds(byte[] body)
+{
+    try
+    {
+        return string.Join(" ", Read(body).Select(x => $"{x.Start}+{x.Length}"));
+    }
+    catch (Exception e)
+    {
+        return $"throws {(e.InnerException ?? e).GetType().Name}";
+    }
+}
+
+const string NoneThenRet = "0+1 1+1", TokenThenRet = "0+5 5+1";
+
+Check("reader | ldind.i1 … ldind.r4 (0x46–0x4E) have no operand: the next instruction follows at once", string.Join(" ", Enumerable.Range(0x46, 9).Select(op => Bounds([(byte)op, 0x2A]))), string.Join(" ", Enumerable.Repeat(NoneThenRet, 9)));
+Check("reader | conv.u1 (0xD2) has no operand: the next instruction follows at once", Bounds([0xD2, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.i.un (0x8A) has no operand: the next instruction follows at once", Bounds([0x8A, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.u.un (0x8B) has no operand: the next instruction follows at once", Bounds([0x8B, 0x2A]), NoneThenRet);
+Check("reader | conv.ovf.u (0xD5) has no operand: the next instruction follows at once", Bounds([0xD5, 0x2A]), NoneThenRet);
+Check("reader | add.ovf (0xD6) has no operand: the next instruction follows at once", Bounds([0xD6, 0x2A]), NoneThenRet);
+Check("reader | switch (0x45): the count and the targets are its operand, 4 + 4 * N — the next instruction follows the last target", Bounds([0x45, .. BitConverter.GetBytes(2), .. BitConverter.GetBytes(10), .. BitConverter.GetBytes(20), 0x2A]), "0+13 13+1");
+Check("reader | switch (0x45) with no target: the four bytes of the count alone", Bounds([0x45, 0, 0, 0, 0, 0x2A]), TokenThenRet);
+// A token that would read as code — a string load (0x72) and a copy of a structure (0x70): a reader taking the opcode as
+// operand-less reads past the instructions here.
+Check("reader | box (0x8C): its four-byte token is not read as code", Bounds([0x8C, 0x72, 0x70, 0, 0, 0x2A]), TokenThenRet);
+Check("reader | ldelema (0x8F): its four-byte token is not read as code", Bounds([0x8F, 0x72, 0x70, 0, 0, 0x2A]), TokenThenRet);
+// The steps the reader names — a key and a call — do not change when the opcode with its token stands before them: the
+// body is the drawing's own first string load and first call, with and without the opcode in front.
+(string WithOpcode, string Alone) StepsWith(byte opcode) => WithCode("SlaughterTableRow", "Draw", (il, metadata) =>
+{
+    var read = Read(il);
+    var key = read.First(x => x.Op == 0x72);
+    var call = read.First(x => x.Op is 0x28 or 0x6F or 0x73);
+    byte[] alone = [.. il[key.Start..(key.Start + key.Length)], .. il[call.Start..(call.Start + call.Length)], 0x2A];
+
+    string Show(byte[] body)
+    {
+        try
+        {
+            return string.Join(" | ", StepsOf(Read(body), metadata).Select(step => $"{step.Kind} {step.Name}"));
+        }
+        catch (Exception e)
+        {
+            return $"throws {(e.InnerException ?? e).GetType().Name}";
+        }
+    }
+
+    return (Show([opcode, 0x72, 0x70, 0, 0, .. alone]), Show(alone));
+});
+var boxSteps = StepsWith(0x8C);
+var ldelemaSteps = StepsWith(0x8F);
+Check("reader | box (0x8C) before a key and a call: the steps are the two instructions' own", boxSteps.WithOpcode, boxSteps.Alone);
+Check("reader | ldelema (0x8F) before a key and a call: the steps are the two instructions' own", ldelemaSteps.WithOpcode, ldelemaSteps.Alone);
+Check("reader | a one-byte opcode System.Reflection.Emit.OpCodes does not have (0x24) throws: it is not an instruction without an operand", Bounds([0x24, 0x2A]), "throws InvalidOperationException");
+Check("reader | a two-byte opcode System.Reflection.Emit.OpCodes does not have (FE 1B) throws", Bounds([0xFE, 0x1B, 0x2A]), "throws InvalidOperationException");
+// The reserved values of ECMA-335 stand in .NET's table as opcodes without an operand (prefix7 … prefixref, 0xF8–0xFF):
+// they are not instructions, and each throws at the start of the code and after an instruction (a nop, 0x00). 0xFE is the
+// prefix of the two-byte opcodes: a code ending right after it is not read silently either.
+const string Throws = "throws InvalidOperationException";
+
+Check("reader | the reserved byte 0xF8 (prefix7) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xF8, 0x2A])} ; {Bounds([0x00, 0xF8, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFC (prefix3) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFC, 0x2A])} ; {Bounds([0x00, 0xFC, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFD (prefix2) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFD, 0x2A])} ; {Bounds([0x00, 0xFD, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the reserved byte 0xFF (prefixref) at the start of the code and after an instruction throws: it is not an instruction without an operand", $"{Bounds([0xFF, 0x2A])} ; {Bounds([0x00, 0xFF, 0x2A])}", $"{Throws} ; {Throws}");
+Check("reader | the code ending right after 0xFE — the prefix of the two-byte opcodes without its second byte — throws: it is not read silently", Bounds([0x00, 0xFE]), Throws);
+// The count of the targets of switch has no sign, and the count and the targets must lie within the body. Taken for a
+// signed number, the count sends the reader back — out of the code, or into the bytes of its own count —, and a body cut
+// on its targets was read to an end beyond the code. A whole switch is read by ECMA-335: 4 + 4 * N bytes, and the last
+// target may end exactly at the end of the body. What the reader says of a body it refuses is the type and the message of
+// its exception: the reader's own exceptions are told from an exception of the runtime by both.
+string Outcome(byte[] body)
+{
+    try
+    {
+        return $"read {string.Join(" ", Read(body).Select(x => $"{x.Start}+{x.Length}"))}";
+    }
+    catch (Exception e)
+    {
+        Exception thrown = e.InnerException ?? e;
+
+        return $"throws {thrown.GetType().Name}: {thrown.Message}";
+    }
+}
+
+const string CountCut = "throws InvalidOperationException: the code ends inside the count of the targets of switch — not all of its four bytes are in the body";
+const string TargetsCut = "throws InvalidOperationException: the code ends inside the targets of switch — ";
+
+Check("reader | switch (0x45) with one target, then ret: 4 + 4 bytes — the next instruction follows the target", Bounds([0x45, 1, 0, 0, 0, 0x10, 0, 0, 0, 0x2A]), "0+9 9+1");
+Check("reader | switch (0x45) whose last target ends exactly at the end of the code — one target, two targets, no target: read to the end, no exception", $"{Bounds([0x45, 1, 0, 0, 0, 0x10, 0, 0, 0])} ; {Bounds([0x45, 2, 0, 0, 0, 0x10, 0, 0, 0, 0x20, 0, 0, 0])} ; {Bounds([0x45, 0, 0, 0, 0])}", "0+9 ; 0+13 ; 0+5");
+Check("reader | switch (0x45) whose targets are cut by the end of the code — the second of two by half, all of three — throws: it is not read to an end beyond the code", $"{Outcome([0x45, 2, 0, 0, 0, 0x10, 0, 0, 0, 0, 0])} ; {Outcome([0x45, 3, 0, 0, 0])}", $"{TargetsCut}2 distances of four bytes do not fit in the body ; {TargetsCut}3 distances of four bytes do not fit in the body");
+Check("reader | the code ending on the count of the targets of switch — without its bytes and with three of its four — throws", $"{Outcome([0x45])} ; {Outcome([0x45, 0, 0, 0])}", $"{CountCut} ; {CountCut}");
+Check("reader | switch (0x45) with the count 0x80000000, the top bit set: throws the reader's exception, not an overflow of a signed count", Outcome([0x45, 0, 0, 0, 0x80, 0x2A]), $"{TargetsCut}2147483648 distances of four bytes do not fit in the body");
+Check("reader | switch (0x45) with the count 0xFFFFFFFE after a nop: throws the reader's exception — the reader does not step back out of the code", Outcome([0x00, 0x45, 0xFE, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967294 distances of four bytes do not fit in the body");
+Check("reader | switch (0x45) with the count 0xFFFFFFFF: throws about the targets — not about the bytes the reader would read in their place", Outcome([0x45, 0xFF, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967295 distances of four bytes do not fit in the body");
+Check("reader | a code ending on the operand of another opcode — ldc.i4 (0x20), ldstr (0x72) and ldc.r8 (0x23) — is read without an exception: the last instruction overhangs the end, and the rule sees it", $"{Bounds([0x20])} ; {Bounds([0x72])} ; {Bounds([0x23])}", "0+5 ; 0+5 ; 0+9");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;

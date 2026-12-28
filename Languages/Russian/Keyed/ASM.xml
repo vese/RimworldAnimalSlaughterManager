@@ -43,6 +43,9 @@
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
   <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Больше не показывать</ASM.ConfirmGlobalChangeDontShowAgain>
+  <ASM.ConfirmGlobalChangeReached>Применится к видам ({0}):</ASM.ConfirmGlobalChangeReached>
+  <ASM.ConfirmGlobalChangeNotReached>Не применится к видам ({0}):</ASM.ConfirmGlobalChangeNotReached>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Видов без настроек забоя: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.ConfirmLoadPreset>Загрузить пресет «{0}»? {1} будут заменены этим пресетом.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
@@ -165,7 +168,7 @@
   <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>
@@ -208,6 +211,7 @@
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
+  <ASM.ResetModSettings>Сброс настроек мода</ASM.ResetModSettings>
   <ASM.KindPresets>Пресеты для вида...</ASM.KindPresets>
   <ASM.TraitListPresets>Пресеты...</ASM.TraitListPresets>
   <ASM.PresetTitleAll>Пресеты настроек забоя</ASM.PresetTitleAll>
@@ -228,6 +232,7 @@
   <ASM.ConfirmResetPriorities>Сбросить приоритеты вида «{0}»? Порядок забоя по возрасту во всех группах вернётся к общему, списки условий опустеют.</ASM.ConfirmResetPriorities>
   <ASM.ConfirmResetSpecialRules>Сбросить особые правила вида «{0}»? Списки «Защита от забоя» и «Принудительный забой» опустеют.</ASM.ConfirmResetSpecialRules>
   <ASM.ConfirmResetKind>Сбросить настройки вида «{0}»? Порядок забоя по возрасту вернётся к общему, списки условий и особые правила опустеют.</ASM.ConfirmResetKind>
+  <ASM.ConfirmResetModSettings>Сбросить настройки мода? Все настройки вернутся к значениям по умолчанию: кнопка ванильного окна автозабоя, невозможные пункты и оповещение о конфликтах в приоритетах забоя снова будут показываться, изменение общих настроек снова будет спрашиваться, сигналы снова будут учитываться при составлении списка забоя, подробное логирование выключится.</ASM.ConfirmResetModSettings>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
