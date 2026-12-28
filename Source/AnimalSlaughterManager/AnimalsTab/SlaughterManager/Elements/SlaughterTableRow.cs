@@ -24,74 +24,29 @@ internal static class SlaughterTableRow
 
         var def = config.animal;
         bool sexless = KindSexHelper.IsSexless(def);
-        bool hasKs = comp.settings.kindSettings.TryGetValue(def, out var ks);
         // Indicator categories. Individual protection is intentionally NOT indicated here
         // (it has its own column); only the per-kind rules are.
-        bool hasProtection = hasKs && ks!.specialRules.protectRules.HasRules;
-        bool hasForceCull = hasKs && ks!.specialRules.forceCullRules.HasRules;
-        bool hasPriority = hasKs && comp.settings.KindHasCustomPreferenceSettings(def);
+        bool hasProtection = SlaughterRowHelper.HasProtectionRules(comp.settings, def);
+        bool hasForceCull = SlaughterRowHelper.HasForceCullRules(comp.settings, def);
+        bool hasPriority = SlaughterRowHelper.HasPrioritySettings(comp.settings, def);
         SlaughterTable.CountKind(map, def, config, comp, out int total, out int m, out int my, out int f, out int fy, out int preg, out int bond);
+        bool absent = SlaughterRowHelper.IsAbsent(total);
 
         Widgets.ThingIcon(new Rect(row.x + SlaughterColumns.XIcon, row.y + 2f, SlaughterColumns.WIcon - 4f, SlaughterColumns.WIcon - 4f), def);
 
         // Exclusive precedence: protection > force-cull > priority (they do not stack).
-        string prefix;
-        Color nameColor;
-
-        if (hasProtection)
-        {
-            prefix = "★ ";
-            nameColor = Color.green;
-        }
-        else if (hasForceCull)
-        {
-            prefix = "▼ ";
-            nameColor = Color.red;
-        }
-        else if (hasPriority)
-        {
-            prefix = "◆ ";
-            nameColor = Color.cyan;
-        }
-        else
-        {
-            prefix = "";
-            nameColor = total == 0 ? Color.gray : Color.white;
-        }
+        string prefix = SlaughterRowHelper.GetIndicatorPrefix(hasProtection, hasForceCull, hasPriority);
+        Color nameColor = SlaughterRowHelper.GetIndicatorColor(hasProtection, hasForceCull, hasPriority, absent);
 
         string fullName = prefix + def.LabelCap.ToString();
         Rect nameRect = new Rect(row.x + SlaughterColumns.XName, row.y, SlaughterColumns.WName, row.height);
 
         if (hasProtection || hasForceCull || hasPriority || sexless)
         {
-            var parts = new System.Collections.Generic.List<string>();
-
-            if (hasPriority)
-            {
-                parts.Add(ASMKeys.IndicatorPriority.Translate());
-            }
-
-            if (hasForceCull)
-            {
-                parts.Add(ASMKeys.IndicatorForceCull.Translate());
-            }
-
-            if (hasProtection)
-            {
-                parts.Add(ASMKeys.IndicatorProtection.Translate());
-            }
-
-            // The female columns' titles misname a kind without sexes: the note says where its animals are counted.
-            if (sexless)
-            {
-                parts.Add(ASMKeys.SexlessKindTip.Translate());
-            }
-
-            TooltipHandler.TipRegion(nameRect, string.Join("\n", parts));
+            TooltipHandler.TipRegion(nameRect, string.Join("\n", SlaughterRowHelper.GetIndicatorTipLines(hasProtection, hasForceCull, hasPriority, sexless)));
         }
 
-        bool absent = total == 0;
-        CurCol(row, SlaughterColumns.XTotC, total, config.maxTotal != -1 && total > config.maxTotal, absent);
+        CurCol(row, SlaughterColumns.XTotC, total, SlaughterRowHelper.IsOverLimit(config.maxTotal, total), absent);
         MaxCol(row, SlaughterColumns.XTotM, ref config.maxTotal, ref config.uiMaxTotalBuffer, total, map);
 
         if (sexless)
@@ -102,15 +57,15 @@ internal static class SlaughterTableRow
         }
         else
         {
-            CurCol(row, SlaughterColumns.XAMC, m, config.maxMales != -1 && m > config.maxMales, absent);
+            CurCol(row, SlaughterColumns.XAMC, m, SlaughterRowHelper.IsOverLimit(config.maxMales, m), absent);
             MaxCol(row, SlaughterColumns.XAMM, ref config.maxMales, ref config.uiMaxMalesBuffer, m, map);
-            CurCol(row, SlaughterColumns.XYMC, my, config.maxMalesYoung != -1 && my > config.maxMalesYoung, absent);
+            CurCol(row, SlaughterColumns.XYMC, my, SlaughterRowHelper.IsOverLimit(config.maxMalesYoung, my), absent);
             MaxCol(row, SlaughterColumns.XYMM, ref config.maxMalesYoung, ref config.uiMaxMalesYoungBuffer, my, map);
         }
 
-        CurCol(row, SlaughterColumns.XAFC, f, config.maxFemales != -1 && f > config.maxFemales, absent);
+        CurCol(row, SlaughterColumns.XAFC, f, SlaughterRowHelper.IsOverLimit(config.maxFemales, f), absent);
         MaxCol(row, SlaughterColumns.XAFM, ref config.maxFemales, ref config.uiMaxFemalesBuffer, f, map);
-        CurCol(row, SlaughterColumns.XYFC, fy, config.maxFemalesYoung != -1 && fy > config.maxFemalesYoung, absent);
+        CurCol(row, SlaughterColumns.XYFC, fy, SlaughterRowHelper.IsOverLimit(config.maxFemalesYoung, fy), absent);
         MaxCol(row, SlaughterColumns.XYFM, ref config.maxFemalesYoung, ref config.uiMaxFemalesYoungBuffer, fy, map);
 
         if (KindSexHelper.CanGetPregnant(def))
@@ -213,8 +168,7 @@ internal static class SlaughterTableRow
     // icon so it reads as "carrying eggs" rather than mammalian pregnancy.
     private static void PregnantCountCol(Rect row, float x, int count, bool red, bool absent, ThingDef def)
     {
-        var eggProps = def.GetCompProperties<CompProperties_EggLayer>();
-        ThingDef? eggDef = eggProps == null ? null : (eggProps.eggFertilizedDef ?? eggProps.eggUnfertilizedDef);
+        ThingDef? eggDef = SlaughterRowHelper.GetEggDef(def);
 
         if (eggDef == null)
         {
@@ -243,7 +197,7 @@ internal static class SlaughterTableRow
         GUI.color = color;
         float numW = Text.CalcSize(count.ToString()).x;
         Rect icon = new Rect(cell.center.x - numW / 2f - 2f - 16f, row.y + (row.height - 16f) / 2f, 16f, 16f);
-        TooltipHandler.TipRegion(icon, ASMKeys.EggLayInfo.Translate(eggDef.LabelCap, eggProps!.eggLayIntervalDays.ToString("0.##")));
+        TooltipHandler.TipRegion(icon, ASMKeys.EggLayInfo.Translate(eggDef.LabelCap, SlaughterRowHelper.GetEggLayIntervalText(def)));
         Widgets.ThingIcon(icon, eggDef);
     }
 
