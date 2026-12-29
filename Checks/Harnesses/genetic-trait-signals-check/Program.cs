@@ -4,8 +4,12 @@
 //    range, the wildness by the mod's own value (1 / max(value, 0.1)), the animal's mean without quantization, the
 //    registration;
 //  «Значение черт Animal Traits System» — TraitSlaughterSignals: the share of the animal's traits, the registration;
-//  «Сигнал животного» — SlaughterListBuilder.GetSignals (by reflection): the mean of the sources' values, a source
-//    without data or failing on the call, no sources, a value out of the range or not a number, the parts of the log line;
+//  «Сигнал животного» — SlaughterListBuilder.GetSignals (by reflection): the weighted mean of the measurements — the
+//    sources and the diseases — under the weights of the mod's settings, a source without data or failing on the call,
+//    no sources, a value out of the range or not a number, the parts of the log line;
+//  «Значение болезней» — the diseases as the last measurement: a sick animal is −1 in the signal and in the line;
+//  «Веса измерений в настройках мода» — the signal by the weights: the weight of the diseases at 300 % and at 0, all the
+//    weights 0, the ratio of the weights and not their sum, a source of another dimension at the default weight;
 //  «Расклад выбора» — SlaughterListBuilder.DescribeSignals (by reflection): the text of the line of the cull choice;
 //  «Кто режется первым», «Ранг», «Порядок по общему лимиту» — SlaughterListBuilder.SortBucket (by reflection as in
 //    rank-log-check) with the signals the core counts from the real sources: the genetic traits alone, the traits
@@ -48,7 +52,7 @@ if (atsOn)
 }
 
 // The traits of Animal Traits System — two good, four bad; a hediff of another mod, which is no trait of it; and a
-// sickness, for the «sick» of the core.
+// sickness, for the diseases of the core.
 HediffDef Trait(string name, bool isBad) => new() { defName = $"AnimalTrait_{name}", label = name, isBad = isBad };
 
 var goodA = Trait("GoodA", false);
@@ -92,6 +96,7 @@ void Check(string rule, string name, bool ok, string fact = "")
 const string geneticTraitRule = "Сигналы по генетическим чертам";
 const string traitRule = "Значение черт Animal Traits System";
 const string signalRule = "Сигнал животного";
+const string weightsRule = "Веса измерений в настройках мода";
 const string order = "Кто режется первым";
 const string rankRule = "Ранг";
 const string total = "Порядок по общему лимиту";
@@ -192,16 +197,17 @@ static bool HasGeneName(string text) => System.Text.RegularExpressions.Regex.IsM
 var sortBucket = builder.GetMethod("SortBucket", PrivateStatic)!;
 var preferenceType = builder.GetMethod("GetPreference", PrivateStatic)!.ReturnType;
 
-(float Signal, string Parts, bool Sick) Core(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> list, bool describe = true) =>
-    ((float Signal, string Parts, bool Sick))coreSignals.Invoke(null, [pawn, list, describe])!;
+(float Signal, string Parts) Core(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> list, bool describe = true) =>
+    ((float Signal, string Parts))coreSignals.Invoke(null, [pawn, list, describe])!;
 
-// The signal as three fields: its value, the parts it names, whether the animal is sick.
+// The signal as two fields: its value and the parts it names — the diseases are the last part, with the multiplier of
+// a weight that is not the default behind its measurement.
 string Shown(Pawn pawn, IReadOnlyList<IPawnSlaughterSignals> list, bool describe = true)
 {
     try
     {
-        var (value, parts, sick) = Core(pawn, list, describe);
-        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)} | {parts} | {(sick ? "sick" : "not sick")}";
+        var (value, parts) = Core(pawn, list, describe);
+        return $"{value.ToString("0.####", CultureInfo.InvariantCulture)} | {parts}";
     }
     catch (TargetInvocationException exception)
     {
@@ -362,8 +368,8 @@ if (agOn && geneticTraitSources.Count == 1)
     var mild = Aged(Named("mild", milkable, (health, 0.7f)), 5.0f);
     var norm = Aged(Named("norm", milkable), 5.0f);
     var best = Aged(Named("best", milkable, (health, 2f)), 5.0f);
-    Check(signalRule, "the core takes the value of one real source as it is: the worst −1/8, the mild −0.0375, the norm 0, the best 0.125",
-        IsNear(SignalOf(worst), -1f / 8) && IsNear(SignalOf(mild), -0.0375f) && IsNear(SignalOf(norm), 0f) && IsNear(SignalOf(best), 0.125f),
+    Check(signalRule, "the core halves the value of one real source with the healthy animal's diseases (0): the worst −1/16, the mild −0.01875, the norm 0, the best 0.0625",
+        IsNear(SignalOf(worst), -1f / 16) && IsNear(SignalOf(mild), -0.01875f) && IsNear(SignalOf(norm), 0f) && IsNear(SignalOf(best), 0.0625f),
         $"{SignalOf(worst)}; {SignalOf(mild)}; {SignalOf(norm)}; {SignalOf(best)}");
     Orders("of one rank the animal with the worst genetic traits is culled first, the best one last",
         [(best, -1), (worst, -1), (norm, -1), (mild, -1)], 0, genesOnly, "YoungestFirst", "worst, mild, norm, best");
@@ -378,7 +384,7 @@ if (agOn && geneticTraitSources.Count == 1)
     Orders("the same from the other order of the list", [(lowRank, 1), (highRank, 0)], 2, genesOnly, "YoungestFirst", "lowRank, highRank");
     Orders("and in the total list", [(lowRank, 1), (highRank, 0)], 2, genesOnly, "OldestFirst", "lowRank, highRank");
     Check(rankRule, "an animal matching no rule ranks below every rule: it goes before the last rule's animal with worse genetic traits and before the top rule's one with the best",
-        IsNear(SignalOf(highRank), -1f / 8) && Order([(highRank, -1), (lowRank, 1)], 2, genesOnly, "YoungestFirst") == "highRank, lowRank"
+        IsNear(SignalOf(highRank), -1f / 16) && Order([(highRank, -1), (lowRank, 1)], 2, genesOnly, "YoungestFirst") == "highRank, lowRank"
         && Order([(best, 0), (norm, -1)], 2, genesOnly, "YoungestFirst") == "norm, best");
 
     // Equal signals: the age decides, by the preference of the list.
@@ -396,52 +402,85 @@ if (agOn && geneticTraitSources.Count == 1)
 
 if (agOn && !atsOn)
 {
-    // The core with sources of the table: the mean of their values and the parts the log line names.
+    // The core with sources of the table: the weighted mean of their values and the diseases (0 for the healthy animal of
+    // the table) under the equal default weights, and the parts the log line names — the sources first, the diseases last.
     var any = new Pawn();
-    Shows("no sources: the signal is 0 and names no part", any, [], "0 |  | not sick");
-    Shows("one source: the signal is its value, the part names the source", any, [Fixed("traits", -1f)], "-1 | traits -1.00 | not sick");
-    Shows("a source without data gives 0 and stays in the mean", any, [Fixed("traits", -1f), Fixed("genetic traits", 0f)], "-0.5 | traits -1.00, genetic traits 0.00 | not sick");
-    Shows("a trait −1 and genetic traits +1 give 0", any, [Fixed("traits", -1f), Fixed("genetic traits", 1f)], "0 | traits -1.00, genetic traits 1.00 | not sick");
-    Shows("a trait −1 and genetic traits +0.5 give −0.25", any, [Fixed("traits", -1f), Fixed("genetic traits", 0.5f)], "-0.25 | traits -1.00, genetic traits 0.50 | not sick");
-    Shows("three sources are averaged together: −1, 0 and +1 give 0", any, [Fixed("a", -1f), Fixed("b", 0f), Fixed("c", 1f)], "0 | a -1.00, b 0.00, c 1.00 | not sick");
-    Shows("three sources: +0.5, +0.5 and −1 give 0", any, [Fixed("a", 0.5f), Fixed("b", 0.5f), Fixed("c", -1f)], "0 | a 0.50, b 0.50, c -1.00 | not sick");
-    Shows("three thirds give a third", any, [Fixed("a", 1f / 3), Fixed("b", 1f / 3), Fixed("c", 1f / 3)], "0.3333 | a 0.33, b 0.33, c 0.33 | not sick");
-    Shows("the parts go in the order of the sources", any, [Fixed("z", 0.5f), Fixed("a", -0.5f)], "0 | z 0.50, a -0.50 | not sick");
-    Shows("a value over the range is cut to +1", any, [Fixed("a", 2f)], "1 | a 1.00 | not sick");
-    Shows("a value under the range is cut to −1", any, [Fixed("a", -3f)], "-1 | a -1.00 | not sick");
-    Shows("cut values are averaged as cut: 2 and −3 give 0", any, [Fixed("a", 2f), Fixed("b", -3f)], "0 | a 1.00, b -1.00 | not sick");
-    Shows("a value that is not a number is no data: NaN gives 0", any, [Fixed("a", float.NaN)], "0 | a 0.00 | not sick");
-    Shows("an infinity is no data too", any, [Fixed("a", float.PositiveInfinity), Fixed("b", float.NegativeInfinity)], "0 | a 0.00, b 0.00 | not sick");
-    Shows("a value that is not a number is the norm in the mean with the others", any, [Fixed("a", float.NaN), Fixed("b", -1f)], "-0.5 | a 0.00, b -1.00 | not sick");
-    Shows("a negative zero is shown as the plain one", any, [Fixed("a", -0f)], "0 | a 0.00 | not sick");
-    Shows("without describing the animal carries the signal but no text", any, [Fixed("a", -1f)], "-1 |  | not sick", describe: false);
+    Shows("no sources: the signal is the diseases alone — 0 for the healthy animal", any, [], "0 | diseases 0.00");
+    Shows("one source: its value halved by the healthy animal's diseases, the part names the source", any, [Fixed("traits", -1f)], "-0.5 | traits -1.00, diseases 0.00");
+    Shows("a source without data gives 0 and stays in the mean", any, [Fixed("traits", -1f), Fixed("genetic traits", 0f)], "-0.3333 | traits -1.00, genetic traits 0.00, diseases 0.00");
+    Shows("a trait −1 and genetic traits +1 give 0", any, [Fixed("traits", -1f), Fixed("genetic traits", 1f)], "0 | traits -1.00, genetic traits 1.00, diseases 0.00");
+    Shows("a trait −1 and genetic traits +0.5 give −1/6", any, [Fixed("traits", -1f), Fixed("genetic traits", 0.5f)], "-0.1667 | traits -1.00, genetic traits 0.50, diseases 0.00");
+    Shows("three sources are averaged together with the diseases: −1, 0 and +1 give 0", any, [Fixed("a", -1f), Fixed("b", 0f), Fixed("c", 1f)], "0 | a -1.00, b 0.00, c 1.00, diseases 0.00");
+    Shows("three sources: +0.5, +0.5 and −1 give 0", any, [Fixed("a", 0.5f), Fixed("b", 0.5f), Fixed("c", -1f)], "0 | a 0.50, b 0.50, c -1.00, diseases 0.00");
+    Shows("three thirds with the diseases give a quarter", any, [Fixed("a", 1f / 3), Fixed("b", 1f / 3), Fixed("c", 1f / 3)], "0.25 | a 0.33, b 0.33, c 0.33, diseases 0.00");
+    Shows("the parts go in the order of the sources, the diseases last", any, [Fixed("z", 0.5f), Fixed("a", -0.5f)], "0 | z 0.50, a -0.50, diseases 0.00");
+    Shows("a value over the range is cut to +1", any, [Fixed("a", 2f)], "0.5 | a 1.00, diseases 0.00");
+    Shows("a value under the range is cut to −1", any, [Fixed("a", -3f)], "-0.5 | a -1.00, diseases 0.00");
+    Shows("cut values are averaged as cut: 2 and −3 give 0", any, [Fixed("a", 2f), Fixed("b", -3f)], "0 | a 1.00, b -1.00, diseases 0.00");
+    Shows("a value that is not a number is no data: NaN gives 0", any, [Fixed("a", float.NaN)], "0 | a 0.00, diseases 0.00");
+    Shows("an infinity is no data too", any, [Fixed("a", float.PositiveInfinity), Fixed("b", float.NegativeInfinity)], "0 | a 0.00, b 0.00, diseases 0.00");
+    Shows("a value that is not a number is the norm in the mean with the others", any, [Fixed("a", float.NaN), Fixed("b", -1f)], "-0.3333 | a 0.00, b -1.00, diseases 0.00");
+    Shows("a negative zero is shown as the plain one", any, [Fixed("a", -0f)], "0 | a 0.00, diseases 0.00");
+    Shows("without describing the animal carries the signal but no text", any, [Fixed("a", -1f)], "-0.5 | ", describe: false);
     Check(signalRule, "without describing the animal carries an empty text of the parts, not a missing one", Core(any, [Fixed("a", -1f)], describe: false).Parts == "", "the parts are null");
-    Shows("a sick animal is sick after its signal, whatever the sources say", MakePawn("sick", flu), [Fixed("a", 0.5f)], "0.5 | a 0.50 | sick");
+    Shows("a sick animal: the diseases are −1 in the signal and in the line, after the sources", MakePawn("sick", flu), [Fixed("a", 0.5f)], "-0.25 | a 0.50, diseases -1.00");
+
+    // The weights of the measurements — the settings of the mod in place, the helper taking a weight by the dimension of
+    // the source. The sources of the table name no dimension (Other): at the default weight whatever the three say.
+    var weights = new ASMSettings { signalWeightDiseases = 300 };
+    ASMMod.Settings = weights;
+    Shows("the weight of the diseases at 300 %: a sick animal without sources is −1, the line names the multiplier ×3", MakePawn("sick", flu), [], "-1 | diseases -1.00 ×3");
+    Shows("…a source at 0 against the diseases −1 at 300 %: −0.75", MakePawn("sick", flu), [Fixed("a", 0f)], "-0.75 | a 0.00, diseases -1.00 ×3");
+    Check(weightsRule, "a source that named no dimension goes at the default weight: the weight of the diseases does not move it — −1 at 100 against 0 at 300 gives −0.25",
+        Shown(any, [Fixed("a", -1f)]) == "-0.25 | a -1.00, diseases 0.00 ×3", Shown(any, [Fixed("a", -1f)]));
+    weights.signalWeightDiseases = 0;
+    Shows("the weight of the diseases at 0: a sick animal is level with a healthy one — the trait alone counts, the line names ×0", MakePawn("sick", flu), [Fixed("a", -1f)], "-1 | a -1.00, diseases -1.00 ×0");
+    Shows("…the diseases at 0 and a source at +1: the source alone", MakePawn("sick", flu), [Fixed("a", 1f)], "1 | a 1.00, diseases -1.00 ×0");
+    weights.signalWeightDiseases = 100;
+    var badTraits = new Source("traits", _ => -1f, SlaughterSignalDimension.Traits);
+    var normGenes = new Source("genetic traits", _ => 1f, SlaughterSignalDimension.GeneticTraits);
+    weights.signalWeightTraits = 0;
+    Shows("the weight of the traits at 0: a bad trait is left out, the healthy animal is 0", any, [badTraits], "0 | traits -1.00 ×0, diseases 0.00");
+    weights.signalWeightTraits = 50;
+    weights.signalWeightGeneticTraits = 200;
+    Shows("the ratio of the weights and not their sum: the traits −1 at 50 %, the genetic traits +1 at 200 % and the diseases −1 at 100 % give 50/350 = 1/7", MakePawn("sick", flu), [badTraits, normGenes], "0.1429 | traits -1.00 ×0.5, genetic traits 1.00 ×2, diseases -1.00");
+    weights.signalWeightTraits = 100;
+    weights.signalWeightGeneticTraits = 400;
+    weights.signalWeightDiseases = 200;
+    Shows("…the same weights doubled: the same signal", MakePawn("sick", flu), [badTraits, normGenes], "0.1429 | traits -1.00, genetic traits 1.00 ×4, diseases -1.00 ×2");
+    weights.signalWeightTraits = 0;
+    weights.signalWeightGeneticTraits = 0;
+    weights.signalWeightDiseases = 0;
+    Shows("all the weights 0: the signal is 0 whatever the measurements say", MakePawn("sick", flu), [badTraits, normGenes], "0 | traits -1.00 ×0, genetic traits 1.00 ×0, diseases -1.00 ×0");
+    ASMMod.Settings = null!;
 
     // A source that fails on the call is no data: 0 under the name of its type, in the mean with the others; the game's
     // log gets a line naming the type and the error (the stand-in logs every call: once per type is the game's own
     // ErrorOnce).
     var failing = new Source("fails", _ => throw new InvalidOperationException("the source is broken"));
     Log.Errors.Clear();
-    Shows("a source that fails on the call is no data: 0 under the name of its type", any, [failing], "0 | Source 0.00 | not sick");
-    Shows("a failed source stays in the mean with the others", any, [Fixed("a", -1f), failing], "-0.5 | a -1.00, Source 0.00 | not sick");
-    Shows("two failed sources are two measurements without data: −1, 0 and 0 give −1/3", any, [Fixed("a", -1f), failing, failing], "-0.3333 | a -1.00, Source 0.00, Source 0.00 | not sick");
-    Shows("a source whose name fails on the read is no data too, whatever value it would give", any, [new NameFails()], "0 | NameFails 0.00 | not sick");
+    Shows("a source that fails on the call is no data: 0 under the name of its type", any, [failing], "0 | Source 0.00, diseases 0.00");
+    Shows("a failed source stays in the mean with the others", any, [Fixed("a", -1f), failing], "-0.3333 | a -1.00, Source 0.00, diseases 0.00");
+    Shows("two failed sources are two measurements without data: −1, 0 and 0 with the diseases give −0.25", any, [Fixed("a", -1f), failing, failing], "-0.25 | a -1.00, Source 0.00, Source 0.00, diseases 0.00");
+    Shows("a source whose name fails on the read is no data too, whatever value it would give", any, [new NameFails()], "0 | NameFails 0.00, diseases 0.00");
+    Shows("a source whose dimension fails on the read is no data too: the dimension is read in the same try as the value", any, [new DimensionFails()], "0 | DimensionFails 0.00, diseases 0.00");
     Check(signalRule, "every failed call writes a line to the game's log: the type of the source and its error",
-        Log.Errors.Count == 5 && Log.Errors.Count(line => line.Contains("Source") && line.Contains("the source is broken")) == 4
-        && Log.Errors.Any(line => line.Contains("NameFails") && line.Contains("the name is broken")),
+        Log.Errors.Count == 6 && Log.Errors.Count(line => line.Contains("Source") && line.Contains("the source is broken")) == 4
+        && Log.Errors.Any(line => line.Contains("NameFails") && line.Contains("the name is broken"))
+        && Log.Errors.Any(line => line.Contains("DimensionFails") && line.Contains("the dimension is broken")),
         $"{Log.Errors.Count} line(s){(Log.Errors.Count == 0 ? "" : ": " + Log.Errors[0])}");
     Log.Errors.Clear();
 
-    // The log line's text of the signal: the mean, the parts in brackets, then whether the animal is sick.
-    string Described(float value, string parts, bool sick) =>
-        (string)describeSignals.Invoke(null, [(value, parts, sick)])!;
+    // The log line's text of the signal: the weighted mean, then the parts in brackets; the multiplier of a weight that
+    // is not the default stands behind its measurement (GetSignals writes it into the parts).
+    string Described(float value, string parts) =>
+        (string)describeSignals.Invoke(null, [(value, parts)])!;
 
-    Check(layout, "the log line of the cull choice: the signal, then the part of every source in brackets, then whether the animal is sick",
-        Described(-0.5f, "traits -1.00, genetic traits 0.00", false) == "-0.50 (traits -1.00, genetic traits 0.00), not sick"
-        && Described(1f / 3, "traits 0.33", true) == "0.33 (traits 0.33), sick", $"{Described(-0.5f, "traits -1.00, genetic traits 0.00", false)}");
-    Check(layout, "without sources the log line names the signal alone",
-        Described(0f, "", false) == "0.00, not sick", $"{Described(0f, "", false)}");
+    Check(layout, "the log line of the cull choice: the signal, then the part of every measurement in brackets, the diseases last",
+        Described(-0.5f, "traits -1.00, genetic traits 0.00, diseases 0.00") == "-0.50 (traits -1.00, genetic traits 0.00, diseases 0.00)"
+        && Described(1f / 3, "traits 0.33, diseases 0.00") == "0.33 (traits 0.33, diseases 0.00)", $"{Described(-0.5f, "traits -1.00, genetic traits 0.00, diseases 0.00")}");
+    Check(layout, "the multiplier of a weight stands behind its measurement",
+        Described(-1f, "diseases -1.00 ×3") == "-1.00 (diseases -1.00 ×3)", $"{Described(-1f, "diseases -1.00 ×3")}");
 }
 
 if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
@@ -457,12 +496,12 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
     var good1bad1 = Aged(MakePawn("good1bad1", goodA, badA), 6.0f);
     var twoGoodOneBad = Aged(MakePawn("twoGoodOneBad", goodA, goodB, badA), 5.0f);
     var oneGood = Aged(MakePawn("oneGood", goodA), 5.0f);
-    Shows("by the real source of the traits: one bad trait −1", oneBad, traits, "-1 | traits -1.00 | not sick");
-    Shows("one good and four bad −0.6", good4bad, traits, "-0.6 | traits -0.60 | not sick");
-    Shows("without traits 0", none, traits, "0 | traits 0.00 | not sick");
-    Shows("a good trait and a bad one 0", good1bad1, traits, "0 | traits 0.00 | not sick");
-    Shows("two good and one bad +1/3", twoGoodOneBad, traits, "0.3333 | traits 0.33 | not sick");
-    Shows("one good trait +1", oneGood, traits, "1 | traits 1.00 | not sick");
+    Shows("by the real source of the traits: one bad trait −1 against the healthy animal's diseases — −0.5", oneBad, traits, "-0.5 | traits -1.00, diseases 0.00");
+    Shows("one good and four bad −0.6 — −0.3", good4bad, traits, "-0.3 | traits -0.60, diseases 0.00");
+    Shows("without traits 0", none, traits, "0 | traits 0.00, diseases 0.00");
+    Shows("a good trait and a bad one 0", good1bad1, traits, "0 | traits 0.00, diseases 0.00");
+    Shows("two good and one bad +1/3 — +1/6", twoGoodOneBad, traits, "0.1667 | traits 0.33, diseases 0.00");
+    Shows("one good trait +1 — +0.5", oneGood, traits, "0.5 | traits 1.00, diseases 0.00");
     Orders("of one rank by the traits alone: one bad, one good and four bad, none — the younger of the two with 0 —, good and bad, two good and one bad, one good",
         [(oneGood, -1), (good1bad1, -1), (oneBad, -1), (twoGoodOneBad, -1), (good4bad, -1), (none, -1)], 0, traits, "YoungestFirst", "oneBad, good4bad, none, good1bad1, twoGoodOneBad, oneGood");
     Orders("one good and four bad (−0.6) are culled before the animal without traits (0), though that one is younger",
@@ -470,12 +509,16 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
     Orders("with one trait the order is as before: the bad trait first, the good one last",
         [(oneGood, -1), (none, -1), (oneBad, -1)], 0, traits, "YoungestFirst", "oneBad, none, oneGood");
 
-    // The sickness decides only at an equal signal.
+    // The diseases are a measurement of the signal (Specs/slaughter-list.md, «Значение болезней»): a sick animal with a
+    // good trait is level with the healthy one without traits — 1 against −1 with the diseases 0 — and the age decides;
+    // a sick animal without traits goes before the healthy one without traits by its smaller signal, whatever its age.
     var sickGood = Aged(AddTraits(MakePawn("sickGood", goodA), flu), 3.0f);
     var sickNone = Aged(AddTraits(MakePawn("sickNone"), flu), 9.0f);
-    Orders("a sick animal goes after a healthy one with a smaller signal: the sickness decides only at an equal signal",
-        [(sickGood, -1), (none, -1)], 0, traits, "YoungestFirst", "none, sickGood");
-    Orders("at an equal signal the sick animal goes first", [(none, -1), (sickNone, -1)], 0, traits, "YoungestFirst", "sickNone, none");
+    Shows("a sick animal with a good trait: 1 and −1 give 0 — level with the healthy animal without traits", sickGood, traits, "0 | traits 1.00, diseases -1.00");
+    Shows("a sick animal without traits: −0.5", sickNone, traits, "-0.5 | traits 0.00, diseases -1.00");
+    Orders("a sick animal with a good trait is level with the healthy one without traits: the younger one goes first",
+        [(sickGood, -1), (none, -1)], 0, traits, "YoungestFirst", "sickGood, none");
+    Orders("a sick animal without traits goes before the healthy one without traits, the elder one though it is: −0.5 against 0", [(none, -1), (sickNone, -1)], 0, traits, "YoungestFirst", "sickNone, none");
 
     // Both sources of the core: a trait sets the band, the genetic traits order the animals inside it.
     var badTraitWorstGenes = Aged(AddTraits(GenesAt("badTraitWorstGenes", false), badA), 5.0f);
@@ -484,12 +527,12 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
     var badTraitBestGenes = Aged(AddTraits(GenesAt("badTraitBestGenes", true), badA), 6.0f);
     var noneBestGenes = Aged(GenesAt("noneBestGenes", true), 5.0f);
     var goodTraitBestGenes = Aged(AddTraits(GenesAt("goodTraitBestGenes", true), goodA), 5.0f);
-    Shows("the core averages both real sources: a bad trait and the worst genetic traits give −1", badTraitWorstGenes, both, "-1 | traits -1.00, genetic traits -1.00 | not sick");
-    Shows("no traits and the worst genetic traits give −0.5", noneWorstGenes, both, "-0.5 | traits 0.00, genetic traits -1.00 | not sick");
-    Shows("a good trait and the worst genetic traits give 0", goodTraitWorstGenes, both, "0 | traits 1.00, genetic traits -1.00 | not sick");
-    Shows("a bad trait and the best genetic traits give 0", badTraitBestGenes, both, "0 | traits -1.00, genetic traits 1.00 | not sick");
-    Shows("no traits and the best genetic traits give +0.5", noneBestGenes, both, "0.5 | traits 0.00, genetic traits 1.00 | not sick");
-    Shows("a good trait and the best genetic traits give 1", goodTraitBestGenes, both, "1 | traits 1.00, genetic traits 1.00 | not sick");
+    Shows("the core averages both real sources with the diseases: a bad trait and the worst genetic traits give −2/3", badTraitWorstGenes, both, "-0.6667 | traits -1.00, genetic traits -1.00, diseases 0.00");
+    Shows("no traits and the worst genetic traits give −1/3", noneWorstGenes, both, "-0.3333 | traits 0.00, genetic traits -1.00, diseases 0.00");
+    Shows("a good trait and the worst genetic traits give 0", goodTraitWorstGenes, both, "0 | traits 1.00, genetic traits -1.00, diseases 0.00");
+    Shows("a bad trait and the best genetic traits give 0", badTraitBestGenes, both, "0 | traits -1.00, genetic traits 1.00, diseases 0.00");
+    Shows("no traits and the best genetic traits give +1/3", noneBestGenes, both, "0.3333 | traits 0.00, genetic traits 1.00, diseases 0.00");
+    Shows("a good trait and the best genetic traits give +2/3", goodTraitBestGenes, both, "0.6667 | traits 1.00, genetic traits 1.00, diseases 0.00");
     Orders("with both mods a trait sets the band and the genetic traits order the animals inside it: the worst of both, the worst genetic traits without traits, the two level at 0 by the age, the best genetic traits without traits, the best of both",
         [(goodTraitBestGenes, -1), (badTraitBestGenes, -1), (noneWorstGenes, -1), (goodTraitWorstGenes, -1), (noneBestGenes, -1), (badTraitWorstGenes, -1)], 0, both, "YoungestFirst",
         "badTraitWorstGenes, noneWorstGenes, goodTraitWorstGenes, badTraitBestGenes, noneBestGenes, goodTraitBestGenes");
@@ -498,7 +541,7 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
     var badGenesGoodTrait = Aged(AddTraits(GenesAt("badGenesGoodTrait", false), goodA), 6.0f);
     var goodGenesBadTrait = Aged(AddTraits(GenesAt("goodGenesBadTrait", true), badA), 4.0f);
     Check(signalRule, "bad genetic traits with a good trait and good ones with a bad trait are level: 0 and 0",
-        Shown(badGenesGoodTrait, both) == "0 | traits 1.00, genetic traits -1.00 | not sick" && Shown(goodGenesBadTrait, both) == "0 | traits -1.00, genetic traits 1.00 | not sick",
+        Shown(badGenesGoodTrait, both) == "0 | traits 1.00, genetic traits -1.00, diseases 0.00" && Shown(goodGenesBadTrait, both) == "0 | traits -1.00, genetic traits 1.00, diseases 0.00",
         $"{Shown(badGenesGoodTrait, both)}; {Shown(goodGenesBadTrait, both)}");
     Orders("neither dimension outweighs the other: the two level animals are ordered by the age",
         [(badGenesGoodTrait, -1), (goodGenesBadTrait, -1)], 0, both, "YoungestFirst", "goodGenesBadTrait, badGenesGoodTrait");
@@ -508,18 +551,33 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
 
-// A source of the contract by a table: the value an animal is given, under the name the log line shows.
-sealed class Source(string name, Func<Pawn, float> of) : IPawnSlaughterSignals
+// A source of the contract by a table: the value an animal is given, under the name the log line shows; the dimension it
+// names — none by default: Other, the default weight (SlaughterSignalWeightsHelper.GetWeight).
+sealed class Source(string name, Func<Pawn, float> of, SlaughterSignalDimension? dimension = null) : IPawnSlaughterSignals
 {
     public string Name => name;
 
+    public SlaughterSignalDimension Dimension => dimension ?? SlaughterSignalDimension.Other;
+
     public float GetSignals(Pawn pawn) => of(pawn);
+}
+
+// A source whose dimension fails on the read; its value would be 0.5.
+sealed class DimensionFails : IPawnSlaughterSignals
+{
+    public string Name => "dimension fails";
+
+    public SlaughterSignalDimension Dimension => throw new InvalidOperationException("the dimension is broken");
+
+    public float GetSignals(Pawn pawn) => 0.5f;
 }
 
 // A source whose name fails on the read; its value would be 0.5.
 sealed class NameFails : IPawnSlaughterSignals
 {
     public string Name => throw new InvalidOperationException("the name is broken");
+
+    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.Other;
 
     public float GetSignals(Pawn pawn) => 0.5f;
 }

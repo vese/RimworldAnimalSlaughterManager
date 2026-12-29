@@ -514,7 +514,7 @@ Check("three animals, two lines, no more", Log.Errors.Count, 2);
 
 Console.WriteLine("a signal source that fails on the animal: one red line, it names the animal's map");
 
-// A source whose GetSignals throws: the builder answers 0 under the type's name — still one measurement of the mean — and
+// A source whose GetSignals throws: the builder answers 0 under the type's name, at the dimension Other — still one measurement of the signal — and
 // tells of the failure with the animal's map, once per source type (the game's ErrorOnce; the stand-in writes every time, so
 // the once is the game's own, outside the harness). An animal off the maps — the line without a name.
 Log.Errors.Clear();
@@ -528,7 +528,7 @@ Pawn SourceAnimal(Map? map, string name)
 string GetSourceLine(Type type, Pawn pawn, Exception fault) => $"The slaughter signal source {type.Name} failed on {pawn}: {fault}";
 
 var failingPawn = SourceAnimal(first, "A");
-var failing = ((float, string))getSourcePart.Invoke(null, [new FirstFailingSource(), failingPawn])!;
+var failing = ((float, string, SlaughterSignalDimension))getSourcePart.Invoke(null, [new FirstFailingSource(), failingPawn])!;
 Check("a source that fails: 0 under the type's name, one red line with the animal's map", $"{failing.Item1} | {failing.Item2} | {Log.Errors.ElementAtOrDefault(0)}", $"0 | FirstFailingSource | {LogHelper.GetLine(first, GetSourceLine(typeof(FirstFailingSource), failingPawn, FailingSource.Fault))}");
 var homeSourcePawn = SourceAnimal(second, "B");
 getSourcePart.Invoke(null, [new AnotherFailingSource(), homeSourcePawn]);
@@ -547,6 +547,7 @@ abstract class FailingSource : IPawnSlaughterSignals
 {
     public static readonly Exception Fault = new InvalidOperationException("the source has no data");
     public string Name => "FailingSource";
+    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.Other;
     public float GetSignals(Pawn pawn) => throw Fault;
 }
 

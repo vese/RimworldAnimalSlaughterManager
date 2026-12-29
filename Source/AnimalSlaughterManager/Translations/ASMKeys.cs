@@ -207,7 +207,12 @@ public static class ASMKeys
     public const string SettingShowRuleProblemsAlertDesc = "ASM.SettingShowRuleProblemsAlertDesc";
     public const string SettingUseSlaughterSignals = "ASM.SettingUseSlaughterSignals";
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
-    public const string SettingLogging = "ASM.SettingLogging";
+    public const string SettingSignalWeightTraits = "ASM.SettingSignalWeightTraits";
+    public const string SettingSignalWeightTraitsDesc = "ASM.SettingSignalWeightTraitsDesc";
+    public const string SettingSignalWeightGeneticTraits = "ASM.SettingSignalWeightGeneticTraits";
+    public const string SettingSignalWeightGeneticTraitsDesc = "ASM.SettingSignalWeightGeneticTraitsDesc";
+    public const string SettingSignalWeightDiseases = "ASM.SettingSignalWeightDiseases";
+    public const string SettingSignalWeightDiseasesDesc = "ASM.SettingSignalWeightDiseasesDesc";    public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string SettingGravshipSettings = "ASM.SettingGravshipSettings";
     public const string SettingGravshipSettingsDesc = "ASM.SettingGravshipSettingsDesc";

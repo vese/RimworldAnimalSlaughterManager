@@ -5,7 +5,7 @@ namespace ASM;
 /// <summary>
 /// Mod settings, serialized to the mod's config: the verbose-logging toggle, the hidden vanilla button, the
 /// asking before a global age direction changes, the showing of the items a kind can't use, the signals in the
-/// slaughter order and the mode of a gravship flight.
+/// slaughter order with the weights of their measurements, and the mode of a gravship flight.
 /// </summary>
 public class ASMSettings : ModSettings
 {
@@ -35,6 +35,16 @@ public class ASMSettings : ModSettings
     /// still computed and shown in the verbose log (<c>Specs/slaughter-list.md</c>).</summary>
     public bool useSlaughterSignals = true;
 
+    /// <summary>The weights, in percent, of the three measurements of the animal's signal in the slaughter order — the
+    /// traits of Animal Traits System, the genetic traits of Animal Genetics and the diseases — from 0 to 1000 with the
+    /// step 5, 100 by default (<c>Specs/slaughter-list.md</c>, «Веса измерений в настройках мода»): the signal is the
+    /// weighted mean, so the weight 0 leaves its measurement out and what matters is the ratio of the weights, not
+    /// their sum. A weight is kept whatever mods are on: its measurement joins the signal when its source registers.
+    /// The slaughter list is cached: the settings window reports a change of a weight to the change tracker.</summary>
+    public int signalWeightTraits = 100;
+    public int signalWeightGeneticTraits = 100;
+    public int signalWeightDiseases = 100;
+
     /// <summary>What becomes of the slaughter settings of the launch map when its gravship flies (Odyssey): B — they stay
     /// with each map, A — the ship replaces the settings of any landing map with them, C — of a new map alone
     /// (<c>Specs/gravship-settings.md</c>). The vanilla auto-slaughter limits travel in every mode: the game carries
@@ -49,6 +59,9 @@ public class ASMSettings : ModSettings
         Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);
         Scribe_Values.Look(ref showRuleProblemsAlert, "showRuleProblemsAlert", true);
         Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
+        Scribe_Values.Look(ref signalWeightTraits, "signalWeightTraits", 100);
+        Scribe_Values.Look(ref signalWeightGeneticTraits, "signalWeightGeneticTraits", 100);
+        Scribe_Values.Look(ref signalWeightDiseases, "signalWeightDiseases", 100);
         Scribe_Values.Look(ref gravshipSettingsMode, "gravshipSettingsMode", GravshipSettingsMode.StayWithMap);
         base.ExposeData();
     }
@@ -61,23 +74,31 @@ public class ASMSettings : ModSettings
         || !showImpossibleItems
         || !showRuleProblemsAlert
         || !useSlaughterSignals
+        || signalWeightTraits != 100
+        || signalWeightGeneticTraits != 100
+        || signalWeightDiseases != 100
         || gravshipSettingsMode != GravshipSettingsMode.StayWithMap;
 
     /// <summary>Returns every setting to its default. The file is not written here: the game's settings window
-    /// writes it on closing. The change of the signals setting is reported to the change tracker, as its checkbox
-    /// reports it; the other settings are read at every use and need no report.</summary>
+    /// writes it on closing. A change of the signals setting or of a weight of its measurements is reported to the
+    /// change tracker, once, as the checkbox and the sliders of the window report them; the other settings are read
+    /// at every use and need no report.</summary>
     public void Reset()
     {
         bool useSignals = useSlaughterSignals;
+        bool weights = signalWeightTraits != 100 || signalWeightGeneticTraits != 100 || signalWeightDiseases != 100;
         enableLogging = false;
         hideVanillaSlaughterButton = false;
         confirmGlobalChange = true;
         showImpossibleItems = true;
         showRuleProblemsAlert = true;
         useSlaughterSignals = true;
+        signalWeightTraits = 100;
+        signalWeightGeneticTraits = 100;
+        signalWeightDiseases = 100;
         gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
 
-        if (useSignals != useSlaughterSignals)
+        if (useSignals != useSlaughterSignals || weights)
         {
             SettingsChangeTracker.Raise();
         }

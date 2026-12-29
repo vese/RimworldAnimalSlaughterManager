@@ -2,7 +2,10 @@
 -- enableLogging and hideVanillaSlaughterButton and the switch of the asking before a global change, confirmGlobalChange;
 -- each survives a write to disk and a reload; an update without a write is dropped by the reload; the window of the
 -- settings opens on the window stack of the game and closes (what the checkboxes look like is not checked: the bridge of
--- 1.7 draws no frames). Needs no map.
+-- 1.7 draws no frames). Needs no map. The three weights of the measurements of the slaughter signal (signalWeightTraits,
+-- signalWeightGeneticTraits, signalWeightDiseases; Specs/slaughter-list.md, «Веса измерений в настройках мода») are read
+-- as the number 100 each, written as 200 / 0 / 1000 and read back from the file, the originals written back; a bridge
+-- that does not give them as numbers skips the step with a line, not a failure.
 --   node Checks/run-game-check.mjs --scenario mod-settings.lua
 -- Specs/hidden-elements.md, the rule of storing the switch, and Specs/kind-settings.md, the rule of the asking in the
 -- settings of the mod: the choice is written to the settings and read back. The file keeps its values: the scenario writes
@@ -248,6 +251,86 @@ if read then
         failures = failures + 1
         rb.print("FAIL settings without a write: after the update " .. (w3c == true and "true" or (w3c == false and "false" or "?")) .. ", after the reload " .. (r3a == true and "true" or (r3a == false and "false" or "?")) .. ", " .. (r3b == true and "true" or (r3b == false and "false" or "?")) .. " and " .. (r3c == true and "true" or (r3c == false and "false" or "?")) .. ", expected the change of confirmGlobalChange alone (" .. (rc and "true" or "false") .. ") in memory and " .. (a and "true" or "false") .. ", " .. (b and "true" or "false") .. " and " .. (c and "true" or "false") .. " after the reload")
     end
+end
+
+-- 7. the three weights of the measurements of the slaughter signal: read as the number 100 each; written (200 / 0 /
+--    1000) and read back from the file; the originals (100) written back. A number that the bridge gives as something
+--    else, or not at all, is a skip: the step says so and neither passes nor fails.
+local N4 = "signalWeightTraits"
+local N5 = "signalWeightGeneticTraits"
+local N6 = "signalWeightDiseases"
+local g1 = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
+local g1a = nil
+local g1b = nil
+local g1c = nil
+if g1.result.success == true then
+    for _, f in ipairs(g1.result.root.children or {}) do
+        if f.name == N4 then
+            g1a = f.value
+        end
+        if f.name == N5 then
+            g1b = f.value
+        end
+        if f.name == N6 then
+            g1c = f.value
+        end
+    end
+end
+if g1a == 100 and g1b == 100 and g1c == 100 then
+    checks = checks + 1
+    rb.print("ok settings weights read: the three weights are read as the number 100 each")
+    local g2 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { signalWeightTraits = 200, signalWeightGeneticTraits = 0, signalWeightDiseases = 1000 }, write = true, maxDepth = 2 })
+    local g3 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+    local g3a = nil
+    local g3b = nil
+    local g3c = nil
+    if g3.result.success == true then
+        for _, f in ipairs(g3.result.root.children or {}) do
+            if f.name == N4 then
+                g3a = f.value
+            end
+            if f.name == N5 then
+                g3b = f.value
+            end
+            if f.name == N6 then
+                g3c = f.value
+            end
+        end
+    end
+    checks = checks + 1
+    if g2.result.success == true and g3a == 200 and g3b == 0 and g3c == 1000 then
+        rb.print("ok settings weights write: 200 / 0 / 1000 written and read back from the file")
+    else
+        failures = failures + 1
+        rb.print("FAIL settings weights write: " .. (g2.result.message or (g2.message or "no message")) .. ", read back " .. (g3a == 200 and "200" or "?") .. ", " .. (g3b == 0 and "0" or "?") .. ", " .. (g3c == 1000 and "1000" or "?"))
+    end
+    local g4 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { signalWeightTraits = 100, signalWeightGeneticTraits = 100, signalWeightDiseases = 100 }, write = true, maxDepth = 2 })
+    local g5 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+    local g5a = nil
+    local g5b = nil
+    local g5c = nil
+    if g5.result.success == true then
+        for _, f in ipairs(g5.result.root.children or {}) do
+            if f.name == N4 then
+                g5a = f.value
+            end
+            if f.name == N5 then
+                g5b = f.value
+            end
+            if f.name == N6 then
+                g5c = f.value
+            end
+        end
+    end
+    checks = checks + 1
+    if g4.result.success == true and g5a == 100 and g5b == 100 and g5c == 100 then
+        rb.print("ok settings weights restored: 100 / 100 / 100 written and read back")
+    else
+        failures = failures + 1
+        rb.print("FAIL settings weights restored: " .. (g4.result.message or (g5.result.message or "the values differ from 100")) .. " - " .. (g5a == 100 and "100" or "?") .. ", " .. (g5b == 100 and "100" or "?") .. ", " .. (g5c == 100 and "100" or "?"))
+    end
+else
+    rb.print("skip settings weights: the bridge does not give the three weights as numbers (" .. (g1a == 100 and "100" or "?") .. ", " .. (g1b == 100 and "100" or "?") .. ", " .. (g1c == 100 and "100" or "?") .. ")")
 end
 
 rb.print(checks .. " checks, " .. failures .. " failures")

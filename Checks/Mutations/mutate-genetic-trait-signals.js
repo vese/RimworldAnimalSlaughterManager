@@ -1,11 +1,12 @@
 // Breaks one line of the source of the slaughter tie-breaker signal on purpose (ASM-0098, ASM-0099; Specs/slaughter-list.md:
 // «Сигналы по генетическим чертам», «Значение черт Animal Traits System», «Сигнал животного»): the deviation of a genetic trait
 // and its bounds, the mirrored wildness, the mean by the genetic traits the mod counts for the animal, the unreadable value, the
-// registration of the source; the share of the traits of Animal Traits System and the registration of its source; the core's mean
-// of the sources' values and its range, the comparison (the smaller signal first, then the sick ones) and the log line of the
-// animal. A harness that stays green on a broken build is no check. The caller backs the files up and restores them. A mutation
+// registration of the source; the share of the traits of Animal Traits System and the registration of its source; the core's
+// signal — the weighted mean of the measurements by the helper of the weights with the diseases as the last measurement,
+// the source's dimension, the range and the comparison (the smaller signal first) and the log line of the animal (ASM-0106).
+// A harness that stays green on a broken build is no check. The caller backs the files up and restores them. A mutation
 // is a literal found once in its file.
-//   node mutate-genetic-trait-signals.js <worktree> <V1..V2 W1..W3 A1 M1..M4 R1 N2 T1..T5 R2 N1 C1..C18 L1..L3> | --list
+//   node mutate-genetic-trait-signals.js <worktree> <V1..V2 W1..W3 A1 M1..M4 R1 N2 T1..T5 R2 N1 C1..C19 L1..L4> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -18,11 +19,12 @@ const ats = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/';
 const traits = ats + 'Slaughter/TraitSlaughterSignals.cs';
 const traitsRegistration = ats + 'AnimalTraitsSystemRegistration.cs';
 const core = 'Source/AnimalSlaughterManager/Slaughter/SlaughterListBuilder.cs';
+const helper = 'Source/AnimalSlaughterManager/Slaughter/SlaughterSignalWeightsHelper.cs';
 
 const cut = 'Math.Max(-1f, Math.Min(1f, value - 1f))';
-const mean = 'float signal = sources.Count == 0 ? 0f : sum / sources.Count;';
+const mean = 'return weights == 0 ? 0f : sum / weights;';
 const sanitize = 'float.IsNaN(value) || float.IsInfinity(value) ? 0f : ';
-const compareSick = 'return c != 0 ? c : b.Sick.CompareTo(a.Sick);';
+const failed = 'return (0f, type.Name, SlaughterSignalDimension.Other);';
 const share = 'return count == 0 ? 0f : (good - bad) / (float)count;';
 
 const mutations = {
@@ -57,22 +59,25 @@ const mutations = {
   T5: [traits, 'if (def.isBad)', 'if (!def.isBad)'],
   R2: [traitsRegistration, 'ServiceRegistry.Add<IPawnSlaughterSignals>(new TraitSlaughterSignals());', ''],
   N1: [traits, 'public string Name => "traits";', 'public string Name => "ATraits";'],
-  // The core: the sum of the values instead of their mean; no sources is the worst; a source without data is left out of the
-  // mean; a value out of the range is not cut; one that is not a number is not the norm; the larger signal goes first; the
-  // sick ones go before the signal; the sick ones are not asked. A failing source: the exception goes on; it is the worst
-  // animal, not no data; nothing goes to the log; the fallback name is not the name of its type.
-  C1: [core, mean, 'float signal = sum;'],
-  C2: [core, mean, 'float signal = sources.Count == 0 ? -1f : sum / sources.Count;'],
-  C3: [core, mean, 'float signal = sources.Count == 0 ? 0f : sum / Math.Max(1, sources.Count(source => GetSourceValue(source.GetSignals(pawn)) != 0f));'],
+  // The core (ASM-0106: the weighted mean of the measurements, the diseases among them): the sum of the values instead of the
+  // helper's mean; the diseases left out of the measurements; a measurement without data brings no weight to the mean; a
+  // value out of the range is not cut; one that is not a number is not the norm; the larger signal goes first; the diseases
+  // read backwards; a sick animal read as healthy. A failing source: the exception goes on; it is the worst animal, not no
+  // data; nothing goes to the log; the fallback name is not the name of its type; the dimension of a source is not read, so
+  // a source whose dimension fails is no failed source any longer.
+  C1: [helper, mean, 'return sum;'],
+  C2: [core, 'parts.Add((SlaughterSignalDimension.Diseases, diseases));', ''],
+  C3: [helper, 'weights += weight;', 'weights += weight * (value == 0f ? 0 : 1);'],
   C4: [core, sanitize + 'Math.Max(-1f, Math.Min(1f, value)) + 0f;', sanitize + 'value;'],
   C5: [core, sanitize, ''],
-  C6: [core, 'int c = a.Signal.CompareTo(b.Signal);', 'int c = b.Signal.CompareTo(a.Signal);'],
-  C7: [core, compareSick, 'int sick = b.Sick.CompareTo(a.Sick);\n\n        return sick != 0 ? sick : c;'],
-  C8: [core, compareSick, 'return c;'],
-  C9: [core, 'return (0f, type.Name);', 'throw;'],
-  C10: [core, 'return (0f, type.Name);', 'return (-1f, type.Name);'],
+  C6: [core, 'a.Signal.CompareTo(b.Signal);', 'b.Signal.CompareTo(a.Signal);'],
+  C7: [core, 'float diseases = sick ? -1f : 0f;', 'float diseases = sick ? 0f : -1f;'],
+  C8: [core, 'bool sick = pawn.health?.hediffSet?.AnyHediffMakesSickThought == true;', 'bool sick = false;'],
+  C9: [core, failed, 'throw;'],
+  C10: [core, failed, 'return (-1f, type.Name, SlaughterSignalDimension.Other);'],
   C11: [core, 'LogHelper.ErrorOnce(pawn.Map, $"The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());', '_ = exception;'],
-  C12: [core, 'return (0f, type.Name);', 'return (0f, "?");'],
+  C12: [core, failed, 'return (0f, "?", SlaughterSignalDimension.Other);'],
+  C19: [core, 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, source.Dimension);', 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, SlaughterSignalDimension.Other);'],
   // Added with the port into the tree (ASM-0116): a negative zero stays negative in the log line; an infinity is a value,
   // not no data; the parts are built even without describing the animal; without them the text is a missing string, not an
   // empty one; the parts are joined with a space, not a comma. The key of ErrorOnce — the full name of the source's type —
@@ -80,15 +85,17 @@ const mutations = {
   // differ from the original.
   C13: [core, 'Math.Max(-1f, Math.Min(1f, value)) + 0f;', 'Math.Max(-1f, Math.Min(1f, value));'],
   C14: [core, sanitize, 'float.IsNaN(value) ? 0f : '],
-  C15: [core, 'var parts = describe ? new List<string>() : null;', 'var parts = new List<string>();'],
-  C16: [core, 'return (signal, parts == null ? "" : string.Join(", ", parts), ', 'return (signal, parts == null ? null! : string.Join(", ", parts), '],
-  C17: [core, 'string.Join(", ", parts)', 'string.Join(" ", parts)'],
-  // The log line's separator after the parts: a semicolon instead of the comma (the owner's remark of the port, ASM-0116).
-  C18: [core, '$" ({signals.Parts})")}, " +', '$" ({signals.Parts})")}; " +'],
-  // The log line of the animal: the parts of the sources dropped; a part with one decimal; the mean with one decimal.
-  L1: [core, '(signals.Parts.Length == 0 ? "" : $" ({signals.Parts})")', '""'],
-  L2: [core, 'parts?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}");', 'parts?.Add($"{source.Name} {value.ToString("0.0", CultureInfo.InvariantCulture)}");'],
+  C15: [core, 'var lines = describe ? new List<string>() : null;', 'var lines = new List<string>();'],
+  C16: [core, 'lines == null ? "" : string.Join(", ", lines)', 'lines == null ? null! : string.Join(", ", lines)'],
+  C17: [core, 'string.Join(", ", lines)', 'string.Join(" ", lines)'],
+  // C18 — the separator after the parts of the log line — left with the sickness as a key of its own (ASM-0106): nothing
+  // follows the parts of the line any more.
+  // The log line of the animal: the parts of the measurements dropped; a part with one decimal; the mean with one decimal;
+  // the multiplier of a weight that is not the default not written.
+  L1: [core, ' ({signals.Parts})', ''],
+  L2: [core, 'lines?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}', 'lines?.Add($"{name} {value.ToString("0.0", CultureInfo.InvariantCulture)}'],
   L3: [core, '{signals.Signal.ToString("0.00", CultureInfo.InvariantCulture)}', '{signals.Signal.ToString("0.0", CultureInfo.InvariantCulture)}'],
+  L4: [core, '{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(dimension))}', ''],
 };
 
 if (root && id === '--list') {

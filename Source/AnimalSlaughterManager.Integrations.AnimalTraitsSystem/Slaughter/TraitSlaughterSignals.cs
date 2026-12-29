@@ -11,6 +11,8 @@ public sealed class TraitSlaughterSignals : IPawnSlaughterSignals
 {
     public string Name => "traits";
 
+    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.Traits;
+
     public float GetSignals(Pawn pawn)
     {
         int good = 0, bad = 0;

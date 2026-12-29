@@ -569,6 +569,20 @@ void Click(string label)
     (ASMKeys.SettingLogging, s => s.enableLogging, (s, v) => s.enableLogging = v),
     (ASMKeys.SettingUseSlaughterSignals, s => s.useSlaughterSignals, (s, v) => s.useSlaughterSignals = v),
 ];
+
+// The three weights of the measurements of the slaughter signal (Specs/slaughter-list.md, «Веса измерений в настройках мода»):
+// the label of their slider in the window, the setting it sets. Outside the game only the slider of the diseases is drawn —
+// no source of the other two measurements is registered — but all three are settings of the mod and go with the reset.
+(string Label, Func<ASMSettings, int> Get, Action<ASMSettings, int> Set)[] weights =
+[
+    (ASMKeys.SettingSignalWeightTraits, s => s.signalWeightTraits, (s, v) => s.signalWeightTraits = v),
+    (ASMKeys.SettingSignalWeightGeneticTraits, s => s.signalWeightGeneticTraits, (s, v) => s.signalWeightGeneticTraits = v),
+    (ASMKeys.SettingSignalWeightDiseases, s => s.signalWeightDiseases, (s, v) => s.signalWeightDiseases = v),
+];
+
+// The slider's label with its weight: the key of the row, the colon and the percent the game's own GenText.ToStringPercent writes.
+string Slider(int weight) => $"{ASMKeys.SettingSignalWeightDiseases}: {(weight / 100f).ToStringPercent()}";
+
 const string Button = ASMKeys.ResetModSettings;
 
 // The mode of a gravship flight (Specs/gravship-settings.md, «Сброс режима»): the dropdown of the row shows the key of
@@ -583,7 +597,7 @@ string ModeLabel(GravshipSettingsMode mode) => mode switch
 // Every setting in the order of the window: on or off, then the mode of a gravship flight. The defaults are what a fresh
 // settings has.
 string GetToggles(ASMSettings s) => string.Join("/", toggles.Select(toggle => toggle.Get(s) ? "on" : "off"));
-string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode;
+string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode + "/" + string.Join("/", weights.Select(weight => weight.Get(s)));
 var defaults = GetValues(new ASMSettings());
 void ChangeAll()
 {
@@ -593,6 +607,11 @@ void ChangeAll()
     }
 
     ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
+
+    foreach (var weight in weights)
+    {
+        weight.Set(ASMMod.Settings, 200);
+    }
 }
 
 // The file of the mod's settings as the game writes it on closing the window: the labels written, in letter order.
@@ -607,16 +626,18 @@ string GetFrame() => string.Join(" | ", Listing_Standard.Drawn);
 string GetBoxes() => string.Join("/", Listing_Standard.Boxes.Select(box => box.Ticked ? "on" : "off"));
 
 // The frame as the window is to draw it: the six checkboxes in the order of the window, the dropdown of the gravship mode
-// under them, then the reset button.
-var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | button {Button}";
-var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | button {Button}";
+// under them, the slider of the weight of the diseases (the one row of the weights drawn without the mods: the core measures
+// the diseases itself), then the reset button.
+var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | slider {Slider(100)} | button {Button}";
+var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(100)} | button {Button}";
+var weightsFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(200)} | button {Button}";
 
 NewSettings();
 Draw();
-Same("the frame: six checkboxes, the dropdown of the mode, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
+Same("the frame: six checkboxes, the dropdown of the mode, the slider of the weight of the diseases, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
 ChangeAll();
 Draw();
-Same("…the same frame with every setting changed — the dropdown now shows A", GetFrame(), changedFrame);
+Same("…the same frame with every setting changed — the dropdown now shows A, the slider shows 200 %", GetFrame(), weightsFrame);
 Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetToggles(ASMMod.Settings));
 
 Console.WriteLine("the settings at their defaults: nothing to reset — no asking, nothing changes");
@@ -637,8 +658,8 @@ Fresh();
 SetEverything(cattle);
 ChangeAll();
 Check("every setting changed: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
-Same("…and the file the game would write on closing holds all seven settings", GetSettingsFile(),
-    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,useSlaughterSignals");
+Same("…and the file the game would write on closing holds all ten settings", GetSettingsFile(),
+    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,signalWeightDiseases,signalWeightGeneticTraits,signalWeightTraits,useSlaughterSignals");
 DropMarks();
 world = World();
 version = SettingsChangeTracker.Version;
@@ -674,7 +695,7 @@ Console.WriteLine("the mode of a gravship flight: a row of a dropdown in the win
 NewSettings();
 Fresh();
 Draw();
-Same("the frame: six checkboxes, the dropdown of the mode showing B, then the reset button under them", GetFrame(), expectedFrame);
+Same("the frame: six checkboxes, the dropdown of the mode showing B, the slider of the weight of the diseases, then the reset button under them", GetFrame(), expectedFrame);
 Check("…the tooltip of the row tells what travels with the ship", TooltipHandler.Tips.Any(text => text == ASMKeys.SettingGravshipSettingsDesc), true);
 Click(ASMKeys.GravshipSettingsStay);
 var menus = Find.WindowStack.Windows.OfType<FloatMenu>().ToList();
@@ -726,7 +747,20 @@ foreach (var toggle in toggles)
     Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
 }
 
-Console.WriteLine("the change tracker: told only by a change of the setting of the signals — by the button and by the reset called directly");
+Console.WriteLine("one weight changed at a time: asked, and back at its default on the confirming — every weight is among the reset ones");
+foreach (var weight in weights)
+{
+    NewSettings();
+    Fresh();
+    weight.Set(ASMMod.Settings, 0);
+    Check($"{weight.Label}: changed alone, there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+    Click(Button);
+    Confirm(Asking($"«Сброс настроек мода» with only {weight.Label} changed", ofMod: true));
+    Same($"…confirmed: {weight.Label} is back at its default, the others are as they were", GetValues(ASMMod.Settings), defaults);
+    Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+}
+
+Console.WriteLine("the change tracker: told by a change of the setting of the signals or of a weight — by the button and by the reset called directly");
 foreach (var toggle in toggles)
 {
     NewSettings();
@@ -741,6 +775,19 @@ foreach (var toggle in toggles)
     Same("…the maps of the current game", GetMarks(), signals ? "marked, marked" : "clean, clean");
 }
 
+foreach (var weight in weights)
+{
+    NewSettings();
+    Fresh();
+    DropMarks();
+    version = SettingsChangeTracker.Version;
+    weight.Set(ASMMod.Settings, 0);
+    Click(Button);
+    Confirm(Asking($"«Сброс настроек мода» with only {weight.Label} changed", ofMod: true));
+    Count($"{weight.Label}: the tracker moved", SettingsChangeTracker.Version - version, 1);
+    Same("…the maps of the current game", GetMarks(), "marked, marked");
+}
+
 NewSettings();
 Fresh();
 DropMarks();
@@ -749,6 +796,10 @@ Count("the reset called directly: a setting read at every use tells the tracker 
 Same("…and marks no map", GetMarks(), "clean, clean");
 ASMMod.Settings.useSlaughterSignals = false;
 Count("…the setting of the signals tells the tracker once", GetReports(ASMMod.Settings.Reset), 1);
+Same("…and marks both maps", GetMarks(), "marked, marked");
+DropMarks();
+ASMMod.Settings.signalWeightDiseases = 300;
+Count("…a weight of the measurements tells the tracker once", GetReports(ASMMod.Settings.Reset), 1);
 Same("…and marks both maps", GetMarks(), "marked, marked");
 Count("…a reset with nothing to undo tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
 
