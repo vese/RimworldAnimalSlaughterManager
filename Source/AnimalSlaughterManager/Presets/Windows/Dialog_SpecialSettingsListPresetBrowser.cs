@@ -15,7 +15,8 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
     private readonly SpecialListKind list;
     private readonly string listTitle;
     private readonly Action<string> exportList;
-    private readonly Func<PresetEntry, bool> applyList;
+    // The apply of the opening section: the preset's entry and the defName of the kind chosen for the load (null — none).
+    private readonly Func<PresetEntry, string?, bool> applyList;
     private readonly Func<bool>? hasListData;
 
     protected override IEnumerable<PresetScope> OfferedScopes => [PresetScope.SpecialList, PresetScope.Kind, PresetScope.All];
@@ -25,7 +26,7 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
     protected override string PresetsFolder => PresetRepository.GetScopeFolder(PresetScope.SpecialList, SpecialListPresetBuckets.GetBucket(list));
 
     public Dialog_SpecialSettingsListPresetBrowser(ThingDef kind, string titleKey, SpecialListKind list,
-        Action<string> exportList, Func<PresetEntry, bool> applyList, Func<bool>? hasListData = null)
+        Action<string> exportList, Func<PresetEntry, string?, bool> applyList, Func<bool>? hasListData = null)
     {
         this.kind = kind;
         this.list = list;
@@ -39,7 +40,13 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override void Save(string name) => exportList(name);
 
-    protected override bool Apply(PresetEntry entry) => applyList(entry);
+    // An All preset carries every kind: the Load takes the list of this type from the kind chosen in the question, the target's own by default.
+    protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
+        entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(PresetRepository.ReadAllKindsSettings(entry), kind, list) : null;
+
+    protected override bool Apply(PresetEntry entry) => applyList(entry, null);
+
+    protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source) => applyList(entry, source.KindDefName);
 
     protected override bool CanApply(PresetEntry entry) => entry.scope != PresetScope.SpecialList || entry.bucket == SpecialListPresetBuckets.GetBucket(list);
 

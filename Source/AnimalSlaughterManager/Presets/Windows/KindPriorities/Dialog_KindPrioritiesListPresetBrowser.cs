@@ -43,9 +43,17 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
         new PriorityListPreset { Rules = prioritySettings.ToPreset(bucket) },
         folder);
 
-    protected override bool Apply(PresetEntry entry)
+    // A Kind or All preset is read through the bucket chosen in the question, the current one by default.
+    protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
+        entry.scope == PresetScope.Kind ? PresetLoadChoice.ForPriorityListOfKind(PresetRepository.ReadKindSettings(entry, kind), kind, bucket)
+        : entry.scope == PresetScope.All ? PresetLoadChoice.ForPriorityList(PresetRepository.ReadAllKindsSettings(entry), kind, bucket)
+        : null;
+
+    protected override bool Apply(PresetEntry entry) => ApplyFrom(entry, new PresetLoadSource());
+
+    protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source)
     {
-        var dto = PresetRepository.ReadPriorityList(entry, kind, bucket);
+        var dto = PresetRepository.ReadPriorityList(entry, kind, source.Bucket ?? bucket, source.KindDefName);
 
         if (dto == null)
         {
@@ -77,10 +85,12 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
         return null;
     }
 
-    protected override string? GetRowTip(PresetEntry entry) =>
-        entry.scope == PresetScope.Kind || entry.scope == PresetScope.All
-            ? ASMKeys.CondPresetCrossBucket.Translate(entry.scope.ToString())
-            : null;
+    protected override string? GetRowTip(PresetEntry entry) => entry.scope switch
+    {
+        PresetScope.Kind => ASMKeys.TipKindToPriorities.Translate(targetLabel),
+        PresetScope.All => ASMKeys.TipAllToPriorities.Translate(targetLabel, kind.LabelCap),
+        _ => null
+    };
 
     protected override bool CanOverwrite(PresetEntry entry) =>
         entry.scope == PresetScope.PriorityList && entry.bucket == folder && HasData;

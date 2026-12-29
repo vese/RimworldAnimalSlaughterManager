@@ -27,9 +27,15 @@ public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
     protected override void Save(string name) =>
         PresetRepository.Save(name, PresetScope.Kind, settings.ToPreset(kind));
 
-    protected override bool Apply(PresetEntry entry)
+    // An All preset carries every kind: the Load takes the slice of the kind chosen in the question, the target's own by default.
+    protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
+        entry.scope == PresetScope.All ? PresetLoadChoice.ForKind(PresetRepository.ReadAllKindsSettings(entry), kind) : null;
+
+    protected override bool Apply(PresetEntry entry) => ApplyFrom(entry, new PresetLoadSource());
+
+    protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source)
     {
-        var kd = PresetRepository.ReadKindSettings(entry, kind);
+        var kd = PresetRepository.ReadKindSettings(entry, kind, source.KindDefName);
 
         if (kd == null)
         {

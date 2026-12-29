@@ -244,9 +244,13 @@ flowchart TB
         D2["Dialog_KindSettingsPresetBrowser<br/>Kind + All"]
         D3["Dialog_KindPrioritiesListPresetBrowser<br/>PriorityList + Kind + All"]
         D4["Dialog_SpecialSettingsListPresetBrowser<br/>SpecialList + Kind + All"]
+        Q["Dialog_ConfirmPresetLoad<br/>вопрос загрузки пресета более широкого скоупа:<br/>окно игры со строками выбора источника"]
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
+    BASE -->|"AskLoad: пресет более широкого скоупа"| Q
+    Q ---|"наследует"| MB["Dialog_MessageBox игры"]:::vanilla
+    classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
     BASE ---|"наследует"| MW["Ui/MapWindow<br/>окно настроек карты: закрывается,<br/>когда карта перестаёт быть текущей"]
 
     subgraph PR["Presets/"]
