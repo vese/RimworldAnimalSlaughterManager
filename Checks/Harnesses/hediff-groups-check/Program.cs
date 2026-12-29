@@ -1097,8 +1097,8 @@ var teethImplant = Def("TeethImplant", "teeth", part: true);
 var unreciped = Def("Unreciped", "unreciped", part: true);
 ListDefs(pegLeg, joywire, chip, free, heart, teethImplant, unreciped);
 
-RecipeDef Recipe(string defName, HediffDef adds, List<ThingDef>? users, BodyPartDef[] parts, bool humanlikeOnly = false, BodyPartGroupDef[]? groups = null) =>
-    new() { defName = defName, addsHediff = adds, recipeUsers = users, appliedOnFixedBodyParts = [.. parts], appliedOnFixedBodyPartGroups = [.. groups ?? []], humanlikeOnly = humanlikeOnly };
+RecipeDef Recipe(string defName, HediffDef adds, List<ThingDef>? users, BodyPartDef[] parts, bool humanlikeOnly = false, BodyPartGroupDef[]? groups = null, bool targetsBodyPart = false) =>
+    new() { defName = defName, addsHediff = adds, recipeUsers = users, appliedOnFixedBodyParts = [.. parts], appliedOnFixedBodyPartGroups = [.. groups ?? []], humanlikeOnly = humanlikeOnly, targetsBodyPart = targetsBodyPart };
 
 var installPegLeg = Recipe("InstallPegLeg", pegLeg, [humanKind], [leg]);
 var installJoywire = Recipe("InstallJoywire", joywire, null, [torso]);
@@ -1134,6 +1134,19 @@ Check("without a hediff, without a kind, or for a hediff of another kind: accept
     !Report(pegLeg, dogKind).Accepted, Report(pegLeg, dogKind).Reason is null or ""), "True/True/True/True/True");
 Check("whether a kind can be given any implant at all: a kind without a body, without a kind", YesNo(
     Implantable(dogKind), Implantable(birdKind), Implantable(null)), "True/True/True");
+
+// A recipe that targets a body part but names none: the game's list of parts to apply it on is empty, so it is offered to
+// nobody — the implant it adds is given to no kind; the same recipe not targeting a part asks nothing of the body.
+var targeted = Def("Targeted", "targeted", part: true);
+var installTargeted = Recipe("InstallTargeted", targeted, [dogKind, humanKind], [], targetsBodyPart: true);
+DefDatabase<HediffDef>.AllDefsListForReading.Add(targeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Add(installTargeted);
+Check("a recipe that targets a part and names none offers the implant to nobody; one that targets no part asks nothing of the body", YesNo(
+    !Applies(targeted, dogKind), !Applies(targeted, humanKind), Applies(free, dogKind)), "True/True/True");
+installTargeted.targetsBodyPart = false;
+Check("the same recipe with the mark off: applicable to its users", YesNo(Applies(targeted, dogKind), Applies(targeted, humanKind), !Applies(targeted, birdKind)), "True/True/True");
+DefDatabase<HediffDef>.AllDefsListForReading.Remove(targeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Remove(installTargeted);
 
 // The options of the implant submenu in the order the player sees them: by the hediff's label, a gray one in parentheses —
 // for the rules' submenu and for the conditions' alike; the rules and conditions the options add are kept to ask their rows.

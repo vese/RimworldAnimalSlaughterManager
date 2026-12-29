@@ -119,7 +119,7 @@ const mutations = {
     // M90: everything applicable — the submenus lose their gray, the rows their notice. M91, M93: the possible no longer
     // first. M92, M94: the box no longer hides the impossible. M95, M96: the rule's, the condition's notice never shown.
     // M97: the «Implant...» item never left out. M98-M100: one of the recipe's questions not asked — the users, the part,
-    // the «humanlike only» mark.
+    // the «humanlike only» mark. M101: the mark of a recipe targeting a part while naming none.
     M90: [core + 'System/HediffApplicabilityHelper.cs', ['IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => GetReport(hediff, kind).Accepted;', 'IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => true;']],
     M91: [rules + 'HediffRuleOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
     M92: [rules + 'HediffRuleOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
@@ -131,6 +131,8 @@ const mutations = {
     M98: [core + 'System/HediffApplicabilityHelper.cs', ['(recipe.recipeUsers?.Contains(kind) == true || kind.recipes?.Contains(recipe) == true)', 'true']],
     M99: [core + 'System/HediffApplicabilityHelper.cs', ['if (recipe.appliedOnFixedBodyParts.Count == 0 && recipe.appliedOnFixedBodyPartGroups.Count == 0)', 'if (true)']],
     M100: [core + 'System/HediffApplicabilityHelper.cs', ['(!recipe.humanlikeOnly || kind.race?.Humanlike == true)', 'true']],
+    // M101: a recipe that targets a part and names none — offered to nobody by the game — is taken for one asking nothing of the body.
+    M101: [core + 'System/HediffApplicabilityHelper.cs', ['return !recipe.targetsBodyPart;', 'return true;']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.

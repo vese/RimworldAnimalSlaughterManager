@@ -1,7 +1,9 @@
--- Opens the add menu of the rules (the priority lists) and, with step2, of the conditions (the special lists), clicks
--- «Implant...» in each and returns the options of the implant submenu: order and composition with the «show impossible
--- items» box on (the run's default) and off (--settings <file with the box off>) — possible implants first, then the
--- impossible ones while the box is on. Which options are gray is seen only in the game.
+-- A probe, not a check: it prints no FAIL and no summary, and prepares no state of its own — the kind settings window
+-- and the list must be open (by hand, or by a scenario of the run) before it is called by --raw. Opens the add menu of
+-- the rules (the priority lists) and, with step2, of the conditions (the special lists), clicks «Implant...» in each and
+-- returns the options of the implant submenu: order and composition under the «show impossible items» box as the run's
+-- settings file has it — possible implants first, then the impossible ones while the box is on. Which options are gray
+-- is seen only in the game. Outside the game the submenus are checked by hediff-groups-check.
 --   run_lua_file { scriptPath, parameters = { step1 = { button = "ui-element:1:1:36", optionIndex = 7 },
 --                                             step2 = { button = "ui-element:1:1:41", optionIndex = 4 } } }
 -- The button is the add button of the list (the id the window reports), optionIndex — the place of «Implant...» in the

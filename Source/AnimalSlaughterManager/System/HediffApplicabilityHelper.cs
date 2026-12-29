@@ -77,12 +77,13 @@ internal static class HediffApplicabilityHelper
         && (!recipe.humanlikeOnly || kind.race?.Humanlike == true);
 
     // Whether the body of the kind has a part the recipe is applied on, as MedicalRecipesUtility.GetFixedPartsToApplyOn
-    // looks for it; a recipe naming no part asks nothing of the body.
+    // looks for it. A recipe naming no part asks nothing of the body only when it does not target a part at all: one
+    // that targets a part and names none is offered to nobody — the game's list of parts to apply it on is empty.
     private static bool HasPartToApplyOn(RecipeDef recipe, List<BodyPartRecord>? parts)
     {
         if (recipe.appliedOnFixedBodyParts.Count == 0 && recipe.appliedOnFixedBodyPartGroups.Count == 0)
         {
-            return true;
+            return !recipe.targetsBodyPart;
         }
 
         if (parts == null)
