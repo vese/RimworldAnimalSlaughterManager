@@ -196,8 +196,20 @@ Check(row, "a value exactly at the threshold is neither below nor above it",
 Check(row, "the threshold of the field: a whole number of percents within 0–200 is taken",
     rule.ApplyThresholdText("150") && !rule.above && rule.threshold == 1.5f && rule.GetThresholdPercent() == 150 && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 150]"
     && rule.ApplyThresholdText("0") && rule.threshold == 0f && rule.ApplyThresholdText("200") && rule.threshold == 2f);
-Check(row, "not a number, beyond the bounds or the current value is not taken",
-    !rule.ApplyThresholdText("abc") && !rule.ApplyThresholdText("-5") && !rule.ApplyThresholdText("201") && !rule.ApplyThresholdText("200") && rule.threshold == 2f);
+Check(row, "a number beyond the bounds of the field is the nearest bound, at once: «25» is not touched, «201» and «2000» give 200",
+    rule.ApplyThresholdText("25") && rule.threshold == 0.25f && rule.ApplyThresholdText("201") && rule.threshold == 2f
+    && rule.ApplyThresholdText("25") && rule.ApplyThresholdText("2000") && rule.threshold == 2f);
+Check(row, "an emptied field is 0 at once — the label names 0 %",
+    rule.ApplyThresholdText("") && rule.threshold == 0f && rule.GetThresholdPercent() == 0 && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 0]");
+Check(row, "the zeros in front count for nothing: «05» is 5, «00» is 0, «00000000005» is 5",
+    rule.ApplyThresholdText("05") && rule.threshold == 0.05f && rule.ApplyThresholdText("00") && rule.threshold == 0f
+    && rule.ApplyThresholdText("00000000005") && rule.threshold == 0.05f);
+Check(row, "a sign, a letter and a space are not taken — the threshold stays",
+    !rule.ApplyThresholdText("-5") && !rule.ApplyThresholdText("abc") && !rule.ApplyThresholdText(" 50") && !rule.ApplyThresholdText("5 ") && rule.threshold == 0.05f);
+Check(row, "the current value is not a change — «200» at 200 and an emptied field at 0 included",
+    rule.ApplyThresholdText("200") && !rule.ApplyThresholdText("200") && rule.ApplyThresholdText("") && !rule.ApplyThresholdText("") && rule.threshold == 0f);
+Check(row, "a number too long for the field is beyond it: «99999999999» gives 200",
+    rule.ApplyThresholdText("99999999999") && rule.threshold == 2f);
 Check(row, "the rule of the threshold is asked of the animal: «above 200 %» takes none of the norm",
     !MakeAbove(StatDefOf.MeatAmount, 200).Matches(high) && !MakeAbove(StatDefOf.MeatAmount, 200).Matches(PawnWith((StatDefOf.MeatAmount, 2f))) && MakeBelow(StatDefOf.MeatAmount, 0).Matches(PawnWith((StatDefOf.MeatAmount, float.MinValue))));
 Check(row, "a value that is not a number matches no rule", !rule.Matches(PawnWith((StatDefOf.MeatAmount, float.NaN))) && !MakeBelow(StatDefOf.MeatAmount, 0).Matches(PawnWith((StatDefOf.MeatAmount, float.NaN))));
@@ -238,6 +250,9 @@ Check("Копирование списка", "a paste leaves out the yield rule 
 // Specs/integrations.md, «Поле правила в строке»
 Check("Поле правила в строке", "a genetic trait rule asks for a field of its own, a rule of another kind does not",
     rule.GetRowFieldWidth() > 0f && new PregnancyPriorityRule().GetRowFieldWidth() == 0f);
+Check("Поле правила в строке", "the shared field helper within other bounds: an empty text and «0» are the lowest bound, «11» the top one, a sign is not taken",
+    NumericFieldHelper.TryTakeText("", 5, 10, out var v) && v == 5 && NumericFieldHelper.TryTakeText("0", 5, 10, out v) && v == 5
+    && NumericFieldHelper.TryTakeText("11", 5, 10, out v) && v == 10 && !NumericFieldHelper.TryTakeText("-1", 5, 10, out _));
 
 // Specs/presets.md, «Правило по генетической черте в пресете»
 const string preset = "Правило по генетической черте в пресете";

@@ -186,6 +186,20 @@ Check("[with implant, has peg leg]: the second is redundant", Of(2, withImplant,
 Check("[has not peg leg, without implants]: redundant — an animal without implants lacks this one too", Of(2, HasNot(pegLeg), withoutImplants), RedundantWith([HasNot(pegLeg)], (HasNot(pegLeg), 1)));
 Check("[has peg leg, has not peg leg]: the second exhausts", Of(2, Has(pegLeg), HasNot(pegLeg)), Exhausts(HasNot(pegLeg), Has(pegLeg)));
 
+Console.WriteLine("the categories by the definition");
+var modInfection = Def("ModInfection", "mod infection");
+modInfection.isInfection = true;
+var alcohol = Def("AlcoholAddiction", "alcohol addiction", hediffClass: typeof(Hediff_Addiction));
+var infected = Any(HediffAnyKind.Infection);
+var notInfected = Any(HediffAnyKind.Infection, false);
+var withAddiction = Any(HediffAnyKind.Addiction);
+var noPart = Any(HediffAnyKind.MissingPart);
+Check("[infected, has mod infection]: the second is redundant", Of(2, infected, Has(modInfection)), RedundantWith([infected], (infected, 1)));
+Check("[has not mod infection, not infected]: redundant — an animal without infections lacks this one too", Of(2, HasNot(modInfection), notInfected), RedundantWith([HasNot(modInfection)], (HasNot(modInfection), 1)));Check("[infected, not infected]: the second exhausts", Of(2, infected, notInfected), Exhausts(notInfected, infected));
+Check("[with addiction, has alcohol addiction]: the second is redundant", Of(2, withAddiction, Has(alcohol)), RedundantWith([withAddiction], (withAddiction, 1)));
+Check("[maimed, no part]: the second is redundant — a part that is gone is a lasting injury", Of(2, maimed, noPart), RedundantWith([maimed], (maimed, 1)));
+Check("[no part, has missing body part]: the second is redundant", Of(2, noPart, Has(missing)), RedundantWith([noPart], (noPart, 1)));
+
 Console.WriteLine("traits");
 var noInheritable = General(has: false, TraitType.Both, TraitInheritability.Inheritable);
 var noNonInheritablePositive = General(has: false, TraitType.Positive, TraitInheritability.NonInheritable);
