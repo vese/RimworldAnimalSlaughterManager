@@ -210,6 +210,12 @@ Check(row, "the current value is not a change — «200» at 200 and an emptied 
     rule.ApplyThresholdText("200") && !rule.ApplyThresholdText("200") && rule.ApplyThresholdText("") && !rule.ApplyThresholdText("") && rule.threshold == 0f);
 Check(row, "a number too long for the field is beyond it: «99999999999» gives 200",
     rule.ApplyThresholdText("99999999999") && rule.threshold == 2f);
+Check(row, "the arrows and keys of the field: one step up from 100 gives 101, one step down gives 99",
+    rule.ApplyThresholdText("100") && rule.ApplyThresholdStep(1) && rule.GetThresholdPercent() == 101 && rule.threshold == 1.01f && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 101]"
+    && rule.ApplyThresholdStep(-1) && rule.GetThresholdPercent() == 100 && rule.ApplyThresholdStep(-1) && rule.GetThresholdPercent() == 99 && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 99]");
+Check(row, "at the bounds the step changes nothing and crosses no bound: «up» at 200 and «down» at 0 are no change — the label names the bound",
+    rule.ApplyThresholdText("200") && !rule.ApplyThresholdStep(1) && rule.GetThresholdPercent() == 200 && rule.threshold == 2f && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 200]"
+    && rule.ApplyThresholdText("0") && !rule.ApplyThresholdStep(-1) && rule.GetThresholdPercent() == 0 && rule.threshold == 0f && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 0]");
 Check(row, "the rule of the threshold is asked of the animal: «above 200 %» takes none of the norm",
     !MakeAbove(StatDefOf.MeatAmount, 200).Matches(high) && !MakeAbove(StatDefOf.MeatAmount, 200).Matches(PawnWith((StatDefOf.MeatAmount, 2f))) && MakeBelow(StatDefOf.MeatAmount, 0).Matches(PawnWith((StatDefOf.MeatAmount, float.MinValue))));
 Check(row, "a value that is not a number matches no rule", !rule.Matches(PawnWith((StatDefOf.MeatAmount, float.NaN))) && !MakeBelow(StatDefOf.MeatAmount, 0).Matches(PawnWith((StatDefOf.MeatAmount, float.NaN))));
@@ -253,6 +259,12 @@ Check("Поле правила в строке", "a genetic trait rule asks for 
 Check("Поле правила в строке", "the shared field helper within other bounds: an empty text and «0» are the lowest bound, «11» the top one, a sign is not taken",
     NumericFieldHelper.TryTakeText("", 5, 10, out var v) && v == 5 && NumericFieldHelper.TryTakeText("0", 5, 10, out v) && v == 5
     && NumericFieldHelper.TryTakeText("11", 5, 10, out v) && v == 10 && !NumericFieldHelper.TryTakeText("-1", 5, 10, out _));
+Check("Поле правила в строке", "the rule asks for the width of the text and both arrows — 40 and two 16 px arrows with 4 px gaps, 80 in all",
+    rule.GetRowFieldWidth() == GeneticTraitPriorityRule.RowFieldWidth && GeneticTraitPriorityRule.RowFieldWidth == 40f + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize
+    && GeneticTraitPriorityRule.RowFieldWidth == 80f && NumericFieldHelper.ArrowSize == 16f && NumericFieldHelper.ArrowGap == 4f, GeneticTraitPriorityRule.RowFieldWidth.ToString());
+Check("Поле правила в строке", "the shared field's step within other bounds (5–10): a step inside is taken, a step beyond a bound is the bound, a value out of the bounds is brought to the nearest one",
+    NumericFieldHelper.Step(10, 1, 5, 10) == 10 && NumericFieldHelper.Step(11, 1, 5, 10) == 10 && NumericFieldHelper.Step(5, -1, 5, 10) == 5 && NumericFieldHelper.Step(4, -1, 5, 10) == 5
+    && NumericFieldHelper.Step(7, 1, 5, 10) == 8 && NumericFieldHelper.Step(7, -1, 5, 10) == 6);
 
 // Specs/presets.md, «Правило по генетической черте в пресете»
 const string preset = "Правило по генетической черте в пресете";
