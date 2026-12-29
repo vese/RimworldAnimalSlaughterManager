@@ -14,6 +14,8 @@ public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
 {
     public string Name => "genetic traits";
 
+    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.GeneticTraits;
+
     public float GetSignals(Pawn pawn)
     {
         float sum = 0f;

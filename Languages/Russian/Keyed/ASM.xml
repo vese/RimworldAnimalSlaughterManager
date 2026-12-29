@@ -153,8 +153,13 @@
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
-  <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
-  <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
+  <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты, болезни — всегда. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingSignalWeightTraits>Вес черт Animal Traits System в сигнале забоя</ASM.SettingSignalWeightTraits>
+  <ASM.SettingSignalWeightTraitsDesc>Насколько измерение влияет на сигнал животного, по которому животные одного ранга режутся раньше или позже. 0 % — измерение не влияет; важны отношения весов, а не их сумма. По умолчанию 100 %.</ASM.SettingSignalWeightTraitsDesc>
+  <ASM.SettingSignalWeightGeneticTraits>Вес генетических черт в сигнале забоя</ASM.SettingSignalWeightGeneticTraits>
+  <ASM.SettingSignalWeightGeneticTraitsDesc>Насколько измерение влияет на сигнал животного, по которому животные одного ранга режутся раньше или позже. 0 % — измерение не влияет; важны отношения весов, а не их сумма. По умолчанию 100 %.</ASM.SettingSignalWeightGeneticTraitsDesc>
+  <ASM.SettingSignalWeightDiseases>Вес болезней в сигнале забоя</ASM.SettingSignalWeightDiseases>
+  <ASM.SettingSignalWeightDiseasesDesc>Насколько измерение влияет на сигнал животного, по которому животные одного ранга режутся раньше или позже. 0 % — измерение не влияет; важны отношения весов, а не их сумма. По умолчанию 100 %.</ASM.SettingSignalWeightDiseasesDesc>  <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
   <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама.</ASM.SettingGravshipSettingsDesc>
   <ASM.GravshipSettingsStay>Остаются у каждой карты</ASM.GravshipSettingsStay>
   <ASM.GravshipSettingsCarry>Едут с кораблём, заменяя настройки карты приземления</ASM.GravshipSettingsCarry>
@@ -237,7 +242,7 @@
   <ASM.ConfirmResetPriorities>Сбросить приоритеты вида «{0}»? Порядок забоя по возрасту во всех группах вернётся к общему, списки условий опустеют.</ASM.ConfirmResetPriorities>
   <ASM.ConfirmResetSpecialRules>Сбросить особые правила вида «{0}»? Списки «Защита от забоя» и «Принудительный забой» опустеют.</ASM.ConfirmResetSpecialRules>
   <ASM.ConfirmResetKind>Сбросить настройки вида «{0}»? Порядок забоя по возрасту вернётся к общему, списки условий и особые правила опустеют.</ASM.ConfirmResetKind>
-  <ASM.ConfirmResetModSettings>Сбросить настройки мода? Все настройки вернутся к значениям по умолчанию: кнопка ванильного окна автозабоя, невозможные пункты и оповещение о конфликтах в приоритетах забоя снова будут показываться, изменение общих настроек снова будет спрашиваться, сигналы снова будут учитываться при составлении списка забоя, подробное логирование выключится.</ASM.ConfirmResetModSettings>
+  <ASM.ConfirmResetModSettings>Сбросить настройки мода? Все настройки вернутся к значениям по умолчанию: кнопка ванильного окна автозабоя, невозможные пункты и оповещение о конфликтах в приоритетах забоя снова будут показываться, изменение общих настроек снова будет спрашиваться, сигналы снова будут учитываться при составлении списка забоя, подробное логирование выключится, веса измерений в сигнале забоя вернутся к 100 %.</ASM.ConfirmResetModSettings>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
