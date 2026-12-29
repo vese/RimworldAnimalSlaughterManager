@@ -17,9 +17,10 @@ namespace ASM;
 /// (<c>Widgets.TextFieldNumeric</c>) keeps an emptied field empty; here it is the lowest bound.
 /// To the right of the text, in the same rectangle, two buttons of the game — «−» and «+» — step the number by the
 /// step the owner gives: one step on the press, then again and again while the button is held and the cursor stays on
-/// it; the keys «up» and «down» step the same way in the field with the focus. What a step does to the number is
-/// <see cref="Step"/> alone, without drawing; the press, the hold and the keys live in the frame, and no harness sees
-/// them — the specs name them a criterion to look at in the game.
+/// it — the release ends the hold, whichever field of the mod reads it; the keys «up» and «down» step the same way in
+/// the field with the focus. What a step does to the number is <see cref="Step"/> alone, without drawing; the press,
+/// the hold and the keys live in the frame, and no harness sees them — the specs name them a criterion to look at in
+/// the game.
 /// </summary>
 public static class NumericFieldHelper
 {
@@ -87,6 +88,16 @@ public static class NumericFieldHelper
         // The game's button: the texture, the color of the hover and its sound. Its click is not taken — the step is on the press.
         Widgets.ButtonImage(minus, TexButton.Minus);
         Widgets.ButtonImage(plus, TexButton.Plus);
+
+        // The release is read on the repaint pass alone too, and by any field of the mod — whichever it draws: the hold of a
+        // field whose button has moved (the list scrolled, the warning sign came or went) or that is not drawn any more (the
+        // window closed, the tab changed, the field disabled) is over the moment the button is released, and the cursor dragged
+        // over the former rectangle later does not step without a press. So it is read before the field's own buttons and
+        // before the return of a disabled field.
+        if (Event.current.type == EventType.Repaint && !Input.GetMouseButton(0))
+        {
+            heldArrow = default;
+        }
 
         // The press and the hold are read on the repaint pass alone: once a frame, not on the layout pass too.
         if (!GUI.enabled || Event.current.type != EventType.Repaint)
