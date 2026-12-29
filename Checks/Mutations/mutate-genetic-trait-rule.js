@@ -1,12 +1,13 @@
 // Breaks one line of the genetic trait rule of Animal Genetics on purpose (ASM-0096: «Строка правила по генетической черте», «Генетическая черта без данных»,
 // «Пункт «Генетическая черта...» меню добавления» Specs/kind-settings.md, «Избыточность по порогу», «Исчерпание генетической черты»,
 // «Правила разных генетических черт» Specs/validation-rules.md, «Правило по генетической черте в пресете» Specs/presets.md; ASM-0109: the field
-// of the threshold of the rule and «Поле правила в строке» Specs/integrations.md — the shared whole-number field of the mod): the comparison
+// of the threshold of the rule and «Поле правила в строке» Specs/integrations.md — the shared whole-number field of the mod; ASM-0110: the
+// arrows and the keys of the field — the step, its bounds and the width of the field with the arrows): the comparison
 // with the threshold, the field of the threshold, the direction switch, the duplicate, the kind the rule works for,
 // the notice of a genetic trait without data, the label, the threshold of a file, the closure of the genetic trait group, the menu of
 // the genetic traits and the question whether the mod counts a genetic trait. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-genetic-trait-rule.js <worktree> <G1..G17 V1..V5 O1..O3 A1 A2> | --list
+//   node mutate-genetic-trait-rule.js <worktree> <G1..G20 V1..V5 O1..O3 A1 A2> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -37,6 +38,11 @@ const mutations = {
   G15: [field, 'DigitsOnlyTextHelper.GetDigitsOnly(text) != text', 'false'],
   G16: [field, '!int.TryParse(digits, NumberStyles.None', 'int.TryParse(digits, NumberStyles.None'],
   G17: [field, 'Math.Max(min, Math.Min(max, number))', 'Math.Min(max, number)'],
+  // The arrows and the keys of the field (ASM-0110): the bounds of a step are gone; the direction of a step is swapped;
+  // the width of the field is without the arrows.
+  G18: [field, 'stepped < min ? min : (stepped > max ? max : stepped)', 'stepped'],
+  G19: [rule, 'GetThresholdPercent(), delta * ThresholdStep,', 'GetThresholdPercent(), -delta * ThresholdStep,'],
+  G20: [rule, '40f + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize', '40f'],
   // The direction switch sticks.
   G6: [rule, 'protected override void ChangeVariantInternal() => above = !above;', 'protected override void ChangeVariantInternal() => above = true;'],
   // The label names the other direction.

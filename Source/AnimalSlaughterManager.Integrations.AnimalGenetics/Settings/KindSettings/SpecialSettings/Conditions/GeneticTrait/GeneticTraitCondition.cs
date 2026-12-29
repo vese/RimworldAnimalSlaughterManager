@@ -22,11 +22,17 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     /// around the norm.</summary>
     public const int MaxThresholdPercent = 200;
 
+    /// <summary>One step of the field's buttons «−» / «+» and of the keys «up» / «down» in it: one percent whatever the
+    /// modifier keys are — the adjusters of the game multiply their step by them, the threshold is a whole number of
+    /// percents.</summary>
+    public const int ThresholdStep = 1;
+
     /// <summary>The norm — the threshold of a new condition: the value of an animal the mod gave no genetic trait.</summary>
     public const float DefaultThreshold = 1f;
 
-    /// <summary>The width of the threshold field in the row: three digits and the margins of the field.</summary>
-    public const float RowFieldWidth = 64f;
+    /// <summary>The width of the threshold field in the row: the text under three digits and the two step buttons of the
+    /// field with their gaps.</summary>
+    public const float RowFieldWidth = 40f + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize + NumericFieldHelper.ArrowGap + NumericFieldHelper.ArrowSize;
 
     /// <summary>True — «above», false — «below».</summary>
     public bool above;
@@ -95,7 +101,7 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     public override void DrawRowField(Rect rect)
     {
         TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
-        ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent));
+        ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent, ThresholdStep));
     }
 
     /// <summary>
@@ -105,6 +111,14 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     /// </summary>
     public bool ApplyThresholdText(string text) =>
         NumericFieldHelper.TryTakeText(text, MinThresholdPercent, MaxThresholdPercent, out var percent) && ApplyThresholdPercent(percent);
+
+    /// <summary>
+    /// One step of the threshold by the buttons «−» / «+» of the field or by the keys «up» / «down» in it
+    /// (<see cref="NumericFieldHelper.Step"/> within the bounds of the field, by <see cref="ThresholdStep"/> towards
+    /// <paramref name="delta"/>): at a bound a step out of it changes nothing — false, as the current value does.
+    /// </summary>
+    public bool ApplyThresholdStep(int delta) =>
+        ApplyThresholdPercent(NumericFieldHelper.Step(GetThresholdPercent(), delta * ThresholdStep, MinThresholdPercent, MaxThresholdPercent));
 
     private bool ApplyThresholdPercent(int percent)
     {
