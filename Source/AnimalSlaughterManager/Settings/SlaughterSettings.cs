@@ -7,9 +7,11 @@ namespace ASM;
 /// <summary>
 /// The mod's root per-map settings: the per-kind settings, the pregnant slaughter and the global settings. Exposed
 /// inline by ASM_MapComp — every child stays a direct child of the comp node, the save format of main. The individual
-/// protection is not among them: it is the animal's, kept by the game (ASM_GameComp), wherever the animal goes.
+/// protection is not among them: it is the animal's, kept by the game (ASM_GameComp), wherever the animal goes. An
+/// <see cref="IExposable"/> all the same: the stock of a gravship flight is these settings as a deep node of the game's
+/// component (<see cref="GravshipSettingsStore"/>), and the game's Scribe takes a deep node of an IExposable only.
 /// </summary>
-public class SlaughterSettings : ISettingsProvider
+public class SlaughterSettings : ISettingsProvider, IExposable
 {
     public Dictionary<ThingDef, KindSettings> kindSettings = [];
 

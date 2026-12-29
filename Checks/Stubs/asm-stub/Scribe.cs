@@ -37,6 +37,12 @@ namespace Verse
 
         public static ScribeLoader loader = new();
 
+        // Vanilla's: a failed save or load is stopped, the mode left inactive.
+        public static void ForceStop()
+        {
+            mode = LoadSaveMode.Inactive;
+        }
+
         public static bool EnterNode(string nodeName)
         {
             if (mode == LoadSaveMode.Saving)
