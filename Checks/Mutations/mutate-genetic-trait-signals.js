@@ -92,7 +92,7 @@ const mutations = {
   // follows the parts of the line any more.
   // The log line of the animal: the parts of the measurements dropped; a part with one decimal; the mean with one decimal;
   // the multiplier of a weight that is not the default not written.
-  L1: [core, '$" ({signals.Parts})"', '""'],
+  L1: [core, ' ({signals.Parts})', ''],
   L2: [core, 'lines?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}', 'lines?.Add($"{name} {value.ToString("0.0", CultureInfo.InvariantCulture)}'],
   L3: [core, '{signals.Signal.ToString("0.00", CultureInfo.InvariantCulture)}', '{signals.Signal.ToString("0.0", CultureInfo.InvariantCulture)}'],
   L4: [core, '{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(dimension))}', ''],
