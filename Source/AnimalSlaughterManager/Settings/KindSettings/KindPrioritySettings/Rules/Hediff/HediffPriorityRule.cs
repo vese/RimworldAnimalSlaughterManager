@@ -43,6 +43,22 @@ public class HediffPriorityRule : BasePriorityRule
 
     public override bool Matches(Pawn? p) => hediff != null && (p?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
+    // An implant the game does not let be given to the kind's animals — the notice of the row, as for a skill the
+    // kind can't be trained in; a rule by a hediff of another kind has nothing to notice.
+    public override string? GetKindWarning(ThingDef animalDef)
+    {
+        var report = HediffApplicabilityHelper.GetReport(hediff, animalDef);
+
+        if (report.Accepted)
+        {
+            return null;
+        }
+
+        var common = ASMKeys.ImplantNotApplicableTip.Translate().Resolve();
+
+        return string.IsNullOrEmpty(report.Reason) ? common : $"{common.TrimEnd('.')}: {report.Reason}";
+    }
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);

@@ -38,6 +38,23 @@ public sealed class HediffCondition : SpecialListCondition
 
     public override bool Matches(Pawn? pawn) => hediff != null && (pawn?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
+    // An implant the game does not let be given to the kind's animals — the notice of the row, as for a skill the
+    // kind can't be trained in and as the rule by the same implant; a condition by a hediff of another kind has
+    // nothing to notice.
+    public override string? GetKindWarning(ThingDef animalDef)
+    {
+        var report = HediffApplicabilityHelper.GetReport(hediff, animalDef);
+
+        if (report.Accepted)
+        {
+            return null;
+        }
+
+        var common = ASMKeys.ImplantNotApplicableTip.Translate().Resolve();
+
+        return string.IsNullOrEmpty(report.Reason) ? common : $"{common.TrimEnd('.')}: {report.Reason}";
+    }
+
     protected override void ChangeVariantInternal() => has = !has;
 
     public override SpecialListCondition Clone() => new HediffCondition { has = has, hediff = hediff };

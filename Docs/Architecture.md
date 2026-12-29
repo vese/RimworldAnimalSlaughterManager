@@ -92,7 +92,7 @@
 - Ответ правила о виде — `WorksForKind` (у `BasePriorityRule`, `ISpecialRule` и `SpecialListCondition`; у беременности — `KindSexHelper.CanGetPregnant`, у остального и без вида — истина): правило, которого виду не бывает, меню не предлагает вовсе — ни серым (пункт «Беременность» меню правил — только список взрослых самок и только виду с беременностью; пункт меню условий — так же), пресет и вставка буфера отсеивают (`KindPrioritySettings.FromPreset`/`Paste`, `SpecialRulesSet.FromPreset`, `KindSettings.FromPreset`); из сейва правило никуда не девается — строка несёт пометку.
 - Ответ правила о корзине — `IsSuitableFor(RuleBucket)` у `BasePriorityRule` (у беременности — только взрослые самки, у остального — любая): тот же признак, каким меню не предлагает правило списку (`PregnancyRuleOptionsSource` спрашивает само правило), второго нет; пресет, применённый к списку не той корзины, и вставка буфера в такой список правило отсеивают (`KindPrioritySettings.FromPreset` — список другой корзины, срез Kind/All, и без вида тоже; `Paste`), меню, пресет и вставка спрашивают правило об одном и том же.
 - Правило может сообщить о виде (`BasePriorityRule.GetKindWarning`; вид получают и `ISpecialRulesSource` — строки и меню особых правил) — поведение и тексты: `Specs/kind-settings.md`, «Инварианты».
-- Показ невозможных пунктов (`ASMMod.Settings.showImpossibleItems`, по умолчанию включён; ответ даёт `ImpossibleItemsHelper` в `System/`): настройка меняет только то, что предлагается к выбору — серые умения подменю умений обоих семейств (пункта «Тренировка...» нет виду, которому не обучиться ничему, иначе подменю пусто) и строки таблицы выбора черт интеграции. Помеченная строка правила или условия остаётся при любом значении: это данные игрока, а пометка — единственное, что говорит, что правилу не соответствует ни одно животное этого вида. Спека — `Specs/impossible-items.md`.
+- Показ невозможных пунктов (`ASMMod.Settings.showImpossibleItems`, по умолчанию включён; ответ даёт `ImpossibleItemsHelper` в `System/`): настройка меняет только то, что предлагается к выбору — серые умения подменю умений обоих семейств (пункта «Тренировка...» нет виду, которому не обучиться ничему, иначе подменю пусто), серые импланты подменю имплантов обоих семейств (пункта «Имплант...» нет виду, которому игра не даёт поставить ни один имплант) и строки таблицы выбора черт интеграции. Помеченная строка правила или условия остаётся при любом значении: это данные игрока, а пометка — единственное, что говорит, что правилу не соответствует ни одно животное этого вида. Спека — `Specs/impossible-items.md`.
 - Особые правила вида без пола: колонки пола нет — ни в заголовке, ни в строках (`ConditionSpecialRulesSource.HasSexControl`/`ScopeControlsWidth`; `ISpecialRulesSource.DrawHeader` получает вид); правило, пришедшее с областью «Самцы»/«Самки» (новое, замена условия, сейв, пресет), получает «Любой» (`FitScope` по `GenderScopesFor`; после чтения сейва области подгоняет по видам `SlaughterSettings`); жёлтого значка о поле у строки нет — пометка остаётся у самого условия.
 
 Спеки — `Specs/kind-settings.md`, `Specs/pregnant-slaughter.md`.
@@ -189,10 +189,23 @@
   настройка мода через `ImpossibleItemsHelper`, общая для всех мест); то, что определяется
   составом правила (например, проверка дубля по полям правила), общим помощником не делается.
   Спеки — `Specs/kind-settings.md`, `Specs/special-rules.md`.
+- **Пометки имплантов** — общий помощник `HediffApplicabilityHelper` (`System/HediffApplicabilityHelper.cs`,
+  по образцу пометок умений): им пользуются и правило приоритетов (`HediffPriorityRule.GetKindWarning`), и
+  условие особых списков (`HediffCondition.GetKindWarning`). Он возвращает то, что диктует сама игра по своим
+  данным — правило вкладки операций: имплант ставится рецептом операции, рецепт предлагается пешке вида, когда
+  вид стоит среди пользователей рецепта (`RecipeDef.recipeUsers` или свои `ThingDef.recipes` дефа вида), рецепт
+  не «только для человекоподобных» (`humanlikeOnly`) и в теле вида (`RaceProperties.body.AllParts`) есть часть,
+  на которую он ставится (`appliedOnFixedBodyParts`, `appliedOnFixedBodyPartGroups`). Имплант без рецепта правила
+  вида не имеет — применим. `GetReport(hediff, kind)` — отчёт игры (принят; отказ без причины: игра её не называет),
+  `IsApplicableToKind`, `IsImplantableKind` (есть ли виду хоть один имплант). Подменю имплантов каждого
+  семейства (`HediffRuleOptionsSource`, `HediffConditionOptionsSource`) делит пункты на белые и серые по тому же
+  ответу, серое выбирается, как серое умение; `WorksForKind` не переопределяется — пресет, вставка и сейв такое
+  правило не отсеивают. Спеки — `Specs/kind-settings.md`, `Specs/special-rules.md`, `Specs/impossible-items.md`.
 - **Показ невозможных пунктов** — `ImpossibleItemsHelper` (`System/ImpossibleItemsHelper.cs`): один ответ
   настройки мода на вопрос «показывать ли пункт, невозможный для вида» (`IsShown(applicable)`) для подменю
-  умений обоих семейств и таблицы выбора черт интеграции; `IsSkillSubmenuOffered(kind)` — есть ли у подменю умений вида
-  хоть один пункт. «Невозможно» определяют не он, а игра (`TrainingApplicabilityHelper`) и ATS
+  умений и подменю имплантов обоих семейств и таблицы выбора черт интеграции; `IsSkillSubmenuOffered(kind)` —
+  есть ли у подменю умений вида хоть один пункт, `IsImplantSubmenuOffered(kind)` — у подменю имплантов. «Невозможно»
+  определяют не он, а игра (`TrainingApplicabilityHelper`, `HediffApplicabilityHelper`) и ATS
   (`AtsApi.IsTraitApplicableToKind`). Без настроек мода (вне игры) невозможное показывается. Спека —
   `Specs/impossible-items.md`.
 - **Окна настроек карты** — общий базовый класс `MapWindow` (`Ui/MapWindow.cs`, на нём окно менеджера, окно
@@ -225,7 +238,8 @@
   следующая категория; имплант вне кольца, его клик переворачивает только «есть»/«нет».
   Подменю
   хедиффов — `HediffMenuDefs`, подписи с различением тёзок — `HediffDisplay`; ни то, ни другое не ходит
-  по базе def'ов на каждой отрисовке. Отклонение болезни под файловым типом `Hediff` делает конструктор
+  по базе def'ов на каждой отрисовке; подменю имплантов делит пункты на белые и серые по ответу игры
+  (`HediffApplicabilityHelper`, «Общие помощники»). Отклонение болезни под файловым типом `Hediff` делает конструктор
   правила и условия из модели пресета (`HediffPriorityRule(HediffRulePreset)`,
   `HediffCondition(HediffConditionPreset)`), не конвертер; поведение — `Specs/kind-settings.md`,
   «Болезнь под файловым типом Hediff», `Specs/special-rules.md`, `Specs/presets.md`.
@@ -245,7 +259,9 @@
   `HediffConditionKinds.GetKind`, читается как у правил (первым — «даёт плохую мысль»); вид «любого из
   вида» — перечисление `HediffAnyConditionKind` (`SpecialSettings/Common/HediffAnyConditionKind.cs`, двойник `HediffAnyKind`);
   подменю — `HediffConditionDefs`, подписи — `HediffConditionLabels.GetLabel`): код правил приоритетов
-  они не зовут, заявки def'ов читают через `IConditionDefsSource`. Спеки — `Specs/kind-settings.md`,
+  они не зовут, заявки def'ов читают через `IConditionDefsSource`; общим остаётся только ответ игры об импланте
+  (`HediffApplicabilityHelper`, «Общие помощники») — по нему подменю имплантов делит пункты на белые и серые, а
+  условие импланта несёт уведомление строки. Спеки — `Specs/kind-settings.md`,
   `Specs/validation-rules.md`, `Specs/special-rules.md`.
 
 ## Валидация списков правил

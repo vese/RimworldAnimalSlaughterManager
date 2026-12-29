@@ -1067,6 +1067,257 @@ AgainstEnumeration("injuries with a body part that is gone", [cut, burn], execut
 AgainstEnumeration("implants", [pegLeg, joywire, Def("Chip", "chip", part: true)], Def("OtherImplant", "other implant", part: true), woundsAndScars: false, randomLists: 3000);
 AgainstEnumeration("infections", [woundInfection, malariaInfection], modInfection, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Infection);
 AgainstEnumeration("addictions", [alcohol, luciferium], otherAddiction, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Addiction);
+
+Console.WriteLine("the implant submenu and the notice about an implant — the spec rules of impossible-items.md, «Спека 2a» (ASM-0026)");
+// The game's rule by the data of the stand-in: recipes as the XML lists them — the users, the parts, the «humanlike
+// only» mark — and kinds with a body and, for two of them, a list of recipes of their own.
+var leg = new BodyPartDef { defName = "Leg" };
+var torso = new BodyPartDef { defName = "Torso" };
+var brain = new BodyPartDef { defName = "Brain" };
+var tooth = new BodyPartDef { defName = "Tooth" };
+var teethGroup = new BodyPartGroupDef { defName = "Teeth" };
+
+BodyPartRecord Part(BodyPartDef def, params BodyPartGroupDef[] groups) => new() { def = def, groups = groups.Length == 0 ? null : [.. groups] };
+
+ThingDef Kind(string defName, params BodyPartRecord[] parts) =>
+    new() { defName = defName, label = defName, race = new RaceProperties { body = new BodyDef { AllParts = [.. parts] } } };
+
+var dogKind = Kind("Dog", Part(leg), Part(torso), Part(tooth, teethGroup));
+var birdKind = Kind("Bird", Part(leg));
+var humanKind = Kind("Human", Part(leg), Part(torso));
+humanKind.race.Humanlike = true;
+var beetleKind = Kind("Beetle");
+var rockKind = new ThingDef { defName = "Rock", label = "Rock" };
+DefDatabase<ThingDef>.AllDefsListForReading.AddRange([dogKind, birdKind, humanKind, rockKind, beetleKind]);
+
+var chip = Def("Chip", "chip", part: true);
+var free = Def("Free", "free", part: true);
+var heart = Def("Heart", "heart", part: true);
+var teethImplant = Def("TeethImplant", "teeth", part: true);
+var unreciped = Def("Unreciped", "unreciped", part: true);
+ListDefs(pegLeg, joywire, chip, free, heart, teethImplant, unreciped);
+
+RecipeDef Recipe(string defName, HediffDef adds, List<ThingDef>? users, BodyPartDef[] parts, bool humanlikeOnly = false, BodyPartGroupDef[]? groups = null, bool targetsBodyPart = false) =>
+    new() { defName = defName, addsHediff = adds, recipeUsers = users, appliedOnFixedBodyParts = [.. parts], appliedOnFixedBodyPartGroups = [.. groups ?? []], humanlikeOnly = humanlikeOnly, targetsBodyPart = targetsBodyPart };
+
+var installPegLeg = Recipe("InstallPegLeg", pegLeg, [humanKind], [leg]);
+var installJoywire = Recipe("InstallJoywire", joywire, null, [torso]);
+var installChip = Recipe("InstallChip", chip, [dogKind, birdKind], [brain]);
+var installFree = Recipe("InstallFree", free, [dogKind], []);
+var installHeart = Recipe("InstallHeart", heart, [dogKind], [leg], humanlikeOnly: true);
+var installTeeth = Recipe("InstallTeeth", teethImplant, [dogKind], [], groups: [teethGroup]);
+dogKind.recipes = [installJoywire];
+birdKind.recipes = [installJoywire];
+DefDatabase<RecipeDef>.AllDefsListForReading.Clear();
+DefDatabase<RecipeDef>.AllDefsListForReading.AddRange([installPegLeg, installJoywire, installChip, installFree, installHeart, installTeeth]);
+
+// «Y» where the game lets the implant be given to the kind, «N» where it does not: by the recipe's users (its own list
+// or the kind's own recipes), the part of the kind's body, the recipe's «humanlike only» mark; an implant no recipe
+// adds — to every kind; nothing asked of a def that is not a pawn's but the rule's questions.
+var modAssembly = typeof(HediffPriorityRule).Assembly;
+var applicability = modAssembly.GetType("ASM.HediffApplicabilityHelper", true)!;
+var appliesMethod = applicability.GetMethod("IsApplicableToKind", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+var reportMethod = applicability.GetMethod("GetReport", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+var implantableMethod = applicability.GetMethod("IsImplantableKind", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+bool Applies(HediffDef? hediff, ThingDef? kind) => (bool)appliesMethod.Invoke(null, [hediff, kind])!;
+AcceptanceReport Report(HediffDef? hediff, ThingDef? kind) => (AcceptanceReport)reportMethod.Invoke(null, [hediff, kind])!;
+bool Implantable(ThingDef? kind) => (bool)implantableMethod.Invoke(null, [kind])!;
+
+var implants = new[] { pegLeg, joywire, chip, free, heart, teethImplant, unreciped };
+string Row(ThingDef? kind) => string.Join(" ", implants.Select(hediff => Applies(hediff, kind) ? "Y" : "N"));
+Check("the game's rule by the stand-in's data: a kind among the recipe's users with the part in its body, a kind listing the recipe among its own, a body without the part, «humanlike only», a recipe naming no part, an implant without a recipe", YesNo(
+    Row(dogKind) == "N Y N Y N Y Y", Row(birdKind) == "N N N N N N Y", Row(humanKind) == "Y N N N N N Y", Row(rockKind) == "N N N N N N Y", Row(beetleKind) == "N N N N N N Y"), "True/True/True/True/True");
+Check("the recipe rule asks the kind's own list and the recipe's users, as the game's AllRecipeUsers does", YesNo(
+    installJoywire.AllRecipeUsers.Contains(dogKind), installJoywire.AllRecipeUsers.Contains(birdKind), installPegLeg.AllRecipeUsers.Contains(humanKind), !installChip.AllRecipeUsers.Contains(dogKind)), "True/True/True/False");
+Check("without a hediff, without a kind, or for a hediff of another kind: accepted, with no reason", YesNo(
+    Applies(null, dogKind), Applies(pegLeg, null), Applies(cut, dogKind),
+    !Report(pegLeg, dogKind).Accepted, Report(pegLeg, dogKind).Reason is null or ""), "True/True/True/True/True");
+Check("whether a kind can be given any implant at all: a kind without a body, without a kind", YesNo(
+    Implantable(dogKind), Implantable(birdKind), Implantable(null)), "True/True/True");
+
+// A recipe that targets a body part but names none: the game's list of parts to apply it on is empty, so it is offered to
+// nobody — the implant it adds is given to no kind; the same recipe not targeting a part asks nothing of the body.
+var targeted = Def("Targeted", "targeted", part: true);
+var installTargeted = Recipe("InstallTargeted", targeted, [dogKind, humanKind], [], targetsBodyPart: true);
+DefDatabase<HediffDef>.AllDefsListForReading.Add(targeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Add(installTargeted);
+Check("a recipe that targets a part and names none offers the implant to nobody; one that targets no part asks nothing of the body", YesNo(
+    !Applies(targeted, dogKind), !Applies(targeted, humanKind), Applies(free, dogKind)), "True/True/True");
+installTargeted.targetsBodyPart = false;
+Check("the same recipe with the mark off: applicable to its users", YesNo(Applies(targeted, dogKind), Applies(targeted, humanKind), !Applies(targeted, birdKind)), "True/True/True");
+DefDatabase<HediffDef>.AllDefsListForReading.Remove(targeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Remove(installTargeted);
+
+// The options of the implant submenu in the order the player sees them: by the hediff's label, a gray one in parentheses —
+// for the rules' submenu and for the conditions' alike; the rules and conditions the options add are kept to ask their rows.
+(List<FloatMenuOption>, List<HediffDef>, List<Func<ThingDef, string?>>) RulesSubmenu(ThingDef kind)
+{
+    var added = new List<BasePriorityRule>();
+    var ruleOptions = new List<FloatMenuOption>();
+    Find.WindowStack.Windows.Clear();
+    new HediffRuleOptionsSource().AddRuleOptions(ruleOptions, RuleBucket.AdultMale, kind, added.Add);
+    Click(ruleOptions, ASMKeys.CondAddImplant);
+    var submenu = Menu();
+    var rules = new List<HediffPriorityRule>();
+    foreach (var option in submenu) option.action();
+    rules.AddRange(added.Cast<HediffPriorityRule>());
+    return (submenu, [.. rules.Select(rule => rule.hediff!)], [.. rules.Select<HediffPriorityRule, Func<ThingDef, string?>>(rule => rule.GetKindWarning)]);
+}
+
+(List<FloatMenuOption>, List<HediffDef>, List<Func<ThingDef, string?>>) ConditionsSubmenu(ThingDef kind)
+{
+    var added = new List<IEnumerable<ISpecialRule>>();
+    Find.WindowStack.Windows.Clear();
+    var conditionOptions = new List<FloatMenuOption>();
+    source.AddRuleOptions(conditionOptions, SpecialListKind.Protect, kind, added.Add);
+    Click(conditionOptions, ASMKeys.CondAddImplant);
+    var submenu = Menu();
+    var conditions = new List<HediffCondition>();
+    foreach (var option in submenu) option.action();
+    conditions.AddRange(added.SelectMany(rules => rules).OfType<ConditionSpecialRule>().Select(rule => rule.condition).OfType<HediffCondition>());
+    return (submenu, [.. conditions.Select(condition => condition.hediff!)], [.. conditions.Select<HediffCondition, Func<ThingDef, string?>>(condition => condition.GetKindWarning)]);
+}
+
+string Sequence((List<FloatMenuOption> options, List<HediffDef> defs, List<Func<ThingDef, string?>> notices) submenu) =>
+    string.Join(" ", submenu.options.Select((option, i) =>
+    {
+        var label = submenu.defs[i].label is { Length: > 0 } text ? char.ToUpper(text[0]) + text[1..] : submenu.defs[i].label;
+        return option is GrayFloatMenuOption ? $"({label})" : label;
+    }));
+
+Check("the rules' implant submenu for a kind the game gives four implants to: they first, white, the other three gray below",
+    Sequence(RulesSubmenu(dogKind)), "Free Joywire Teeth Unreciped (Chip) (Heart) (Peg leg)");
+Check("for a kind the game gives one implant to: one white, the rest gray", Sequence(RulesSubmenu(birdKind)), "Unreciped (Chip) (Free) (Heart) (Joywire) (Peg leg) (Teeth)");
+Check("for a humanlike kind: the one recipe meant for it is white", Sequence(RulesSubmenu(humanKind)), "Peg leg Unreciped (Chip) (Free) (Heart) (Joywire) (Teeth)");
+Check("for a def without a race: the implant without a recipe alone", Sequence(RulesSubmenu(rockKind)), "Unreciped (Chip) (Free) (Heart) (Joywire) (Peg leg) (Teeth)");
+Check("the conditions' implant submenu reads the same", YesNo(
+    Sequence(ConditionsSubmenu(dogKind)) == Sequence(RulesSubmenu(dogKind)), Sequence(ConditionsSubmenu(birdKind)) == Sequence(RulesSubmenu(birdKind)),
+    Sequence(ConditionsSubmenu(humanKind)) == Sequence(RulesSubmenu(humanKind))), "True/True/True");
+
+foreach (var kind in new[] { dogKind, birdKind, humanKind, rockKind })
+{
+    var rules = RulesSubmenu(kind);
+    var conditions = ConditionsSubmenu(kind);
+    Check($"{kind.defName}: a gray option is exactly one whose rule, and whose condition, carries the notice — whichever the variant",
+        YesNo(rules.Item1.Select((option, i) => (option is GrayFloatMenuOption) == (rules.Item3[i](kind) is not null)).All(same => same),
+            conditions.Item1.Select((option, i) => (option is GrayFloatMenuOption) == (conditions.Item3[i](kind) is not null)).All(same => same),
+            rules.Item1.Select((option, i) => (option is GrayFloatMenuOption) == (new HediffPriorityRule { has = false, hediff = rules.Item2[i] }.GetKindWarning(kind) is not null)).All(same => same)),
+        "True/True/True");
+}
+
+Check("a gray option is still chosen: it adds its rule and its condition", YesNo(
+    RulesSubmenu(dogKind).Item2.Contains(pegLeg), ConditionsSubmenu(dogKind).Item2.Contains(pegLeg)), "True/True");
+
+// The notice of a row: «!» where the kind can't be given the implant, «-» where it can — for «has» and «has not» alike.
+string Notices(ThingDef kind, Func<HediffDef?, ThingDef, string?> notice) =>
+    string.Concat(implants.Select(hediff => notice(hediff, kind) is null ? "-" : "!"));
+
+Check("the rule's notice stands exactly where the kind can't be given the implant, «has» and «has not» alike",
+    YesNo(Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "!-!-!--",
+        Notices(dogKind, (hediff, kind) => new HediffPriorityRule { has = false, hediff = hediff }.GetKindWarning(kind)) == Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)),
+        Notices(birdKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "!!!!!!-",
+        Notices(humanKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "-!!!!!-"),
+    "True/True/True/True");
+Check("the condition's notice stands in the same places, «has» and «has not» alike",
+    YesNo(Notices(dogKind, (hediff, kind) => new HediffCondition { hediff = hediff }.GetKindWarning(kind)) == Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)),
+        Notices(dogKind, (hediff, kind) => new HediffCondition { has = false, hediff = hediff }.GetKindWarning(kind)) == Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind))),
+    "True/True");
+// The key is written as it is, not through ASMKeys: so the harness builds against a build without it; the stand-in's
+// translation gives the key for the text.
+var implantTip = "ASM.ImplantNotApplicableTip";
+Check("the notice is the implant's own text, whole: the game names no reason", YesNo(
+    new HediffPriorityRule { hediff = pegLeg }.GetKindWarning(dogKind) == implantTip,
+    new HediffCondition { hediff = pegLeg }.GetKindWarning(dogKind) == implantTip,
+    new HediffPriorityRule { hediff = pegLeg }.GetKindWarning(dogKind) != ASMKeys.TrainingNotApplicableTip.Translate().Resolve()), "True/True/True");
+Check("no notice: without a kind, without a hediff, for an injury, for the general «any implant» rule and condition", YesNo(
+    new HediffPriorityRule { hediff = pegLeg }.GetKindWarning(null!) is null, new HediffPriorityRule().GetKindWarning(dogKind) is null,
+    new HediffPriorityRule { hediff = cut }.GetKindWarning(dogKind) is null, new HediffAnyPriorityRule { kind = HediffAnyKind.Implant }.GetKindWarning(dogKind) is null,
+    new HediffCondition { hediff = pegLeg }.GetKindWarning(null!) is null, new HediffCondition { hediff = cut }.GetKindWarning(dogKind) is null,
+    new HediffAnyCondition { kind = HediffAnyConditionKind.Implant }.GetKindWarning(dogKind) is null), "True/True/True/True/True/True/True");
+
+// A rule by an implant the kind can't be given is the player's own: it works for the kind, so a preset and a paste bring it.
+var byPegLeg = new HediffPriorityRule { hediff = pegLeg };
+Check("the rule and the condition work for the kind — the notice is not a reason to sort them out", YesNo(byPegLeg.WorksForKind(dogKind), new HediffCondition { hediff = pegLeg }.WorksForKind(dogKind)), "True/True");
+var byPreset = new KindPrioritySettings();
+byPreset.FromPreset([new HediffRulePreset { Hediff = "PegLeg", Has = true }], RuleBucket.AdultMale, dogKind);
+Check("a preset applied to the kind brings the rule by an implant the kind can't be given", string.Join(", ", byPreset.Get(RuleBucket.AdultMale).Select(Show)), "hediff:has:PegLeg");
+byPreset.Paste(RuleBucket.AdultMale, [byPegLeg], dogKind);
+Check("and a paste into the kind's list does", string.Join(", ", byPreset.Get(RuleBucket.AdultMale).Select(Show)), "hediff:has:PegLeg");
+
+// The setting of the impossible items: where the tree has it; without it the checks of the block are left out.
+var showImpossibleItemsField = typeof(ASMSettings).GetField("showImpossibleItems", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+if (showImpossibleItemsField is not null)
+{
+    var modSettings = ASMMod.Settings;
+
+    void Setting(bool? shown = null)
+    {
+        var settings = new ASMSettings();
+
+        if (shown is not null)
+        {
+            showImpossibleItemsField.SetValue(settings, shown);
+        }
+
+        ASMMod.Settings = settings;
+    }
+
+    // The menu of the rules and the menu of the conditions for the kind: the hediff options' labels, the implant item in or out.
+    (string rules, string conditions) Menus(ThingDef kind)
+    {
+        var ruleOptions = new List<FloatMenuOption>();
+        new HediffRuleOptionsSource().AddRuleOptions(ruleOptions, RuleBucket.AdultMale, kind, _ => { });
+        var conditionOptions = new List<FloatMenuOption>();
+        source.AddRuleOptions(conditionOptions, SpecialListKind.Protect, kind, _ => { });
+        return (Labels(ruleOptions), Labels(conditionOptions));
+    }
+
+    // A kind the game gives no implant to at all: the one implant without a recipe leaves the database for a while.
+    // With the box on the «Implant...» item stands between «maimed» and «any implant»; without it — nothing of it.
+    try
+    {
+        Setting(false);
+        Check("the box unticked: the rules' implant submenu holds the possible alone, in the former order, each adding its rule",
+            Sequence(RulesSubmenu(dogKind)), "Free Joywire Teeth Unreciped");
+        Check("and the conditions' submenu likewise", Sequence(ConditionsSubmenu(dogKind)), "Free Joywire Teeth Unreciped");
+        Check("a kind given one implant: that one alone", Sequence(RulesSubmenu(birdKind)), "Unreciped");
+        Check("the rule's notice stays in the row whatever the box", new HediffPriorityRule { hediff = pegLeg }.GetKindWarning(dogKind), implantTip);
+
+        DefDatabase<HediffDef>.AllDefsListForReading.Remove(unreciped);
+        Setting(false);
+        var beetleOff = Menus(beetleKind);
+        Setting(true);
+        var beetleOn = Menus(beetleKind);
+
+        string WithImplant(string menu) => menu.Replace($"{AnyLastingInjuryName}, {AnyImplantName}", $"{AnyLastingInjuryName}, {ASMKeys.CondAddImplant}, {AnyImplantName}");
+
+        // With the box off the «Training...» item leaves the menu of a kind that trains in nothing too: both items out, the menus read alike.
+        string WithoutChoices(string menu) => menu.Replace($"{ASMKeys.CondAddImplant}, ", "").Replace($"{ASMKeys.CondAddTraining}, ", "");
+
+        Check("the box unticked, a kind that can't be given any implant: no «Implant...» item in the rules' menu, «any implant» in its place; with the box on the item stands between «maimed» and «any implant», the rest as it was",
+            YesNo(!beetleOff.rules.Contains(ASMKeys.CondAddImplant), beetleOff.rules.Contains(AnyImplantName), WithImplant(beetleOff.rules) == beetleOn.rules || WithoutChoices(beetleOn.rules) == WithoutChoices(beetleOff.rules)), "True/True/True");
+        Check("and none in the conditions' menu, the same way", YesNo(!beetleOff.conditions.Contains(ASMKeys.CondAddImplant), beetleOff.conditions.Contains(AnyImplantName), WithImplant(beetleOff.conditions) == beetleOn.conditions || WithoutChoices(beetleOn.conditions) == WithoutChoices(beetleOff.conditions)), "True/True/True");
+        Check("without a kind the item is offered whatever the box", ImpossibleItemsHelper.IsImplantSubmenuOffered(null), true);
+        DefDatabase<HediffDef>.AllDefsListForReading.Add(unreciped);
+    }
+    finally
+    {
+        ASMMod.Settings = modSettings;
+    }
+
+    ASMMod.Settings = null;
+    Check("without the mod's settings — outside the game — the impossible implants are shown and the item offered", YesNo(
+        Sequence(RulesSubmenu(birdKind)) == "Unreciped (Chip) (Free) (Heart) (Joywire) (Peg leg) (Teeth)", Menus(beetleKind).rules.Contains(ASMKeys.CondAddImplant)), "True/True");
+}
+
+DefDatabase<RecipeDef>.AllDefsListForReading.Clear();
+dogKind.recipes = null;
+birdKind.recipes = null;
+DefDatabase<ThingDef>.AllDefsListForReading.RemoveAll(kind => kind == dogKind || kind == birdKind || kind == humanKind || kind == rockKind || kind == beetleKind);
+ListDefs(pegLeg, joywire);
+Find.WindowStack.Windows.Clear();
+
 CheckNoErrors("without an error in the log");
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
