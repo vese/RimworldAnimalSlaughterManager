@@ -163,9 +163,15 @@ fresh.signalWeightTraits = 200;
 fresh.signalWeightGeneticTraits = 0;
 fresh.signalWeightDiseases = 1000;
 saved = Scribe_Values.Save(fresh.ExposeData);
+// Every key of the three is read through TryGetValue: a key the file lacks fails this check by its own line, with the
+// name of the key — not with a KeyNotFoundException before the FAIL line and the total (a dropped Look is caught by the
+// line of the check that waits for it).
+string[] weightKeys = ["signalWeightTraits", "signalWeightGeneticTraits", "signalWeightDiseases"];
 Check(weightsRule, "a weight that is not the default is written under the name of its field — each of the three",
-    saved.TryGetValue("signalWeightTraits", out var written) && written is 200 && saved["signalWeightGeneticTraits"] is 0 && saved["signalWeightDiseases"] is 1000 && saved.Count == 3,
-    string.Join(",", saved.Keys.Select(key => $"{key}={saved[key]}")));
+    saved.TryGetValue(weightKeys[0], out var written) && written is 200
+    && saved.TryGetValue(weightKeys[1], out var writtenGenetic) && writtenGenetic is 0
+    && saved.TryGetValue(weightKeys[2], out var writtenDiseases) && writtenDiseases is 1000 && saved.Count == 3,
+    $"missing: {weightKeys.FirstOrDefault(key => !saved.ContainsKey(key)) ?? "none"}; {string.Join(",", saved.Select(pair => $"{pair.Key}={pair.Value}"))}");
 // A file without the fields leaves every weight at the default of a fresh settings: the game's Look reads what is in the
 // file and leaves the rest as the field was made.
 var loaded = new ASMSettings();
