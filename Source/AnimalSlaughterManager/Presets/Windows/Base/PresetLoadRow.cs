@@ -15,6 +15,11 @@ public sealed class PresetLoadRow
 {
     private readonly List<TaggedString> labels;
 
+    // The menu of the button, built at the first asking and kept while the row lives: the window asks for it at every frame
+    // (Dialog_ConfirmPresetLoad.DrawRow), and the options of a row do not change — a bucket row of another kind is built anew
+    // (PresetLoadChoice.RebuildBucket), not changed.
+    private List<FloatMenuOption>? menuOptions;
+
     public PresetLoadRow(TaggedString caption, IReadOnlyList<TaggedString> labels, int selected = 0)
     {
         Caption = caption;
@@ -53,8 +58,8 @@ public sealed class PresetLoadRow
         Changed?.Invoke();
     }
 
-    /// <summary>The menu of the button: the labels in their order, each choosing itself.</summary>
-    public List<FloatMenuOption> MenuOptions() => // naming-check: ok строит меню кнопки заново (Dropdown.Options), а не читает поле
+    /// <summary>The menu of the button: the labels in their order, each choosing itself. Built once, at the first asking.</summary>
+    public List<FloatMenuOption> MenuOptions => menuOptions ??=
         Dropdown.Options(Enumerable.Range(0, labels.Count).Select(index => (Row: this, Index: index)), LabelOf, Chooser);
 
     // The menu's delegates are static fields, not a lambda or a method group of the row: those would nest a type of

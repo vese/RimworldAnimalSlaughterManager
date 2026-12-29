@@ -66,8 +66,9 @@ public sealed class PresetLoadChoice
         preset is null || GetNonEmptyBuckets(preset).Count == 0 ? null : new PresetLoadChoice(target, [preset], bucket, false);
 
     // The choice over the kinds that fit, by name: the row of the kind over them all; null when there is none. A slice
-    // without a kind's name — an All preset of a hand-made or damaged file — is skipped, as the load of an All preset skips
-    // a kind the game does not know: it has no name to show and no slice to read.
+    // without a kind's name — an All preset of a hand-made or damaged file — is skipped, as the applying of an All preset
+    // as a whole (SlaughterSettings.FromPreset) skips a kind the game does not know: it has no name to show and no slice
+    // to read. A kind the game does not know is not skipped here: it is offered under its defName and its slice loads.
     private static PresetLoadChoice? ForKinds(IEnumerable<KindPreset> kinds, ThingDef target, RuleBucket? bucket) // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
     {
         List<KindPreset> ordered = [.. kinds.Where(slice => HasKindName(slice.AnimalDefName)).OrderBy(kind => GetKindLabel(kind.AnimalDefName).ToString())];

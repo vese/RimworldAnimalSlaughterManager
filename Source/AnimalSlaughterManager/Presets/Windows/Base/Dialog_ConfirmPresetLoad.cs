@@ -98,6 +98,6 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
         var buttonWidth = rect.width / 3f;
         var lineTop = rect.y + (rect.height - Text.LineHeight) / 2f;
         Widgets.Label(new Rect(rect.x, lineTop, rect.width - buttonWidth - UIConstants.GapX, Text.LineHeight), row.Caption);
-        Dropdown.Draw(rect.xMax - buttonWidth, rect.y, buttonWidth, row.CurrentLabel, row.MenuOptions(), row.IsPressable);
+        Dropdown.Draw(rect.xMax - buttonWidth, rect.y, buttonWidth, row.CurrentLabel, row.MenuOptions, row.IsPressable);
     }
 }
