@@ -153,7 +153,7 @@ flowchart TB
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
-        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
+        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода<br/>(умения, импланты, черты)"]
     end
 
     subgraph LEG["Legacy/"]
@@ -215,7 +215,9 @@ flowchart TB
     A4 -.->|"уведомление без ATS"| SR
     KPR -->|"какие корзины показывает виду"| KSS
     RT -->|"пункты подменю умений:<br/>показывать ли серые"| IIH
+    RH -->|"пункты подменю имплантов:<br/>показывать ли серые"| IIH
     SRCN -->|"TrainingConditionOptionsSource:<br/>пункты подменю умений"| IIH
+    SRCN -->|"HediffConditionOptionsSource:<br/>пункты подменю имплантов"| IIH
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
     RP -->|"пометка условия; пункта меню нет, пресет и вставка буфера отсеивают,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
@@ -506,7 +508,7 @@ flowchart TB
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
         C8["MapWindow<br/>Ui/ — окно настроек карты"]
-        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов"]
+        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов<br/>(умения, импланты, черты)"]
     end
 
     TBL -->|"наследует"| C8
