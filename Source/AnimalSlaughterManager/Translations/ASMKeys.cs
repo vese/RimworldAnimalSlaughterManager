@@ -209,6 +209,11 @@ public static class ASMKeys
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
+    public const string SettingGravshipSettings = "ASM.SettingGravshipSettings";
+    public const string SettingGravshipSettingsDesc = "ASM.SettingGravshipSettingsDesc";
+    public const string GravshipSettingsStay = "ASM.GravshipSettingsStay";
+    public const string GravshipSettingsCarry = "ASM.GravshipSettingsCarry";
+    public const string GravshipSettingsNewMap = "ASM.GravshipSettingsNewMap";
     public const string Settings = "ASM.Settings";
     public const string SettingsDesc = "ASM.SettingsDesc";
     public const string SexlessColumnsTip = "ASM.SexlessColumnsTip";
