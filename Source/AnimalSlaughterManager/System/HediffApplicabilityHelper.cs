@@ -8,8 +8,9 @@ namespace ASM;
 /// Whether animals of the kind can be given an implant — by the game's own rule, the one the Medical operations
 /// tab follows: an implant is given by a recipe of surgery, and the tab offers a recipe to a pawn of a kind when
 /// the kind is among the recipe's users (<c>RecipeDef.recipeUsers</c> or the kind's own <c>ThingDef.recipes</c>),
-/// the recipe is not for humanlike only, and the body of the kind has a part the recipe is applied on
-/// (<c>RecipeDef.appliedOnFixedBodyParts</c>, <c>appliedOnFixedBodyPartGroups</c>). The answer is about the kind —
+/// the recipe is not for humanlike only, and — when the recipe targets a part (<c>RecipeDef.targetsBodyPart</c>) —
+/// the body of the kind has a part the recipe is applied on (<c>RecipeDef.appliedOnFixedBodyParts</c>,
+/// <c>appliedOnFixedBodyPartGroups</c>). The answer is about the kind —
 /// its def and its body, not a pawn's. An implant no recipe adds has no rule of the kind in the game: it is
 /// applicable. The answer depends on the game's data alone, so the rules of the priority lists and the conditions
 /// of the special lists share it. Both ask for it on every redraw of a row; the answer is cheap and is not kept.
@@ -77,13 +78,19 @@ internal static class HediffApplicabilityHelper
         && (!recipe.humanlikeOnly || kind.race?.Humanlike == true);
 
     // Whether the body of the kind has a part the recipe is applied on, as MedicalRecipesUtility.GetFixedPartsToApplyOn
-    // looks for it. A recipe naming no part asks nothing of the body only when it does not target a part at all: one
-    // that targets a part and names none is offered to nobody — the game's list of parts to apply it on is empty.
+    // looks for it. The tab asks it of a recipe only when the recipe targets a part at all (RecipeDef.targetsBodyPart):
+    // one that does not is offered without a question of the body, whatever parts it names; one that targets a part
+    // and names none is offered to nobody — the game's list of parts to apply it on is empty.
     private static bool HasPartToApplyOn(RecipeDef recipe, List<BodyPartRecord>? parts)
     {
+        if (!recipe.targetsBodyPart)
+        {
+            return true;
+        }
+
         if (recipe.appliedOnFixedBodyParts.Count == 0 && recipe.appliedOnFixedBodyPartGroups.Count == 0)
         {
-            return !recipe.targetsBodyPart;
+            return false;
         }
 
         if (parts == null)

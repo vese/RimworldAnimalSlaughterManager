@@ -1068,9 +1068,10 @@ AgainstEnumeration("implants", [pegLeg, joywire, Def("Chip", "chip", part: true)
 AgainstEnumeration("infections", [woundInfection, malariaInfection], modInfection, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Infection);
 AgainstEnumeration("addictions", [alcohol, luciferium], otherAddiction, woundsAndScars: false, randomLists: 3000, single: HediffAnyKind.Addiction);
 
-Console.WriteLine("the implant submenu and the notice about an implant — the spec rules of impossible-items.md, «Спека 2a» (ASM-0026)");
+Console.WriteLine("the implant submenu and the notice about an implant — «Спека 2a: подменю имплантов» of Specs/impossible-items.md, «Строка правила — имплант, который виду не поставить» and «Подменю имплантов» of Specs/kind-settings.md, «Условие — имплант, который виду не поставить» and «Подменю имплантов особых списков» of Specs/special-rules.md (ASM-0026)");
 // The game's rule by the data of the stand-in: recipes as the XML lists them — the users, the parts, the «humanlike
-// only» mark — and kinds with a body and, for two of them, a list of recipes of their own.
+// only» mark, the mark of targeting a part (on, as in the game, unless a recipe says otherwise) — and kinds with a body
+// and, for two of them, a list of recipes of their own.
 var leg = new BodyPartDef { defName = "Leg" };
 var torso = new BodyPartDef { defName = "Torso" };
 var brain = new BodyPartDef { defName = "Brain" };
@@ -1097,14 +1098,14 @@ var teethImplant = Def("TeethImplant", "teeth", part: true);
 var unreciped = Def("Unreciped", "unreciped", part: true);
 ListDefs(pegLeg, joywire, chip, free, heart, teethImplant, unreciped);
 
-RecipeDef Recipe(string defName, HediffDef adds, List<ThingDef>? users, BodyPartDef[] parts, bool humanlikeOnly = false, BodyPartGroupDef[]? groups = null, bool targetsBodyPart = false) =>
+RecipeDef Recipe(string defName, HediffDef adds, List<ThingDef>? users, BodyPartDef[] parts, bool humanlikeOnly = false, BodyPartGroupDef[]? groups = null, bool targetsBodyPart = true) =>
     new() { defName = defName, addsHediff = adds, recipeUsers = users, appliedOnFixedBodyParts = [.. parts], appliedOnFixedBodyPartGroups = [.. groups ?? []], humanlikeOnly = humanlikeOnly, targetsBodyPart = targetsBodyPart };
 
 var installPegLeg = Recipe("InstallPegLeg", pegLeg, [humanKind], [leg]);
 var installJoywire = Recipe("InstallJoywire", joywire, null, [torso]);
 var installChip = Recipe("InstallChip", chip, [dogKind, birdKind], [brain]);
-var installFree = Recipe("InstallFree", free, [dogKind], []);
-var installHeart = Recipe("InstallHeart", heart, [dogKind], [leg], humanlikeOnly: true);
+var installFree = Recipe("InstallFree", free, [dogKind], [], targetsBodyPart: false);
+var installHeart = Recipe("InstallHeart", heart, [dogKind, humanKind], [leg], humanlikeOnly: true);
 var installTeeth = Recipe("InstallTeeth", teethImplant, [dogKind], [], groups: [teethGroup]);
 dogKind.recipes = [installJoywire];
 birdKind.recipes = [installJoywire];
@@ -1125,8 +1126,12 @@ bool Implantable(ThingDef? kind) => (bool)implantableMethod.Invoke(null, [kind])
 
 var implants = new[] { pegLeg, joywire, chip, free, heart, teethImplant, unreciped };
 string Row(ThingDef? kind) => string.Join(" ", implants.Select(hediff => Applies(hediff, kind) ? "Y" : "N"));
-Check("the game's rule by the stand-in's data: a kind among the recipe's users with the part in its body, a kind listing the recipe among its own, a body without the part, «humanlike only», a recipe naming no part, an implant without a recipe", YesNo(
-    Row(dogKind) == "N Y N Y N Y Y", Row(birdKind) == "N N N N N N Y", Row(humanKind) == "Y N N N N N Y", Row(rockKind) == "N N N N N N Y", Row(beetleKind) == "N N N N N N Y"), "True/True/True/True/True");
+Check("the game's rule by the stand-in's data: a kind among the recipe's users with the part in its body, a kind listing the recipe among its own, a body without the part, «humanlike only» — kept for a humanlike kind, kept from a kind that is not, a recipe naming no part, an implant without a recipe", YesNo(
+    Row(dogKind) == "N Y N Y N Y Y", Row(birdKind) == "N N N N N N Y", Row(humanKind) == "Y N N N Y N Y", Row(rockKind) == "N N N N N N Y", Row(beetleKind) == "N N N N N N Y"), "True/True/True/True/True");
+// The recipe's «humanlike only» mark, both halves of its question: a humanlike kind among the users gets the implant,
+// a kind that has the part and is not humanlike does not.
+Check("a recipe for humanlike only: offered to a humanlike kind among its users — not to a kind that has the part and is not humanlike", YesNo(
+    Applies(heart, humanKind), !Applies(heart, dogKind)), "True/True");
 Check("the recipe rule asks the kind's own list and the recipe's users, as the game's AllRecipeUsers does", YesNo(
     installJoywire.AllRecipeUsers.Contains(dogKind), installJoywire.AllRecipeUsers.Contains(birdKind), installPegLeg.AllRecipeUsers.Contains(humanKind), !installChip.AllRecipeUsers.Contains(dogKind)), "True/True/True/False");
 Check("without a hediff, without a kind, or for a hediff of another kind: accepted, with no reason", YesNo(
@@ -1147,6 +1152,21 @@ installTargeted.targetsBodyPart = false;
 Check("the same recipe with the mark off: applicable to its users", YesNo(Applies(targeted, dogKind), Applies(targeted, humanKind), !Applies(targeted, birdKind)), "True/True/True");
 DefDatabase<HediffDef>.AllDefsListForReading.Remove(targeted);
 DefDatabase<RecipeDef>.AllDefsListForReading.Remove(installTargeted);
+
+// The game asks of a recipe first whether it targets a part at all: one that does not is offered to its users without a
+// question of the body, whatever parts it names — DrawMedOperationsTab asks the worker for the parts only under the mark;
+// the same recipe with the mark on is offered to a kind with a part it names alone.
+var untargeted = Def("Untargeted", "untargeted", part: true);
+var installUntargeted = Recipe("InstallUntargeted", untargeted, [dogKind, birdKind], [torso], targetsBodyPart: false);
+DefDatabase<HediffDef>.AllDefsListForReading.Add(untargeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Add(installUntargeted);
+Check("a recipe that targets no part is offered to its users without a question of the body — to one lacking the part it names too", YesNo(
+    Applies(untargeted, dogKind), Applies(untargeted, birdKind)), "True/True");
+installUntargeted.targetsBodyPart = true;
+Check("the same recipe with the mark on: offered to a kind with the part it names alone", YesNo(
+    Applies(untargeted, dogKind), !Applies(untargeted, birdKind)), "True/True");
+DefDatabase<HediffDef>.AllDefsListForReading.Remove(untargeted);
+DefDatabase<RecipeDef>.AllDefsListForReading.Remove(installUntargeted);
 
 // The options of the implant submenu in the order the player sees them: by the hediff's label, a gray one in parentheses —
 // for the rules' submenu and for the conditions' alike; the rules and conditions the options add are kept to ask their rows.
@@ -1188,7 +1208,7 @@ string Sequence((List<FloatMenuOption> options, List<HediffDef> defs, List<Func<
 Check("the rules' implant submenu for a kind the game gives four implants to: they first, white, the other three gray below",
     Sequence(RulesSubmenu(dogKind)), "Free Joywire Teeth Unreciped (Chip) (Heart) (Peg leg)");
 Check("for a kind the game gives one implant to: one white, the rest gray", Sequence(RulesSubmenu(birdKind)), "Unreciped (Chip) (Free) (Heart) (Joywire) (Peg leg) (Teeth)");
-Check("for a humanlike kind: the one recipe meant for it is white", Sequence(RulesSubmenu(humanKind)), "Peg leg Unreciped (Chip) (Free) (Heart) (Joywire) (Teeth)");
+Check("for a humanlike kind: the two recipes meant for it — one of them for humanlike only — are white", Sequence(RulesSubmenu(humanKind)), "Heart Peg leg Unreciped (Chip) (Free) (Joywire) (Teeth)");
 Check("for a def without a race: the implant without a recipe alone", Sequence(RulesSubmenu(rockKind)), "Unreciped (Chip) (Free) (Heart) (Joywire) (Peg leg) (Teeth)");
 Check("the conditions' implant submenu reads the same", YesNo(
     Sequence(ConditionsSubmenu(dogKind)) == Sequence(RulesSubmenu(dogKind)), Sequence(ConditionsSubmenu(birdKind)) == Sequence(RulesSubmenu(birdKind)),
@@ -1216,7 +1236,7 @@ Check("the rule's notice stands exactly where the kind can't be given the implan
     YesNo(Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "!-!-!--",
         Notices(dogKind, (hediff, kind) => new HediffPriorityRule { has = false, hediff = hediff }.GetKindWarning(kind)) == Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)),
         Notices(birdKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "!!!!!!-",
-        Notices(humanKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "-!!!!!-"),
+        Notices(humanKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)) == "-!!!-!-"),
     "True/True/True/True");
 Check("the condition's notice stands in the same places, «has» and «has not» alike",
     YesNo(Notices(dogKind, (hediff, kind) => new HediffCondition { hediff = hediff }.GetKindWarning(kind)) == Notices(dogKind, (hediff, kind) => new HediffPriorityRule { hediff = hediff }.GetKindWarning(kind)),
