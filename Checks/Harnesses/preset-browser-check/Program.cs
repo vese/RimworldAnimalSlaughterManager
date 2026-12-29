@@ -706,7 +706,9 @@ Check($"{SourceRule}: подтверждение вопроса с выборо�
 Find.WindowStack.Windows.Clear();
 
 // An All preset with a slice that names no kind — the element is missing, empty or blank (the file is hand-made or damaged):
-// the slice is skipped, as a kind the game does not know is: no empty label, no option; the other kinds are offered and load.
+// the slice is skipped, as the applying of an All preset as a whole skips a kind the game does not know: no empty label,
+// no option; the other kinds are offered and load. A kind the game does not know is not skipped: it is offered under its
+// defName («Zebra» above) and its slice loads.
 KindPreset Nameless(string? defName) => new()
 {
     AnimalDefName = defName!,
