@@ -99,7 +99,7 @@ Check(weightsRule, "the constants: the default 100 %, the range 0…1000 %, the 
     SlaughterSignalWeightsHelper.Default == 100 && SlaughterSignalWeightsHelper.Min == 0 && SlaughterSignalWeightsHelper.Max == 1000 && SlaughterSignalWeightsHelper.Step == 5);
 var fresh = new ASMSettings();
 Check(weightsRule, "a fresh settings has every weight at 100 %", fresh.signalWeightTraits == 100 && fresh.signalWeightGeneticTraits == 100 && fresh.signalWeightDiseases == 100);
-ASMMod.Settings = null;
+ASMMod.Settings = null!;
 Check(weightsRule, "no settings of the mod (the build in a harness): every dimension keeps the default weight",
     SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Traits) == 100 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.GeneticTraits) == 100
     && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Diseases) == 100 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Other) == 100);

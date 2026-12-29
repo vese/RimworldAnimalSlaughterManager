@@ -96,7 +96,6 @@ void Check(string rule, string name, bool ok, string fact = "")
 const string geneticTraitRule = "Сигналы по генетическим чертам";
 const string traitRule = "Значение черт Animal Traits System";
 const string signalRule = "Сигнал животного";
-const string diseasesRule = "Значение болезней";
 const string weightsRule = "Веса измерений в настройках мода";
 const string order = "Кто режется первым";
 const string rankRule = "Ранг";
@@ -453,7 +452,7 @@ if (agOn && !atsOn)
     weights.signalWeightGeneticTraits = 0;
     weights.signalWeightDiseases = 0;
     Shows("all the weights 0: the signal is 0 whatever the measurements say", MakePawn("sick", flu), [badTraits, normGenes], "0 | traits -1.00 ×0, genetic traits 1.00 ×0, diseases -1.00 ×0");
-    ASMMod.Settings = null;
+    ASMMod.Settings = null!;
 
     // A source that fails on the call is no data: 0 under the name of its type, in the mean with the others; the game's
     // log gets a line naming the type and the error (the stand-in logs every call: once per type is the game's own
