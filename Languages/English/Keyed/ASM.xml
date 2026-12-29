@@ -159,7 +159,8 @@
   <ASM.SettingSignalWeightGeneticTraits>Weight of genetic traits in the slaughter signal</ASM.SettingSignalWeightGeneticTraits>
   <ASM.SettingSignalWeightGeneticTraitsDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightGeneticTraitsDesc>
   <ASM.SettingSignalWeightDiseases>Weight of diseases in the slaughter signal</ASM.SettingSignalWeightDiseases>
-  <ASM.SettingSignalWeightDiseasesDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightDiseasesDesc>  <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>
+  <ASM.SettingSignalWeightDiseasesDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightDiseasesDesc>
+  <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>
   <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself.</ASM.SettingGravshipSettingsDesc>
   <ASM.GravshipSettingsStay>Stay with each map</ASM.GravshipSettingsStay>
   <ASM.GravshipSettingsCarry>Travel with the ship, replacing the landing map's settings</ASM.GravshipSettingsCarry>
