@@ -129,7 +129,7 @@ flowchart TB
 
 ## Мод: настройки
 
-Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`.
+Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`. Веса трёх измерений сигнала забоя — черт Animal Traits System, генетических черт и болезней (`signalWeightTraits`, `signalWeightGeneticTraits`, `signalWeightDiseases`: 0…1000 % с шагом 5 %, по умолчанию 100 %): сигнал животного — их взвешенное среднее (`SlaughterSignalWeightsHelper`, `Slaughter/`), важны отношения весов, а не их сумма; в окне настроек мода — по ползунку на измерение (`Listing_Standard.SliderLabeled`), строка черт — только при активном Animal Traits System, генетических черт — только при активном Animal Genetics, болезней — всегда; смена веса и сброс настроек мода пересчитывают список забоя. Спека — `Specs/slaughter-list.md`, «Веса измерений в настройках мода».
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -304,7 +304,7 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек,<br/>кнопка «Сброс настроек мода»"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек, строка режима перелёта,<br/>ползунки весов измерений сигнала забоя, кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
