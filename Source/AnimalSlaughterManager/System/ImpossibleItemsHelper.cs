@@ -4,12 +4,13 @@ namespace ASM;
 
 /// <summary>
 /// Whether the mod offers the player an item the kind can't use: a skill the game doesn't train the kind's animals
-/// in, or a trait Animal Traits System doesn't give them. What is impossible is told by the game or by ATS — the
-/// same answer that marks a rule's row (<see cref="TrainingApplicabilityHelper"/>,
+/// in, an implant the game doesn't let be given to them, or a trait Animal Traits System doesn't give them. What is
+/// impossible is told by the game or by ATS — the same answer that marks a rule's row
+/// (<see cref="TrainingApplicabilityHelper"/>, <see cref="HediffApplicabilityHelper"/>,
 /// <c>AtsApi.IsTraitApplicableToKind</c>); whether the player wants such items offered is the mod's setting
 /// (<c>ASMMod.Settings.showImpossibleItems</c>, on by default). The setting is about what is offered for choice
-/// only — the skills submenus of both families' menus and the trait table; a rule or a condition already in a
-/// list keeps the notice in its row either way: it is the player's own, and the notice is what says it does not
+/// only — the skills and implants submenus of both families' menus and the trait table; a rule or a condition already
+/// in a list keeps the notice in its row either way: it is the player's own, and the notice is what says it does not
 /// work for the kind.
 /// </summary>
 public static class ImpossibleItemsHelper
@@ -22,6 +23,11 @@ public static class ImpossibleItemsHelper
     /// impossible skills; otherwise only for a kind the game trains in at least one skill — the item «Training...»
     /// is left out where its submenu would be empty. True without a kind.</summary>
     public static bool IsSkillSubmenuOffered(ThingDef? kind) => IsSettingOn() || TrainingApplicabilityHelper.IsTrainableKind(kind);
+
+    /// <summary>Whether the implants submenu of the kind is offered at all: always while the setting shows the
+    /// impossible implants; otherwise only for a kind the game lets at least one implant be given to — the item
+    /// «Implant...» is left out where its submenu would be empty. True without a kind.</summary>
+    public static bool IsImplantSubmenuOffered(ThingDef? kind) => IsSettingOn() || HediffApplicabilityHelper.IsImplantableKind(kind);
 
     private static bool IsSettingOn() => ASMMod.Settings?.showImpossibleItems ?? true;
 }

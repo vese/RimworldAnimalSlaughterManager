@@ -20,6 +20,9 @@ const naming = core + 'Settings/KindSettings/KindPrioritySettings/Validation/Rul
 // rule's kind. M74-M79 the names of rules in the validation messages — the caption of the rule's row and its number
 // (ASM-0019). M21-M37, M56-M63, M65, M67 break the hediff conditions of the special lists, which hold code of their own:
 // each of them is the twin of a rule's mutation. A «from» ending in a newline takes the file's own line ending.
+// M90-M100: whether the game lets an implant be given to the kind (ASM-0026) — the helper's answer and what it asks of a
+// recipe, the order and the setting's filter of the two implant submenus, the notice of a rule and of a condition, the
+// «Implant...» item's own condition; each of them the twin of the other family's.
 const mutations = {
     M1: [rules + 'HediffKindExtensions.cs', ['typeof(Hediff_Injury).IsAssignableFrom(hediffClass) || typeof(Hediff_MissingPart).IsAssignableFrom(hediffClass)', 'typeof(Hediff_Injury).IsAssignableFrom(hediffClass)']],
     M2: [rules + 'HediffKindExtensions.cs', ['return hediff.countsAsAddedPartOrImplant ? HediffKind.Implant : HediffKind.Effect;', 'return HediffKind.Effect;']],
@@ -35,7 +38,7 @@ const mutations = {
     M9: [rules + 'HediffMenuDefs.cs', ['hediff.GetKind() == kind && !claimed.Contains(hediff.defName)', '!claimed.Contains(hediff.defName)']],
     M10: [rules + 'HediffDisplay.cs', ['var key = (Kind: hediff.GetKind(), Label:', 'var key = (Kind: HediffKind.Effect, Label:']],
     M11: [rules + 'HediffDisplay.cs', ['if (owner != all)', 'if (owner == all)']],
-    M12: [rules + 'HediffRuleOptionsSource.cs', ['OpenSubmenu(HediffKind.Implant, hediff => addRule(new HediffPriorityRule', 'OpenSubmenu(HediffKind.Injury, hediff => addRule(new HediffPriorityRule']],
+    M12: [rules + 'HediffRuleOptionsSource.cs', ['OpenSubmenu(HediffKind.Implant, animalDef, hediff => addRule(new HediffPriorityRule', 'OpenSubmenu(HediffKind.Injury, animalDef, hediff => addRule(new HediffPriorityRule']],
     M66: [rules + 'HediffRuleOptionsSource.cs', ['kind = HediffAnyKind.LastingInjury }));', 'kind = HediffAnyKind.Injury }));']],
     M13: [core + 'Settings/KindSettings/KindPrioritySettings/KindPrioritySettingsRegistration.cs', ['        RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffAnyRuleConverter());\n', '']],
     M64: [core + 'Settings/KindSettings/KindPrioritySettings/KindPrioritySettingsRegistration.cs', ['        ServiceRegistry.Add<IRuleDefsSource>(new PregnancyRuleDefsSource());\n', '']],
@@ -83,7 +86,7 @@ const mutations = {
     M32: [conditions + 'Hediff/HediffAnyCondition.cs', ['if (kind is not (HediffAnyConditionKind.Injury or HediffAnyConditionKind.LastingInjury or HediffAnyConditionKind.Implant or HediffAnyConditionKind.Infection or HediffAnyConditionKind.MissingPart or HediffAnyConditionKind.Addiction))', 'if (false)']],
     M25: [conditions + 'Hediff/HediffConditionLabels.cs', ['var key = (Kind: HediffConditionKinds.GetKind(hediff), Label:', 'var key = (Kind: HediffConditionKind.Effect, Label:']],
     M26: [conditions + 'Hediff/HediffConditionLabels.cs', ['if (owner != all)', 'if (owner == all)']],
-    M27: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['OpenSubmenu(HediffConditionKind.Implant, hediff => addCondition(new HediffCondition', 'OpenSubmenu(HediffConditionKind.Injury, hediff => addCondition(new HediffCondition']],
+    M27: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['OpenSubmenu(HediffConditionKind.Implant, animalDef, hediff => addCondition(new HediffCondition', 'OpenSubmenu(HediffConditionKind.Injury, animalDef, hediff => addCondition(new HediffCondition']],
     M67: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['kind = HediffAnyConditionKind.LastingInjury })));', 'kind = HediffAnyConditionKind.Injury })));']],
     M28: [core + 'Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs', ['        ServiceRegistry.Add<IConditionOptionsSource>(new HediffConditionOptionsSource());\n', '']],
     M29: [core + 'Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs', ['        RuleConverters.Add<IV2ConditionConverter>(new V2HediffAnyConditionConverter());\n', '']],
@@ -112,6 +115,22 @@ const mutations = {
     // M89: the «in» consequence of the third state was an equivalent mutant — the pair check says the same through the «out»
     // one (verified twice, with a full build); now the infection axis losing a disease infection's flag.
     M89: [rules + 'Validation/InfectionRuleGroup.cs', ['DiseasePriorityRule { disease: not null, disease.isInfection: true } disease => (disease.disease.defName, disease.has),', '']],
+    // ASM-0026: the answer of the game about an implant and the kind, the two implant submenus and the notice of a row.
+    // M90: everything applicable — the submenus lose their gray, the rows their notice. M91, M93: the possible no longer
+    // first. M92, M94: the box no longer hides the impossible. M95, M96: the rule's, the condition's notice never shown.
+    // M97: the «Implant...» item never left out. M98-M100: one of the recipe's questions not asked — the users, the part,
+    // the «humanlike only» mark.
+    M90: [core + 'System/HediffApplicabilityHelper.cs', ['IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => GetReport(hediff, kind).Accepted;', 'IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => true;']],
+    M91: [rules + 'HediffRuleOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
+    M92: [rules + 'HediffRuleOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
+    M93: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
+    M94: [conditions + 'Hediff/HediffConditionOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
+    M95: [rules + 'HediffPriorityRule.cs', ['var report = HediffApplicabilityHelper.GetReport(hediff, animalDef);', 'var report = Verse.AcceptanceReport.WasAccepted;']],
+    M96: [conditions + 'Hediff/HediffCondition.cs', ['var report = HediffApplicabilityHelper.GetReport(hediff, animalDef);', 'var report = Verse.AcceptanceReport.WasAccepted;']],
+    M97: [core + 'System/ImpossibleItemsHelper.cs', ['IsSettingOn() || HediffApplicabilityHelper.IsImplantableKind(kind)', 'true']],
+    M98: [core + 'System/HediffApplicabilityHelper.cs', ['(recipe.recipeUsers?.Contains(kind) == true || kind.recipes?.Contains(recipe) == true)', 'true']],
+    M99: [core + 'System/HediffApplicabilityHelper.cs', ['if (recipe.appliedOnFixedBodyParts.Count == 0 && recipe.appliedOnFixedBodyPartGroups.Count == 0)', 'if (true)']],
+    M100: [core + 'System/HediffApplicabilityHelper.cs', ['(!recipe.humanlikeOnly || kind.race?.Humanlike == true)', 'true']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -120,7 +139,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M79> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M100> [--file] | --ids');
     process.exit(2);
 }
 

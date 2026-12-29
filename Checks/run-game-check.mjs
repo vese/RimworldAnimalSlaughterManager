@@ -58,7 +58,7 @@ const RUN_LUA_TOOL = 'rimworld_rimbridge_run_lua_file';
 const CORE_TOOLS = ['games_status', 'games_start', 'games_connect', 'games_call_tool', 'games_stop', 'games_get_attention', 'games_ack_attention', 'games_tool_names'];
 const MAX_FAIL_LINES = 6;
 const CONFIG_FILES = ['ModsConfig.xml', 'Prefs.xml'];
-const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua']; // without --scenario: no map needed, then the map
+const DEFAULT_SCENARIOS = ['mod-settings.lua', 'smoke.lua', 'implant-submenu.lua']; // without --scenario: no map needed, then the map, then the implant submenus
 const GAME_START_LIMIT = 300000; // the limit of the call games_start (270 s) with its reserve: a game process of this run is created within it
 
 const USAGE = `usage: node run-game-check.mjs [--tree <mod tree>] [--version 1.6|1.7] [--scenario <name.lua> [--param key=value]...] [--ats] [--ag]
