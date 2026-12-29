@@ -43,6 +43,9 @@
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
   <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Больше не показывать</ASM.ConfirmGlobalChangeDontShowAgain>
+  <ASM.ConfirmGlobalChangeReached>Применится к видам ({0}):</ASM.ConfirmGlobalChangeReached>
+  <ASM.ConfirmGlobalChangeNotReached>Не применится к видам ({0}):</ASM.ConfirmGlobalChangeNotReached>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Видов без настроек забоя: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.ConfirmLoadPreset>Загрузить пресет «{0}»? {1} будут заменены этим пресетом.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
@@ -67,6 +70,12 @@
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
   <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
   <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
+  <ASM.CondAddictionHas>С зависимостью</ASM.CondAddictionHas>
+  <ASM.CondAddictionMissing>Без зависимостей</ASM.CondAddictionMissing>
+  <ASM.CondInfectionHas>Инфицировано</ASM.CondInfectionHas>
+  <ASM.CondInfectionMissing>Не инфицировано</ASM.CondInfectionMissing>
+  <ASM.CondMissingPartHas>Отсутствует часть тела</ASM.CondMissingPartHas>
+  <ASM.CondMissingPartMissing>Все части на месте</ASM.CondMissingPartMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
