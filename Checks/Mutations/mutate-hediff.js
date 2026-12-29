@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M89> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M89> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M103> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M103> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -20,7 +20,7 @@ const naming = core + 'Settings/KindSettings/KindPrioritySettings/Validation/Rul
 // rule's kind. M74-M79 the names of rules in the validation messages — the caption of the rule's row and its number
 // (ASM-0019). M21-M37, M56-M63, M65, M67 break the hediff conditions of the special lists, which hold code of their own:
 // each of them is the twin of a rule's mutation. A «from» ending in a newline takes the file's own line ending.
-// M90-M100: whether the game lets an implant be given to the kind (ASM-0026) — the helper's answer and what it asks of a
+// M90-M103: whether the game lets an implant be given to the kind (ASM-0026) — the helper's answer and what it asks of a
 // recipe, the order and the setting's filter of the two implant submenus, the notice of a rule and of a condition, the
 // «Implant...» item's own condition; each of them the twin of the other family's.
 const mutations = {
@@ -119,7 +119,10 @@ const mutations = {
     // M90: everything applicable — the submenus lose their gray, the rows their notice. M91, M93: the possible no longer
     // first. M92, M94: the box no longer hides the impossible. M95, M96: the rule's, the condition's notice never shown.
     // M97: the «Implant...» item never left out. M98-M100: one of the recipe's questions not asked — the users, the part,
-    // the «humanlike only» mark. M101: the mark of a recipe targeting a part while naming none.
+    // the «humanlike only» mark. M101: the game's first question — whether the recipe targets a part — answered «yes» for
+    // every recipe, the body never asked (a recipe targeting a part and naming none included). M102: the «humanlike only»
+    // mark asked without its second half — the kind's being humanlike. M103: the mark of targeting a part ignored — a
+    // recipe targeting no part is asked of the body.
     M90: [core + 'System/HediffApplicabilityHelper.cs', ['IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => GetReport(hediff, kind).Accepted;', 'IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => true;']],
     M91: [rules + 'HediffRuleOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
     M92: [rules + 'HediffRuleOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
@@ -131,8 +134,9 @@ const mutations = {
     M98: [core + 'System/HediffApplicabilityHelper.cs', ['(recipe.recipeUsers?.Contains(kind) == true || kind.recipes?.Contains(recipe) == true)', 'true']],
     M99: [core + 'System/HediffApplicabilityHelper.cs', ['if (recipe.appliedOnFixedBodyParts.Count == 0 && recipe.appliedOnFixedBodyPartGroups.Count == 0)', 'if (true)']],
     M100: [core + 'System/HediffApplicabilityHelper.cs', ['(!recipe.humanlikeOnly || kind.race?.Humanlike == true)', 'true']],
-    // M101: a recipe that targets a part and names none — offered to nobody by the game — is taken for one asking nothing of the body.
-    M101: [core + 'System/HediffApplicabilityHelper.cs', ['return !recipe.targetsBodyPart;', 'return true;']],
+    M101: [core + 'System/HediffApplicabilityHelper.cs', ['if (!recipe.targetsBodyPart)', 'if (true)']],
+    M102: [core + 'System/HediffApplicabilityHelper.cs', ['(!recipe.humanlikeOnly || kind.race?.Humanlike == true)', '(!recipe.humanlikeOnly)']],
+    M103: [core + 'System/HediffApplicabilityHelper.cs', ['if (!recipe.targetsBodyPart)', 'if (false)']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -141,7 +145,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M100> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M103> [--file] | --ids');
     process.exit(2);
 }
 

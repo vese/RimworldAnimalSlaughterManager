@@ -42,9 +42,10 @@ namespace Verse
         public List<BodyPartDef> appliedOnFixedBodyParts = new();
         public List<BodyPartGroupDef> appliedOnFixedBodyPartGroups = new();
         public bool humanlikeOnly;
-        // Vanilla's: whether the recipe is applied on a body part at all — then the parts to apply it on are asked
-        // of the worker, and a recipe naming none is offered to nobody.
-        public bool targetsBodyPart;
+        // Vanilla's (RecipeDef.targetsBodyPart): whether the recipe is applied on a body part at all — then the parts to
+        // apply it on are asked of the worker, and a recipe naming none is offered to nobody; one that targets no part
+        // is offered without a question of the body. On by default, as in the game.
+        public bool targetsBodyPart = true;
 
         // Vanilla's: the recipe's own users, then every def of the database that lists the recipe among its own.
         public IEnumerable<ThingDef> AllRecipeUsers
