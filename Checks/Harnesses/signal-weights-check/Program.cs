@@ -159,17 +159,20 @@ Console.WriteLine("--- Веса измерений в настройках мо�
 var saved = Scribe_Values.Save(fresh.ExposeData);
 Check(weightsRule, "a weight at its default is not written to the file",
     !saved.ContainsKey("signalWeightTraits") && !saved.ContainsKey("signalWeightGeneticTraits") && !saved.ContainsKey("signalWeightDiseases"));
-fresh.signalWeightGeneticTraits = 200;
+fresh.signalWeightTraits = 200;
+fresh.signalWeightGeneticTraits = 0;
+fresh.signalWeightDiseases = 1000;
 saved = Scribe_Values.Save(fresh.ExposeData);
-Check(weightsRule, "a weight that is not the default is written under the name of its field",
-    saved.TryGetValue("signalWeightGeneticTraits", out var written) && written is 200 && saved.Count == 1, string.Join(",", saved.Keys));
+Check(weightsRule, "a weight that is not the default is written under the name of its field — each of the three",
+    saved.TryGetValue("signalWeightTraits", out var written) && written is 200 && saved["signalWeightGeneticTraits"] is 0 && saved["signalWeightDiseases"] is 1000 && saved.Count == 3,
+    string.Join(",", saved.Keys.Select(key => $"{key}={saved[key]}")));
 // A file without the fields leaves every weight at the default of a fresh settings: the game's Look reads what is in the
 // file and leaves the rest as the field was made.
 var loaded = new ASMSettings();
 Scribe_Values.Load(new Dictionary<string, object?>(), loaded.ExposeData);
 Check(weightsRule, "a file without the fields is read with 100 % at every weight", loaded.signalWeightTraits == 100 && loaded.signalWeightGeneticTraits == 100 && loaded.signalWeightDiseases == 100);
 Scribe_Values.Load(saved, loaded.ExposeData);
-Check(weightsRule, "…and the written weight is read back, the others at the default", loaded.signalWeightGeneticTraits == 200 && loaded.signalWeightTraits == 100 && loaded.signalWeightDiseases == 100);
+Check(weightsRule, "…and every written weight is read back", loaded.signalWeightTraits == 200 && loaded.signalWeightGeneticTraits == 0 && loaded.signalWeightDiseases == 1000);
 Check(weightsRule, "a weight that is not the default leaves something to reset; at the defaults there is nothing",
     new ASMSettings { signalWeightDiseases = 300 }.HasSomethingToReset() && !new ASMSettings().HasSomethingToReset());
 var reset = new ASMSettings { signalWeightTraits = 200, signalWeightGeneticTraits = 0, signalWeightDiseases = 1000 };
