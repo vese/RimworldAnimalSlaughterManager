@@ -561,6 +561,13 @@ Check($"{SourceRule}: кнопки и поля вопроса с выбором 
     $"{fiveQuestion.buttonAText}|{fiveQuestion.buttonBText}|{fiveQuestion.buttonBAction == null}|{fiveQuestion.doCloseX}|{fiveQuestion.cancelAction != null}|{fiveQuestion.acceptAction == null}|{fiveQuestion.text.ToString()}",
     $"ASM.LoadPreset|ASM.No|True|True|True|True|{"ASM.ConfirmLoadPreset".Translate(five.name, "ASM.LoadTargetKind".Translate(cow.LabelCap))}");
 CheckLayout("окна с одной строкой", fiveQuestion, 1);
+// The menu of a row is built once, at the first asking, and is the same list at every next asking while the row lives (the
+// window asks for it at every frame): the labels in their order, one item each; an item chooses the label's place — Lumen.
+var fiveRow = fiveChoice!.Kind!;
+var fiveMenu = fiveRow.MenuOptions;
+fiveMenu[3].action?.Invoke();
+Check($"{SourceRule}: меню строки строится один раз и хранится, пока строка жива — повторное чтение даёт тот же список; пункты — подписи строки по порядку; пункт выбирает свой вариант (Lumen)",
+    (ReferenceEquals(fiveMenu, fiveRow.MenuOptions), string.Join("|", fiveMenu.Select(option => option.Label)), fiveRow.Selected, Source(fiveChoice)), (true, Labels(fiveRow), 3, "Lumen|null"));
 fiveChoice!.Kind!.Select(2);
 Check($"{SourceRule}: выбор строки «Hen» тем же шагом, что зовёт пункт меню, — источник: Hen", Source(fiveChoice), "Hen|null");
 var fiveLists = ListsRead(kindBrowser, PresetScope.All);

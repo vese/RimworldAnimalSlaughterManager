@@ -155,7 +155,9 @@ const mutations = {
   // ---- The window of a special list offers no choice for an All preset.
   M53: [specialBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(', 'false ? PresetLoadChoice.ForSpecialList('],
   // ---- Slices of an All preset that name no kind are offered all the same (an empty label and option).
-  M54: [loadChoice, '.Where(slice => HasKindName(slice.AnimalDefName))', '']
+  M54: [loadChoice, '.Where(slice => HasKindName(slice.AnimalDefName))', ''],
+  // ---- The menu of a row is built once and kept: it is not built anew at every asking.
+  M55: [loadRow, 'menuOptions ??=', 'menuOptions =']
 };
 
 if (root && id === '--list') {
