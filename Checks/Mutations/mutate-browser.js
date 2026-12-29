@@ -7,7 +7,7 @@
 // Since ASM-0010 (M40…) the table breaks the choice of the load source too — the rule «Выбор источника загрузки» of the same
 // spec: the repository, the rows, the choice, the question with the rows and the windows that offer it. The mutations whose
 // line moved in ASM-0010 (M7, M12–M16, M19, M20) say so in their comment.
-//   node mutate-browser.js <worktree> <M1..M54> | --list
+//   node mutate-browser.js <worktree> <M1..M55> | --list
 const fs = require('fs');
 const path = require('path');
 
