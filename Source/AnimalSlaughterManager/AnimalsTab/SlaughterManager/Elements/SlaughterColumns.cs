@@ -18,6 +18,7 @@ internal static class SlaughterColumns
     public const float XPregC = 742f, XPregT = 802f, WToggle = 72f;   // Беременные 742..874
     public const float XBondC = 874f, XBondT = 934f;         // С привязанностью 874..1006
     public const float XProtT = 1006f, XProtI = 1086f, WProt = 80f;   // Защита 1006..1166
-    public const float XConfig = 1166f, WConfig = 100f;
-    public const float TableWidth = 1266f;
+    public const float XRelT = 1166f;                              // Излишек 1166..1238
+    public const float XConfig = 1238f, WConfig = 100f;
+    public const float TableWidth = 1338f;
 }

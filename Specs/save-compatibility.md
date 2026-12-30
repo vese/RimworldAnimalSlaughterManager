@@ -30,6 +30,12 @@ Rule: Возрастные предпочтения
 ```
 
 ```gherkin
+Rule: Режим излишка вида
+  Then режим излишка вида (surplus-release.md) пишется в узел surplusAction настроек вида
+  And сейв без узла читается забоем
+```
+
+```gherkin
 Rule: Списки приоритетов main
   Given в настройках вида лежат плоские списки условий main
     (prioAdultMale, prioYoungMale, prioAdultFemale, prioYoungFemale из SlaughterCondition)

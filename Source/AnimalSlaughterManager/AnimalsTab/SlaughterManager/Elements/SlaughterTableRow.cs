@@ -5,15 +5,16 @@ using Verse;
 namespace ASM;
 
 /// <summary>One animal-kind row: the icon, the indicator-marked name, the count/limit cells,
-/// the pregnant-mode and bonded toggles, the two protection counts and the configure button. A kind
-/// without sexes has dashes for its male columns; a kind whose animals never get pregnant, for the
-/// pregnant ones. Both toggles take a drag with the left button held: the rows it passes get the state
+/// the pregnant-mode and bonded toggles, the two protection counts, the surplus toggle and the configure
+/// button. A kind without sexes has dashes for its male columns; a kind whose animals never get pregnant, for the
+/// pregnant ones. The three toggles take a drag with the left button held: the rows it passes get the state
 /// the pressed row got by its press.</summary>
 internal static class SlaughterTableRow
 {
-    // The columns a drag paints (paintCol; -1 — none): the bonded toggle and the pregnant toggle.
+    // The columns a drag paints (paintCol; -1 — none): the bonded toggle, the pregnant toggle and the surplus toggle.
     private const int BondedPaintCol = 1;
     private const int PregnantPaintCol = 2;
+    private const int ReleasePaintCol = 3;
 
     public static void Draw(Rect row, AutoSlaughterConfig config, ASM_MapComp comp, Map map, int index, ref int paintCol, ref bool paintValue, ref PregnantSlaughterMode paintMode)
     {
@@ -84,6 +85,8 @@ internal static class SlaughterTableRow
         PaintToggle(row, SlaughterColumns.XBondT, BondedPaintCol, ref config.allowSlaughterBonded, ref paintCol, ref paintValue, map);
         CountCol(row, SlaughterColumns.XProtT, SlaughterListBuilder.CountProtectedByRules(map.mapPawns.SpawnedColonyAnimals, comp.settings, def), absent);
         CountCol(row, SlaughterColumns.XProtI, SlaughterListBuilder.CountIndividuallyProtected(map.mapPawns.SpawnedColonyAnimals, def), absent);
+
+        ReleaseToggle(row, comp, def, ref paintCol, ref paintValue);
 
         if (Widgets.ButtonText(new Rect(row.x + SlaughterColumns.XConfig, row.y + 2f, SlaughterColumns.WConfig, row.height - 4f), ASMKeys.ConfigureKind.Translate()))
         {
@@ -246,8 +249,9 @@ internal static class SlaughterTableRow
     }
 
     // Click-and-drag (paint) toggle of the bonded column: press one row's checkbox and drag down across rows to set
-    // the same state on every row (paintCol). The checkbox is draw-only to avoid a double-toggle.
-    private static void PaintToggle(Rect row, float x, int colId, ref bool value, ref int paintCol, ref bool paintValue, Map map)
+    // the same state on every row (paintCol). The checkbox is draw-only to avoid a double-toggle. Without a map
+    // (null) the vanilla config is not told: the caller writes the state where it belongs.
+    private static void PaintToggle(Rect row, float x, int colId, ref bool value, ref int paintCol, ref bool paintValue, Map? map)
     {
         Rect cb = new Rect(row.x + x + (SlaughterColumns.WToggle - 24f) / 2f, row.y + (row.height - 24f) / 2f, 24f, 24f);
 
@@ -342,6 +346,27 @@ internal static class SlaughterTableRow
         }
     }
 
+    // The surplus toggle of the «Surplus» group: on — the kind's animals over the limits are released to the wild
+    // rather than slaughtered (surplus-release.md). Drawn and painted as the bonded checkbox (PaintToggle — with no
+    // map, for the vanilla config is not what it changes); the change goes to the kind's settings and, through the
+    // tracker, to every map's list and designations.
+    private static void ReleaseToggle(Rect row, ASM_MapComp comp, ThingDef def, ref int paintCol, ref bool paintValue)
+    {
+        var kind = comp.settings.GetKindSettings(def);
+        bool release = kind.surplusAction == SurplusAction.Release;
+        TooltipHandler.TipRegion(GetToggleRect(row, SlaughterColumns.XRelT), ASMKeys.ReleaseSurplusTip.Translate());
+        PaintToggle(row, SlaughterColumns.XRelT, ReleasePaintCol, ref release, ref paintCol, ref paintValue, null);
+
+        if (release != (kind.surplusAction == SurplusAction.Release))
+        {
+            kind.surplusAction = release ? SurplusAction.Release : SurplusAction.Slaughter;
+            SettingsChangeTracker.Raise();
+        }
+    }
+
+    private static Rect GetToggleRect(Rect row, float x) =>
+        new(row.x + x + (SlaughterColumns.WToggle - 24f) / 2f, row.y + (row.height - 24f) / 2f, 24f, 24f);
+
     private static string PregnantSlaughterModeTip(PregnantSlaughterMode mode) => mode switch
     {
         PregnantSlaughterMode.Defer => ASMKeys.PregDefer.Translate(),
@@ -349,5 +374,5 @@ internal static class SlaughterTableRow
         _ => ASMKeys.PregNever.Translate(),
     };
 
-    private static void NotifyChanged(Map map) => map?.autoSlaughterManager?.Notify_ConfigChanged();
+    private static void NotifyChanged(Map? map) => map?.autoSlaughterManager?.Notify_ConfigChanged();
 }

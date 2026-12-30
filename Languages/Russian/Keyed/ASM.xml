@@ -30,6 +30,9 @@
   <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; списки условий и порядок возраста у вида свои — группы «Взрослые» и «Молодые». Лимиты вида действуют всегда: как только задан один из них, список забоя составляет мод.</ASM.SexlessKindTip>
   <ASM.SexlessColumnsTip>Самцов у этого вида нет: колонка не применяется. Взрослые и молодые считаются в колонках самок.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Настроить</ASM.ConfigureKind>
+  <ASM.ReleaseSurplusHeader>Излишек</ASM.ReleaseSurplusHeader>
+  <ASM.ReleaseSurplusAllow>Отпускать</ASM.ReleaseSurplusAllow>
+  <ASM.ReleaseSurplusTip>Включено — животные этого вида сверх лимитов не забиваются, а отпускаются на волю: пешка отнесёт их к краю карты, как по обозначению «Отпустить на волю». Защищённые и привязанные (при выключенной галочке) — не кандидаты, как при забое. Обязательный забой остаётся забоем.</ASM.ReleaseSurplusTip>
   <ASM.SavePreset>Сохранить</ASM.SavePreset>
   <ASM.LoadPreset>Загрузить</ASM.LoadPreset>
   <ASM.LoadTargetKind>Настройки вида «{0}»</ASM.LoadTargetKind>
