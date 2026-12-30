@@ -420,7 +420,7 @@ foreach (var (name, text, accepted, expected) in fieldCases)
         took == accepted && (!took || got == expected));
 }
 
-Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol passes what its field returned through both steps of the helper and stores and parses only what the second returned — read from the built method: it draws a window and is not called");
+Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol draws its field through NumericFieldHelper.Draw once, applies only a changed number and writes the shown limit into its buffer — read from the built method: it draws a window and is not called");
 var byCode = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (OpCode)(f.GetValue(null) ?? default(OpCode))).ToDictionary(op => unchecked((ushort)op.Value));
 using var pe = new PEReader(File.OpenRead(typeof(ScrollViewLayout).Assembly.Location));
 var metadata = pe.GetMetadataReader();
