@@ -241,4 +241,9 @@
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
+  <ASM.GeneralPriorityTitle>General priority list</ASM.GeneralPriorityTitle>
+  <ASM.GeneralPriorityTip>The rules from every list of the kind — the order for slaughter by the total limit: the higher the rule an animal matches stands here, the longer it is kept; with one rule, the other matched rules, the signals and the age decide. The groups' lists are not changed from here. Until the order is changed here, the total limit orders by the rule's place in its group's list, as before.</ASM.GeneralPriorityTip>
+  <ASM.GeneralPriorityDefaultOrder>Default order</ASM.GeneralPriorityDefaultOrder>
+  <ASM.GeneralPriorityDefaultOrderTip>The total limit orders by the rule's place in its group's list, as before. The order of the rules in the groups' lists stays.</ASM.GeneralPriorityDefaultOrderTip>
+  <ASM.GeneralPriorityRowTip>List: {0}</ASM.GeneralPriorityRowTip>
 </LanguageData>

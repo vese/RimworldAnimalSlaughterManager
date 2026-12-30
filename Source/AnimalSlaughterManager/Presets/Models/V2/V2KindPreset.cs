@@ -31,6 +31,15 @@ public class V2KindPreset
     [XmlArrayItem("Rule")]
     public List<V2RulePreset>? PriorityRulesYoungSexless;
 
+    // The general priority list of the kind; written only when its order was set, so a kind without it writes neither.
+    public bool? GeneralCustomized;
+
+    [XmlIgnore]
+    public bool GeneralCustomizedSpecified => GeneralCustomized.HasValue;
+
+    [XmlArray("GeneralPriority"), XmlArrayItem("Entry")]
+    public List<V2GeneralPriorityEntry>? GeneralPriority;
+
     [XmlArrayItem("Rule")]
     public List<V2SpecialRulePreset> ProtectRules = [];
 

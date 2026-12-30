@@ -99,7 +99,7 @@ flowchart TB
         CACHE["ASM_MapComp — компонент карты<br/>settings · dirty · markedForSlaughterPawns"]
         B["SlaughterListBuilder.Build"]
         S1["1. Защита правилами (правила по условию)<br/>SpecialRulesSettings.protectRules → IProtectRule.SelectProtected<br/>защищённые не забиваются, но занимают место в лимитах"]
-        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида →<br/>следующие совпавшие правила → сигнал — среднее значений IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
+        S2["2. Лимиты вида<br/>корзины CullBucket «пол × возраст» — виду без пола две (Gender.None),<br/>со своими списками правил и возрастом — CullBucket.Rules, затем общий лимит<br/>порядок: ранг по правилам приоритетов вида — или по общему списку приоритетов вида, когда его порядок задан (GeneralPriorityList) →<br/>следующие совпавшие правила → сигнал — среднее значений IPawnSlaughterSignals<br/>(пока включены в настройках мода) → настройка возраста<br/>кандидаты — по PregnantSlaughterSettings вида"]
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
@@ -145,7 +145,8 @@ flowchart TB
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
         KS["KindSettings — по ThingDef<br/>Customized"]
         KP["KindPreferenceSettings"]
-        KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
+        KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GeneralPriorityList · HasGeneralOrder<br/>GetBuckets · GetTitle — виду без пола две"]
+        GPL["GeneralPriorityList<br/>Sync · GetDisplayOrder · Move · GetPlaces · ResetOrder<br/>строка на правило каждой корзины · порядок общего лимита"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
         SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
@@ -175,7 +176,7 @@ flowchart TB
     KP --> SH
 
     subgraph RU["KindPrioritySettings/Rules/ — ванильные правила"]
-        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · IsSuitableFor · ToPreset · RuleGroupTypes · Validators"]
+        BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · IsSuitableFor · ToPreset · RuleGroupTypes · Validators<br/>IsDuplicate — общий список находит правило после чтения"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup · InfectionRuleGroup · AddictionRuleGroup<br/>HediffRuleOptionsSource"]
@@ -184,7 +185,9 @@ flowchart TB
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
+    KPR -->|"general: Sync при каждом чтении"| GPL
     KPR -->|"PriorityRuleSet.rules"| BR
+    GPL -->|"строка — ссылка на правило"| BR
     BR --- RB & RD & RH & RP & RT
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
 

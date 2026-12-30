@@ -407,6 +407,32 @@ var landingOwn = landingComp.settings;
 GravshipSettingsHelper.ApplyTo(landingMap, false);
 Check("…the landing in A replaces the settings with what was taken in B", !ReferenceEquals(landingComp.settings, landingOwn) && Xml(landingComp.settings) == Xml(source), true);
 
+
+// Rule: Запас — копия (gravship-settings.md) — the general priority list of a kind with its order set rides with the
+// kind's settings into the stock and onto the landing map.
+Console.WriteLine("the general priority list of a kind rides with the stock");
+Fresh();
+var orderedKind = new KindSettings(globals);
+orderedKind.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule { has = false });
+orderedKind.prioritySettings.Add(RuleBucket.YoungFemale, new PregnancyPriorityRule());
+orderedKind.prioritySettings.general.Move(1, 0, orderedKind.prioritySettings, cow);
+var orderedSettings = new SlaughterSettings();
+orderedSettings.kindSettings[cow] = orderedKind;
+var orderedTree = ScribeTree.Save(orderedSettings.ExposeData);
+var orderedPlayed = new SlaughterSettings();
+ScribeTree.Load(orderedTree, orderedPlayed.ExposeData);
+ScribeTree.PostLoadInit(orderedPlayed.ExposeData);
+var orderedLaunch = NewMap();
+orderedLaunch.GetComponent<ASM_MapComp>()!.settings = orderedPlayed;
+MapComponentUtility.FinalizeInit(orderedLaunch);
+Check("Запас — копия | the source map: the order is set after its own load", orderedPlayed.GetKindSettings(cow).prioritySettings.HasGeneralOrder, true);
+ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
+GravshipSettingsHelper.CaptureFrom(orderedLaunch);
+var orderedLanding = NewMap();
+GravshipSettingsHelper.ApplyTo(orderedLanding, false);
+var landedKind = orderedLanding.GetComponent<ASM_MapComp>()!.settings.GetKindSettings(cow);
+Check("Запас — копия | the landing map: the same order and the flag, the rows on the kind's own rules",
+    landedKind.prioritySettings.HasGeneralOrder && string.Join(",", landedKind.prioritySettings.general.GetDisplayOrder(landedKind.prioritySettings, cow).Select(e => e.rule.GetType().Name)) == "PregnancyPriorityRule,BondPriorityRule", true);
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 // The engine of the ship as far as the launch reaches it: it stands on a map until the game takes it off (Thing.Map
