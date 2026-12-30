@@ -6,9 +6,9 @@ namespace ASM;
 [XmlRoot("DiseaseCondition")]
 public class DiseaseConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
-    public string? Disease { get; set; }
+    public string? Disease { get; init; }
 
     public override SpecialListCondition ToCondition() => new DiseaseCondition(this);
 }

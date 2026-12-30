@@ -6,7 +6,7 @@ namespace ASM;
 /// SpecialListKind) in order.</summary>
 public class SpecialListPreset : BasePreset
 {
-    public SpecialListKind List { get; set; }
+    public required SpecialListKind List { get; init; }
 
-    public List<BaseSpecialRulePreset> Rules { get; set; } = [];
+    public List<BaseSpecialRulePreset> Rules { get; init; } = [];
 }

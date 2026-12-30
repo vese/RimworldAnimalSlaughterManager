@@ -6,5 +6,5 @@ namespace ASM;
 /// SlaughterSettings.ToPreset/FromPreset.</summary>
 public class AllKindsPreset : BasePreset
 {
-    public List<KindPreset> Kinds { get; set; } = [];
+    public List<KindPreset> Kinds { get; init; } = [];
 }

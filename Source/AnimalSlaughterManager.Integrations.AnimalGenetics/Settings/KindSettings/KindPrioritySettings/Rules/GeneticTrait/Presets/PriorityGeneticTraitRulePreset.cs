@@ -7,11 +7,11 @@ namespace ASM;
 [XmlRoot("GeneticTrait")]
 public class PriorityGeneticTraitRulePreset : BasePriorityRulePreset
 {
-    public bool Above { get; set; }
+    public bool Above { get; init; }
 
-    public float Threshold { get; set; } = GeneticTraitPriorityRule.DefaultThreshold;
+    public float Threshold { get; init; } = GeneticTraitPriorityRule.DefaultThreshold;
 
-    public string? GeneticTrait { get; set; }
+    public string? GeneticTrait { get; init; }
 
     public override BasePriorityRule ToSetting() => new GeneticTraitPriorityRule(this);
 }

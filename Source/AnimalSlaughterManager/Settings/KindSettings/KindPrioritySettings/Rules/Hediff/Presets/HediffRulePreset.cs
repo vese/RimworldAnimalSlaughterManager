@@ -5,9 +5,9 @@ namespace ASM;
 [XmlRoot("Hediff")]
 public class HediffRulePreset : BasePriorityRulePreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
-    public string? Hediff { get; set; }
+    public string? Hediff { get; init; }
 
     public override BasePriorityRule ToSetting() => new HediffPriorityRule(this);
 }
