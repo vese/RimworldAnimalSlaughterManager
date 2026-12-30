@@ -20,7 +20,7 @@ if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 C="$W/Source/AnimalSlaughterManager"
 K="$C/AnimalsTab/SlaughterManager/KindSlaughterSettings"
-FILES=("$K/Tabs/ResetConfirmationHelper.cs" "$K/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs" "$K/Tabs/SpecialSettings/SpecialSettingsTab.cs" "$C/Settings/KindSettings/KindSettings.cs" "$C/Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs" "$C/Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs" "$C/System/ASMMod.cs" "$C/System/ASMSettings.cs")
+FILES=("$K/Tabs/ResetConfirmationHelper.cs" "$K/Tabs/KindSlaughterPriorities/KindSlaughterPrioritiesTab.cs" "$K/Tabs/SpecialSettings/SpecialSettingsTab.cs" "$C/Settings/KindSettings/KindSettings.cs" "$C/Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs" "$C/Settings/KindSettings/KindPrioritySettings/KindPrioritySettings.cs" "$C/Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs" "$C/System/ASMMod.cs" "$C/System/ASMSettings.cs")
 caught=0
 survived=0
 
