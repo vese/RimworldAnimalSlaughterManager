@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-presets.js against the preset-check harness: each must turn it red — of the rules
 # «Единая форма файла», «Раскладка на диске», «PriorityList», «SpecialList», «Нет среза», «Чтение версий», «Файл main и вид без
-# пола», «Старая раскладка», «Kind — файл вида без пола», «Kind» and «All» of Specs/presets.md (ASM-0044).
+# пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All» and «Отсутствующие def'ы» of Specs/presets.md (ASM-0044,
+# ASM-0141).
 # Every file a mutation breaks is backed up and restored: the repository, the serializer, the version-1 and version-2 converters
-# of a kind's slice, the legacy list layout, the settings of a kind, of a map, the set of special rules and the DTO of main's file.
+# of a kind's slice, the legacy list layout, the settings of a kind, of a map, the set of special rules, the DTO of main's file and
+# the eight rule and condition ctors of the two integrations.
 #   bash Checks/Mutations/mutate-presets.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's file is
 # backed up and restored (on an interrupt too); its assemblies are rebuilt from the file at the end.
@@ -29,6 +31,14 @@ FILES=(
   "$W/Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs"
   "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs"
   "$W/Source/AnimalSlaughterManager/Legacy/Presets/LegacyPresetDto.cs"
+  "$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/KindPrioritySettings/Rules/Trait/TraitPriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Hediff/HediffPriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Training/TrainingPriorityRule.cs"
+  "$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Disease/DiseaseCondition.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Training/TrainingCondition.cs"
+  "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Hediff/HediffCondition.cs"
 )
 caught=0
 survived=0
