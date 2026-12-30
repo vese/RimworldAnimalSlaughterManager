@@ -5,7 +5,7 @@ namespace ASM;
 [XmlRoot("Bond")]
 public class BondRulePreset : BasePriorityRulePreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
     public override BasePriorityRule ToSetting() => new BondPriorityRule(this);
 }

@@ -7,11 +7,11 @@ namespace ASM;
 [XmlRoot("GeneticTraitCondition")]
 public class GeneticTraitConditionPreset : SpecialListConditionPreset
 {
-    public bool Above { get; set; }
+    public bool Above { get; init; }
 
-    public float Threshold { get; set; } = GeneticTraitCondition.DefaultThreshold;
+    public float Threshold { get; init; } = GeneticTraitCondition.DefaultThreshold;
 
-    public string? GeneticTrait { get; set; }
+    public string? GeneticTrait { get; init; }
 
     public override SpecialListCondition ToCondition() => new GeneticTraitCondition(this);
 }

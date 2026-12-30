@@ -6,7 +6,7 @@ namespace ASM;
 [XmlRoot("TrainingGeneralCondition")]
 public class TrainingGeneralConditionPreset : SpecialListConditionPreset
 {
-    public string Type { get; set; } = null!;
+    public string Type { get; init; } = null!;
 
     public override SpecialListCondition ToCondition() => new TrainingGeneralCondition(this);
 }

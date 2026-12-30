@@ -6,7 +6,7 @@ namespace ASM;
 [XmlRoot("BondCondition")]
 public class BondConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
     public override SpecialListCondition ToCondition() => new BondCondition(this);
 }

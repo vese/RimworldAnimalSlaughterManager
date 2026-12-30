@@ -6,7 +6,7 @@ namespace ASM;
 [XmlRoot("PregnancyCondition")]
 public class PregnancyConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
     public override SpecialListCondition ToCondition() => new PregnancyCondition(this);
 }

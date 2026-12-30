@@ -6,11 +6,11 @@ namespace ASM;
 [XmlRoot("TraitGeneralCondition")]
 public class TraitGeneralConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
-    public string Type { get; set; } = null!;
+    public string Type { get; init; } = null!;
 
-    public string Inheritability { get; set; } = null!;
+    public string Inheritability { get; init; } = null!;
 
     public override SpecialListCondition ToCondition() => new TraitGeneralCondition(this);
 }
