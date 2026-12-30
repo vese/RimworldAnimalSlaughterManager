@@ -44,9 +44,10 @@ internal static class GeneticTraitSlaughterCheckActions
 
     // The engine's journal as the game's log got it: the message of the engine's own write — the summary line first, the
     // lines under it. The summary is an argument of the engine's write and the journal keeps only the lines under it, so
-    // the whole of the journal is read from the message.
-    private const string JournalHead = "[ASM] Slaughter list: ";
-    private const string ModTag = "[ASM] ";
+    // the whole of the journal is read from the message. The tag of both is the helper's alone: the lines are made by
+    // it, as lines about no map are — this build is called without a map.
+    private static readonly string ModTag = LogHelper.GetLine(null, string.Empty);
+    private static readonly string JournalHead = ModTag + "Slaughter list: ";
     private static string? capturedLogText;
 
     /// <summary>
