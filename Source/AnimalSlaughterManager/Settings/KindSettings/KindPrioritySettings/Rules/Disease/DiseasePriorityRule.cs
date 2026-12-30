@@ -42,7 +42,28 @@ public class DiseasePriorityRule : BasePriorityRule
 
     private static readonly Type[] traitSetTypes = [typeof(HealthRuleGroup)];
 
-    public override IEnumerable<Type> RuleGroupTypes => traitSetTypes;
+    // The disease group, and the axes by the marks of the definition: a rule by one infection or one addiction is
+    // closed by the rules of its category, whatever menu item added it.
+    public override IEnumerable<Type> RuleGroupTypes
+    {
+        get
+        {
+            foreach (var group in traitSetTypes)
+            {
+                yield return group;
+            }
+
+            if (disease?.isInfection == true)
+            {
+                yield return typeof(InfectionRuleGroup);
+            }
+
+            if (disease?.IsAddiction == true)
+            {
+                yield return typeof(AddictionRuleGroup);
+            }
+        }
+    }
 
     public override IEnumerable<IRuleSetValidator> Validators => [new DuplicateValidator(), new SetClosureValidator()];
 

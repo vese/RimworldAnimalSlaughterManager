@@ -19,7 +19,9 @@ trap 'rm -rf "$log"' EXIT
 if [ "$A" = 1.7 ]; then
   # As run-net10.sh does: the harness is restored for net10 for the run and restored back after it.
   asm="$W/1.7/Assemblies"
-  net=(-p:TargetFramework=net10.0 "-p:MSBuildProjectExtensionsPath=$(cygpath -m "$T/Harnesses/closure-oracle")/obj-net10/" --no-restore -p:GameStub="$(cygpath -m "$T")/Stubs/asm-stub17/bin/Release/net10.0/Assembly-CSharp.dll" -p:AtsStub="$(cygpath -m "$T")/Stubs/ats-stub17/bin/Release/net10.0/AnimalTraits.dll")
+  # The 1.7 assemblies take Unity's types from the game's own UnityStubs.dll; as run-net10.sh does, the script passes it.
+  unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
+  net=(-p:TargetFramework=net10.0 "-p:MSBuildProjectExtensionsPath=$(cygpath -m "$T/Harnesses/closure-oracle")/obj-net10/" --no-restore -p:GameStub="$(cygpath -m "$T")/Stubs/asm-stub17/bin/Release/net10.0/Assembly-CSharp.dll" -p:AtsStub="$(cygpath -m "$T")/Stubs/ats-stub17/bin/Release/net10.0/AnimalTraits.dll" -p:UnityStubReal="$unity")
 else
   asm="$W/1.6/Assemblies"
   net=()
