@@ -6,9 +6,9 @@ namespace ASM;
 [XmlRoot("TrainingCondition")]
 public class TrainingConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
-    public string? Trainable { get; set; }
+    public string? Trainable { get; init; }
 
     public override SpecialListCondition ToCondition() => new TrainingCondition(this);
 }

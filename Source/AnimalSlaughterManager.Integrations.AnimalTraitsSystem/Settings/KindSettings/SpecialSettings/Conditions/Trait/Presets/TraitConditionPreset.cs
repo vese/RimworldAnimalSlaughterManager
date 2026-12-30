@@ -6,9 +6,9 @@ namespace ASM;
 [XmlRoot("TraitCondition")]
 public class TraitConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
+    public bool Has { get; init; }
 
-    public string? Trait { get; set; }
+    public string? Trait { get; init; }
 
     public override SpecialListCondition ToCondition() => new TraitCondition(this);
 }

@@ -6,9 +6,9 @@ namespace ASM;
 [XmlRoot("TraitGeneral")]
 public class PriorityTraitGeneralRulePreset : BasePriorityRulePreset
 {
-    public bool Has { get; set; }
-    public string Type { get; set; } = null!;
-    public string Inheritability { get; set; } = null!;
+    public bool Has { get; init; }
+    public string Type { get; init; } = null!;
+    public string Inheritability { get; init; } = null!;
 
     public override BasePriorityRule ToSetting() => new TraitGeneralPriorityRule(this);
 }
