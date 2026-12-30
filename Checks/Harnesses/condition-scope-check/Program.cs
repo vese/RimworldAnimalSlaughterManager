@@ -208,9 +208,19 @@ foreach (var (kindName, sample, sampleText, fileType) in samples)
     Check($"kind {kindName} | the preset model and back is the same condition", Show(sample.ToPreset().ToCondition()), sampleText);
 
     var saved = new SpecialRulesSettings();
-    saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
+    // A force-cull rule of the condition without a trait is left out when a list is read (SpecialRulesSet.RemoveProtectOnlyRules): that sample's round goes through the protection list.
+    if (sample is UnconditionalCondition)
+    {
+        saved.protectRules.Add([new ConditionProtectRule { condition = sample }]);
+    }
+    else
+    {
+        saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
+    }
     var xml = ScribeTree.Save(saved.ExposeData).OuterXml;
-    var back = ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
+    var back = sample is UnconditionalCondition
+        ? ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).protectRules.rules.Single()).condition
+        : ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
     Check($"kind {kindName} | the save and back is the same condition, by its own class", $"{Show(back)} | names a priority rule: {xml.Contains("PriorityRule")}", $"{sampleText} | names a priority rule: False");
 
     var converter = new V2ConditionProtectRuleConverter();

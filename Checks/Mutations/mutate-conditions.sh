@@ -101,6 +101,8 @@ M25 $S/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/Unconditio
 M26 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionSpecialRulesSource.cs
 M27 $S/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionSpecialRulesSource.cs
 M28 $S/Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs
+M29 $S/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
+M30 $S/Settings/KindSettings/KindSettings.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

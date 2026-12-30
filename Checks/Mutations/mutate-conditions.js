@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M28>
+//   node mutate-conditions.js <worktree> <M1..M30>
 const fs = require('fs');
 const path = require('path');
 
@@ -61,13 +61,17 @@ const mutations = {
     M23: [unconditional, ['public override bool Matches(Pawn? pawn) => pawn != null;', 'public override bool Matches(Pawn? pawn) => false;']],
     M24: [unconditional, ['public override IReadOnlyList<GenderScope> GenderScopes => sexedScopes;', 'public override IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;']],
     M25: [unconditionalSource, ['if (!KindSexHelper.IsSexless(animalDef))', 'if (true)']],
-    M26: [conditionSource, [/^ {12}continue;\r?\n/m, '']],
+    M26: [conditionSource, [/^ {16}continue;\r?\n/m, '']],
     M27: [conditionSource, ['if (rule.condition is { HasVariant: false })', 'if (rule.condition is { HasVariant: true })']],
     M28: [registration, [/^ {8}ServiceRegistry\.Add<IConditionOptionsSource>\(new UnconditionalConditionOptionsSource\(\)\);\r?\n/m, '']],
+    // M29 and M30 break the leaving out of a force-cull rule of the condition without a trait when a list is read —
+    // from a file or a preset and from a save (special-conditions-check, «Условие без черты»: a file made by hand).
+    M29: [set, ['        rules.RemoveAll(r => r is ConditionSpecialRule { condition: { IsProtectOnly: true } });', '']],
+    M30: [kind, [/^ {8}specialRules\.forceCullRules\.RemoveProtectOnlyRules\(kind\);\r?\n/m, '']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M28>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M30>');
     process.exit(2);
 }
 

@@ -517,6 +517,25 @@ var unconditionalTip = typeof(ConditionSpecialRulesSource).GetMethod("GetConditi
 Check("the label's tip of the condition without a trait has no line about the click", unconditionalTip, ASMKeys.CondUnconditionalTip.Translate().Resolve());
 Check("and the condition has no variant to click for", new UnconditionalCondition().HasVariant, false);
 
+// A force-cull rule of the condition reaches the force-cull list from a file made by hand or from a save: the list
+// leaves it out when it is read, with a line in the log, and reads the rules next to it as usual.
+var foreignContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"UnconditionalCondition\" /></Rule><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"DiseaseCondition\"><Has>false</Has><Disease>Flu</Disease></Condition></Rule></Rules></SpecialList>";
+Log.Messages.Clear();
+Log.Errors.Clear();
+var foreignList = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+foreignList.FromPreset(converter.ToModel(OfContent(foreignContent))!, cow);
+Check("a force-cull rule of the condition without a trait, from a file: left out, the rule next to it read", string.Join(", ", foreignList.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
+Check("with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
+var foreignKind = new KindSettings();
+foreignKind.FromPreset(new KindPreset { Priorities = new PrioritySettingsPreset(), ForceCullRules = converter.ToModel(OfContent(foreignContent))!.Rules }, cow);
+Check("the kind's preset: the same", string.Join(", ", foreignKind.specialRules.forceCullRules.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
+var foreignSaved = new SpecialRulesSettings();
+foreignSaved.forceCullRules.Add([new ConditionCullRule { condition = new UnconditionalCondition() }, new ConditionCullRule { condition = new DiseaseCondition { has = false, disease = flu } }]);
+Log.Messages.Clear();
+Log.Errors.Clear();
+Check("from a save: the rule is left out too", ShowSettings(Load(Save(foreignSaved)["<save>".Length..^"</save>".Length])), " || cull[disease:no:Flu Both/Any]");
+Check("from a save: with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
+
 Console.WriteLine("«Общая вкладка» — the lists of the tab, their add menus and the notices");
 const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
 var tabType = typeof(SpecialSettingsTab);

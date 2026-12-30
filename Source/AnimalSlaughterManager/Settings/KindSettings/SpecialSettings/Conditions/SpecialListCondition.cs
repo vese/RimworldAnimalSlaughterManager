@@ -86,6 +86,13 @@ public abstract class SpecialListCondition : IExposable
     /// </summary>
     public virtual bool HasVariant => true;
 
+    /// <summary>
+    /// True when the condition goes to the protection list alone: no menu offers it for the force-cull list, and a
+    /// force-cull rule of it — from a file made by hand or from a save of another build — is left out when the list is
+    /// read (SpecialRulesSet.RemoveProtectOnlyRules). False unless the condition says otherwise.
+    /// </summary>
+    public virtual bool IsProtectOnly => false;
+
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()
     {

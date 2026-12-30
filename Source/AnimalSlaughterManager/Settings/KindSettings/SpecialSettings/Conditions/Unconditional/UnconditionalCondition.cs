@@ -31,6 +31,9 @@ public sealed class UnconditionalCondition : SpecialListCondition
     /// <summary>False: there is no variant, and the label's tip has no line about the click.</summary>
     public override bool HasVariant => false;
 
+    /// <summary>True: a force-cull rule of this condition is left out when a list is read (SpecialRulesSet.RemoveProtectOnlyRules).</summary>
+    public override bool IsProtectOnly => true;
+
     public override bool Matches(Pawn? pawn) => pawn != null;
 
     public override string? GetInfoTip() => ASMKeys.CondUnconditionalTip.Translate().Resolve();
