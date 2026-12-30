@@ -103,6 +103,7 @@ flowchart TB
         S3["3. Обязательный забой чужих модов<br/>IExternalForceCullSource"]
         S4["4. Обязательный забой по правилам (правила по условию)<br/>SpecialRulesSettings.forceCullRules → ISpecialRule.Matches<br/>вне лимитов"]
         OUT["список забоя — markedForSlaughterPawns"]
+        REL["Slaughter/Release/ReleaseDesignationHelper<br/>вид в режиме отпускания: releaseList → обозначение игры ReleaseAnimalToWild<br/>markedForReleasePawns — чьё обозначение поставил мод"]
         LOG["SlaughterSelectionLog<br/>расклад выбора — в лог при «Подробном логировании»<br/>первой называет карту — LogHelper"]
     end
 
@@ -119,6 +120,8 @@ flowchart TB
     IPSF --> B
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
+    S4 -->|"излишек вида в режиме отпускания — releaseList"| REL
+    CACHE -->|"MapComponentTick: раз в 60 тиков при dirty"| B
     KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
