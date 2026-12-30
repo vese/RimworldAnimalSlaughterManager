@@ -341,8 +341,12 @@ void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[
 
                 var above = list.Take(i).Select((rule, j) => (rule, j)).ToArray();
                 Func<int, List<string>> GetMessagesOf = j => problems[j] ?? [];
-                var duplicatesAbove = above.Where(x => GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
-                var closedAbove = above.Where(x => !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
+                // A rule above that is exhausting closes its set whatever else it says: it is among the closed sets without
+                // a choice and is checked exactly, even when it carries a duplicate message too (ASM-0093, row 97 of #218 —
+                // until 30.12.2026 such a rule was left to the subsets, and the check passed with or without its set).
+                var exhaustingAbove = above.Where(x => GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationExhausts))).ToArray();
+                var duplicatesAbove = above.Where(x => !exhaustingAbove.Contains(x) && GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
+                var closedAbove = above.Where(x => exhaustingAbove.Contains(x) || !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
                 Func<bool, string> GetOwnLines = closes => lines[0] + "\n" + Above(closedAbove.Select(x => x.rule).ToArray()) + "\n" + (closes ? Closes(list[i]) : ClosesNone);
                 compared++;
 
