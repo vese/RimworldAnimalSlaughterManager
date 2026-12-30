@@ -64,7 +64,10 @@ public static class SlaughterSignalWeightsHelper
     {
         try
         {
-            return source.Measurement;
+            var measurement = source.Measurement;
+
+            // A measurement without an identifier — a broken integration brought it — is no measurement.
+            return string.IsNullOrEmpty(measurement?.Id) ? null : measurement;
         }
         catch (Exception)
         {

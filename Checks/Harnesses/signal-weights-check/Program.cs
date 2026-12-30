@@ -213,6 +213,46 @@ Check(weightsRule, "…and is what the file keeps: saved, the file holds the ext
     externalSaved.TryGetValue("signalWeights", out var externalLine) && externalLine is "AnimalTraitsSystem.traits=250;diseases=300",
     $"{string.Join(",", externalSaved.Select(pair => $"{pair.Key}={pair.Value}"))}");
 external.SetSignalWeight(fourth, 400);
+// A line written under a culture with digits of its own keeps the digits of the file: the weights are written in the
+// invariant culture, as the rest of the mod writes its numbers.
+var savedCulture = CultureInfo.CurrentCulture;
+var savedUiCulture = CultureInfo.CurrentUICulture;
+
+try
+{
+    CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+    CultureInfo.CurrentUICulture = new CultureInfo("ar-SA");
+    Same(weightsRule, "the line is written with the digits of the file whatever the culture of the game: under ar-SA the weight 250 is «third=250»",
+        Weighted(third, 250).signalWeights, "third=250");
+}
+finally
+{
+    CultureInfo.CurrentCulture = savedCulture;
+    CultureInfo.CurrentUICulture = savedUiCulture;
+}
+
+// A measurement without an identifier — a broken integration brought it — is no measurement: the default weight, no crash.
+var nullId = new SlaughterMeasurement(null!, "ASM.TestNullId", "ASM.TestNullIdDesc");
+var emptyId = new SlaughterMeasurement("", "ASM.TestEmptyId", "ASM.TestEmptyIdDesc");
+settings = Weighted(third, 200);
+ASMMod.Settings = settings;
+Check(weightsRule, "a measurement without an identifier (null or empty) is no measurement: no weight is kept for it, the default weight, no crash",
+    settings.GetSignalWeight(nullId) == null && settings.GetSignalWeight(emptyId) == null
+    && SlaughterSignalWeightsHelper.GetWeight(nullId) == 100 && SlaughterSignalWeightsHelper.GetWeight(emptyId) == 100);
+Same(weightsRule, "…its sources go at the default weight through the core, and the list is built",
+    Shown(With("healthy", 3f), [new Source("no id", _ => -1f, nullId), new Source("empty id", _ => 1f, emptyId)]), "0 | no id -1.00, empty id 1.00, diseases 0.00");
+Check(weightsRule, "…and draw no slider: the measurement of such a source is read as none",
+    SlaughterSignalWeightsHelper.GetMeasurement(new Source("no id", _ => 0f, nullId)) == null && SlaughterSignalWeightsHelper.GetMeasurement(new Source("empty id", _ => 0f, emptyId)) == null);
+
+// A field written to null from outside is read as the empty line: every weight at its default, no crash in the reset or the file.
+var nulled = Weighted(third, 200);
+nulled.signalWeights = null!;
+Check(weightsRule, "a field written to null from outside is read as the empty line: no weight is kept, nothing to reset, the file is empty, no crash",
+    nulled.GetSignalWeight(third) == null && !nulled.HasSomethingToReset() && Scribe_Values.Save(nulled.ExposeData).Count == 0);
+nulled.Reset();
+Check(weightsRule, "…and the reset of it does not crash: nothing to reset afterwards", !nulled.HasSomethingToReset());
+ASMMod.Settings = null!;
+
 Check(weightsRule, "…a weight set through the settings after an external write goes on top of the external line, in the file too",
     external.GetSignalWeight(fourth) == 400 && external.GetSignalWeight(foreign) == 250
     && Scribe_Values.Save(external.ExposeData).TryGetValue("signalWeights", out var merged) && merged is "AnimalTraitsSystem.traits=250;diseases=300;fourth=400",
@@ -260,6 +300,11 @@ Check(weightsRule, "…and the tooltip of the weight on its label",
 version = SettingsChangeTracker.Version;
 Draw();
 Count(weightsRule, "a frame without a change tells the change tracker nothing", SettingsChangeTracker.Version - version, 0);
+// A field written to null from outside: the window draws the default frame and does not crash.
+ASMMod.Settings.signalWeights = null!;
+Draw();
+Same(weightsRule, "…with the field written to null from outside the window draws the default frame, no crash", Sliders(), $"slider {Label(ASMKeys.SettingSignalWeightDiseases, 100)}");
+ASMMod.Settings.SetSignalWeight(SlaughterMeasurement.Diseases, 100);
 Listing_Standard.SliderValues[Label(ASMKeys.SettingSignalWeightDiseases, 100)] = 3.72f;
 version = SettingsChangeTracker.Version;
 Draw();

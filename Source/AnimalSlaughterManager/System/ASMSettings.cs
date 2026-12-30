@@ -74,8 +74,9 @@ public class ASMSettings : ModSettings
     }
 
     /// <summary>The weight of the measurement in percent as the settings keep it; null — none is kept, the default of the
-    /// measurement applies.</summary>
-    public int? GetSignalWeight(SlaughterMeasurement measurement) => GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null;
+    /// measurement applies; a measurement without an identifier is no measurement of the mod: null, whatever is kept.</summary>
+    public int? GetSignalWeight(SlaughterMeasurement measurement) =>
+        string.IsNullOrEmpty(measurement.Id) ? null : (GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null);
 
     /// <summary>Keeps the weight of the measurement in the line; the default of the measurement is no setting — it is not kept.</summary>
     public void SetSignalWeight(SlaughterMeasurement measurement, int weight)
@@ -98,12 +99,13 @@ public class ASMSettings : ModSettings
     public bool HasSignalWeights() => GetWeights().Count > 0;
 
     // The kept weights: the line of the field taken apart — taken apart again when the field is not the line they were
-    // taken from by, whoever wrote it: the field is the one store, and a line written into it from outside is read at once.
+    // taken from by, whoever wrote it: the field is the one store, and a line written into it from outside is read at once;
+    // null written into it is the empty line.
     private Dictionary<string, int> GetWeights()
     {
         if (!string.Equals(signalWeights, parsedLine, StringComparison.Ordinal))
         {
-            ReadSignalWeights(signalWeights);
+            ReadSignalWeights(signalWeights ?? "");
         }
 
         return weightsById;
@@ -112,7 +114,7 @@ public class ASMSettings : ModSettings
     // The kept weights back into the line of the field: «identifier=weight» by the identifiers; nothing kept — empty.
     private void WriteSignalWeights()
     {
-        parsedLine = string.Join(";", weightsById.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
+        parsedLine = string.Join(";", weightsById.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Key + "=" + pair.Value.ToString(CultureInfo.InvariantCulture)));
         signalWeights = parsedLine;
     }
 

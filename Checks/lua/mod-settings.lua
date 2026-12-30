@@ -256,20 +256,27 @@ end
 -- 7. the weights of the measurements of the slaughter signal — one field, the line signalWeights («identifier=weight» by
 --    the identifiers; empty — every weight at its default): the original line is read; a line of three weights (the genetic
 --    traits of Animal Genetics 0, the traits of Animal Traits System 200, the diseases 1000) is written and read back from
---    the file; the original line is written back and read back — on a fresh file that is the empty line, the default. A
---    bridge that does not give the field is a skip: the step says so and neither passes nor fails.
+--    the file; the original line is written back and read back — on a fresh file that is the empty line, the default. The
+--    field is given when its name is in the list of the bridge's fields: a value the bridge does not show (nil — the empty
+--    line of a fresh file) is read as the empty line. A bridge that does not list the field is a skip: the step says so and
+--    neither passes nor fails.
 local N4 = "signalWeights"
 local W = "AnimalGenetics.geneticTraits=0;AnimalTraitsSystem.traits=200;diseases=1000"
 local g1 = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local g1a = nil
+local g1n = 0
 if g1.result.success == true then
     for _, f in ipairs(g1.result.root.children or {}) do
         if f.name == N4 then
+            g1n = 1
             g1a = f.value
         end
     end
 end
-if g1a ~= nil then
+if g1a == nil then
+    g1a = ""
+end
+if g1n == 1 then
     checks = checks + 1
     rb.print("ok settings weights read: the line of the weights is read (" .. (g1a == "" and "empty" or "as it was") .. ")")
     local g2 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { signalWeights = W }, write = true, maxDepth = 2 })
@@ -281,6 +288,9 @@ if g1a ~= nil then
                 g3a = f.value
             end
         end
+    end
+    if g3a == nil then
+        g3a = ""
     end
     checks = checks + 1
     if g2.result.success == true and g3a == W then
@@ -299,6 +309,9 @@ if g1a ~= nil then
             end
         end
     end
+    if g5a == nil then
+        g5a = ""
+    end
     checks = checks + 1
     if g4.result.success == true and g5a == g1a then
         rb.print("ok settings weights restored: the original line is written back and read back (" .. (g1a == "" and "the default, empty" or "as it was") .. ")")
@@ -307,7 +320,7 @@ if g1a ~= nil then
         rb.print("FAIL settings weights restored: " .. (g4.result.message or (g5.result.message or "the line differs from the original")) .. " - read back " .. (g5a == nil and "nothing" or "a line"))
     end
 else
-    rb.print("skip settings weights: the bridge does not give the field signalWeights")
+    rb.print("skip settings weights: the bridge does not list the field signalWeights")
 end
 
 rb.print(checks .. " checks, " .. failures .. " failures")
