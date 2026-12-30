@@ -7,7 +7,8 @@ namespace ASM;
 /// <summary>
 /// The axis of one kind of hediffs: per-hediff «has it / has it not» flags plus the states of an animal the
 /// rules by any of the kind count — the parts of the kind. A disease and an implant are one part each; an
-/// injury is two — a wound that still heals and a lasting one, a scar or a body part that is gone. The
+/// injury is three — a wound that still heals, a lasting one (a scar or a body part that is gone) and a body
+/// part that is gone, which the lasting one covers. The
 /// combinations of hediffs are not enumerated: whether an animal is left to a rule is read off the claims
 /// made so far. An animal may carry a hediff of the kind that no rule names, so one hediff's two claims
 /// alone take every animal, and «has none» above does not take «has it not» below. The concrete group tells
