@@ -19,6 +19,12 @@ public class KindSettings : IExposable
     public SpecialRulesSettings specialRules = new();
 
     /// <summary>
+    /// What becomes of the kind's animals over its limits: slaughtered, or released to the wild by the game's own
+    /// designation (surplus-release.md).
+    /// </summary>
+    public SurplusAction surplusAction = SurplusAction.Slaughter;
+
+    /// <summary>
     /// Hands the map these settings belong to, when they are a map's, down to every part that names it in a line of the
     /// log: the kind's lists, its directions and its special rules (SpecialRulesSettings.HandDownMap). The root gives it
     /// (SlaughterSettings.HandDownMap, GetKindSettings).
@@ -41,7 +47,8 @@ public class KindSettings : IExposable
     }
 
     /// <summary>True when this kind deviates from vanilla behaviour and must be recomputed.</summary>
-    public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || specialRules.Customized;
+    public bool Customized => preferenceSettings.Customized || prioritySettings.HasRules || specialRules.Customized
+        || surplusAction != SurplusAction.Slaughter;
 
     /// <summary>
     /// Whether the reset of the priorities has something to undo: a direction of the kind's buckets that is not the
@@ -52,17 +59,18 @@ public class KindSettings : IExposable
         !preferenceSettings.Matches(globals.preferenceSettings, kind) || prioritySettings.HasRules;
 
     /// <summary>
-    /// Whether the reset of the whole kind has something to undo: the priorities' (IsPrioritiesCustomized) or a special
-    /// rule. The kind's reset button asks only when it is true.
+    /// Whether the reset of the whole kind has something to undo: the priorities' (IsPrioritiesCustomized), a special
+    /// rule or the release mode of the surplus. The kind's reset button asks only when it is true.
     /// </summary>
     public bool HasSomethingToReset(ThingDef kind, GlobalSettings globals) =>
-        IsPrioritiesCustomized(kind, globals) || specialRules.Customized;
+        IsPrioritiesCustomized(kind, globals) || specialRules.Customized || surplusAction != SurplusAction.Slaughter;
 
     public void Reset()
     {
         preferenceSettings.Reset();
         prioritySettings.Reset();
         specialRules.Reset();
+        surplusAction = SurplusAction.Slaughter;
     }
 
     public void Reset(GlobalSettings globals)
@@ -70,6 +78,7 @@ public class KindSettings : IExposable
         preferenceSettings.Reset(globals.preferenceSettings);
         prioritySettings.Reset();
         specialRules.Reset();
+        surplusAction = SurplusAction.Slaughter;
     }
 
     public void ExposeData()
@@ -79,6 +88,9 @@ public class KindSettings : IExposable
 
         // Scribed inline under the version-1 labels, so main's saves read as-is.
         specialRules.ExposeData();
+
+        // A save before the release mode has no such node: the slaughter, as it was.
+        Scribe_Values.Look(ref surplusAction, "surplusAction", SurplusAction.Slaughter);
     }
 
     /// <summary>The kind's slice of a preset: the kind's buckets alone — a kind without sexes carries its two.</summary>
@@ -87,6 +99,7 @@ public class KindSettings : IExposable
         AnimalDefName = def.defName,
         Preferences = preferenceSettings.ToPreset(def),
         Priorities = prioritySettings.ToPreset(def),
+        SurplusAction = surplusAction,
         ProtectRules = [.. specialRules.protectRules.rules.Select(r => r.ToPreset())],
         ForceCullRules = [.. specialRules.forceCullRules.rules.Select(r => r.ToPreset())]
     };
@@ -100,6 +113,7 @@ public class KindSettings : IExposable
 
         preferenceSettings.FromPreset(preset.Preferences, kind);
         prioritySettings.FromPreset(preset.Priorities, kind);
+        surplusAction = preset.SurplusAction;
         // A preset comes from a file: only the protection rules' own models can fill the list. A rule that cannot
         // work for the kind's animals — a pregnancy the kind cannot have — is left out, as in a list preset.
         specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];

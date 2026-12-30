@@ -14,6 +14,9 @@ public class KindPreset : BasePreset
     public PreferenceSettingsPreset Preferences { get; set; } = new();
     public PrioritySettingsPreset Priorities { get; set; } = new();
 
+    /// <summary>What the kind does with its surplus — slaughtered, or released to the wild (surplus-release.md).</summary>
+    public SurplusAction SurplusAction { get; set; } = SurplusAction.Slaughter;
+
     public List<BaseSpecialRulePreset> ProtectRules { get; set; } = [];
 
     public List<BaseSpecialRulePreset> ForceCullRules { get; set; } = [];

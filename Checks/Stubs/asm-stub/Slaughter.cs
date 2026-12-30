@@ -53,6 +53,8 @@ namespace Verse
 
         public MapPawns mapPawns = new();
         public AutoSlaughterManager autoSlaughterManager = new();
+        // Vanilla's Map.designationManager (Verse/Map.cs): the designations of the map — the game's marks for its work.
+        public DesignationManager designationManager = new();
         // Vanilla's: the components of the map (Game.cs, at the top of the file, tells who makes them); a table adds
         // the mod's one itself.
         public List<MapComponent> components = new();
@@ -92,6 +94,10 @@ namespace Verse
         }
 
         public virtual void FinalizeInit()
+        {
+        }
+
+        public virtual void MapComponentTick()
         {
         }
 

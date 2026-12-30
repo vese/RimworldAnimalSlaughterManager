@@ -19,6 +19,7 @@ internal static class SlaughterTableHeader
         (SlaughterColumns.XPregC, SlaughterColumns.XPregT + SlaughterColumns.WToggle - SlaughterColumns.XPregC, "AnimalPregnant"),
         (SlaughterColumns.XBondC, SlaughterColumns.XBondT + SlaughterColumns.WToggle - SlaughterColumns.XBondC, "AnimalBonded"),
         (SlaughterColumns.XProtT, SlaughterColumns.WProt + SlaughterColumns.WProt, ASMKeys.Protection),
+        (SlaughterColumns.XRelT, SlaughterColumns.WToggle, ASMKeys.ReleaseSurplusHeader),
     };
 
     // (x, width, labelKey, tipKey).
@@ -41,6 +42,7 @@ internal static class SlaughterTableHeader
         (SlaughterColumns.XBondT, SlaughterColumns.WToggle, "AllowSlaughter", "AutoSlaughterHeaderTooltipAllowSlaughterBonded"),
         (SlaughterColumns.XProtT, SlaughterColumns.WProt, ASMKeys.ProtTraits, ASMKeys.TipTraits),
         (SlaughterColumns.XProtI, SlaughterColumns.WProt, ASMKeys.ProtIndivSub, ASMKeys.TipIndiv),
+        (SlaughterColumns.XRelT, SlaughterColumns.WToggle, ASMKeys.ReleaseSurplusAllow, ASMKeys.ReleaseSurplusTip),
     };
 
     public static void Draw(Rect rect)

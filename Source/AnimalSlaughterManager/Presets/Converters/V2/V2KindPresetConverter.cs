@@ -22,6 +22,7 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
     internal static V2KindPreset ToContent(KindPreset model) => new()
     {
         AnimalDefName = model.AnimalDefName,
+        SurplusAction = model.SurplusAction,
         Preferences = new V2PreferenceSettings
         {
             MalePref = model.Preferences.MalePref,
@@ -46,6 +47,7 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
         var model = new KindPreset
         {
             AnimalDefName = content.AnimalDefName,
+            SurplusAction = content.SurplusAction,
             Preferences = new PreferenceSettingsPreset
             {
                 MalePref = content.Preferences.MalePref,
