@@ -20,6 +20,9 @@ namespace Verse
 
         public virtual Vector2 InitialSize => new(0f, 0f);
 
+        // Vanilla's margin of a window, each edge of the four: a window that sizes itself by its contents counts it.
+        protected virtual float Margin => 18f;
+
         // Vanilla's, once a frame for every window of the stack, before anything is drawn.
         public virtual void WindowUpdate()
         {
