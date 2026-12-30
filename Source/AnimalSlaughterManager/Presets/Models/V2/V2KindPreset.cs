@@ -13,6 +13,10 @@ public class V2KindPreset
     [XmlAttribute]
     public string AnimalDefName = null!;
 
+    // What the kind does with its surplus; a file without the attribute — of the time before the mode — reads as slaughter.
+    [XmlAttribute]
+    public SurplusAction SurplusAction;
+
     public V2PreferenceSettings Preferences = new();
 
     [XmlArrayItem("Rule")]

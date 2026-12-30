@@ -30,6 +30,9 @@
   <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; the kind's own rule lists and age order live in its "Adults" and "Young" groups. The kind's limits always apply: once one of them is set, the mod builds the slaughter list.</ASM.SexlessKindTip>
   <ASM.SexlessColumnsTip>The kind has no males: the column does not apply. Adults and young are counted in the female columns.</ASM.SexlessColumnsTip>
   <ASM.ConfigureKind>Configure</ASM.ConfigureKind>
+  <ASM.ReleaseSurplusHeader>Surplus</ASM.ReleaseSurplusHeader>
+  <ASM.ReleaseSurplusAllow>Release</ASM.ReleaseSurplusAllow>
+  <ASM.ReleaseSurplusTip>On — this kind's animals over the limits are not slaughtered but released to the wild: a colonist carries them to the map edge, as by the vanilla Release to the wild designation. Protected and bonded animals (with the bonded checkbox off) are no candidates, as in slaughter. Force-cull rules still slaughter.</ASM.ReleaseSurplusTip>
   <ASM.SavePreset>Save</ASM.SavePreset>
   <ASM.LoadPreset>Load</ASM.LoadPreset>
   <ASM.LoadTargetKind>The settings of {0}</ASM.LoadTargetKind>

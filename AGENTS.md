@@ -43,6 +43,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция
 | Фича | Спека | Код |
 |---|---|---|
 | Список забоя: подмена ванильного списка, корзины и лимиты, порядок выбора, вид без пола в движке, лог выбора | `Specs/slaughter-list.md` | `Slaughter/`: `SlaughterListBuilder`, `CullBucket`, `ASM_MapComp` |
+| Контроль численности отпусканием: вид в режиме «излишек отпускать» отдаёт излишек по лимитам на волю обозначением игры, а не в список забоя | `Specs/surplus-release.md` | `Slaughter/Release/ReleaseDesignationHelper`, `Settings/KindSettings/Common/SurplusAction` |
 | Правила приоритетов вида: списки правил, возраст вида, правила по тренировке, хедиффам, беременности, чертам и генетическим чертам Animal Genetics | `Specs/kind-settings.md` | `Settings/KindSettings/KindPrioritySettings/`: `KindPrioritySettings`, `Rules/`, `Common/RuleBucket` |
 | Спец-правила вида (защита, обязательный забой) и условия особых списков | `Specs/special-rules.md` | `Settings/KindSettings/SpecialSettings/`: `SpecialRulesSet`, `Rules/ConditionSpecialRule`, `Conditions/SpecialListCondition` |
 | Валидация списков правил | `Specs/validation-rules.md` | `KindPrioritySettings/Validation/`, `Alerts/` |

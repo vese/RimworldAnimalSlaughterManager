@@ -29,6 +29,15 @@ public class ASM_MapComp : MapComponent
     public List<Pawn> markedForSlaughterPawns = [];
 
     /// <summary>
+    /// The animals whose designation «Release to the wild» is the mod's own — of the kinds set to release their
+    /// surplus (surplus-release.md). Not saved, like the slaughter list: the map's first recompute sets them anew.
+    /// A designation the player set by hand is not among them.
+    /// </summary>
+    public List<Pawn> markedForReleasePawns = [];
+
+    private int releaseSyncTicks;
+
+    /// <summary>
     /// The individually protected pawns as the saves before the protection became the game's kept them — in this map's component. Read from the
     /// save (<see cref="ExposeData"/>), handed over to the game's protection once the map is loaded
     /// (<see cref="FinalizeInit"/>); never written, and empty from the load on.
@@ -116,10 +125,36 @@ public class ASM_MapComp : MapComponent
         savedProtection.ExposeData();
     }
 
-    /// <summary>Rebuild the cached slaughter list (see <see cref="SlaughterListBuilder"/>).</summary>
+    /// <summary>Rebuild the cached slaughter list (see <see cref="SlaughterListBuilder"/>) and bring the game's
+    /// release designations in line with the release list (ReleaseDesignationHelper.Sync).</summary>
     public void Recompute(AutoSlaughterManager mgr)
     {
         var log = new SlaughterSelectionLog(ASMMod.Settings.enableLogging, map);
-        markedForSlaughterPawns = SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log);
+        var releaseList = new List<Pawn>();
+        markedForSlaughterPawns = SlaughterListBuilder.Build(map.mapPawns.SpawnedColonyAnimals, settings, mgr, log, releaseList);
+        markedForReleasePawns = ReleaseDesignationHelper.Sync(map, releaseList, markedForReleasePawns);
+    }
+
+    /// <summary>
+    /// The slaughter list is asked for by the game's work (Patch_AutoSlaughter_List), but a release designation
+    /// must stand before a colonist looks for the work: so a map marked dirty, with a designation of the mod to bring
+    /// in line, asks for the list itself every so often — the getter rebuilds and syncs in one place. A clean map
+    /// does nothing; the counter is not saved.
+    /// </summary>
+    public override void MapComponentTick()
+    {
+        base.MapComponentTick();
+
+        if (!dirty || map.autoSlaughterManager == null || ++releaseSyncTicks < ReleaseDesignationHelper.SyncIntervalTicks)
+        {
+            return;
+        }
+
+        releaseSyncTicks = 0;
+
+        if (ReleaseDesignationHelper.IsInUse(settings, markedForReleasePawns))
+        {
+            _ = map.autoSlaughterManager.AnimalsToSlaughter;
+        }
     }
 }

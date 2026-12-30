@@ -115,6 +115,9 @@ public static class ASMKeys
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
     public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
     public const string ConfigureKind = "ASM.ConfigureKind";
+    public const string ReleaseSurplusHeader = "ASM.ReleaseSurplusHeader";
+    public const string ReleaseSurplusAllow = "ASM.ReleaseSurplusAllow";
+    public const string ReleaseSurplusTip = "ASM.ReleaseSurplusTip";
     public const string ConfirmDelete = "ASM.ConfirmDelete";
     public const string ConfirmDeleteKind = "ASM.ConfirmDeleteKind";
     public const string ConfirmResetKind = "ASM.ConfirmResetKind";
