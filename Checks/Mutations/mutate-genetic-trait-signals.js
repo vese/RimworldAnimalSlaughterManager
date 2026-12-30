@@ -95,7 +95,7 @@ const mutations = {
   L1: [core, ' ({signals.Parts})', ''],
   L2: [core, 'lines?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}', 'lines?.Add($"{name} {value.ToString("0.0", CultureInfo.InvariantCulture)}'],
   L3: [core, '{signals.Signal.ToString("0.00", CultureInfo.InvariantCulture)}', '{signals.Signal.ToString("0.0", CultureInfo.InvariantCulture)}'],
-  L4: [core, '{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(dimension))}', ''],
+  L4: [core, '{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(measurement))}', ''],
 };
 
 if (root && id === '--list') {
