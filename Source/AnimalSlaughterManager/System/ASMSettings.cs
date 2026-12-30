@@ -44,10 +44,14 @@ public class ASMSettings : ModSettings
     /// weighted mean, so the weight 0 leaves its measurement out and what matters is the ratio of the weights, not their sum.
     /// A weight is kept by the identifier of its measurement (<c>SlaughterMeasurement.Id</c> — the diseases of the core, a
     /// measurement an integration brings with its source) whatever mods are on: its measurement joins the signal when its
-    /// source registers. In the file the kept weights are one line, «identifier=weight» by the identifiers; empty while every
-    /// weight is the default. The line is read before the sources register, so a weight waits for its measurement. The
-    /// slaughter list is cached: the settings window reports a change of a weight to the change tracker.</summary>
+    /// source registers. The kept weights are this line — «identifier=weight» by the identifiers, empty while every weight
+    /// is the default — and nothing else: the field is the one store, written to the file as it stands and taken apart at
+    /// every read, so a line written into it from outside (the game's bridge, another writer of the field) is read at once
+    /// and is what the file keeps. The line does not depend on what is registered: the sources register after the settings
+    /// are read, and a weight waits for its measurement. The slaughter list is cached: the settings window reports a
+    /// change of a weight to the change tracker.</summary>
     public string signalWeights = "";
+    private string parsedLine = "";
     private readonly Dictionary<string, int> weightsById = new(StringComparer.Ordinal);
 
     /// <summary>What becomes of the slaughter settings of the launch map when its gravship flies (Odyssey): B — they stay
@@ -64,46 +68,55 @@ public class ASMSettings : ModSettings
         Scribe_Values.Look(ref showImpossibleItems, "showImpossibleItems", true);
         Scribe_Values.Look(ref showRuleProblemsAlert, "showRuleProblemsAlert", true);
         Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
-        if (Scribe.mode == LoadSaveMode.Saving)
-        {
-            signalWeights = GetSignalWeightsLine();
-        }
-
         Scribe_Values.Look(ref signalWeights, "signalWeights", "");
-
-        if (Scribe.mode == LoadSaveMode.LoadingVars)
-        {
-            ReadSignalWeights(signalWeights);
-        }
-
         Scribe_Values.Look(ref gravshipSettingsMode, "gravshipSettingsMode", GravshipSettingsMode.StayWithMap);
         base.ExposeData();
     }
 
     /// <summary>The weight of the measurement in percent as the settings keep it; null — none is kept, the default of the
     /// measurement applies.</summary>
-    public int? GetSignalWeight(SlaughterMeasurement measurement) => weightsById.TryGetValue(measurement.Id, out int weight) ? weight : null;
+    public int? GetSignalWeight(SlaughterMeasurement measurement) => GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null;
 
-    /// <summary>Keeps the weight of the measurement; the default of the measurement is no setting — it is not kept.</summary>
+    /// <summary>Keeps the weight of the measurement in the line; the default of the measurement is no setting — it is not kept.</summary>
     public void SetSignalWeight(SlaughterMeasurement measurement, int weight)
     {
+        Dictionary<string, int> weights = GetWeights();
+
         if (weight == measurement.Default)
         {
-            weightsById.Remove(measurement.Id);
+            weights.Remove(measurement.Id);
         }
         else
         {
-            weightsById[measurement.Id] = weight;
+            weights[measurement.Id] = weight;
         }
+
+        WriteSignalWeights();
     }
 
     /// <summary>Whether a weight of a measurement is kept — some weight is not the default.</summary>
-    public bool HasSignalWeights() => weightsById.Count > 0;
+    public bool HasSignalWeights() => GetWeights().Count > 0;
 
-    /// <summary>The line of the file: the kept weights as «identifier=weight», by the identifiers; empty while nothing is kept.</summary>
-    private string GetSignalWeightsLine() => string.Join(";", weightsById.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
+    // The kept weights: the line of the field taken apart — taken apart again when the field is not the line they were
+    // taken from by, whoever wrote it: the field is the one store, and a line written into it from outside is read at once.
+    private Dictionary<string, int> GetWeights()
+    {
+        if (!string.Equals(signalWeights, parsedLine, StringComparison.Ordinal))
+        {
+            ReadSignalWeights(signalWeights);
+        }
 
-    // The line of the file back into the kept weights: an entry without an identifier or without a whole number is skipped —
+        return weightsById;
+    }
+
+    // The kept weights back into the line of the field: «identifier=weight» by the identifiers; nothing kept — empty.
+    private void WriteSignalWeights()
+    {
+        parsedLine = string.Join(";", weightsById.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
+        signalWeights = parsedLine;
+    }
+
+    // A line of the field into the kept weights: an entry without an identifier or without a whole number is skipped —
     // a line edited by hand is read as what it has.
     private void ReadSignalWeights(string line)
     {
@@ -118,6 +131,8 @@ public class ASMSettings : ModSettings
                 weightsById[entry[..at]] = weight;
             }
         }
+
+        parsedLine = line;
     }
 
     /// <summary>Whether any of the settings is not at its default — whether a reset has something to undo.</summary>
@@ -145,6 +160,8 @@ public class ASMSettings : ModSettings
         showImpossibleItems = true;
         showRuleProblemsAlert = true;
         useSlaughterSignals = true;
+        signalWeights = "";
+        parsedLine = "";
         weightsById.Clear();
         gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
 

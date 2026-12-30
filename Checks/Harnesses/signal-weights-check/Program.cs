@@ -201,6 +201,22 @@ var foreign = new SlaughterMeasurement("AnimalTraitsSystem.traits", "ASM.TestFor
 Scribe_Values.Load(new Dictionary<string, object?> { ["signalWeights"] = "AnimalTraitsSystem.traits=250;diseases=300" }, loaded.ExposeData);
 Check(weightsRule, "a weight of a measurement no source brings now is read all the same: the file is read before the sources register",
     loaded.GetSignalWeight(foreign) == 250 && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == 300);
+// The field is the one store of the weights: a line written into it from outside — by the bridge of the game, as
+// update_mod_settings does — is read at once and is what the file keeps; it is not lost behind a table of the settings.
+var external = new ASMSettings();
+external.signalWeights = "AnimalTraitsSystem.traits=250;diseases=300";
+Check(weightsRule, "an external write of the line is read at once: the weights come from the field, whoever set it",
+    external.GetSignalWeight(foreign) == 250 && external.GetSignalWeight(SlaughterMeasurement.Diseases) == 300 && external.HasSignalWeights(),
+    $"{external.GetSignalWeight(foreign)?.ToString() ?? "none"}, {external.GetSignalWeight(SlaughterMeasurement.Diseases)?.ToString() ?? "none"}");
+var externalSaved = Scribe_Values.Save(external.ExposeData);
+Check(weightsRule, "…and is what the file keeps: saved, the file holds the external line as it was written",
+    externalSaved.TryGetValue("signalWeights", out var externalLine) && externalLine is "AnimalTraitsSystem.traits=250;diseases=300",
+    $"{string.Join(",", externalSaved.Select(pair => $"{pair.Key}={pair.Value}"))}");
+external.SetSignalWeight(fourth, 400);
+Check(weightsRule, "…a weight set through the settings after an external write goes on top of the external line, in the file too",
+    external.GetSignalWeight(fourth) == 400 && external.GetSignalWeight(foreign) == 250
+    && Scribe_Values.Save(external.ExposeData).TryGetValue("signalWeights", out var merged) && merged is "AnimalTraitsSystem.traits=250;diseases=300;fourth=400",
+    $"{external.signalWeights}");
 Scribe_Values.Load(new Dictionary<string, object?> { ["signalWeights"] = "third=abc;diseases=300;;=5;fourth" }, loaded.ExposeData);
 Check(weightsRule, "a damaged line is read as what it has: an entry without an identifier or without a number is skipped",
     loaded.GetSignalWeight(third) == null && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == 300 && loaded.GetSignalWeight(fourth) == null);

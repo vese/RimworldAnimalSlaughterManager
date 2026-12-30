@@ -41,7 +41,7 @@ const mutations = {
   W12: [helper, 'int snapped = (int)Math.Round(percent / Step, MidpointRounding.AwayFromZero) * Step;', 'int snapped = (int)percent;'],
   // ASM-0106, round 3: the core tells a measurement of another mod by a name of its own — every measurement is read as the
   // diseases; the slider of a measurement is drawn under the label of the diseases, not under its own.
-  W13: [settings, 'weightsById.TryGetValue(measurement.Id, out int weight)', 'weightsById.TryGetValue(SlaughterMeasurement.Diseases.Id, out int weight)'],
+  W13: [settings, 'GetWeights().TryGetValue(measurement.Id, out int weight)', 'weightsById.TryGetValue(SlaughterMeasurement.Diseases.Id, out int weight)'],
   W14: [modEntry, 'DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement,', 'DrawWeightSlider(list, ASMKeys.SettingSignalWeightDiseases.Translate(), measurement.DescriptionKey.Translate(), measurement,'],
 };
 
