@@ -101,6 +101,57 @@ Rule: Условие по генетической черте в пресете
 
 ### Спека 3: что показывает окно
 
+#### Макет: окно пресетов
+
+По коду: `Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs` (`DoWindowContents`, `AskLoad`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SearchRow.cs` (`Draw`, `DrawScopeToggles`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/PresetList.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/EntryRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SettingsPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs` (`OfferedScopes`, `MarkColumnWidth`, заголовок).
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ [🔍] Название пресета…                         │                                            [✕] │
+│ [✓] [Вид]   [✓] [Все виды]                    │                       [Открыть папку пресетов] │
+│                                                                                                │
+│ Пресет вида один  [Вид]   2026-12-30 14:00    │                 [Перезаписать] [Загрузить] [🗑] │
+│ Пресет всех  [Все виды]   2026-12-28 10:12    │                                [Загрузить] [🗑] │
+│                                                                                                │
+│ Название пресета…                             │                                    [Сохранить] │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Элемент | Ключ | RU | EN |
+|---|---|---|---|
+| «Очистить» — подсказка крестика справа от поля фильтра | `ASM.Clear` | Очистить | Clear |
+| «[Вид]» | `ASM.PresetKindMark` | [Вид] | [Kind] |
+| «[Все виды]» | `ASM.PresetAllMark` | [Все виды] | [All] |
+| «Открыть папку пресетов» (с подсказкой `ASM.OpenPresetsFolderTip`) | `ASM.OpenPresetsFolder` | Открыть папку пресетов | Open presets folder |
+| «Перезаписать» | `ASM.OverwritePreset` | Перезаписать | Overwrite |
+| «Загрузить» | `ASM.LoadPreset` | Загрузить | Load |
+| «Удалить» — подсказка значка корзины в строке | `ASM.DeletePreset` | Удалить | Delete |
+| «Сохранить» | `ASM.SavePreset` | Сохранить | Save |
+| «Нет сохранённых пресетов» — пустой список | `ASM.NoPresets` | Нет сохранённых пресетов | No saved presets |
+| «Ничего не найдено» — пустой список при непустом фильтре | `ASM.NoPresetsFiltered` | Ничего не найдено | No matches |
+| «[Приоритеты]» — переключатель окна списка приоритетов | `ASM.PresetPriorityListMark` | [Приоритеты] | [Priorities] |
+| «[Особые]» — переключатель окна списка особых правил | `ASM.PresetSpecialListMark` | [Особые] | [Special] |
+
+Отличия: в блоке — окно пресетов вида (два скоупа). Переключатели скоупов — слева направо от узкого к широкому, только когда скоупов больше одного; включённый — зелёной галочкой, выключенный — красным крестиком. Пустой список — «Нет сохранённых пресетов», с непустым фильтром — «Ничего не найдено»; «Сохранить» не нажимается без имени или без данных; дата — серым мелким шрифтом, отметка — голубой; «Перезаписать» — не у каждой строки. Окно 820 × 600, с крестиком, перетаскивается и растягивается; одновременно открыто одно окно пресетов. Итоги — сообщением в углу экрана: «Пресет сохранён: {0}» (`ASM.PresetSaved`), «Пресет загружен: {0}» (`ASM.PresetLoaded`), «Пресет перезаписан: {0}» (`ASM.PresetOverwritten`).
+Четыре наследника `Dialog_PresetBrowser` — различия:
+
+| Элемент | Ключ | RU | EN | Скоупы и переключатели (слева направо) | Отметка строк | Что недоступно |
+|---|---|---|---|---|---|---|
+| Окно пресетов вида — `Dialog_KindSettingsPresetBrowser`, из шапки «Пресеты для вида...» | `ASM.PresetTitleKind` | Пресеты настроек вида: {0} | Kind settings presets: {0} |
+| Окно пресетов списка приоритетов — `Dialog_KindPrioritiesListPresetBrowser`, из «Пресеты...» секции списка | `ASM.CondPresetTitle` | Пресеты приоритетов: {0} | Priority presets: {0} |
+| Окно пресетов списка особых правил — `Dialog_SpecialSettingsListPresetBrowser`, из «Пресеты...» списка защиты или принудительного забоя | `ASM.PresetTitleKeep` | Пресеты защиты: {0} | Protection presets: {0} |
+| Окно пресетов всех настроек карты — `Dialog_SettingsPresetBrowser`, из менеджера забоя «Управление пресетами...» | `ASM.PresetTitleAll` | Пресеты настроек забоя | Slaughter settings presets |
+
+Окна игры `Dialog_MessageBox`, которые мод только наполняет текстом (без макета):
+
+| Элемент | Ключ | RU | EN |
+|---|---|---|---|
+| вопрос перед «Загрузить» — кнопки «Загрузить» (`ASM.LoadPreset`) и «Нет» (`ASM.No`) | `ASM.ConfirmLoadPreset` | Загрузить пресет «{0}»? {1} будут заменены этим пресетом. | Load preset '{0}'? {1} will be replaced by this preset. |
+| вопрос перед «Перезаписать» — кнопки «Перезаписать» (`ASM.OverwritePreset`) и «Нет» | `ASM.ConfirmOverwrite` | Перезаписать пресет «{0}»? | Overwrite preset '{0}'? |
+| вопрос перед «Удалить» (`ASM.DeletePreset`) в окне всех настроек — кнопки «Удалить» и «Нет» | `ASM.ConfirmDelete` | Удалить пресет «{0}»? | Delete preset '{0}'? |
+| вопрос перед «Удалить» в окне списка — кнопки «Удалить» и «Нет» | `ASM.ConfirmDeleteList` | Удалить пресет списка «{0}»? | Delete list preset '{0}'? |
+| вопрос перед «Удалить» в окне пресетов вида — кнопки «Удалить» и «Нет» | `ASM.ConfirmDeleteKind` | Удалить пресет вида «{0}»? | Delete kind preset '{0}'? |
+
 ```gherkin
 Rule: Скоупы окна
   Given открыто окно пресетов
