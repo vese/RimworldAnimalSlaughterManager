@@ -65,11 +65,17 @@ public static class SlaughterListBuilder
     public static bool HasSexlessLimits(AutoSlaughterConfig config) =>
         config?.animal != null && KindSexHelper.IsSexless(config.animal) && (config.maxFemales != -1 || config.maxFemalesYoung != -1);
 
+    /// <summary>
+    /// Builds the slaughter list of the map's animals. A kind set to release its surplus (surplus-release.md) fills
+    /// <paramref name="releaseList"/> with it instead — the same animals the limits would slaughter; the force-cull
+    /// takes precedence and removes its animals from the release list.
+    /// </summary>
     public static List<Pawn> Build(
         List<Pawn> pawns,
         SlaughterSettings settings,
         AutoSlaughterManager mgr,
-        SlaughterSelectionLog log)
+        SlaughterSelectionLog log,
+        List<Pawn>? releaseList = null)
     {
         var slaughterList = new List<Pawn>();
         var protectedPawns = GetProtectedPawns(pawns, settings);
@@ -82,7 +88,7 @@ public static class SlaughterListBuilder
             }
 
             settings.kindSettings.TryGetValue(config.animal, out var kindSettings);
-            FillSlaughterListByLimits(pawns, config, settings, kindSettings, slaughterList, protectedPawns, log);
+            FillSlaughterListByLimits(pawns, config, settings, kindSettings, slaughterList, releaseList, protectedPawns, log);
         }
 
         int added = slaughterList.Count;
@@ -92,6 +98,20 @@ public static class SlaughterListBuilder
         added = slaughterList.Count;
         FillSlaughterListByForceCullRules(pawns, settings, slaughterList, protectedPawns);
         log.AddLine("force-cull rules: " + GetNames(slaughterList, added));
+
+        // The force-cull is stronger than the release mode: an animal it took is slaughtered, not released.
+        if (releaseList != null)
+        {
+            var taken = releaseList.Where(slaughterList.Contains).ToList();
+
+            if (taken.Count > 0 && log.Enabled)
+            {
+                log.AddLine("left the release list for the slaughter list — the force-cull is stronger: " +
+                    string.Join(", ", taken.Select(pawn => pawn.LabelShort)));
+            }
+
+            releaseList.RemoveAll(slaughterList.Contains);
+        }
 
         // An empty list has no breakdown to show.
         if (slaughterList.Count > 0)
@@ -172,16 +192,22 @@ public static class SlaughterListBuilder
         config.maxTotal != -1 || config.maxMales != -1 || config.maxFemales != -1 || config.maxMalesYoung != -1 || config.maxFemalesYoung != -1;
 
     // The candidates of one vanilla config: each sex × age bucket is ordered and culled down to
-    // (limit − protectedCount); the remaining animals are then culled down to the total limit.
+    // (limit − protectedCount); the remaining animals are then culled down to the total limit. A kind set to
+    // release its surplus fills the release list instead of the slaughter one.
     private static void FillSlaughterListByLimits(
         List<Pawn> pawns,
         AutoSlaughterConfig config,
         SlaughterSettings settings,
         KindSettings? kindSettings,
         List<Pawn> slaughterList,
+        List<Pawn>? releaseList,
         HashSet<Pawn> protectedPawns,
         SlaughterSelectionLog log)
     {
+        // The same animals, the same order: only the list they go to differs.
+        List<Pawn> list = releaseList is { } releases && kindSettings?.surplusAction == SurplusAction.Release ? releases : slaughterList;
+        bool release = ReferenceEquals(list, releaseList);
+        string culled = release ? "to release" : "culled";
         var sources = ServiceRegistry.GetServices<IPawnSlaughterSignals>();
         // Precompute each pawn's rule matches and signals once, so the sorts don't re-walk the rules or
         // re-scan hediffs per comparison.
@@ -216,7 +242,7 @@ public static class SlaughterListBuilder
             ? $"sexless {GetLimit(females.Limit)} / young {GetLimit(femalesYoung.Limit)}"
             : $"females {GetLimit(females.Limit)} / young {GetLimit(femalesYoung.Limit)}, males {GetLimit(males.Limit)} / young {GetLimit(malesYoung.Limit)}";
         log.AddLine($"{config.animal.label}: total limit {GetLimit(config.maxTotal)}, {limits}; pregnant: {pregnantSlaughterMode}; " +
-            $"bonded: {(config.allowSlaughterBonded ? "candidates" : "spared")}");
+            $"bonded: {(config.allowSlaughterBonded ? "candidates" : "spared")}{(release ? "; surplus: release" : "")}");
 
         // Protected animals of this kind fill their bucket's limit but are never culled, so they
         // stay out of the buckets themselves.
@@ -294,12 +320,12 @@ public static class SlaughterListBuilder
 
         foreach (var bucket in buckets)
         {
-            added = slaughterList.Count;
+            added = list.Count;
             deferred.Clear();
 
             if (bucket.Limit != -1)
             {
-                FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, slaughterList, remaining, deferred);
+                FillSlaughterListToLimit(bucket.Pawns, bucket.Limit, bucket.ProtectedCount, pregnantSlaughterMode, list, remaining, deferred);
             }
 
             // A bucket without candidates has nothing to tell.
@@ -312,11 +338,11 @@ public static class SlaughterListBuilder
 
             string limit = bucket.Limit == -1 ? "no limit" : $"limit {bucket.Limit} ({bucket.ProtectedCount} protected)";
             log.AddLine($"{GetBucketName(bucket)}: {limit} — {candidates} {(candidates == 1 ? "candidate" : "candidates")}, " +
-                $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
+                $"{culled} {list.Count - added}: {GetNames(list, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
 
             // Out of the list are the animals the step culled and the pregnant ones it dropped instead. In Always
             // mode the pregnant females close their bucket, ordered by their pregnancy.
-            LogAnimals(bucket.Pawns, (slaughterList.Count - added) + deferred.Count, deferred, null, false, pregnantFemales, ranks, signals, log);
+            LogAnimals(bucket.Pawns, (list.Count - added) + deferred.Count, deferred, null, false, pregnantFemales, ranks, signals, log, release);
         }
 
         // Only when the total limit will cull any of them: each by its rank among its own bucket's rules, then by
@@ -327,14 +353,14 @@ public static class SlaughterListBuilder
             SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst, useSignals);
             // Every animal the protection rules keep counts, in a bucket or out of one.
             int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);
-            added = slaughterList.Count;
+            added = list.Count;
             deferred.Clear();
-            FillSlaughterListToLimit(total, config.maxTotal, protectedTotal, pregnantSlaughterMode, slaughterList, remaining, deferred);
+            FillSlaughterListToLimit(total, config.maxTotal, protectedTotal, pregnantSlaughterMode, list, remaining, deferred);
             log.AddLine($"total: limit {config.maxTotal} ({protectedTotal} protected) — {total.Count} left after the buckets, " +
-                $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
+                $"{culled} {list.Count - added}: {GetNames(list, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
 
             // The list mixes the buckets, so each animal names its own; it orders the pregnant females like the rest.
-            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, sexless, [], ranks, signals, log);
+            LogAnimals(total, (list.Count - added) + deferred.Count, deferred, buckets, sexless, [], ranks, signals, log, release);
         }
     }
 
@@ -586,7 +612,8 @@ public static class SlaughterListBuilder
     // or a pregnant female dropped instead; the rest stay. <paramref name="byProgress"/> are the pregnant females that
     // close a bucket in Always mode, ordered by their pregnancy rather than by the rank. A list of several buckets
     // (<paramref name="buckets"/>) names each animal's own; a bucket's own list passes null. A kind without sexes
-    // (<paramref name="sexless"/>) has no bucket for an animal that has a sex.
+    // (<paramref name="sexless"/>) has no bucket for an animal that has a sex. A kind set to release its surplus
+    // (<paramref name="release"/>) reads "release" where a slaughter kind reads "culled".
     private static void LogAnimals(
         List<Pawn> ordered,
         int removed,
@@ -596,7 +623,8 @@ public static class SlaughterListBuilder
         List<Pawn> byProgress,
         Dictionary<Pawn, (int[] Rules, int RuleCount)> ranks,
         Dictionary<Pawn, (float Signal, string Parts, bool Sick)> signals,
-        SlaughterSelectionLog log)
+        SlaughterSelectionLog log,
+        bool release = false)
     {
         if (!log.Enabled)
         {
@@ -608,7 +636,7 @@ public static class SlaughterListBuilder
             var pawn = ordered[i];
             var bucket = buckets == null ? null : GetBucket(pawn, buckets, sexless);
             string name = bucket == null ? pawn.LabelShort : $"{pawn.LabelShort} ({GetBucketName(bucket)})";
-            string outcome = i < removed ? (deferred.Contains(pawn) ? "deferred as pregnant" : "culled") : "kept";
+            string outcome = i < removed ? (deferred.Contains(pawn) ? "deferred as pregnant" : release ? "release" : "culled") : "kept";
             string detail = byProgress.Contains(pawn)
                 ? "pregnant, closest to birth first"
                 : $"rank {DescribeRank(ranks[pawn])}; signals: {DescribeSignals(signals[pawn])}; age {DescribeAge(pawn)}";

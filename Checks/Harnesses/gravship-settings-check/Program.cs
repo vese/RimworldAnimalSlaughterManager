@@ -97,6 +97,8 @@ SlaughterSettings Fill(SlaughterSettings settings)
     kind.prioritySettings.Add(RuleBucket.YoungFemale, new PregnancyPriorityRule());
     kind.specialRules.protectRules.Add([new ConditionProtectRule { condition = new BondCondition() }]);
     kind.specialRules.forceCullRules.Add([new ConditionCullRule { condition = new PregnancyCondition() }]);
+    // The kind's release mode of its surplus travels with the rest (surplus-release.md).
+    kind.surplusAction = SurplusAction.Release;
     settings.kindSettings[cow] = kind;
     settings.pregnantSlaughter.Set(cow, PregnantSlaughterMode.Always);
     settings.globalSettings.preferenceSettings.Set(RuleBucket.AdultMale, Last);
@@ -225,6 +227,7 @@ Check("…the stock is another object than the launch map's settings", !Referenc
 Check("…and another in every part: the kinds, the pregnant modes, the globals",
     !ReferenceEquals(stock.kindSettings[cow], source.kindSettings[cow]) && !ReferenceEquals(stock.pregnantSlaughter, source.pregnantSlaughter) && !ReferenceEquals(stock.globalSettings, source.globalSettings), true);
 Check("…the stock knows no map", stock.map == null, true);
+Check("…the kind's release mode of its surplus is in the stock", stock.kindSettings[cow].surplusAction == SurplusAction.Release, true);
 var takenXml = Xml(stock);
 source.globalSettings.preferenceSettings.Set(RuleBucket.AdultMale, First);
 Check("…a change of the launch map's settings after the launch does not reach the stock", Xml(stock) == takenXml, true);
@@ -259,6 +262,7 @@ var landedOwn = landedComp.settings;
 ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
 GravshipSettingsHelper.ApplyTo(landed, false);
 Check("…and the landing in A replaces the landing map's settings with it", !ReferenceEquals(landedComp.settings, landedOwn) && Xml(landedComp.settings) == launchTree, true);
+Check("…the kind's release mode of its surplus came along (surplus-release.md)", landedComp.settings.kindSettings[cow].surplusAction == SurplusAction.Release, true);
 GravshipSettingsHelper.TakeStock(launch);
 GravshipSettingsHelper.KeepOrDropStock(false);
 Check("the method returned no ship: the stock taken before it is dropped", !Store().HasStock, true);
