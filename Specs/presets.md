@@ -422,7 +422,7 @@ Rule: Файл main и вид без пола
 
 ## Проверка
 
-Часть инварианта «Имена в файле — константы формата» закрыта статикой дерева — `node Checks/Tools/static.js` (входит в `bash Checks/run-all.sh`): правило `condition file names` — типы условий `<вид>Condition` (имя класса условия называют `[XmlRoot]` модели пресета и `[XmlType]` файловой модели V2), правило `priority rule file names` — типы правил приоритетов `<вид>` (имя класса правила без `PriorityRule`); обе сборки читаются как одна, мод и интеграция ATS. Не закрывают: особые правила `ConditionProtect` / `ConditionCull`, устаревшие `TraitProtect` / `TraitCull`, имена моделей списков `AllKinds`, `Kind`, `PriorityList`, `SpecialList`.
+Часть инварианта «Имена в файле — константы формата» закрыта статикой дерева — `node Checks/Tools/static.js` (входит в `bash Checks/run-all.sh`): правило `condition file names` — типы условий `<вид>Condition` (имя класса условия называют `[XmlRoot]` модели пресета и `[XmlType]` файловой модели V2), правило `priority rule file names` — типы правил приоритетов `<вид>` (имя класса правила без `PriorityRule`); обе сборки читаются как одна, мод и интеграция ATS. Не закрывают: особые правила `ConditionProtect` / `ConditionCull`, устаревшие `TraitProtect` / `TraitCull`, имена моделей списков `AllKinds`, `Kind`, `PriorityList`, `SpecialList`, элемент списка правил `Rule`.
 
 Болезнь, названная под файловым типом `Hediff` (инвариант «Имена в файле — константы формата»), закрыта харнессом `hediff-groups-check` — для правила по одному хедиффу и для условия особого правила (правила — «Болезнь под файловым типом Hediff» в `kind-settings.md` и «Условия по хедиффам — травмы, импланты, эффекты» в `special-rules.md`).
 
