@@ -44,7 +44,7 @@ fi
 bash "$T/build-stubs.sh" "$A" || { echo "the stand-ins of $A do not build"; exit 2; }
 
 run_harness() { # the harness against the assemblies of version $A: on 1.7 through run-net10.sh. The arguments after
-  local h="$1" # its name go to the harness — the harness reads its first one, so the name itself must not reach it.
+  local h="$1" # its name go to the harness as they are — this harness reads no argument of its own.
   shift
   if [ "$A" = 1.7 ]; then
     bash "$T/run-net10.sh" "$h" "$W/$A/Assemblies" "$unity" "$@"
