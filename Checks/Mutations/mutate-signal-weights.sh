@@ -17,7 +17,7 @@ solo "$0" "$@" || exit 2; H="${3:-signal-weights-check}"
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 CORE="$W/Source/AnimalSlaughterManager/Slaughter/SlaughterListBuilder.cs"
-FILES=("$CORE" "$W/Source/AnimalSlaughterManager/Slaughter/SlaughterSignalWeightsHelper.cs" "$W/Source/AnimalSlaughterManager/System/ASMSettings.cs" "$W/Source/AnimalSlaughterManager/System/ASMMod.cs")
+FILES=("$CORE" "$W/Source/AnimalSlaughterManager/Slaughter/SlaughterMeasurement.cs" "$W/Source/AnimalSlaughterManager/Slaughter/SlaughterSignalWeightsHelper.cs" "$W/Source/AnimalSlaughterManager/System/ASMSettings.cs" "$W/Source/AnimalSlaughterManager/System/ASMMod.cs")
 caught=0
 survived=0
 
