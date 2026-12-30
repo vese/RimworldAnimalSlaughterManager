@@ -1,6 +1,5 @@
 using RimWorld;
 using System;
-using System.Globalization;
 using UnityEngine;
 using Verse;
 
@@ -96,17 +95,20 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     public override void DrawRowField(Rect rect)
     {
         TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
-        ApplyThresholdText(Widgets.TextField(rect, GetThresholdPercent().ToString()));
+        ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent));
     }
 
     /// <summary>
-    /// Takes the text of the threshold field: a whole number of percents within the bounds sets the threshold
-    /// and raises the change; anything else — not a number, out of the bounds, the current value — is left alone.
+    /// Takes the text of the threshold field as the field of the mod reads it (<see cref="NumericFieldHelper.TryTakeText"/>
+    /// within the bounds of the field): an emptied field is 0, a number beyond the bounds is the nearest bound — at once;
+    /// a text that is not a number of the field, and the current value, are left alone.
     /// </summary>
-    public bool ApplyThresholdText(string text)
+    public bool ApplyThresholdText(string text) =>
+        NumericFieldHelper.TryTakeText(text, MinThresholdPercent, MaxThresholdPercent, out var percent) && ApplyThresholdPercent(percent);
+
+    private bool ApplyThresholdPercent(int percent)
     {
-        if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent) ||
-            percent < MinThresholdPercent || percent > MaxThresholdPercent || percent == GetThresholdPercent())
+        if (percent == GetThresholdPercent())
         {
             return false;
         }
