@@ -287,7 +287,7 @@ if g1a ~= nil then
         rb.print("ok settings weights write: the line of 0 / 200 / 1000 is written and read back from the file")
     else
         failures = failures + 1
-        rb.print("FAIL settings weights write: " .. (g2.result.message or (g2.message or "no message")) .. ", read back " .. (g3a == W and "the line" or (g3a == nil and "nothing" or "another line: " .. g3a))))
+        rb.print("FAIL settings weights write: " .. (g2.result.message or (g2.message or "no message")) .. ", read back " .. (g3a == W and "the line" or (g3a == nil and "nothing" or "another line: " .. g3a)))
     end
     local g4 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { signalWeights = g1a }, write = true, maxDepth = 2 })
     local g5 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
