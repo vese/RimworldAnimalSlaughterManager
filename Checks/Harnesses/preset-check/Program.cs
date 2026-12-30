@@ -554,6 +554,36 @@ var writtenEarlier = $"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Bond\"><Has>t
 var withoutField = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Pregnancy\" /><Rule xsi:type=\"Bond\" /></Rules></PriorityList>");
 Check($"{DtoRule}: файл без полей правила (Pregnancy и Bond без Has) читается: поля DTO — по умолчанию, без ошибки",
     ($"{TellList(withoutField.Rules)}", Log.Errors.Count), ("Pregnancy:False, Bond", 0));
+// The And-clause's second source of a record without a name (ASM-0141): a file of the current version whose trait rule
+// has no Trait field — the reader copies the field as it is, the record comes with a null name, as from the version-1
+// file of a list naming a trait of Animal Traits System with the mod off. The special list's condition is the same.
+Log.Errors.Clear();
+var traitNoName = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Trait\"><Has>true</Has></Rule><Rule xsi:type=\"Bond\" /></Rules></PriorityList>");
+Check($"{DtoRule}: файл текущей версии с правилом черты без атрибута Trait читается в запись без имени, без ошибки — применение без исключения, сосед приходит",
+    ($"{TellList(traitNoName.Rules)}", Log.Errors.Count, Thrown(() => settings.FromPreset(traitNoName.Rules, (true, true))), Show(settings, true, true)),
+    ("Trait:True:, Bond", 0, "", "BondPriorityRule"));
+var traitNoNameAlone = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Trait\"><Has>true</Has></Rule></Rules></PriorityList>");
+Check($"{DtoRule}: тот же файл с одной записью без имени — список пуст, без исключения",
+    ($"{TellList(traitNoNameAlone.Rules)}", Thrown(() => settings.FromPreset(traitNoNameAlone.Rules, (true, true))), Show(settings, true, true)),
+    ("Trait:True:", "", ""));
+var cullNoName = new V2SpecialListPresetConverter().ToModel(new PresetFile
+{
+    Version = 2, Scope = PresetScope.SpecialList, Type = "SpecialList",
+    Content = $"<SpecialList {Xsi}><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"TraitCondition\"><Has>true</Has></Condition></Rule><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"PregnancyCondition\"><Has>true</Has></Condition></Rule></Rules></SpecialList>"
+})!;
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{DtoRule}: то же в особом списке — условие черты без атрибута Trait читается в запись без имени, без ошибки — применение без исключения, сосед приходит",
+    ($"{TellSpecials(cullNoName.Rules)}", Log.Errors.Count, Thrown(() => cullSet.FromPreset(cullNoName, null)), TellSet(cullSet)),
+    ("Cull[Trait:True:], Cull[Pregnancy:True]", 0, "", "1|PregnancyCondition"));
+var cullNoNameAlone = new V2SpecialListPresetConverter().ToModel(new PresetFile
+{
+    Version = 2, Scope = PresetScope.SpecialList, Type = "SpecialList",
+    Content = $"<SpecialList {Xsi}><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"TraitCondition\"><Has>true</Has></Condition></Rule></Rules></SpecialList>"
+})!;
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{DtoRule}: тот же список с одной записью без имени — список пуст, без исключения",
+    ($"{TellSpecials(cullNoNameAlone.Rules)}", Thrown(() => cullSet.FromPreset(cullNoNameAlone, null)), TellSet(cullSet)),
+    ("Cull[Trait:True:]", "", "0|"));
 var earlier = ReadList(writtenEarlier);
 var todayFile = new V2PriorityListPresetConverter().ToFile(new PriorityListPreset { Rules = [new BondRulePreset { Has = true }, new PregnancyRulePreset { Has = false }] }, PresetScope.PriorityList);
 var today = new V2PriorityListPresetConverter().ToModel(todayFile)!;
