@@ -42,7 +42,8 @@ const mutations = {
     M12: [builder, ['int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);', 'int protectedTotal = 0;']],
     M13: [pregnancy, ['if (KindSexHelper.CanGetPregnant(animalDef))', 'if (true)']],
     M14: [repository, ['var rules = list == SpecialListKind.Protect ? kind?.ProtectRules : kind?.ForceCullRules;', 'var rules = list == SpecialListKind.Protect ? kind?.ForceCullRules : kind?.ProtectRules;']],
-    M15: [repository, ['ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == targetDef.defName);', 'ReadAllKindsSettings(file)?.Kinds.FirstOrDefault();']],
+    // ASM-0010: the slice of an All preset is the chosen kind's (the source of the load), the target's own by default.
+  M15: [repository, ['ReadAllKindsSettings(file)?.Kinds.FirstOrDefault(k => k.AnimalDefName == (sourceDefName ?? targetDef.defName));', 'ReadAllKindsSettings(file)?.Kinds.FirstOrDefault();']],
     M16: [tab + 'SpecialSettingsTab.cs', ['.Where(source => !source.Available)', '']],
     M17: [tab + 'SpecialRulesListSection.cs', ['.Where(source => source.Available)', '']],
     M18: [pregnancy, [/^ {12}options\.Add\(new FloatMenuOption\(ASMKeys\.CondGeneralPregnancy\.Translate\(\), \(\) => addCondition\(new PregnancyCondition \{ has = true \}\)\)\);\r?\n/m, '']],

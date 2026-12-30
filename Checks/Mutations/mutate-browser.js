@@ -4,7 +4,10 @@
 // build is no check. The caller backs the
 // file up and restores it. A mutation is a literal found once in its file, or a regular expression (it may then span
 // lines; the tree is CRLF).
-//   node mutate-browser.js <worktree> <M1..M39> | --list
+// Since ASM-0010 (M40…) the table breaks the choice of the load source too — the rule «Выбор источника загрузки» of the same
+// spec: the repository, the rows, the choice, the question with the rows and the windows that offer it. The mutations whose
+// line moved in ASM-0010 (M7, M12–M16, M19, M20) say so in their comment.
+//   node mutate-browser.js <worktree> <M1..M55> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -13,8 +16,10 @@ const browser = 'Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_Prese
 const frame = 'rows.AddRange(entries[scope].Where(CanApply));';
 const read = 'entries[scope] = ListPresets(scope);';
 // The row's Load: the question it opens, its confirming and its refusals, and the question leaving with the window.
-const ask = 'var question = new Dialog_MessageBox(GetConfirmLoadText(entry),';
-const confirming = 'ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry),';
+// ASM-0010: the text is taken first and the box is built in either branch of the asking.
+const ask = 'question = new Dialog_MessageBox(text,';
+// ASM-0010: the load takes the source it is given (null — the whole preset).
+const confirming = 'ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry, null),';
 const refusing = 'ASMKeys.No.Translate(), null, null, false, null, delegate { })';
 const loadedReport = /            Messages\.Message\(string\.Format\(ASMKeys\.PresetLoaded\.Translate\(\), entry\.name\), MessageTypeDefOf\.TaskCompletion, false\);\r?\n/;
 const closingQuestion = 'loadQuestion?.Close(doCloseSound: false);';
@@ -26,6 +31,11 @@ const priorityBrowser = 'Source/AnimalSlaughterManager/Presets/Windows/KindPrior
 const specialBrowser = 'Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs';
 const entry = 'Source/AnimalSlaughterManager/Presets/Models/PresetEntry.cs';
 const saveRow = 'Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs';
+// The files of the choice of the load source (ASM-0010).
+const repository = 'Source/AnimalSlaughterManager/Presets/PresetRepository.cs';
+const loadChoice = 'Source/AnimalSlaughterManager/Presets/Windows/Base/PresetLoadChoice.cs';
+const loadRow = 'Source/AnimalSlaughterManager/Presets/Windows/Base/PresetLoadRow.cs';
+const confirmLoad = 'Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_ConfirmPresetLoad.cs';
 
 const mutations = {
   // A frame reads the folders itself — the window as it was before the rule.
@@ -41,7 +51,8 @@ const mutations = {
   // A delete does not read the folders again.
   M6: [browser, /        PresetRepository\.Delete\(entry\);\r?\n        ReloadEntries\(\);\r?\n/, '        PresetRepository.Delete(entry);\r\n'],
   // An apply does not read the folders again.
-  M7: [browser, /var applied = Apply\(entry\);\r?\n\r?\n        ReloadEntries\(\);\r?\n/, 'var applied = Apply(entry);\r\n'],
+  // ASM-0010: with a source the apply goes through ApplyFrom; the read after it is the same step.
+  M7: [browser, /var applied = source == null \? Apply\(entry\) : ApplyFrom\(entry, source\);\r?\n\r?\n        ReloadEntries\(\);\r?\n/, 'var applied = source == null ? Apply(entry) : ApplyFrom(entry, source);\r\n'],
   // The oldest preset leads.
   M8: [browser, 'rows = [.. rows.OrderByDescending(e => e.date).ThenBy(e => e.name)];', 'rows = [.. rows.OrderBy(e => e.date).ThenBy(e => e.name)];'],
   // The name filters nothing.
@@ -52,23 +63,30 @@ const mutations = {
   M11: [browser, frame, 'rows.AddRange(entries[scope]);'],
   // ---- Подтверждение загрузки пресета: the row's Load is asked first.
   // The preset is applied before the answer — and asked about all the same.
-  M12: [browser, ask, `LoadEntry(entry); ${ask}`],
+  // ASM-0010: the literal moved to the branch without the rows (ask).
+  M12: [browser, ask, `LoadEntry(entry, null); ${ask}`],
   // The asking is gone: the row's Load applies the preset at once and opens no question.
-  M13: [browser, 'Find.WindowStack.Add(question);', 'LoadEntry(entry); if (question == null) Find.WindowStack.Add(question);'],
+  // ASM-0010: the replacement names the load with its source.
+  M13: [browser, 'Find.WindowStack.Add(question);', 'LoadEntry(entry, null); if (question == null) Find.WindowStack.Add(question);'],
   // The question carries another text — the delete one.
-  M14: [browser, 'GetConfirmLoadText(entry),', 'GetConfirmDeleteText(entry),'],
+  // ASM-0010: the text is taken before the box is built.
+  M14: [browser, 'var text = GetConfirmLoadText(entry);', 'var text = GetConfirmDeleteText(entry);'],
   // «No» loads the preset.
-  M15: [browser, refusing, 'ASMKeys.No.Translate(), () => LoadEntry(entry), null, false, null, delegate { })'],
+  // ASM-0010: the replacement names the load with its source.
+  M15: [browser, refusing, 'ASMKeys.No.Translate(), () => LoadEntry(entry, null), null, false, null, delegate { })'],
   // Esc loads the preset.
-  M16: [browser, refusing, 'ASMKeys.No.Translate(), null, null, false, null, () => LoadEntry(entry))'],
+  // ASM-0010: the replacement names the load with its source.
+  M16: [browser, refusing, 'ASMKeys.No.Translate(), null, null, false, null, () => LoadEntry(entry, null))'],
   // «No» reads the folders again.
   M17: [browser, refusing, 'ASMKeys.No.Translate(), () => ReloadEntries(), null, false, null, delegate { })'],
   // Esc reports a load.
   M18: [browser, refusing, 'ASMKeys.No.Translate(), null, null, false, null, () => Messages.Message(ASMKeys.PresetLoaded.Translate(), MessageTypeDefOf.TaskCompletion, false))'],
   // «Load» in the question loads nothing.
+  // ASM-0010: the literal (confirming) names the load with its source.
   M19: [browser, confirming, 'ASMKeys.LoadPreset.Translate(), () => { },'],
   // A preset without a slice is reported as loaded.
-  M20: [browser, 'if (ApplyAndReload(entry))', 'if (ApplyAndReload(entry) || true)'],
+  // ASM-0010: the step takes the source.
+  M20: [browser, 'if (ApplyAndReload(entry, source))', 'if (ApplyAndReload(entry, source) || true)'],
   // A loaded preset is not reported.
   M21: [browser, loadedReport, ''],
   // The cross does not close the question.
@@ -106,7 +124,40 @@ const mutations = {
   // ---- Вид без пола: the title of the list window of a kind without a sex names a bucket of a kind with a sex.
   M38: [priorityBrowser, 'targetLabel = KindPrioritySettings.GetTitle(kind, bucket);', 'targetLabel = ASMKeys.AdultMales.Translate();'],
   // ---- Нет среза: a preset without a slice is applied all the same.
-  M39: [kindBrowser, /        if \(kd == null\)\r?\n        \{\r?\n            return false;\r?\n        \}\r?\n/, '']
+  M39: [kindBrowser, /        if \(kd == null\)\r?\n        \{\r?\n            return false;\r?\n        \}\r?\n/, ''],
+  // ---- ASM-0010: the choice of the load source — the rule «Выбор источника загрузки» of Specs/presets.md, in the harness's third block.
+  // ---- The repository ignores the chosen kind: an All preset gives the target's own slice.
+  M40: [repository, 'k.AnimalDefName == (sourceDefName ?? targetDef.defName)', 'k.AnimalDefName == targetDef.defName'],
+  // ---- «Load» of the question with the rows loads the whole preset, not the chosen source.
+  M41: [browser, '() => LoadEntry(entry, choice.Source)', '() => LoadEntry(entry, null)'],
+  // ---- The target's own kind is not chosen by default.
+  M42: [loadChoice, 'return own >= 0 ? own : 0;', 'return 0;'],
+  // ---- The window's own bucket is not chosen by default.
+  M43: [loadChoice, 'return ownBucket >= 0 ? ownBucket : 0;', 'return 0;'],
+  // ---- Buckets without rules are offered.
+  M44: [loadChoice, 'Where(bucket => slice.Priorities.GetBucket(bucket).Count > 0)', 'Where(bucket => true)'],
+  // ---- Kinds without a list of the window's type are offered in the window of a special list.
+  M45: [loadChoice, '.Where(slice => GetList(slice, list) is { Count: > 0 })', ''],
+  // ---- One option is a choice too: the button presses.
+  M46: [loadRow, 'Labels.Count > 1', 'Labels.Count >= 1'],
+  // ---- «Load» in the question with the rows loads nothing.
+  M47: [confirmLoad, 'ASMKeys.LoadPreset.Translate(), confirmed,', 'ASMKeys.LoadPreset.Translate(), null,'],
+  // ---- The cross does not close the question with the rows.
+  M48: [confirmLoad, 'doCloseX = true;', 'doCloseX = false;'],
+  // ---- The window is not made taller for its rows.
+  M49: [confirmLoad, 'choice.Rows.Count * UIConstants.ButtonHeight + ', ''],
+  // ---- The window of a kind offers no choice for an All preset.
+  M50: [kindBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForKind(', 'false ? PresetLoadChoice.ForKind('],
+  // ---- The window of a list offers no choice for a Kind preset.
+  M51: [priorityBrowser, 'PresetScope.Kind ? PresetLoadChoice.ForPriorityListOfKind(', 'PresetScope.Kind && false ? PresetLoadChoice.ForPriorityListOfKind('],
+  // ---- The window of a list offers no choice for an All preset.
+  M52: [priorityBrowser, 'PresetScope.All ? PresetLoadChoice.ForPriorityList(', 'PresetScope.All && false ? PresetLoadChoice.ForPriorityList('],
+  // ---- The window of a special list offers no choice for an All preset.
+  M53: [specialBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(', 'false ? PresetLoadChoice.ForSpecialList('],
+  // ---- Slices of an All preset that name no kind are offered all the same (an empty label and option).
+  M54: [loadChoice, '.Where(slice => HasKindName(slice.AnimalDefName))', ''],
+  // ---- The menu of a row is built once and kept: it is not built anew at every asking.
+  M55: [loadRow, 'menuOptions ??=', 'menuOptions =']
 };
 
 if (root && id === '--list') {

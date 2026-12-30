@@ -26,6 +26,10 @@ FILES=(
   "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Models/PresetEntry.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/PresetRepository.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/PresetLoadChoice.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/PresetLoadRow.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_ConfirmPresetLoad.cs"
 )
 caught=0
 survived=0

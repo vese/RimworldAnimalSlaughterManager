@@ -112,6 +112,15 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>Applies the preset; false = the preset had no usable slice for this target.</summary>
     protected abstract bool Apply(PresetEntry entry);
 
+    /// <summary>The rows of the choice of the load source for a preset of a broader scope than the window's own — the
+    /// slice of it the Load applies; null = no choice (the preset of the window's own scope, or nothing to choose from).
+    /// The question asks with the rows when there are any.</summary>
+    protected virtual PresetLoadChoice? GetLoadChoice(PresetEntry entry) => null;
+
+    /// <summary>Applies the preset's slice of the chosen source; false = the preset had no usable slice there. The base
+    /// applies the preset whole: a window of the broadest scope needs no source.</summary>
+    protected virtual bool ApplyFrom(PresetEntry entry, PresetLoadSource source) => Apply(entry);
+
     /// <summary>Whether the preset can apply to this window's target at all; the ones that cannot are not
     /// listed.</summary>
     protected virtual bool CanApply(PresetEntry entry) => true;
@@ -172,11 +181,11 @@ public abstract class Dialog_PresetBrowser : MapWindow
         Messages.Message(string.Format(ASMKeys.PresetOverwritten.Translate(), e.name), MessageTypeDefOf.TaskCompletion, false);
     }
 
-    /// <summary>Applies the preset, then reads the folders again — an apply is one of the moments the list is
-    /// re-read. False = the preset had no usable slice for this target.</summary>
-    private bool ApplyAndReload(PresetEntry entry)
+    /// <summary>Applies the preset — the slice of the source when the Load chose one —, then reads the folders again —
+    /// an apply is one of the moments the list is re-read. False = the preset had no usable slice for this target.</summary>
+    private bool ApplyAndReload(PresetEntry entry, PresetLoadSource? source)
     {
-        var applied = Apply(entry);
+        var applied = source == null ? Apply(entry) : ApplyFrom(entry, source);
 
         ReloadEntries();
 
@@ -186,15 +195,28 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>The row's Load, as the row's other questions (overwrite, delete): asks first — the game's message box
     /// with «Load» and «No» — and only the confirming loads the preset. A refusal — «No», Esc, the cross — changes
     /// nothing: the preset is not applied, the folders are not read again, nothing is reported. Enter does nothing,
-    /// as the game's decision boxes without an action of their own.</summary>
+    /// as the game's decision boxes without an action of their own. A preset of a broader scope asks with the rows
+    /// of the choice of its source (GetLoadChoice): the same box of the game, the rows under its text.</summary>
     private void AskLoad(PresetEntry entry)
     {
+        var text = GetConfirmLoadText(entry);
+
         // The box of the game with «Load» and «No»; the last argument is Esc's own action — empty, so that Esc closes
         // the question as a refusal, as it closes the game's own confirmations.
-        var question = new Dialog_MessageBox(GetConfirmLoadText(entry),
-            ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry),
-            ASMKeys.No.Translate(), null, null, false, null, delegate { })
-        { doCloseX = true };
+        Dialog_MessageBox question;
+
+        if (GetLoadChoice(entry) is { } choice)
+        {
+            // The source is read when the question is confirmed, not when it is asked: the rows are the player's until then.
+            question = new Dialog_ConfirmPresetLoad(text, choice, () => LoadEntry(entry, choice.Source));
+        }
+        else
+        {
+            question = new Dialog_MessageBox(text,
+                ASMKeys.LoadPreset.Translate(), () => LoadEntry(entry, null),
+                ASMKeys.No.Translate(), null, null, false, null, delegate { })
+            { doCloseX = true };
+        }
 
         // The question is the window's while it is up: it leaves with the window (PreClose).
         loadQuestion = question;
@@ -215,14 +237,14 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>The confirmed load: applies the preset, reads the folders again and reports — «Preset loaded», or the
     /// no-slice message when the preset had no usable slice for this target. A question that outlived the window
     /// (the window is not on the stack) loads nothing: no target is left that the player sees.</summary>
-    private void LoadEntry(PresetEntry entry)
+    private void LoadEntry(PresetEntry entry, PresetLoadSource? source)
     {
         if (!IsOnStack())
         {
             return;
         }
 
-        if (ApplyAndReload(entry))
+        if (ApplyAndReload(entry, source))
         {
             Messages.Message(string.Format(ASMKeys.PresetLoaded.Translate(), entry.name), MessageTypeDefOf.TaskCompletion, false);
         }
