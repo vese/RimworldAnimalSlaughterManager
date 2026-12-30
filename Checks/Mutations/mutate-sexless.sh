@@ -23,6 +23,8 @@ FILES=(
   "$C/Settings/KindSettings/KindPrioritySettings/KindPrioritySettings.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/RuleBuckets.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/PriorityRuleSet.cs"
+  # 30.12.2026 (ASM-0017): G8 and G9 break the general priority list — the file is backed up and restored with the rest.
+  "$C/Settings/KindSettings/KindPrioritySettings/GeneralPriorityList.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/Presets/PrioritySettingsPreset.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/PregnancyPriorityRule.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/PregnancyRuleOptionsSource.cs"

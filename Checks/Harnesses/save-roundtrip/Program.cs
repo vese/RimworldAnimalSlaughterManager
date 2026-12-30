@@ -163,5 +163,61 @@ foreach (var type in ruleTypes)
     }
 }
 
+
+// Rule: Общий список приоритетов (save-compatibility.md) — the kind's general priority list in the save tree and back.
+Console.WriteLine("the general priority list of a kind");
+string TellOrder(KindPrioritySettings settings) => string.Join(",", settings.general.GetDisplayOrder(settings, null).Select(e => $"{e.bucket}:{e.rule.GetType().Name}"));
+
+var ordered = new KindPrioritySettings();
+var orderedRules = new List<BasePriorityRule>();
+
+foreach (var type in ruleTypes.Where(t => t.IsSubclassOf(typeof(BasePriorityRule))))
+{
+    var rule = (BasePriorityRule)Activator.CreateInstance(type)!;
+
+    foreach (var field in FieldsOf(type))
+    {
+        field.SetValue(rule, AgainstDefault(field, field.GetValue(rule)));
+    }
+
+    ordered.Add(type.Name.StartsWith("Pregnancy", StringComparison.Ordinal) ? RuleBucket.AdultFemale : RuleBucket.AdultMale, rule);
+    orderedRules.Add(rule);
+}
+
+ordered.general.Move(orderedRules.Count - 1, 0, ordered, null);
+var orderedTree = ScribeTree.Save(ordered.ExposeData);
+var savedOrder = TellOrder(ordered);
+checks++;
+var written = orderedTree.OuterXml.Contains("<generalCustomized>") && orderedTree.OuterXml.Contains("<generalPriority>");
+Console.WriteLine($"{(written ? "ok  " : "FAIL")} Общий список приоритетов: the set order is written — generalCustomized and generalPriority");
+failures += written ? 0 : 1;
+var readBack = new KindPrioritySettings();
+ScribeTree.Load(orderedTree, readBack.ExposeData);
+ScribeTree.PostLoadInit(readBack.ExposeData);
+checks++;
+var orderSame = readBack.HasGeneralOrder && TellOrder(readBack) == savedOrder;
+Console.WriteLine($"{(orderSame ? "ok  " : "FAIL")} Общий список приоритетов: read back — the orderSame order and the flag, {orderedRules.Count} rules of {orderedRules.Count} types");
+Console.WriteLine($"      saved {savedOrder}");
+Console.WriteLine($"      readBack {TellOrder(readBack)}");
+failures += orderSame ? 0 : 1;
+// A rule that did not come through the load — its row goes, the rest keep the order.
+var gone = readBack.general.GetDisplayOrder(readBack, null)[1].rule;
+readBack.ruleSets.Values.First(set => set.rules.Contains(gone)).rules.Remove(gone);
+var rest = TellOrder(readBack);
+checks++;
+var kept = rest == string.Join(",", savedOrder.Split(',').Where(part => !part.EndsWith(":" + gone.GetType().Name, StringComparison.Ordinal))) && readBack.HasGeneralOrder;
+Console.WriteLine($"{(kept ? "ok  " : "FAIL")} Общий список приоритетов: a rule gone after the load takes its row along, the others keep the order");
+failures += kept ? 0 : 1;
+// A tree without the nodes — a save from savedOrder the list: no order set.
+var plain = new KindPrioritySettings();
+plain.Add(RuleBucket.AdultMale, new BondPriorityRule());
+var plainTree = ScribeTree.Save(plain.ExposeData);
+var freshRead = new KindPrioritySettings();
+ScribeTree.Load(plainTree, freshRead.ExposeData);
+ScribeTree.PostLoadInit(freshRead.ExposeData);
+checks++;
+var unset = !freshRead.HasGeneralOrder && !plainTree.OuterXml.Contains("generalCustomized") && !plainTree.OuterXml.Contains("generalPriority");
+Console.WriteLine($"{(unset ? "ok  " : "FAIL")} Общий список приоритетов: a tree without the nodes writes none and reads as no order set");
+failures += unset ? 0 : 1;
 Console.WriteLine($"{checks} fields, {failures} lost");
 return failures;

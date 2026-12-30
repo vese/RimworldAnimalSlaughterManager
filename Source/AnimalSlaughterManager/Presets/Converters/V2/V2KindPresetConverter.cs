@@ -38,7 +38,9 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
         PriorityRulesAdultSexless = ToFileRulesOrNull(model.Priorities.PriorityRulesAdultSexless),
         PriorityRulesYoungSexless = ToFileRulesOrNull(model.Priorities.PriorityRulesYoungSexless),
         ProtectRules = ToFileSpecialRules(model.ProtectRules),
-        ForceCullRules = ToFileSpecialRules(model.ForceCullRules)
+        ForceCullRules = ToFileSpecialRules(model.ForceCullRules),
+        GeneralCustomized = model.Priorities.GeneralCustomized ? true : null,
+        GeneralPriority = ToFileGeneral(model.Priorities.GeneralPriority)
     };
 
     internal static KindPreset ToModel(V2KindPreset content)
@@ -62,7 +64,9 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
                 PriorityRulesAdultFemale = ToDtoRules(content.PriorityRulesAdultFemale),
                 PriorityRulesYoungFemale = ToDtoRules(content.PriorityRulesYoungFemale),
                 PriorityRulesAdultSexless = ToDtoRules(content.PriorityRulesAdultSexless ?? []),
-                PriorityRulesYoungSexless = ToDtoRules(content.PriorityRulesYoungSexless ?? [])
+                PriorityRulesYoungSexless = ToDtoRules(content.PriorityRulesYoungSexless ?? []),
+                GeneralCustomized = content.GeneralCustomized ?? false,
+                GeneralPriority = ToDtoGeneral(content.GeneralPriority)
             },
             ProtectRules = ToDtoSpecialRules(content.ProtectRules),
             ForceCullRules = ToDtoSpecialRules(content.ForceCullRules)
@@ -85,4 +89,40 @@ public class V2KindPresetConverter : IV2PresetConverter<KindPreset>
 
     private static List<BaseSpecialRulePreset> ToDtoSpecialRules(List<V2SpecialRulePreset> rules) =>
         [.. rules.Select(V2RuleConversion.ToModel).OfType<BaseSpecialRulePreset>()];
+
+    // The general priority list for the file: no element when the order was not set or a row's rule has no file model.
+    private static List<V2GeneralPriorityEntry>? ToFileGeneral(List<GeneralPriorityEntryPreset> entries)
+    {
+        var file = new List<V2GeneralPriorityEntry>(entries.Count);
+
+        foreach (var entry in entries)
+        {
+            if (V2RuleConversion.ToFile(entry.Rule) is { } rule)
+            {
+                file.Add(new V2GeneralPriorityEntry { Bucket = entry.Bucket, Rule = rule });
+            }
+        }
+
+        return file.Count == 0 ? null : file;
+    }
+
+    private static List<GeneralPriorityEntryPreset> ToDtoGeneral(List<V2GeneralPriorityEntry>? entries)
+    {
+        var dto = new List<GeneralPriorityEntryPreset>(entries?.Count ?? 0);
+
+        if (entries is null)
+        {
+            return dto;
+        }
+
+        foreach (var entry in entries)
+        {
+            if (V2RuleConversion.ToModel(entry.Rule) is { } rule)
+            {
+                dto.Add(new GeneralPriorityEntryPreset { Bucket = entry.Bucket, Rule = rule });
+            }
+        }
+
+        return dto;
+    }
 }

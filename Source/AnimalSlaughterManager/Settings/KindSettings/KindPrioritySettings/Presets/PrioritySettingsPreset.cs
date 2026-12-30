@@ -13,6 +13,11 @@ public class PrioritySettingsPreset
     public List<BasePriorityRulePreset> PriorityRulesAdultSexless { get; set; } = [];
     public List<BasePriorityRulePreset> PriorityRulesYoungSexless { get; set; } = [];
 
+    // The kind's general priority list: whether its order was set, and its rows — the bucket and the rule's
+    // preset — in that order; no rows when it was not.
+    public bool GeneralCustomized { get; set; }
+    public List<GeneralPriorityEntryPreset> GeneralPriority { get; set; } = [];
+
     public List<BasePriorityRulePreset> GetBucket(RuleBucket bucket) => bucket switch
     {
         RuleBucket.AdultMale => PriorityRulesAdultMale,

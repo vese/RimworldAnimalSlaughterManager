@@ -10,9 +10,10 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
 {
     private const int ListsCountInRow = 2;
 
-    // The kind's buckets — four, or two for a kind without a sex — and the rows their lists take.
+    // The kind's buckets — four, or two for a kind without a sex — and the rows their lists take; the general
+    // priority list takes a row of its own below them.
     private IReadOnlyList<RuleBucket> Buckets => KindPrioritySettings.GetBuckets(animalDef);
-    private float ListsRowsCount => Mathf.Ceil(Buckets.Count / (float)ListsCountInRow);
+    private float ListsRowsCount => Mathf.Ceil(Buckets.Count / (float)ListsCountInRow) + 1;
     private float ListsRowsGapYSum => (ListsRowsCount - 1) * 2 * UIConstants.GapY;
 
     private static List<BasePriorityRule>? clipboard;
@@ -31,6 +32,9 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
     private readonly PreferenceSettingsEditor preferenceSettingsPanel = new(settings.preferenceSettings, settings.preferenceSettings.Set, ASMKeys.PriorityHelp, animalDef);
 
     private readonly List<ReorderableListState> listsStates = [.. KindPrioritySettings.GetBuckets(animalDef).Select(x => new ReorderableListState())];
+
+    private readonly ReorderableListState generalListState = new();
+    private IReadOnlyList<GeneralPriorityEntry> displayOrder = [];
 
     protected override void DrawTabContent(float x, float y, float width, float contentHeight, KindSettings _settings, ISettingsProvider _comp, ThingDef _animalDef)
     {
@@ -81,10 +85,21 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
             }
         }
 
+        // The vertical dividers part the buckets' columns alone; the general priority list below them takes the whole width.
+        var gridBottom = top + listHeight;
+
         for (var column = 1; column < ListsCountInRow; column++)
         {
-            DrawVerticalDivider(x + column * (listWidth + gapBetweenLists) - UIConstants.GapX, verticalDividerTop, contentHeight);
+            DrawVerticalDivider(x + column * (listWidth + gapBetweenLists) - UIConstants.GapX, verticalDividerTop, gridBottom - verticalDividerTop);
         }
+
+        top = gridBottom + UIConstants.GapY;
+
+        DrawDivider(x, top, width);
+
+        top += UIConstants.GapY;
+
+        DrawGeneralSection(x, top, width, contentHeight - (top - y));
     }
 
     private void DrawRuleSection(float x, float y, float listWidth, float listHeight, TaggedString title,
@@ -218,6 +233,118 @@ public class KindSlaughterPrioritiesTab(ThingDef animalDef, KindSettings setting
         Text.Anchor = anchor;
 
         return height;
+    }
+
+    // The general priority list: the title with its tip and the «Default order» button — on while the order is
+    // set —, then the rows: one per rule of the kind's lists, dragged into the order the total limit goes by.
+    private void DrawGeneralSection(float x, float y, float width, float height)
+    {
+        var general = settings.prioritySettings.general;
+
+        // The rows follow the lists as they are by now — a header button above may have changed them.
+        displayOrder = general.GetDisplayOrder(settings.prioritySettings, animalDef);
+
+        var top = y;
+        var color = GUI.color;
+        GUI.color = Color.white;
+
+        (var titleWidth, var headerHeight) = DrawRuleSectionHeaderTitle(x, y, ASMKeys.GeneralPriorityTitle.Translate());
+
+        TooltipHandler.TipRegion(new Rect(x, y, titleWidth, headerHeight), ASMKeys.GeneralPriorityTip.Translate());
+
+        DrawDefaultOrderButton(x + titleWidth + UIConstants.GapX, y, headerHeight, general);
+
+        GUI.color = color;
+        top += headerHeight + UIConstants.GapY;
+
+        ReorderableList.Draw(x, top, width, height - (top - y), displayOrder.Count, generalListState,
+            (from, to) => general.Move(from, to, settings.prioritySettings, animalDef),
+            DrawGeneralRow);
+    }
+
+    // «Default order» drops the player's order; on only while there is one.
+    private void DrawDefaultOrderButton(float x, float y, float headerHeight, GeneralPriorityList general)
+    {
+        var color = GUI.color;
+        var font = Text.Font;
+        var anchor = Text.Anchor;
+        GUI.color = Color.white;
+        Text.Font = GameFont.Small;
+        Text.Anchor = TextAnchor.MiddleLeft;
+
+        var buttonText = ASMKeys.GeneralPriorityDefaultOrder.Translate();
+        var buttonWidth = Mathf.Max(UIConstants.ButtonMinWidth, Text.CalcSize(buttonText).x + UIConstants.ButtonPaddingX);
+        var buttonRect = new Rect(x, y + (headerHeight - UIConstants.ButtonHeight) / 2f, buttonWidth, UIConstants.ButtonHeight);
+
+        GUI.enabled = general.IsCustomized;
+
+        if (Widgets.ButtonText(buttonRect, buttonText))
+        {
+            general.ResetOrder();
+        }
+
+        GUI.enabled = true;
+
+        TooltipHandler.TipRegion(buttonRect, ASMKeys.GeneralPriorityDefaultOrderTip.Translate());
+
+        GUI.color = color;
+        Text.Font = font;
+        Text.Anchor = anchor;
+    }
+
+    // A row of the general priority list: the grip, the rule's label in the rule's color, the bucket's title at the
+    // right. Its tip names the bucket, then through a blank line what the rule tells of itself.
+    private void DrawGeneralRow(Rect row, int index)
+    {
+        // A button of an earlier frame may have changed the lists: the row is gone with the order it was drawn for.
+        if (index >= displayOrder.Count)
+        {
+            return;
+        }
+
+        var entry = displayOrder[index];
+        var bucketTitle = KindPrioritySettings.GetTitle(animalDef, entry.bucket).Resolve();
+
+        var left = row.x;
+        left += ReorderableList.DrawGrip(left, row.y, row.height);
+        left += UIConstants.GapX;
+
+        var color = GUI.color;
+        var font = Text.Font;
+        var anchor = Text.Anchor;
+        var wrap = Text.WordWrap;
+        Text.Font = GameFont.Small;
+        Text.WordWrap = false;
+        GUI.color = Color.white;
+
+        Text.Anchor = TextAnchor.MiddleRight;
+        var titleWidth = Text.CalcSize(bucketTitle).x;
+        var titleRect = new Rect(row.xMax - ReorderableList.RowPaddingX - titleWidth, row.y, titleWidth, row.height);
+        Widgets.Label(titleRect, bucketTitle);
+
+        Text.Anchor = TextAnchor.MiddleLeft;
+        var labelRect = new Rect(left, row.y, titleRect.x - UIConstants.GapX - left, row.height);
+        // The label alone takes the rule's color, as in the row of its own list.
+        GUI.color = entry.rule.LabelColor;
+        Widgets.Label(labelRect, entry.rule.Label);
+        GUI.color = color;
+
+        Text.Font = font;
+        Text.Anchor = anchor;
+        Text.WordWrap = wrap;
+
+        TooltipHandler.TipRegion(row, GetGeneralRowTip(entry.rule, bucketTitle));
+    }
+
+    /// <summary>The general row's tip: the bucket it stands for, then through a blank line what the rule tells of
+    /// itself (<see cref="BasePriorityRule.GetInfoTip"/>); the bucket alone when the rule has nothing to tell.</summary>
+    private static string GetGeneralRowTip(BasePriorityRule rule, string bucketTitle)
+    {
+        string tip = string.Format(ASMKeys.GeneralPriorityRowTip.Translate(), bucketTitle);
+        // The line breaks of the rule's own text are the game's, as in the row of its list (GetLabelTip).
+        string? info = rule.GetInfoTip();
+
+        return info is not { Length: > 0 } ? tip : tip + "\n\n" + info.Replace("\r\n", "\n");
     }
 
     // The problems are taken here, not higher up: by now a header button of the same section (paste, clear) may

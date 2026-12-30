@@ -56,6 +56,15 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
     private bool loadedBeforeSexlessBuckets;
 
     /// <summary>
+    /// The kind's general priority list: a row per rule of every list of the kind, in the order the player dragged
+    /// them to; the total limit ranks by it once the order is set (GeneralPriorityList).
+    /// </summary>
+    public GeneralPriorityList general = new();
+
+    /// <summary>True while the player has set the order of the general priority list and the kind still has rules: the total limit ranks by it.</summary>
+    public bool HasGeneralOrder { get { general.Sync(this); return general.IsCustomized; } }
+
+    /// <summary>
     /// The map these settings belong to, when they are a map's: handed down by the kind's settings
     /// (KindSettings.HandDownMap);
     /// a list moved or dropped after a save is read is named in the log with it (LogHelper).
@@ -200,6 +209,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         {
             ruleSet.Reset();
         }
+
+        general.Reset();
     }
 
     /// <summary>A preset with no kind given fills every bucket.</summary>
@@ -212,6 +223,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         {
             FromPreset(preset.GetBucket(bucket), bucket, kind);
         }
+
+        general.FromPreset(this, preset.GeneralPriority, preset.GeneralCustomized);
     }
 
     /// <summary>
@@ -236,6 +249,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
         {
             preset.SetBucket(bucket, ToPreset(bucket));
         }
+
+        general.ToPreset(this, preset, kind);
 
         return preset;
     }
@@ -286,6 +301,8 @@ public class KindPrioritySettings : IPresettable<PrioritySettingsPreset>
             Scribe_Collections.Look(ref ruleSets[RuleBucket.AdultSexless].rules, "priorityAdultSexless", LookMode.Deep);
             Scribe_Collections.Look(ref ruleSets[RuleBucket.YoungSexless].rules, "priorityYoungSexless", LookMode.Deep);
         }
+
+        general.ExposeData(this);
 
         if (Scribe.mode == LoadSaveMode.LoadingVars)
         {
