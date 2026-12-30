@@ -1550,6 +1550,46 @@ foreach (var methodHandle in metadata.MethodDefinitions)
 
 Check("the keys that leave a method untranslated — these carriers and no others", string.Join("\n", carriers), carriersListed);
 
+
+// Rule: Порядок по общему списку (slaughter-list.md), Общий список приоритетов (kind-settings.md) — the general priority
+// list through the whole build: a kind with sexes, a rule in two buckets; a kind without a sex; an animal the kind has a
+// sex for.
+Console.WriteLine("the general priority list through the build");
+var generalSettings = new SlaughterSettings();
+var generalLists = Lists(generalSettings, cow);
+generalLists.Add(RuleBucket.AdultMale, new BondPriorityRule { has = true });
+generalLists.Add(RuleBucket.AdultFemale, new BondPriorityRule { has = true });
+var generalHerd = new List<Pawn> { Animal(cow, "M4", Gender.Male, true, 4f, bonds: 1), Animal(cow, "F9", Gender.Female, true, 9f, bonds: 1) };
+Check("Порядок по общему списку | the order not set: equal ranks, the older female is culled — as before", Run(generalHerd, generalSettings, Config(cow, total: 1, bonded: true)), "F9");
+Check("Общий список приоритетов | the derived order: the males' rule first — the buckets' order", string.Join(",", generalLists.general.GetDisplayOrder(generalLists, cow).Select(e => e.bucket)), "AdultMale,AdultFemale");
+generalLists.general.Move(1, 0, generalLists, cow);
+Check("Порядок по общему списку | the order set, the females' rule above: the male is culled, the female stays", Run(generalHerd, generalSettings, Config(cow, total: 1, bonded: true)), "M4");
+var generalBreakdown = Build(generalHerd, generalSettings, true, Config(cow, total: 1, bonded: true)).Text;
+Check("Расклад выбора | the kind's line is followed by the general list: the rules with their buckets",
+    Regex.IsMatch(generalBreakdown, @"general priority list: 2 rules — \S+ \(adult females\), \S+ \(adult males\)"), true);
+Check("Расклад выбора | the animal's line numbers its rule by the general list", generalBreakdown.Contains("M4 (males) — rank 0.5 (rule 2 of 2);"), true);
+
+// A kind without a sex: the rows of its two buckets alone — the males' list is dropped by FitBuckets, its row goes with
+// it; an animal the kind has a sex for has no rule: behind the last row.
+var sexlessSettings = new SlaughterSettings();
+var sexlessLists = Lists(sexlessSettings, lumen);
+sexlessLists.Add(RuleBucket.AdultMale, new BondPriorityRule { has = true });
+sexlessLists.Add(RuleBucket.AdultSexless, new BondPriorityRule { has = true });
+sexlessLists.Add(RuleBucket.YoungSexless, new BondPriorityRule { has = true });
+Check("Общий список приоритетов | a kind without a sex: the rows of its two buckets come before the males' one", string.Join(",", sexlessLists.general.GetDisplayOrder(sexlessLists, lumen).Select(e => e.bucket)), "AdultSexless,YoungSexless,AdultMale");
+sexlessLists.FitBuckets(lumen);
+Check("Общий список приоритетов | after FitBuckets the males' row is gone with its list", string.Join(",", sexlessLists.general.GetDisplayOrder(sexlessLists, lumen).Select(e => e.bucket)), "AdultSexless,YoungSexless");
+var mixedHerd = LumenHerd();
+mixedHerd[1].relations.Counts[bond] = 1;
+mixedHerd[3].relations.Counts[bond] = 1;
+mixedHerd.Add(Animal(lumen, "F6", Gender.Female, true, 6f));
+Check("Порядок по общему списку | the order not set: the animal the kind has a sex for is culled with the rule-less ones, the bonded stay", Run(mixedHerd, sexlessSettings, Config(lumen, total: 1, bonded: true)), "F6, A5, A1, Y05, Y02, A3");
+sexlessLists.general.Move(0, 1, sexlessLists, lumen);
+sexlessLists.general.Move(0, 1, sexlessLists, lumen);
+Check("Порядок по общему списку | the order [adults above young]: the bonded young is culled before the bonded adult", Run(mixedHerd, sexlessSettings, Config(lumen, total: 1, bonded: true)), "F6, A5, A1, Y05, Y02, Y09");
+var mixedBreakdown = Build(mixedHerd, sexlessSettings, true, Config(lumen, total: 1, bonded: true)).Text;
+Check("Расклад выбора | the animal the kind has a sex for — rank 1 (no rule), behind the last row", mixedBreakdown.Contains("F6 — rank 1 (no rule);"), true);
+Check("Расклад выбора | the general list names the kind's two buckets", Regex.IsMatch(mixedBreakdown, @"general priority list: 2 rules — \S+ \(sexless\), \S+ \(sexless young\)"), true);
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 

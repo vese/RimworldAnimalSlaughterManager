@@ -253,6 +253,9 @@ const mutations = {
   M134: [engine, 'config?.animal != null && KindSexHelper.IsSexless(config.animal)', 'KindSexHelper.IsSexless(config.animal)'],
   // The patch asks of the mod's settings alone again — the gate is not asked.
   M135: [patch, '!SlaughterListBuilder.ReplacesGameList(comp.settings, __instance)', '!comp.settings.AnyCustomization'],
+  // ASM-0017: the general priority list of a kind — a row whose rule is gone stays; a new rule gets no row.
+  G8: [core + 'Settings/KindSettings/KindPrioritySettings/GeneralPriorityList.cs', 'var rule = IsLiveIn(owner, entry.bucket, entry.rule) && !taken.Contains(entry.rule) ? entry.rule : FindFree(owner, entry.bucket, entry.rule, taken);', 'var rule = IsLiveIn(owner, entry.bucket, entry.rule) && !taken.Contains(entry.rule) ? entry.rule : FindFree(owner, entry.bucket, entry.rule, taken) ?? entry.rule;'],
+  G9: [core + 'Settings/KindSettings/KindPrioritySettings/GeneralPriorityList.cs', 'entries.Add(new GeneralPriorityEntry { bucket = bucket, rule = rule });', '// (the row is not added)'],
 };
 
 if (root && id === '--list') {

@@ -730,5 +730,51 @@ catch
     // The tables' own files under the temp folder: nothing to do when one stays.
 }
 
+
+// Rule: Kind, Дополнение невыпущенной версии — the general priority list of a kind: in the preset and the file and back,
+// applied to a kind; a preset without it; a row whose rule was left out; a list preset rebuilding the rows of its bucket.
+Console.WriteLine("Kind: the general priority list");
+Directory.CreateDirectory(files);
+string TellGeneral(KindPreset preset) => $"{preset.Priorities.GeneralCustomized}|{string.Join(",", preset.Priorities.GeneralPriority.Select(e => $"{e.Bucket}={Tell(e.Rule)}"))}";
+string TellOrder(KindSettings kind) => $"{kind.prioritySettings.HasGeneralOrder}|{string.Join(",", kind.prioritySettings.general.GetDisplayOrder(kind.prioritySettings, cow).Select(e => $"{e.bucket}={e.rule.GetType().Name}"))}";
+var ordered = new ASM_MapComp(new Map()).settings.GetKindSettings(cow);
+ordered.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule { has = true });
+ordered.prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule());
+ordered.prioritySettings.general.Move(1, 0, ordered.prioritySettings, cow);
+Check($"{KindRule}: общий порядок — ToPreset несёт признак и строки (корзина, правило) в порядке списка", TellGeneral(ordered.ToPreset(cow)), "True|AdultFemale=Pregnancy:True,AdultMale=Bond");
+var orderedFile = new V2KindPresetConverter().ToFile(ordered.ToPreset(cow), PresetScope.Kind);
+var orderedContent = Content(orderedFile);
+Check($"{KindRule}: общий порядок — файл: GeneralCustomized и GeneralPriority из Entry с атрибутом Bucket и вложенным Rule",
+    $"{(string?)orderedContent.Element("GeneralCustomized")}|{string.Join(",", orderedContent.Element("GeneralPriority")!.Elements("Entry").Select(e => $"{(string?)e.Attribute("Bucket")}={(string?)e.Element("Rule")!.Attribute(XNamespace.Get("http://www.w3.org/2001/XMLSchema-instance") + "type")}"))}",
+    "true|AdultFemale=Pregnancy,AdultMale=Bond");
+Check($"{KindRule}: общий порядок — читается тем же конвертером", TellGeneral(new V2KindPresetConverter().ToModel(orderedFile)!), "True|AdultFemale=Pregnancy:True,AdultMale=Bond");
+var orderedBack = PresetRepository.ReadKindSettings(Entry("ordered kind", PresetSerializer.Serialize(orderedFile), PresetScope.Kind), cow)!;
+var orderedTarget = new ASM_MapComp(new Map()).settings.GetKindSettings(cow);
+orderedTarget.FromPreset(orderedBack, cow);
+Check($"{KindRule}: общий порядок — применён к виду: порядок задан, строки нашли правила своих корзин по IsDuplicate", TellOrder(orderedTarget), "True|AdultFemale=PregnancyPriorityRule,AdultMale=BondPriorityRule");
+var plain = new ASM_MapComp(new Map()).settings.GetKindSettings(cow);
+plain.prioritySettings.Add(RuleBucket.AdultMale, new BondPriorityRule());
+Check($"{KindRule}: общий порядок не задан — ToPreset без строк, файл без элементов", (TellGeneral(plain.ToPreset(cow)), Content(new V2KindPresetConverter().ToFile(plain.ToPreset(cow), PresetScope.Kind)).Element("GeneralPriority") is null), ("False|", true));
+var plainBack = PresetRepository.ReadKindSettings(Entry("plain kind", kindText, PresetScope.Kind), cow)!;
+Check($"{KindRule}: файл без элементов читается с незаданным порядком", plainBack.Priorities.GeneralCustomized, false);
+orderedTarget.FromPreset(plainBack, cow);
+Check($"{KindRule}: пресет без общего порядка применяет вид с незаданным порядком — применение заменяет и его", orderedTarget.prioritySettings.HasGeneralOrder, false);
+var skippedSlice = new KindPreset
+{
+    AnimalDefName = "Cow",
+    Priorities = new PrioritySettingsPreset
+    {
+        PriorityRulesAdultMale = [new PregnancyRulePreset(), new BondRulePreset { Has = true }],
+        GeneralCustomized = true,
+        GeneralPriority = [new GeneralPriorityEntryPreset { Bucket = RuleBucket.AdultMale, Rule = new PregnancyRulePreset() }, new GeneralPriorityEntryPreset { Bucket = RuleBucket.AdultMale, Rule = new BondRulePreset { Has = true } }]
+    }
+};
+var skippedTarget = new ASM_MapComp(new Map()).settings.GetKindSettings(cow);
+skippedTarget.FromPreset(skippedSlice, cow);
+Check($"{KindRule}: строка, чьё правило не прошло отбор (IsSuitableFor), пропущена — остальные держат порядок", TellOrder(skippedTarget), "True|AdultMale=BondPriorityRule");
+skippedTarget.prioritySettings.FromPreset([new BondRulePreset { Has = true }, new BondRulePreset { Has = false }], RuleBucket.AdultMale, cow);
+Check($"{KindRule}: пресет списка пересобирает строки этой корзины — то же правило в прежней строке, новое последней",
+    $"{skippedTarget.prioritySettings.HasGeneralOrder}|{string.Join(",", skippedTarget.prioritySettings.general.GetDisplayOrder(skippedTarget.prioritySettings, cow).Select(e => $"{e.rule.GetType().Name}:{((BondPriorityRule)e.rule).has}"))}",
+    "True|BondPriorityRule:True,BondPriorityRule:False");
 Console.WriteLine($"{checks} checks, {failures} mismatch(es)");
 return failures;

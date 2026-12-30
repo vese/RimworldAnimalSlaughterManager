@@ -95,6 +95,8 @@ const mutations = {
   // The mode of a gravship flight among the reset ones (ASM-0095): the asking forgets the mode; the reset leaves it as it was.
   M47: [modSettings, /\r?\n {8}\|\| gravshipSettingsMode != GravshipSettingsMode\.StayWithMap;/, ';'],
   M48: [modSettings, / {8}gravshipSettingsMode = GravshipSettingsMode\.StayWithMap;\r?\n/, ''],
+  // ASM-0017: the kind's reset leaves the order of the general priority list set.
+  G7: [core + 'Settings/KindSettings/KindPrioritySettings/KindPrioritySettings.cs', 'general.Reset();', ''],
 };
 
 if (root && id === '--list') {

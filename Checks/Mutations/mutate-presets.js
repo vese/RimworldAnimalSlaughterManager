@@ -70,7 +70,10 @@ const mutations = {
   // ---- Чтение версий: the age of the young females in main's file is renamed — the writer and the reader of the DTOs are broken
   // alike; the literal file of an earlier build stops giving that age. Red: the two literal checks of the same file — by the
   // version-1 converter of a kind and by the converter of all settings; its lists are still read.
-  M21: [legacyDto, 'public string? femaleYoungPref;', '[XmlElement("femaleYoungPrefOld")] public string? femaleYoungPref;']
+  M21: [legacyDto, 'public string? femaleYoungPref;', '[XmlElement("femaleYoungPrefOld")] public string? femaleYoungPref;'],
+  // ASM-0017: the kind's general priority list in the file — its rows not written; its flag read as never set.
+  G5: ['Source/AnimalSlaughterManager/Presets/Converters/V2/V2KindPresetConverter.cs', 'GeneralPriority = ToFileGeneral(model.Priorities.GeneralPriority)', 'GeneralPriority = null'],
+  G6: ['Source/AnimalSlaughterManager/Presets/Converters/V2/V2KindPresetConverter.cs', 'GeneralCustomized = content.GeneralCustomized ?? false,', 'GeneralCustomized = false,'],
 };
 if (root && id === '--list') {
   console.log(Object.keys(mutations).join(' '));
