@@ -97,9 +97,9 @@ const mutations = {
   M48: [modSettings, / {8}gravshipSettingsMode = GravshipSettingsMode\.StayWithMap;\r?\n/, ''],
   // The weights of the measurements of the slaughter signal among the reset ones (ASM-0106): a weight left as it was;
   // the asking forgets a weight; the reset does not tell the change tracker about a changed weight.
-  M49: [modSettings, / {8}signalWeightDiseases = 100;\r?\n/, ''],
-  M50: [modSettings, / {8}\|\| signalWeightGeneticTraits != 100\r?\n/, ''],
-  M51: [modSettings, 'if (useSignals != useSlaughterSignals || weights)', 'if (useSignals != useSlaughterSignals)'],
+  M49: [modSettings, / {8}weightsById\.Clear\(\);\r?\n(?= {8}gravshipSettingsMode)/, ''],
+  M50: [modSettings, / {8}\|\| HasSignalWeights\(\)\r?\n/, ''],
+  M51: [modSettings, 'if (useSignals != useSlaughterSignals || keptWeights)', 'if (useSignals != useSlaughterSignals)'],
 };
 
 if (root && id === '--list') {

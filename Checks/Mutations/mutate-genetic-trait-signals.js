@@ -24,7 +24,7 @@ const helper = 'Source/AnimalSlaughterManager/Slaughter/SlaughterSignalWeightsHe
 const cut = 'Math.Max(-1f, Math.Min(1f, value - 1f))';
 const mean = 'return weights == 0 ? 0f : sum / weights;';
 const sanitize = 'float.IsNaN(value) || float.IsInfinity(value) ? 0f : ';
-const failed = 'return (0f, type.Name, SlaughterSignalDimension.Other);';
+const failed = 'return (0f, type.Name, null);';
 const share = 'return count == 0 ? 0f : (good - bad) / (float)count;';
 
 const mutations = {
@@ -66,7 +66,7 @@ const mutations = {
   // data; nothing goes to the log; the fallback name is not the name of its type; the dimension of a source is not read, so
   // a source whose dimension fails is no failed source any longer.
   C1: [helper, mean, 'return sum;'],
-  C2: [core, 'parts.Add((SlaughterSignalDimension.Diseases, diseases));', ''],
+  C2: [core, 'parts.Add((SlaughterMeasurement.Diseases, diseases));', ''],
   C3: [helper, 'weights += weight;', 'weights += weight * (value == 0f ? 0 : 1);'],
   C4: [core, sanitize + 'Math.Max(-1f, Math.Min(1f, value)) + 0f;', sanitize + 'value;'],
   C5: [core, sanitize, ''],
@@ -74,10 +74,10 @@ const mutations = {
   C7: [core, 'float diseases = sick ? -1f : 0f;', 'float diseases = sick ? 0f : -1f;'],
   C8: [core, 'bool sick = pawn.health?.hediffSet?.AnyHediffMakesSickThought == true;', 'bool sick = false;'],
   C9: [core, failed, 'throw;'],
-  C10: [core, failed, 'return (-1f, type.Name, SlaughterSignalDimension.Other);'],
+  C10: [core, failed, 'return (-1f, type.Name, null);'],
   C11: [core, 'LogHelper.ErrorOnce(pawn.Map, $"The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());', '_ = exception;'],
-  C12: [core, failed, 'return (0f, "?", SlaughterSignalDimension.Other);'],
-  C19: [core, 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, source.Dimension);', 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, SlaughterSignalDimension.Other);'],
+  C12: [core, failed, 'return (0f, "?", null);'],
+  C19: [core, 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, source.Measurement);', 'return (GetSourceValue(source.GetSignals(pawn)), source.Name, null);'],
   // Added with the port into the tree (ASM-0116): a negative zero stays negative in the log line; an infinity is a value,
   // not no data; the parts are built even without describing the animal; without them the text is a missing string, not an
   // empty one; the parts are joined with a space, not a comma. The key of ErrorOnce — the full name of the source's type —

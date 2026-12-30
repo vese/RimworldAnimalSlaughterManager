@@ -154,10 +154,10 @@
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too; the diseases count always. On by default.</ASM.SettingUseSlaughterSignalsDesc>
-  <ASM.SettingSignalWeightTraits>Weight of Animal Traits System traits in the slaughter signal</ASM.SettingSignalWeightTraits>
-  <ASM.SettingSignalWeightTraitsDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightTraitsDesc>
-  <ASM.SettingSignalWeightGeneticTraits>Weight of genetic traits in the slaughter signal</ASM.SettingSignalWeightGeneticTraits>
-  <ASM.SettingSignalWeightGeneticTraitsDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightGeneticTraitsDesc>
+  <ASM.AtsSettingSignalWeight>Weight of Animal Traits System traits in the slaughter signal</ASM.AtsSettingSignalWeight>
+  <ASM.AtsSettingSignalWeightDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.AtsSettingSignalWeightDesc>
+  <ASM.AgSettingSignalWeight>Weight of genetic traits in the slaughter signal</ASM.AgSettingSignalWeight>
+  <ASM.AgSettingSignalWeightDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.AgSettingSignalWeightDesc>
   <ASM.SettingSignalWeightDiseases>Weight of diseases in the slaughter signal</ASM.SettingSignalWeightDiseases>
   <ASM.SettingSignalWeightDiseasesDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightDiseasesDesc>
   <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>

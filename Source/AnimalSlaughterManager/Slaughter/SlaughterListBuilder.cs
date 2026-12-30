@@ -351,7 +351,7 @@ public static class SlaughterListBuilder
         && !protectedPawns.Contains(pawn);
 
     // The pawn's slaughter tie-breaker signal: the weighted mean of the measurements, each from -1 to 1 — every
-    // registered source under its dimension and, last, the diseases (Specs/slaughter-list.md, «Значение болезней») — by
+    // registered source under its measurement and, last, the diseases (Specs/slaughter-list.md, «Значение болезней») — by
     // the weights of the mod's settings (SlaughterSignalWeightsHelper). A source without data or one that fails — 0, under
     // its weight; the sum of the weights 0 — the signal 0. The smaller signal is culled first. With
     // <paramref name="describe"/> the signal names every measurement's part of it, the weight behind a measurement whose
@@ -361,22 +361,22 @@ public static class SlaughterListBuilder
         IReadOnlyList<IPawnSlaughterSignals> sources,
         bool describe)
     {
-        var parts = new List<(SlaughterSignalDimension Dimension, float Value)>(sources.Count + 1);
+        var parts = new List<(SlaughterMeasurement? Measurement, float Value)>(sources.Count + 1);
         var lines = describe ? new List<string>() : null;
 
         foreach (var source in sources)
         {
-            var (value, name, dimension) = GetSourcePart(source, pawn);
-            parts.Add((dimension, value));
-            lines?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(dimension))}");
+            var (value, name, measurement) = GetSourcePart(source, pawn);
+            parts.Add((measurement, value));
+            lines?.Add($"{name} {value.ToString("0.00", CultureInfo.InvariantCulture)}{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(measurement))}");
         }
 
         // The diseases: the vanilla criterion, HediffSet.AnyHediffMakesSickThought — one hediff that makes the sick
         // thought is enough; the number and the severity of the hediffs are not counted.
         bool sick = pawn.health?.hediffSet?.AnyHediffMakesSickThought == true;
         float diseases = sick ? -1f : 0f;
-        parts.Add((SlaughterSignalDimension.Diseases, diseases));
-        lines?.Add($"diseases {diseases.ToString("0.00", CultureInfo.InvariantCulture)}{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Diseases))}");
+        parts.Add((SlaughterMeasurement.Diseases, diseases));
+        lines?.Add($"diseases {diseases.ToString("0.00", CultureInfo.InvariantCulture)}{SlaughterSignalWeightsHelper.DescribeWeight(SlaughterSignalWeightsHelper.GetWeight(SlaughterMeasurement.Diseases))}");
 
         return (SlaughterSignalWeightsHelper.GetSignal(parts), lines == null ? "" : string.Join(", ", lines));
     }
@@ -388,20 +388,20 @@ public static class SlaughterListBuilder
     // The source's part of the animal's signal: its value as the core counts it and the name the log line calls it by. A
     // source that fails on the call — throws, or is built against the former contract — is no data: 0 under the name of
     // its type, still one measurement of the mean, and the game's log gets a line per such type: a broken source does
-    // not break the slaughter list. The dimension is read in the same try: a source of the former contract, without the
-    // member, fails here like a source that throws and goes under the name of its type.
-    private static (float Value, string Name, SlaughterSignalDimension Dimension) GetSourcePart(IPawnSlaughterSignals source, Pawn pawn)
+    // not break the slaughter list. The measurement is read in the same try: a source of the former contract, without the
+    // member, fails here like a source that throws and goes under the name of its type, without a measurement.
+    private static (float Value, string Name, SlaughterMeasurement? Measurement) GetSourcePart(IPawnSlaughterSignals source, Pawn pawn)
     {
         try
         {
-            return (GetSourceValue(source.GetSignals(pawn)), source.Name, source.Dimension);
+            return (GetSourceValue(source.GetSignals(pawn)), source.Name, source.Measurement);
         }
         catch (Exception exception)
         {
             var type = source.GetType();
             string key = type.FullName ?? type.Name;
             LogHelper.ErrorOnce(pawn.Map, $"The slaughter signal source {type.Name} failed on {pawn}: {exception}", key.GetHashCode());
-            return (0f, type.Name, SlaughterSignalDimension.Other);
+            return (0f, type.Name, null);
         }
     }
 

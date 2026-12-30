@@ -4,14 +4,19 @@
 //    with makesSickThought) is −1 as the last measurement, a healthy one is 0, two hediffs making the sick thought are
 //    −1 too and hediffs that make none are 0 whatever their number — the number of the hediffs is not counted (their
 //    severity is not what the stand-in's hediff has: it stays for the game);
-//  «Веса измерений в настройках мода» — SlaughterSignalWeightsHelper: the weight of a dimension from the settings and its
-//    bounds, a third-party dimension and no settings at the default, the signal as the weighted mean (the ratio of the
-//    weights and not their sum, the weight 0, all the weights 0, a measurement without data), the snap to the step, the
-//    multiplier of the log line, what is measured; ASMSettings: the file (a default is not written, another weight is
-//    written and read, a file without the fields is 100 %), the reset returns 100 % and tells the change tracker once;
-//    the window of the mod's settings on the stand-ins Listing / Listing_Standard: one slider without sources — the
-//    diseases — with the value in its label and the tooltip, two with a registered source of the traits, a value queued on
-//    the slider comes back snapped to the step and tells the change tracker once, the same value does not.
+//  «Веса измерений в настройках мода» — SlaughterMeasurement: the diseases are the core's own measurement; a measurement
+//    defined outside the core — the harness's, as an integration brings its own next to its source — goes by its own weight
+//    and under its own label, in the mean and in the window; a source without a measurement, or one the core does not
+//    know, goes at the default weight and the calculation does not fail; SlaughterSignalWeightsHelper: the weight of a
+//    measurement from the settings and its bounds, no settings at the default, the signal as the weighted mean (the ratio
+//    of the weights and not their sum, the weight 0, all the weights 0, a measurement without data), what is measured and
+//    in what order the window draws it, the snap to the step, the multiplier of the log line; ASMSettings: the file (a
+//    default is not written, other weights are written as one line and read back, a file without the line is the default,
+//    a weight of a measurement no source brings now is read all the same, a damaged line), the reset returns the defaults
+//    and tells the change tracker once; the window of the mod's settings on the stand-ins Listing / Listing_Standard: one
+//    slider without sources — the diseases — with the value in its label and the tooltip, the slider of a measurement
+//    outside the core before it once its source is registered, once per measurement and in the order of the measurements;
+//    a value queued on a slider comes back snapped to the step and tells the change tracker once, the same value does not.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 using System.Globalization;
 using System.Reflection;
@@ -94,97 +99,123 @@ Same(diseasesRule, "a sick animal with a bad trait of the table: the two measure
     Shown(With("sick", 3f, flu), [new Source("traits", _ => -1f)]), "-1 | traits -1.00, diseases -1.00");
 Same(diseasesRule, "without describing the animal carries the signal and no text", Shown(With("sick", 3f, flu), none, describe: false), "-1 | ");
 
+// Two measurements defined outside the core, as an integration brings its own next to its source: an identifier, the keys
+// of the label and the tooltip of its slider, its place in the window. The core has no name for either.
+var third = new SlaughterMeasurement("third", "ASM.TestThirdWeight", "ASM.TestThirdWeightDesc", order: 5);
+var fourth = new SlaughterMeasurement("fourth", "ASM.TestFourthWeight", "ASM.TestFourthWeightDesc", order: 20);
+
 Console.WriteLine("--- Веса измерений в настройках мода: the helper");
 Check(weightsRule, "the constants: the default 100 %, the range 0…1000 %, the step 5 %",
     SlaughterSignalWeightsHelper.Default == 100 && SlaughterSignalWeightsHelper.Min == 0 && SlaughterSignalWeightsHelper.Max == 1000 && SlaughterSignalWeightsHelper.Step == 5);
+Check(weightsRule, "the diseases are the core's own measurement: the identifier «diseases», the keys of its slider, the default weight",
+    SlaughterMeasurement.Diseases.Id == "diseases" && SlaughterMeasurement.Diseases.LabelKey == ASMKeys.SettingSignalWeightDiseases
+    && SlaughterMeasurement.Diseases.DescriptionKey == ASMKeys.SettingSignalWeightDiseasesDesc && SlaughterMeasurement.Diseases.Default == 100);
 var fresh = new ASMSettings();
-Check(weightsRule, "a fresh settings has every weight at 100 %", fresh.signalWeightTraits == 100 && fresh.signalWeightGeneticTraits == 100 && fresh.signalWeightDiseases == 100);
+Check(weightsRule, "a fresh settings has no weight set: every measurement is at its default",
+    fresh.GetSignalWeight(third) == null && fresh.GetSignalWeight(fourth) == null && fresh.GetSignalWeight(SlaughterMeasurement.Diseases) == null);
 ASMMod.Settings = null!;
-Check(weightsRule, "no settings of the mod (the build in a harness): every dimension keeps the default weight",
-    SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Traits) == 100 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.GeneticTraits) == 100
-    && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Diseases) == 100 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Other) == 100);
-var settings = new ASMSettings { signalWeightTraits = 200, signalWeightGeneticTraits = 300, signalWeightDiseases = 0 };
+Check(weightsRule, "no settings of the mod (the build in a harness): every measurement keeps the default weight, a source without one too",
+    SlaughterSignalWeightsHelper.GetWeight(third) == 100 && SlaughterSignalWeightsHelper.GetWeight(SlaughterMeasurement.Diseases) == 100 && SlaughterSignalWeightsHelper.GetWeight(null) == 100);
+var settings = new ASMSettings();
+settings.SetSignalWeight(third, 200);
+settings.SetSignalWeight(fourth, 300);
+settings.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
 ASMMod.Settings = settings;
-Check(weightsRule, "the weight of each dimension comes from the settings by it",
-    SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Traits) == 200 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.GeneticTraits) == 300
-    && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Diseases) == 0);
-Check(weightsRule, "a third-party source's dimension (Other) keeps the default weight", SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Other) == 100);
-settings.signalWeightTraits = -50;
-settings.signalWeightGeneticTraits = 5000;
+Check(weightsRule, "the weight of a measurement defined outside the core comes from the settings by its identifier: 200 % and 300 %",
+    SlaughterSignalWeightsHelper.GetWeight(third) == 200 && SlaughterSignalWeightsHelper.GetWeight(fourth) == 300);
+Check(weightsRule, "…the diseases too — 0 %", SlaughterSignalWeightsHelper.GetWeight(SlaughterMeasurement.Diseases) == 0);
+Check(weightsRule, "a source without a measurement keeps the default weight", SlaughterSignalWeightsHelper.GetWeight(null) == 100);
+settings.SetSignalWeight(third, -50);
+settings.SetSignalWeight(fourth, 5000);
 Check(weightsRule, "a weight out of the range in a file edited by hand is read as the bound: −50 → 0, 5000 → 1000",
-    SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.Traits) == 0 && SlaughterSignalWeightsHelper.GetWeight(SlaughterSignalDimension.GeneticTraits) == 1000);
+    SlaughterSignalWeightsHelper.GetWeight(third) == 0 && SlaughterSignalWeightsHelper.GetWeight(fourth) == 1000);
 
 settings = new ASMSettings();
 ASMMod.Settings = settings;
 Check(weightsRule, "the signal is the weighted mean: equal weights — the plain mean with the diseases (0 for the healthy animal)",
-    IsNear(SlaughterSignalWeightsHelper.GetSignal([(SlaughterSignalDimension.Traits, -1f), (SlaughterSignalDimension.Diseases, 0f)]), -0.5f)
-    && IsNear(SlaughterSignalWeightsHelper.GetSignal([(SlaughterSignalDimension.Traits, -1f), (SlaughterSignalDimension.GeneticTraits, 1f), (SlaughterSignalDimension.Diseases, 0f)]), 0f));
-Check(weightsRule, "a measurement without data stays in the mean under its weight: the traits −1 with the genetic traits at 0 give −0.5",
-    IsNear(SlaughterSignalWeightsHelper.GetSignal([(SlaughterSignalDimension.Traits, -1f), (SlaughterSignalDimension.GeneticTraits, 0f)]), -0.5f));
-settings.signalWeightTraits = 50;
-settings.signalWeightGeneticTraits = 200;
-settings.signalWeightDiseases = 100;
-var parts = new (SlaughterSignalDimension, float)[] { (SlaughterSignalDimension.Traits, -1f), (SlaughterSignalDimension.GeneticTraits, 1f), (SlaughterSignalDimension.Diseases, -1f) };
-Check(weightsRule, "the ratio of the weights and not their sum: the traits −1 at 50 %, the genetic traits +1 at 200 % and the diseases −1 at 100 % give 1/7",
+    IsNear(SlaughterSignalWeightsHelper.GetSignal([(third, -1f), (SlaughterMeasurement.Diseases, 0f)]), -0.5f)
+    && IsNear(SlaughterSignalWeightsHelper.GetSignal([(third, -1f), (fourth, 1f), (SlaughterMeasurement.Diseases, 0f)]), 0f));
+Check(weightsRule, "a measurement without data stays in the mean under its weight: the third −1 with the fourth at 0 give −0.5",
+    IsNear(SlaughterSignalWeightsHelper.GetSignal([(third, -1f), (fourth, 0f)]), -0.5f));
+settings.SetSignalWeight(third, 50);
+settings.SetSignalWeight(fourth, 200);
+var parts = new (SlaughterMeasurement?, float)[] { (third, -1f), (fourth, 1f), (SlaughterMeasurement.Diseases, -1f) };
+Check(weightsRule, "the ratio of the weights and not their sum: the third −1 at 50 %, the fourth +1 at 200 % and the diseases −1 at 100 % give 1/7",
     IsNear(SlaughterSignalWeightsHelper.GetSignal(parts), 1f / 7));
-settings.signalWeightTraits = 100;
-settings.signalWeightGeneticTraits = 400;
-settings.signalWeightDiseases = 200;
+settings.SetSignalWeight(third, 100);
+settings.SetSignalWeight(fourth, 400);
+settings.SetSignalWeight(SlaughterMeasurement.Diseases, 200);
 Check(weightsRule, "…the weights doubled give the same signal", IsNear(SlaughterSignalWeightsHelper.GetSignal(parts), 1f / 7));
-settings.signalWeightDiseases = 0;
+settings.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
 Check(weightsRule, "the weight 0 leaves its measurement out: a sick animal with a bad trait is the trait alone — −1",
-    IsNear(SlaughterSignalWeightsHelper.GetSignal([(SlaughterSignalDimension.Traits, -1f), (SlaughterSignalDimension.Diseases, -1f)]), -1f));
-settings.signalWeightTraits = 0;
-settings.signalWeightGeneticTraits = 0;
+    IsNear(SlaughterSignalWeightsHelper.GetSignal([(third, -1f), (SlaughterMeasurement.Diseases, -1f)]), -1f));
+settings.SetSignalWeight(third, 0);
+settings.SetSignalWeight(fourth, 0);
 Check(weightsRule, "all the weights 0: the signal is 0 whatever the measurements say", IsNear(SlaughterSignalWeightsHelper.GetSignal(parts), 0f));
-settings = new ASMSettings { signalWeightDiseases = 300 };
+settings = new ASMSettings();
+settings.SetSignalWeight(SlaughterMeasurement.Diseases, 300);
 ASMMod.Settings = settings;
 Same(weightsRule, "through the core with the settings: the weight of the diseases at 300 % — a sick animal without sources is −1, the line names the multiplier",
     Shown(With("sick", 3f, flu), none), "-1 | diseases -1.00 ×3");
+settings.SetSignalWeight(third, 300);
+settings.SetSignalWeight(SlaughterMeasurement.Diseases, 100);
+Same(weightsRule, "a measurement defined outside the core goes by its own weight through the core: its source at −1 under 300 % against the diseases at 0 is −0.75, the line names its multiplier",
+    Shown(With("healthy", 3f), [new Source("third", _ => -1f, third)]), "-0.75 | third -1.00 ×3, diseases 0.00");
+Same(weightsRule, "a source without a measurement — one the core does not know — goes at the default weight, and the calculation does not fail",
+    Shown(With("healthy", 3f), [new Source("nobody", _ => 1f)]), "0.5 | nobody 1.00, diseases 0.00");
+Same(weightsRule, "a source whose measurement fails on the read is a failed source — read in the same try as its value: 0 under the name of its type, without a measurement, no crash",
+    Shown(With("healthy", 3f), [new MeasurementFails()]), "0 | MeasurementFails 0.00, diseases 0.00");
 
-Check(weightsRule, "the slider snaps to the step: 372 % → 370 %, 3.7 % → 5 %, 1234 % → 1000 %, −100 % → 0 %, 102 % → 100 %",
-    SlaughterSignalWeightsHelper.Snap(372f) == 370 && SlaughterSignalWeightsHelper.Snap(3.7f) == 5 && SlaughterSignalWeightsHelper.Snap(1234f) == 1000
-    && SlaughterSignalWeightsHelper.Snap(-100f) == 0 && SlaughterSignalWeightsHelper.Snap(102f) == 100);
+Check(weightsRule, "the slider snaps to the step and the range of its measurement: 372 % → 370 %, 3.7 % → 5 %, 1234 % → 1000 %, −100 % → 0 %, 102 % → 100 %",
+    SlaughterSignalWeightsHelper.Snap(372f, third) == 370 && SlaughterSignalWeightsHelper.Snap(3.7f, third) == 5 && SlaughterSignalWeightsHelper.Snap(1234f, third) == 1000
+    && SlaughterSignalWeightsHelper.Snap(-100f, third) == 0 && SlaughterSignalWeightsHelper.Snap(102f, third) == 100);
 Check(weightsRule, "the multiplier of the log line: nothing at 100 %; « ×0.05» at 5 %, « ×1.5» at 150 %, « ×3» at 300 %, « ×0» at 0 %",
     SlaughterSignalWeightsHelper.DescribeWeight(100) == "" && SlaughterSignalWeightsHelper.DescribeWeight(5) == " ×0.05" && SlaughterSignalWeightsHelper.DescribeWeight(150) == " ×1.5"
     && SlaughterSignalWeightsHelper.DescribeWeight(300) == " ×3" && SlaughterSignalWeightsHelper.DescribeWeight(0) == " ×0");
-Check(weightsRule, "the diseases are measured always; a dimension of a source — while a source of it is registered: none here",
-    SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.Diseases) && !SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.Traits)
-    && !SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.GeneticTraits));
-Check(weightsRule, "the dimension of a source is the one it names; a source without one and a source whose dimension fails on the read are Other",
-    SlaughterSignalWeightsHelper.GetDimension(new Source("a", _ => 0f, SlaughterSignalDimension.GeneticTraits)) == SlaughterSignalDimension.GeneticTraits
-    && SlaughterSignalWeightsHelper.GetDimension(new Source("a", _ => 0f)) == SlaughterSignalDimension.Other && SlaughterSignalWeightsHelper.GetDimension(new DimensionFails()) == SlaughterSignalDimension.Other);
+Check(weightsRule, "the diseases are measured always; a measurement of a source — while a source of it is registered: none here",
+    SlaughterSignalWeightsHelper.IsMeasured(SlaughterMeasurement.Diseases) && !SlaughterSignalWeightsHelper.IsMeasured(third) && !SlaughterSignalWeightsHelper.IsMeasured(fourth));
+Same(weightsRule, "without sources the measured list is the diseases alone", Measurements(), "diseases");
+Check(weightsRule, "the measurement of a source is the one it names; a source without one and a source whose measurement fails on the read are without a measurement",
+    SlaughterSignalWeightsHelper.GetMeasurement(new Source("a", _ => 0f, fourth)) == fourth
+    && SlaughterSignalWeightsHelper.GetMeasurement(new Source("a", _ => 0f)) == null && SlaughterSignalWeightsHelper.GetMeasurement(new MeasurementFails()) == null);
 
 Console.WriteLine("--- Веса измерений в настройках мода: the file and the reset");
 var saved = Scribe_Values.Save(fresh.ExposeData);
-Check(weightsRule, "a weight at its default is not written to the file",
-    !saved.ContainsKey("signalWeightTraits") && !saved.ContainsKey("signalWeightGeneticTraits") && !saved.ContainsKey("signalWeightDiseases"));
-fresh.signalWeightTraits = 200;
-fresh.signalWeightGeneticTraits = 0;
-fresh.signalWeightDiseases = 1000;
+Check(weightsRule, "a weight at its default is not written to the file", !saved.ContainsKey("signalWeights"));
+fresh.SetSignalWeight(third, 200);
+fresh.SetSignalWeight(fourth, 0);
+fresh.SetSignalWeight(SlaughterMeasurement.Diseases, 1000);
 saved = Scribe_Values.Save(fresh.ExposeData);
-// Every key of the three is read through TryGetValue: a key the file lacks fails this check by its own line, with the
-// name of the key — not with a KeyNotFoundException before the FAIL line and the total (a dropped Look is caught by the
-// line of the check that waits for it).
-string[] weightKeys = ["signalWeightTraits", "signalWeightGeneticTraits", "signalWeightDiseases"];
-Check(weightsRule, "a weight that is not the default is written under the name of its field — each of the three",
-    saved.TryGetValue(weightKeys[0], out var written) && written is 200
-    && saved.TryGetValue(weightKeys[1], out var writtenGenetic) && writtenGenetic is 0
-    && saved.TryGetValue(weightKeys[2], out var writtenDiseases) && writtenDiseases is 1000 && saved.Count == 3,
-    $"missing: {weightKeys.FirstOrDefault(key => !saved.ContainsKey(key)) ?? "none"}; {string.Join(",", saved.Select(pair => $"{pair.Key}={pair.Value}"))}");
-// A file without the fields leaves every weight at the default of a fresh settings: the game's Look reads what is in the
+Check(weightsRule, "a weight that is not the default is written as one line — «identifier=weight» by the identifiers: diseases=1000;fourth=0;third=200",
+    saved.TryGetValue("signalWeights", out var written) && written is "diseases=1000;fourth=0;third=200" && saved.Count == 1, $"{string.Join(",", saved.Select(pair => $"{pair.Key}={pair.Value}"))}");
+// A file without the line leaves every weight at the default of a fresh settings: the game's Look reads what is in the
 // file and leaves the rest as the field was made.
 var loaded = new ASMSettings();
 Scribe_Values.Load(new Dictionary<string, object?>(), loaded.ExposeData);
-Check(weightsRule, "a file without the fields is read with 100 % at every weight", loaded.signalWeightTraits == 100 && loaded.signalWeightGeneticTraits == 100 && loaded.signalWeightDiseases == 100);
+Check(weightsRule, "a file without the line is read with every weight at its default", loaded.GetSignalWeight(third) == null && loaded.GetSignalWeight(fourth) == null && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == null);
 Scribe_Values.Load(saved, loaded.ExposeData);
-Check(weightsRule, "…and every written weight is read back", loaded.signalWeightTraits == 200 && loaded.signalWeightGeneticTraits == 0 && loaded.signalWeightDiseases == 1000);
+Check(weightsRule, "…and every written weight is read back by the identifier of its measurement", loaded.GetSignalWeight(third) == 200 && loaded.GetSignalWeight(fourth) == 0 && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == 1000);
+// The sources register after the settings are read: a weight whose measurement no source brings now — its mod is off —
+// is read all the same and kept for when the source registers.
+var foreign = new SlaughterMeasurement("AnimalTraitsSystem.traits", "ASM.TestForeignWeight", "ASM.TestForeignWeightDesc");
+Scribe_Values.Load(new Dictionary<string, object?> { ["signalWeights"] = "AnimalTraitsSystem.traits=250;diseases=300" }, loaded.ExposeData);
+Check(weightsRule, "a weight of a measurement no source brings now is read all the same: the file is read before the sources register",
+    loaded.GetSignalWeight(foreign) == 250 && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == 300);
+Scribe_Values.Load(new Dictionary<string, object?> { ["signalWeights"] = "third=abc;diseases=300;;=5;fourth" }, loaded.ExposeData);
+Check(weightsRule, "a damaged line is read as what it has: an entry without an identifier or without a number is skipped",
+    loaded.GetSignalWeight(third) == null && loaded.GetSignalWeight(SlaughterMeasurement.Diseases) == 300 && loaded.GetSignalWeight(fourth) == null);
 Check(weightsRule, "a weight that is not the default leaves something to reset; at the defaults there is nothing",
-    new ASMSettings { signalWeightDiseases = 300 }.HasSomethingToReset() && !new ASMSettings().HasSomethingToReset());
-var reset = new ASMSettings { signalWeightTraits = 200, signalWeightGeneticTraits = 0, signalWeightDiseases = 1000 };
+    new ASMSettings().HasSomethingToReset() == false && Weighted(third, 300).HasSomethingToReset());
+var same = Weighted(third, 200);
+same.SetSignalWeight(third, 100);
+Check(weightsRule, "a weight set back to its default is no setting any more: nothing is kept, nothing to reset", same.GetSignalWeight(third) == null && !same.HasSomethingToReset());
+var reset = Weighted(third, 200);
+reset.SetSignalWeight(fourth, 0);
+reset.SetSignalWeight(SlaughterMeasurement.Diseases, 1000);
 var version = SettingsChangeTracker.Version;
 reset.Reset();
-Check(weightsRule, "the reset returns every weight to 100 %", reset.signalWeightTraits == 100 && reset.signalWeightGeneticTraits == 100 && reset.signalWeightDiseases == 100);
+Check(weightsRule, "the reset returns every weight to its default: nothing is set and the file is empty",
+    reset.GetSignalWeight(third) == null && reset.GetSignalWeight(fourth) == null && reset.GetSignalWeight(SlaughterMeasurement.Diseases) == null && Scribe_Values.Save(reset.ExposeData).Count == 0);
 Count(weightsRule, "…and tells the change tracker once", SettingsChangeTracker.Version - version, 1);
 version = SettingsChangeTracker.Version;
 reset.Reset();
@@ -198,12 +229,14 @@ void Draw() => settingsWindow.Invoke(mod, [Activator.CreateInstance(frame)]);
 string Label(string key, int weight) => $"{key}: {(weight / 100f).ToStringPercent()}";
 string Sliders() => string.Join(" | ", Listing_Standard.Drawn.Where(line => line.StartsWith("slider")));
 string[] boxes = [ASMKeys.SettingHideVanillaSlaughterButton, ASMKeys.SettingConfirmGlobalChange, ASMKeys.SettingShowImpossibleItems, ASMKeys.SettingShowRuleProblemsAlert, ASMKeys.SettingLogging, ASMKeys.SettingUseSlaughterSignals];
-string Frame(int diseases, int traits = -1) =>
+string Frame(params (string Key, int Weight)[] sliders) =>
     $"{string.Join(" | ", boxes.Select(key => $"box {key}"))} | button {ASMKeys.GravshipSettingsStay}"
-    + (traits < 0 ? "" : $" | slider {Label(ASMKeys.SettingSignalWeightTraits, traits)}") + $" | slider {Label(ASMKeys.SettingSignalWeightDiseases, diseases)} | button {ASMKeys.ResetModSettings}";
+    + (sliders.Length == 0 ? "" : " | " + string.Join(" | ", sliders.Select(slider => $"slider {Label(slider.Key, slider.Weight)}"))) + $" | button {ASMKeys.ResetModSettings}";
+(string Key, int Weight)[] SlidersOf(params (SlaughterMeasurement Measurement, int Weight)[] of) =>
+    of.Select(slider => (slider.Measurement.LabelKey, slider.Weight)).ToArray();
 
 Draw();
-Same(weightsRule, "without sources the window draws one slider — the diseases — after the gravship row and before the reset button", string.Join(" | ", Listing_Standard.Drawn), Frame(100));
+Same(weightsRule, "without sources the window draws one slider — the diseases — after the gravship row and before the reset button", string.Join(" | ", Listing_Standard.Drawn), Frame((ASMKeys.SettingSignalWeightDiseases, 100)));
 Check(weightsRule, "…with its weight 100 % in the label, the slider from 0 to 10 and the value 1",
     Listing_Standard.Sliders.Count == 1 && Listing_Standard.Sliders[0] == (Label(ASMKeys.SettingSignalWeightDiseases, 100), 1f, 0f, 10f), $"{Listing_Standard.Sliders.Count} slider(s)");
 Check(weightsRule, "…and the tooltip of the weight on its label",
@@ -214,7 +247,7 @@ Count(weightsRule, "a frame without a change tells the change tracker nothing", 
 Listing_Standard.SliderValues[Label(ASMKeys.SettingSignalWeightDiseases, 100)] = 3.72f;
 version = SettingsChangeTracker.Version;
 Draw();
-Same(weightsRule, "a value queued on the slider (3.72) comes back snapped to the step — 370 %", ASMMod.Settings.signalWeightDiseases.ToString(), "370");
+Same(weightsRule, "a value queued on the slider (3.72) comes back snapped to the step — 370 %", ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)?.ToString(), "370");
 Count(weightsRule, "…and tells the change tracker once", SettingsChangeTracker.Version - version, 1);
 Draw();
 Same(weightsRule, "…the next frame's label shows the new value", Sliders(), $"slider {Label(ASMKeys.SettingSignalWeightDiseases, 370)}");
@@ -223,38 +256,61 @@ Draw();
 Count(weightsRule, "the same value on the next frame tells the tracker nothing", SettingsChangeTracker.Version - version, 0);
 Listing_Standard.SliderValues[Label(ASMKeys.SettingSignalWeightDiseases, 370)] = 12.34f;
 Draw();
-Same(weightsRule, "a value over the range (1234 %) comes back at the bound — 1000 %", ASMMod.Settings.signalWeightDiseases.ToString(), "1000");
+Same(weightsRule, "a value over the range (1234 %) comes back at the bound — 1000 %", ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)?.ToString(), "1000");
 Listing_Standard.SliderValues[Label(ASMKeys.SettingSignalWeightDiseases, 1000)] = 0f;
 Draw();
-Same(weightsRule, "the least value of the slider is 0 %", ASMMod.Settings.signalWeightDiseases.ToString(), "0");
+Same(weightsRule, "the least value of the slider is 0 %", ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)?.ToString(), "0");
 
-ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("traits", _ => 0f, SlaughterSignalDimension.Traits));
-Check(weightsRule, "with a registered source of the traits the dimension is measured; the genetic traits, without a source, are not",
-    SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.Traits) && !SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.GeneticTraits));
+ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("fourth", _ => 0f, fourth));
+Check(weightsRule, "with a registered source of a measurement it is measured; another one, without a source, is not",
+    SlaughterSignalWeightsHelper.IsMeasured(fourth) && !SlaughterSignalWeightsHelper.IsMeasured(third));
+Same(weightsRule, "…and the measured list names it before the diseases", Measurements(), "fourth, diseases");
 Listing_Standard.SliderValues.Clear();
 Draw();
-Same(weightsRule, "the window draws the slider of the traits before the one of the diseases; no source of the genetic traits — no slider of them", string.Join(" | ", Listing_Standard.Drawn), Frame(0, 100));
+Same(weightsRule, "the window draws the slider of the measurement outside the core under its own label before the one of the diseases; a measurement without a source — no slider of it",
+    string.Join(" | ", Listing_Standard.Drawn), Frame(SlidersOf((fourth, 100), (SlaughterMeasurement.Diseases, 0))));
+Check(weightsRule, "…with the tooltip of the measurement on its label",
+    Listing_Standard.Tips.Any(tip => tip.Label == Label(fourth.LabelKey, 100) && tip.Tooltip == fourth.DescriptionKey));
+Listing_Standard.SliderValues[Label(fourth.LabelKey, 100)] = 2.5f;
+version = SettingsChangeTracker.Version;
+Draw();
+Same(weightsRule, "a value queued on the slider of the measurement outside the core (2.5) comes back under its identifier — 250 %", ASMMod.Settings.GetSignalWeight(fourth)?.ToString(), "250");
+Count(weightsRule, "…and tells the change tracker once", SettingsChangeTracker.Version - version, 1);
+ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("third", _ => 0f, third));
+ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("third again", _ => 0f, third));
+Draw();
+Same(weightsRule, "two sources of one measurement — one slider; the measurements go by the place they name, not by the order of their registration — the third before the fourth, the diseases last",
+    Sliders(), string.Join(" | ", SlidersOf((third, 100), (fourth, 250), (SlaughterMeasurement.Diseases, 0)).Select(slider => $"slider {Label(slider.Key, slider.Weight)}")));
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
-// A source of the contract by a table: the value an animal is given, under the name the log line shows; the dimension it
-// names — none by default: Other, the default weight.
-sealed class Source(string name, Func<Pawn, float> of, SlaughterSignalDimension? dimension = null) : IPawnSlaughterSignals
+string Measurements() => string.Join(", ", SlaughterSignalWeightsHelper.GetMeasured().Select(measurement => measurement.Id));
+
+static ASMSettings Weighted(SlaughterMeasurement measurement, int weight)
+{
+    var settings = new ASMSettings();
+    settings.SetSignalWeight(measurement, weight);
+    return settings;
+}
+
+// A source of the contract by a table: the value an animal is given, under the name the log line shows; the measurement
+// it names — none by default: the default weight.
+sealed class Source(string name, Func<Pawn, float> of, SlaughterMeasurement? measurement = null) : IPawnSlaughterSignals
 {
     public string Name => name;
 
-    public SlaughterSignalDimension Dimension => dimension ?? SlaughterSignalDimension.Other;
+    public SlaughterMeasurement? Measurement => measurement;
 
     public float GetSignals(Pawn pawn) => of(pawn);
 }
 
-// A source whose dimension fails on the read.
-sealed class DimensionFails : IPawnSlaughterSignals
+// A source whose measurement fails on the read.
+sealed class MeasurementFails : IPawnSlaughterSignals
 {
-    public string Name => "dimension fails";
+    public string Name => "measurement fails";
 
-    public SlaughterSignalDimension Dimension => throw new InvalidOperationException("the dimension is broken");
+    public SlaughterMeasurement? Measurement => throw new InvalidOperationException("the measurement is broken");
 
     public float GetSignals(Pawn pawn) => 0f;
 }

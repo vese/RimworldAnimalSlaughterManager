@@ -425,32 +425,33 @@ if (agOn && !atsOn)
     Check(signalRule, "without describing the animal carries an empty text of the parts, not a missing one", Core(any, [Fixed("a", -1f)], describe: false).Parts == "", "the parts are null");
     Shows("a sick animal: the diseases are −1 in the signal and in the line, after the sources", MakePawn("sick", flu), [Fixed("a", 0.5f)], "-0.25 | a 0.50, diseases -1.00");
 
-    // The weights of the measurements — the settings of the mod in place, the helper taking a weight by the dimension of
-    // the source. The sources of the table name no dimension (Other): at the default weight whatever the three say.
-    var weights = new ASMSettings { signalWeightDiseases = 300 };
+    // The weights of the measurements — the settings of the mod in place, the helper taking a weight by the measurement of
+    // the source. The sources of the table name no measurement: at the default weight whatever the three say.
+    var weights = new ASMSettings();
+    weights.SetSignalWeight(SlaughterMeasurement.Diseases, 300);
     ASMMod.Settings = weights;
     Shows("the weight of the diseases at 300 %: a sick animal without sources is −1, the line names the multiplier ×3", MakePawn("sick", flu), [], "-1 | diseases -1.00 ×3");
     Shows("…a source at 0 against the diseases −1 at 300 %: −0.75", MakePawn("sick", flu), [Fixed("a", 0f)], "-0.75 | a 0.00, diseases -1.00 ×3");
-    Check(weightsRule, "a source that named no dimension goes at the default weight: the weight of the diseases does not move it — −1 at 100 against 0 at 300 gives −0.25",
+    Check(weightsRule, "a source that named no measurement goes at the default weight: the weight of the diseases does not move it — −1 at 100 against 0 at 300 gives −0.25",
         Shown(any, [Fixed("a", -1f)]) == "-0.25 | a -1.00, diseases 0.00 ×3", Shown(any, [Fixed("a", -1f)]));
-    weights.signalWeightDiseases = 0;
+    weights.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
     Shows("the weight of the diseases at 0: a sick animal is level with a healthy one — the trait alone counts, the line names ×0", MakePawn("sick", flu), [Fixed("a", -1f)], "-1 | a -1.00, diseases -1.00 ×0");
     Shows("…the diseases at 0 and a source at +1: the source alone", MakePawn("sick", flu), [Fixed("a", 1f)], "1 | a 1.00, diseases -1.00 ×0");
-    weights.signalWeightDiseases = 100;
-    var badTraits = new Source("traits", _ => -1f, SlaughterSignalDimension.Traits);
-    var normGenes = new Source("genetic traits", _ => 1f, SlaughterSignalDimension.GeneticTraits);
-    weights.signalWeightTraits = 0;
+    weights.SetSignalWeight(SlaughterMeasurement.Diseases, 100);
+    var badTraits = new Source("traits", _ => -1f, TraitSlaughterSignals.TraitsMeasurement);
+    var normGenes = new Source("genetic traits", _ => 1f, GeneticTraitSlaughterSignals.GeneticTraitsMeasurement);
+    weights.SetSignalWeight(TraitSlaughterSignals.TraitsMeasurement, 0);
     Shows("the weight of the traits at 0: a bad trait is left out, the healthy animal is 0", any, [badTraits], "0 | traits -1.00 ×0, diseases 0.00");
-    weights.signalWeightTraits = 50;
-    weights.signalWeightGeneticTraits = 200;
+    weights.SetSignalWeight(TraitSlaughterSignals.TraitsMeasurement, 50);
+    weights.SetSignalWeight(GeneticTraitSlaughterSignals.GeneticTraitsMeasurement, 200);
     Shows("the ratio of the weights and not their sum: the traits −1 at 50 %, the genetic traits +1 at 200 % and the diseases −1 at 100 % give 50/350 = 1/7", MakePawn("sick", flu), [badTraits, normGenes], "0.1429 | traits -1.00 ×0.5, genetic traits 1.00 ×2, diseases -1.00");
-    weights.signalWeightTraits = 100;
-    weights.signalWeightGeneticTraits = 400;
-    weights.signalWeightDiseases = 200;
+    weights.SetSignalWeight(TraitSlaughterSignals.TraitsMeasurement, 100);
+    weights.SetSignalWeight(GeneticTraitSlaughterSignals.GeneticTraitsMeasurement, 400);
+    weights.SetSignalWeight(SlaughterMeasurement.Diseases, 200);
     Shows("…the same weights doubled: the same signal", MakePawn("sick", flu), [badTraits, normGenes], "0.1429 | traits -1.00, genetic traits 1.00 ×4, diseases -1.00 ×2");
-    weights.signalWeightTraits = 0;
-    weights.signalWeightGeneticTraits = 0;
-    weights.signalWeightDiseases = 0;
+    weights.SetSignalWeight(TraitSlaughterSignals.TraitsMeasurement, 0);
+    weights.SetSignalWeight(GeneticTraitSlaughterSignals.GeneticTraitsMeasurement, 0);
+    weights.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
     Shows("all the weights 0: the signal is 0 whatever the measurements say", MakePawn("sick", flu), [badTraits, normGenes], "0 | traits -1.00 ×0, genetic traits 1.00 ×0, diseases -1.00 ×0");
     ASMMod.Settings = null!;
 
@@ -463,11 +464,11 @@ if (agOn && !atsOn)
     Shows("a failed source stays in the mean with the others", any, [Fixed("a", -1f), failing], "-0.3333 | a -1.00, Source 0.00, diseases 0.00");
     Shows("two failed sources are two measurements without data: −1, 0 and 0 with the diseases give −0.25", any, [Fixed("a", -1f), failing, failing], "-0.25 | a -1.00, Source 0.00, Source 0.00, diseases 0.00");
     Shows("a source whose name fails on the read is no data too, whatever value it would give", any, [new NameFails()], "0 | NameFails 0.00, diseases 0.00");
-    Shows("a source whose dimension fails on the read is no data too: the dimension is read in the same try as the value", any, [new DimensionFails()], "0 | DimensionFails 0.00, diseases 0.00");
+    Shows("a source whose measurement fails on the read is no data too: the dimension is read in the same try as the value", any, [new MeasurementFails()], "0 | MeasurementFails 0.00, diseases 0.00");
     Check(signalRule, "every failed call writes a line to the game's log: the type of the source and its error",
         Log.Errors.Count == 6 && Log.Errors.Count(line => line.Contains("Source") && line.Contains("the source is broken")) == 4
         && Log.Errors.Any(line => line.Contains("NameFails") && line.Contains("the name is broken"))
-        && Log.Errors.Any(line => line.Contains("DimensionFails") && line.Contains("the dimension is broken")),
+        && Log.Errors.Any(line => line.Contains("MeasurementFails") && line.Contains("the measurement is broken")),
         $"{Log.Errors.Count} line(s){(Log.Errors.Count == 0 ? "" : ": " + Log.Errors[0])}");
     Log.Errors.Clear();
 
@@ -551,23 +552,23 @@ if (agOn && atsOn && traitSources.Count == 1 && geneticTraitSources.Count == 1)
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
 
-// A source of the contract by a table: the value an animal is given, under the name the log line shows; the dimension it
-// names — none by default: Other, the default weight (SlaughterSignalWeightsHelper.GetWeight).
-sealed class Source(string name, Func<Pawn, float> of, SlaughterSignalDimension? dimension = null) : IPawnSlaughterSignals
+// A source of the contract by a table: the value an animal is given, under the name the log line shows; the measurement it
+// names — none by default: the default weight (SlaughterSignalWeightsHelper.GetWeight).
+sealed class Source(string name, Func<Pawn, float> of, SlaughterMeasurement? measurement = null) : IPawnSlaughterSignals
 {
     public string Name => name;
 
-    public SlaughterSignalDimension Dimension => dimension ?? SlaughterSignalDimension.Other;
+    public SlaughterMeasurement? Measurement => measurement;
 
     public float GetSignals(Pawn pawn) => of(pawn);
 }
 
-// A source whose dimension fails on the read; its value would be 0.5.
-sealed class DimensionFails : IPawnSlaughterSignals
+// A source whose measurement fails on the read; its value would be 0.5.
+sealed class MeasurementFails : IPawnSlaughterSignals
 {
-    public string Name => "dimension fails";
+    public string Name => "measurement fails";
 
-    public SlaughterSignalDimension Dimension => throw new InvalidOperationException("the dimension is broken");
+    public SlaughterMeasurement? Measurement => throw new InvalidOperationException("the measurement is broken");
 
     public float GetSignals(Pawn pawn) => 0.5f;
 }
@@ -577,7 +578,7 @@ sealed class NameFails : IPawnSlaughterSignals
 {
     public string Name => throw new InvalidOperationException("the name is broken");
 
-    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.Other;
+    public SlaughterMeasurement? Measurement => null;
 
     public float GetSignals(Pawn pawn) => 0.5f;
 }
