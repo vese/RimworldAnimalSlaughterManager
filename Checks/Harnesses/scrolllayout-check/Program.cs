@@ -5,12 +5,13 @@
 // a bar will be, the view has to be longer by the strip, and the view is the area itself unless the last row needs
 // scrolling. The tables are run twice: with the air of the slaughter table under its last row (2 px) and of the
 // trait table (4 px). The game's, Unity's and ATS's assemblies are stand-ins.
-// Then the limit column of the slaughter manager's table, of the same spec: the field takes digits only —
-// ASM.DigitsOnlyTextHelper.GetDigitsOnly keeps the ten ASCII digits of a text and drops the rest, from the keyboard or
-// pasted — and shows the typed number as the game's numeric field does: GetWithoutLeadingZeros of the same helper
-// drops the zeros in front of the other digits. SlaughterTableRow.MaxCol, which draws the field and cannot be called
-// here, passes what its field returned through the first step and the digits through the second, and stores into its
-// buffer and parses only what the second returned — read from the built method's code, not from the source.
+// Then the limit column of the slaughter manager's table, of the same spec: its field is the mod's whole-number
+// field (ASM.NumericFieldHelper) — the same one the genetic trait rule and condition draw — given the column's own
+// bounds, from 0 to the top of the type. The field takes a text of the ten ASCII digits only, refuses any other text
+// as a whole, shows the number without the zeros in front, an emptied field is the lowest bound and a number beyond
+// the bounds the nearest bound. SlaughterTableRow.MaxCol, which draws the field and cannot be called here, gives the
+// field its limit and bounds, applies only a changed number, writes the shown limit into its buffer — read from the
+// built method's code, not from the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
 using System.Reflection.Emit;
@@ -396,22 +397,27 @@ foreach (var (name, text, expected) in numbers)
     Check($"Лимит — ванильный: {name}: «{text}» gives «{got}»{(got == expected ? "" : $", expected «{expected}»")}", got == expected);
 }
 
-// The two steps one after the other, as MaxCol applies them: what the field returned — typed or pasted — is digits
-// only, then without the zeros in front.
-string GetLimitText(string? text) => DigitsOnlyTextHelper.GetWithoutLeadingZeros(DigitsOnlyTextHelper.GetDigitsOnly(text));
-var shown = new (string Name, string? Text, string Expected)[]
+// What the column's field takes in its own bounds — 0 and the top of the type — is NumericFieldHelper.TryTakeText:
+// the same parsing the field of the genetic trait rule runs in its own bounds. The column copies none of it, so it is
+// checked through the helper it calls.
+var fieldCases = new (string Name, string? Text, bool Accepted, int Value)[]
 {
-    ("a typed «05»", "05", "5"),
-    ("a typed «0»", "0", "0"),
-    ("an emptied field", "", ""),
-    ("a pasted «a0b12»", "a0b12", "12"),
-    ("a pasted «0a07»", "0a07", "7"),
+    ("a typed «05»", "05", true, 5),
+    ("a typed «0»", "0", true, 0),
+    ("an emptied field", "", true, 0),
+    ("a pasted «a0b12»", "a0b12", false, 0),
+    ("a pasted «12 abc 3»", "12 abc 3", false, 0),
+    ("a pasted «-7»", "-7", false, 0),
+    ("a number beyond the type", "99999999999", true, 2147483647),
+    ("the top bound itself", "2147483647", true, 2147483647),
+    ("an ordinary number", "100", true, 100),
 };
 
-foreach (var (name, text, expected) in shown)
+foreach (var (name, text, accepted, expected) in fieldCases)
 {
-    string got = GetLimitText(text);
-    Check($"Лимит — ванильный: the field shows «{got}» for {name}{(got == expected ? "" : $", expected «{expected}»")}", got == expected);
+    bool took = NumericFieldHelper.TryTakeText(text, 0, int.MaxValue, out int got);
+    Check($"Лимит — ванильный: the column's field {(took ? $"takes «{text}» as {got}" : $"refuses «{text}»")} — {name}",
+        took == accepted && (!took || got == expected));
 }
 
 Console.WriteLine("Лимит — ванильный: SlaughterTableRow.MaxCol passes what its field returned through both steps of the helper and stores and parses only what the second returned — read from the built method: it draws a window and is not called");
@@ -503,6 +509,9 @@ List<(int Offset, OpCode Op, int Operand)> GetMethodCode(string type, string met
                     i += 4;
                     break;
                 case OperandType.InlineI:
+                    operand = BitConverter.ToInt32(il, i);
+                    i += 4;
+                    break;
                 case OperandType.ShortInlineR:
                     i += 4;
                     break;
@@ -562,37 +571,93 @@ var calls = maxCol.Select((instruction, index) => (Index: index, instruction))
     .Select(c => (c.Index, c.instruction.Op, Name: GetMemberName(c.instruction.Operand))).ToList();
 int GetCallCount(string name) => calls.Count(c => c.Name == name);
 int GetCallIndex(string name) => calls.FindIndex(c => c.Name == name);
-
-int field = GetCallIndex("Widgets.TextField");
-int digits = GetCallIndex("DigitsOnlyTextHelper.GetDigitsOnly");
-int zeros = GetCallIndex("DigitsOnlyTextHelper.GetWithoutLeadingZeros");
-int parse = GetCallIndex("Int32.TryParse");
+// The index of one call in the method's code; -1 when there is no such call.
+int At(string name) => GetCallIndex(name) >= 0 ? calls[GetCallIndex(name)].Index : -1;
 // The local an instruction stores to right after a call; -1 when the call is not found or the next instruction is no store.
 int GetLocalStoredAfter(int call) => call >= 0 && call + 1 < maxCol.Count && IsStore(maxCol[call + 1].Op) ? GetLocalNumber(maxCol[call + 1]) : -1;
-// What a step gets is what the call before it returned: on the stack right after that call, or through a local stored
-// right after it and loaded right before the step's call — and not written again in between. What the second step
-// returned goes to a local right after its call, and that local is what the buffer and int.TryParse get.
-int digitsLocal = digits >= 0 ? GetLocalStoredAfter(calls[digits].Index) : -1;
-int stored = zeros >= 0 ? GetLocalStoredAfter(calls[zeros].Index) : -1;
-int fieldLocal = field >= 0 ? GetLocalStoredAfter(calls[field].Index) : -1;
-// Whether the local is written again in the instructions between two calls, after the store that follows the first of them.
-bool IsRewrittenBetween(int first, int last, int local) => local >= 0 && maxCol.Skip(first + 2).Take(Math.Max(0, last - first - 2)).Any(i => IsStore(i.Op) && GetLocalNumber(i) == local);
-bool fieldFedOk = digits > field && field >= 0 && (calls[digits].Index - 1 == calls[field].Index
-    || (fieldLocal >= 0 && GetLocalNumber(maxCol[calls[digits].Index - 1]) == fieldLocal && !IsRewrittenBetween(calls[field].Index, calls[digits].Index, fieldLocal)));
-bool fedOk = zeros > digits && digits >= 0 && (calls[zeros].Index - 1 == calls[digits].Index
-    || (digitsLocal >= 0 && GetLocalNumber(maxCol[calls[zeros].Index - 1]) == digitsLocal && !IsRewrittenBetween(calls[digits].Index, calls[zeros].Index, digitsLocal)));
-var bufferWrites = Enumerable.Range(0, maxCol.Count).Where(i => maxCol[i].Op == OpCodes.Stind_Ref).ToList();
-// The buffer is written null when the limit is lifted and the result of the second step otherwise — never the text of the field.
-bool bufferOk = stored >= 0 && bufferWrites.All(i => i > 0 && (maxCol[i - 1].Op == OpCodes.Ldnull || GetLocalNumber(maxCol[i - 1]) == stored)) && bufferWrites.Any(i => GetLocalNumber(maxCol[i - 1]) == stored);
-int beforeParse = parse >= 0 ? calls[parse].Index : -1;
-bool parseOk = stored >= 0 && GetCallCount("Int32.TryParse") == 1 && beforeParse >= 2 && GetLocalNumber(maxCol[beforeParse - 2]) == stored && IsAddressOfLocal(maxCol[beforeParse - 1].Op);
+// A load of a local by its number; a store or an unrelated opcode is not a load.
+bool IsLoadOf((int Offset, OpCode Op, int Operand) instruction, int local) => local >= 0
+    && (instruction.Op == OpCodes.Ldloc || instruction.Op == OpCodes.Ldloc_S || instruction.Op == OpCodes.Ldloc_0
+        || instruction.Op == OpCodes.Ldloc_1 || instruction.Op == OpCodes.Ldloc_2 || instruction.Op == OpCodes.Ldloc_3)
+    && GetLocalNumber(instruction) == local;
+bool IsBranch(OpCode op) => op.FlowControl == FlowControl.Branch || op.FlowControl == FlowControl.Cond_Branch;
 
-Check($"Лимит — ванильный: MaxCol reads its field once ({GetCallCount("Widgets.TextField")} Verse.Widgets.TextField)", field >= 0 && GetCallCount("Widgets.TextField") == 1);
-Check($"Лимит — ванильный: MaxCol passes what Widgets.TextField returned through DigitsOnlyTextHelper.GetDigitsOnly once, right after it ({GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly")})", fieldFedOk && GetCallCount("DigitsOnlyTextHelper.GetDigitsOnly") == 1);
-Check($"Лимит — ванильный: MaxCol passes what GetDigitsOnly returned through DigitsOnlyTextHelper.GetWithoutLeadingZeros once, right after it ({GetCallCount("DigitsOnlyTextHelper.GetWithoutLeadingZeros")})", zeros == digits + 1 && digits >= 0 && GetCallCount("DigitsOnlyTextHelper.GetWithoutLeadingZeros") == 1 && fedOk);
-Check("Лимит — ванильный: MaxCol stores what GetWithoutLeadingZeros returned", stored >= 0);
-Check($"Лимит — ванильный: MaxCol writes into its buffer only what GetWithoutLeadingZeros returned ({bufferWrites.Count} writes)", bufferOk);
-Check($"Лимит — ванильный: MaxCol parses only what GetWithoutLeadingZeros returned ({GetCallCount("Int32.TryParse")} Int32.TryParse)", parseOk);
+int drawAt = At("NumericFieldHelper.Draw");
+int takenLocal = GetLocalStoredAfter(drawAt);
+
+// H1 — the column draws its field through the mod's whole-number field once and copies none of its logic: no field
+// of the game, no parsing of its own, no digits-only step of its own.
+Check($"Лимит — ванильный: MaxCol draws its field through NumericFieldHelper.Draw once ({GetCallCount("NumericFieldHelper.Draw")}) and copies none of its logic ({GetCallCount("Widgets.TextField")} Widgets.TextField, {GetCallCount("Int32.TryParse")} Int32.TryParse, {calls.Count(c => c.Name.StartsWith("DigitsOnlyTextHelper."))} DigitsOnlyTextHelper)",
+    drawAt >= 0 && GetCallCount("NumericFieldHelper.Draw") == 1 && GetCallCount("Widgets.TextField") == 0
+    && GetCallCount("Int32.TryParse") == 0 && !calls.Any(c => c.Name.StartsWith("DigitsOnlyTextHelper.")));
+
+// H2 — the column gives the field the limit and its own bounds: its own Rect (built here, on the stack), the limit,
+// 0 and the top of the type.
+bool boundsOk = drawAt >= 5
+    && maxCol[drawAt - 5].Op == OpCodes.Newobj && GetMemberName(maxCol[drawAt - 5].Operand) == "Rect..ctor"
+    && maxCol[drawAt - 4].Op == OpCodes.Ldarg_2 && maxCol[drawAt - 3].Op == OpCodes.Ldind_I4
+    && maxCol[drawAt - 2].Op == OpCodes.Ldc_I4_0
+    && maxCol[drawAt - 1].Op == OpCodes.Ldc_I4 && maxCol[drawAt - 1].Operand == int.MaxValue;
+Check("Лимит — ванильный: MaxCol gives the field the limit and the column's bounds — 0 and the top of the type", boundsOk);
+
+// H3 — into the limit goes only the number the field returned, the current number («∞») or -1 («✕»): the address of
+// the ref under every write, over it the value — the field's local once, the current number once, -1 once.
+var limitWrites = Enumerable.Range(0, maxCol.Count).Where(i => maxCol[i].Op == OpCodes.Stind_I4).ToList();
+var values = limitWrites.Select(i => maxCol[i - 1]).ToList();
+bool limitOk = limitWrites.Count == 3 && limitWrites.All(i => maxCol[i - 2].Op == OpCodes.Ldarg_2)
+    && values.Count(v => IsLoadOf(v, takenLocal)) == 1
+    && values.Count(v => v.Op == OpCodes.Ldarg_S && v.Operand == 4) == 1
+    && values.Count(v => v.Op == OpCodes.Ldc_I4_M1) == 1;
+Check($"Лимит — ванильный: MaxCol writes into the limit only the number the field returned, the current number («∞») or -1 («✕») ({limitWrites.Count} writes)", limitOk);
+
+// H4 — the field's number applies only when it differs: the compare of the field's number with the limit stands
+// between its store and the write, and every NotifyChanged call has a write of the limit in its straight-line block.
+int takeWrite = limitWrites.Find(i => IsLoadOf(maxCol[i - 1], takenLocal));
+int compareAt = Enumerable.Range(drawAt + 2, Math.Max(0, takeWrite - drawAt - 2))
+    .FirstOrDefault(i => IsBranch(maxCol[i].Op) && maxCol[i - 1].Op == OpCodes.Ldind_I4
+        && maxCol[i - 2].Op == OpCodes.Ldarg_2 && IsLoadOf(maxCol[i - 3], takenLocal), -1);
+var notifies = calls.Where(c => c.Name == "SlaughterTableRow.NotifyChanged").Select(c => c.Index).ToList();
+bool notifyOk = notifies.Count == 3 && notifies.All(start =>
+{
+    for (int i = start - 1; i >= 0 && !IsBranch(maxCol[i].Op); i--)
+    {
+        if (maxCol[i].Op == OpCodes.Stind_I4)
+        {
+            return true;
+        }
+    }
+
+    return false;
+});
+Check($"Лимит — ванильный: the field's number applies only on change and every change notifies ({notifies.Count} NotifyChanged)", takeWrite > drawAt && compareAt > drawAt && notifyOk);
+
+// H5 — into the buffer goes only null («∞», «✕») or the limit the field showed, inside the change block.
+var bufferWrites = Enumerable.Range(0, maxCol.Count).Where(i => maxCol[i].Op == OpCodes.Stind_Ref).ToList();
+int nullWrites = 0;
+int shownWrite = -1;
+bool bufferOk = bufferWrites.Count == 3 && bufferWrites.All(i =>
+{
+    var value = maxCol[i - 1];
+
+    if (value.Op == OpCodes.Ldnull)
+    {
+        nullWrites++;
+        return maxCol[i - 2].Op == OpCodes.Ldarg_3;
+    }
+
+    if ((value.Op == OpCodes.Call || value.Op == OpCodes.Callvirt) && GetMemberName(value.Operand) == "Int32.ToString"
+        && maxCol[i - 2].Op == OpCodes.Ldarg_2
+        && (maxCol[i - 3].Op == OpCodes.Ldarg_3 || (maxCol[i - 3].Op == OpCodes.Ldind_I4 && maxCol[i - 4].Op == OpCodes.Ldarg_3)))
+    {
+        shownWrite = i;
+        return true;
+    }
+
+    return false;
+});
+int afterShown = shownWrite >= 0 ? notifies.Where(n => n > shownWrite).DefaultIfEmpty(-1).Min() : -1;
+Check($"Лимит — ванильный: MaxCol writes into its buffer only null or the limit the field showed ({bufferWrites.Count} writes)", bufferOk && nullWrites == 2 && afterShown > compareAt
+    && !Enumerable.Range(compareAt + 1, afterShown - compareAt - 1).Any(i => IsBranch(maxCol[i].Op)));
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
