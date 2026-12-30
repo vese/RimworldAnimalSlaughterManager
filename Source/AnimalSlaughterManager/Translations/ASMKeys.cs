@@ -140,6 +140,11 @@ public static class ASMKeys
     public const string GenderFemale = "ASM.GenderFemale";
     public const string GenderMale = "ASM.GenderMale";
     public const string GenderScope = "ASM.GenderScope";
+    public const string GeneralPriorityDefaultOrder = "ASM.GeneralPriorityDefaultOrder";
+    public const string GeneralPriorityDefaultOrderTip = "ASM.GeneralPriorityDefaultOrderTip";
+    public const string GeneralPriorityRowTip = "ASM.GeneralPriorityRowTip";
+    public const string GeneralPriorityTip = "ASM.GeneralPriorityTip";
+    public const string GeneralPriorityTitle = "ASM.GeneralPriorityTitle";
     public const string GeneralTabHelp = "ASM.GeneralTabHelp";
     public const string Good = "ASM.Good";
     public const string HideColumn = "ASM.HideColumn";

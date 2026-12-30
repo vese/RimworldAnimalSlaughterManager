@@ -192,6 +192,18 @@ public static class SlaughterListBuilder
         var ranks = new Dictionary<Pawn, (int[] Rules, int RuleCount)>();
         // The signals take their place in the order while the mod's setting keeps them on.
         bool useSignals = IsSignalOrderOn();
+        // The kind's general priority list while the player has set its order: the animals of the total limit are
+        // ranked by the places of the rules they matched in it (GetGeneralRanks) instead of by their buckets' lists.
+        IReadOnlyList<GeneralPriorityEntry>? generalOrder = null;
+        Dictionary<BasePriorityRule, int>? generalPlaces = null;
+
+        if (kindSettings?.prioritySettings is { HasGeneralOrder: true } generalSettings)
+        {
+            generalOrder = generalSettings.general.GetDisplayOrder(generalSettings, config.animal);
+            generalPlaces = generalSettings.general.GetPlaces(generalSettings);
+        }
+
+        var generalRanks = new Dictionary<Pawn, (int[] Rules, int RuleCount)>();
         var pregnantSlaughterMode = settings.pregnantSlaughter.Resolve(config.animal, config.allowSlaughterPregnant);
 
         // A kind without sexes has its animals in the two not-male buckets, of Gender.None: they take the females'
@@ -217,6 +229,12 @@ public static class SlaughterListBuilder
             : $"females {GetLimit(females.Limit)} / young {GetLimit(femalesYoung.Limit)}, males {GetLimit(males.Limit)} / young {GetLimit(malesYoung.Limit)}";
         log.AddLine($"{config.animal.label}: total limit {GetLimit(config.maxTotal)}, {limits}; pregnant: {pregnantSlaughterMode}; " +
             $"bonded: {(config.allowSlaughterBonded ? "candidates" : "spared")}");
+
+        // The general priority list the total limit goes by, when its order is set: its rows with their buckets, top first.
+        if (log.Enabled && generalOrder != null && generalPlaces != null)
+        {
+            log.AddLine($"general priority list: {generalPlaces.Count} rules — {string.Join(", ", generalOrder.Select(e => $"{e.rule.Label} ({GetRuleBucketName(e.bucket)})"))}", 1);
+        }
 
         // Protected animals of this kind fill their bucket's limit but are never culled, so they
         // stay out of the buckets themselves.
@@ -252,6 +270,11 @@ public static class SlaughterListBuilder
 
             signals[pawn] = GetSignals(pawn, sources, log.Enabled);
             ranks[pawn] = GetRuleMatches(pawn, rules);
+
+            if (generalPlaces != null)
+            {
+                generalRanks[pawn] = GetGeneralRanks(ranks[pawn], rules, generalPlaces);
+            }
 
             // A pregnant animal of the females bucket follows the kind's PregnantSlaughterMode instead: Always — into
             // the pregnant list, appended to the bucket after its sort (culled last);
@@ -324,7 +347,9 @@ public static class SlaughterListBuilder
         if (config.maxTotal != -1)
         {
             var total = remaining.ToList();
-            SortBucket(total, ranks, signals, SlaughterPreference.OldestFirst, useSignals);
+            // By the general priority list while its order is set, by the buckets' lists as before otherwise.
+            var orderRanks = generalPlaces != null ? generalRanks : ranks;
+            SortBucket(total, orderRanks, signals, SlaughterPreference.OldestFirst, useSignals);
             // Every animal the protection rules keep counts, in a bucket or out of one.
             int protectedTotal = protectedPawns.Count(pawn => pawn.def == config.animal);
             added = slaughterList.Count;
@@ -334,7 +359,7 @@ public static class SlaughterListBuilder
                 $"culled {slaughterList.Count - added}: {GetNames(slaughterList, added)}; pregnant deferred: {GetNames(deferred, 0)}", 2);
 
             // The list mixes the buckets, so each animal names its own; it orders the pregnant females like the rest.
-            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, sexless, [], ranks, signals, log);
+            LogAnimals(total, (slaughterList.Count - added) + deferred.Count, deferred, buckets, sexless, [], orderRanks, signals, log);
         }
     }
 
@@ -471,6 +496,32 @@ public static class SlaughterListBuilder
 
         return (matches.ToArray(), rules.Count);
     }
+
+    // The animal's rule matches by the kind's general priority list: the places in the list of the rules it matched
+    // — the same ones, the first match first — and the list's length as the count; a rule without a row stands behind the last one.
+    private static (int[] Rules, int RuleCount) GetGeneralRanks((int[] Rules, int RuleCount) rank, List<BasePriorityRule>? rules, Dictionary<BasePriorityRule, int> places)
+    {
+        var general = new int[rank.Rules.Length];
+
+        for (int k = 0; k < rank.Rules.Length; k++)
+        {
+            general[k] = rules != null && places.TryGetValue(rules[rank.Rules[k]], out var place) ? place : places.Count;
+        }
+
+        return (general, places.Count);
+    }
+
+    // A rule bucket as the log names the buckets (GetBucketName): by sex and age; a bucket of a kind without
+    // sexes is "sexless".
+    private static string GetRuleBucketName(RuleBucket bucket) => bucket switch
+    {
+        RuleBucket.AdultMale => "adult males",
+        RuleBucket.YoungMale => "adult males young",
+        RuleBucket.AdultFemale => "adult females",
+        RuleBucket.YoungFemale => "adult females young",
+        RuleBucket.AdultSexless => "sexless",
+        _ => "sexless young"
+    };
 
     // The animals of one rank by the rules they match behind the first: one rule after another from the top of the
     // list, the animal matching the higher one is culled later. An animal with no rule left goes before the one

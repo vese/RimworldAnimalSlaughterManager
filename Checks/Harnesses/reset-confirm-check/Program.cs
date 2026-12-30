@@ -752,6 +752,33 @@ Count("…the setting of the signals tells the tracker once", GetReports(ASMMod.
 Same("…and marks both maps", GetMarks(), "marked, marked");
 Count("…a reset with nothing to undo tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
 
+
+// Rule: Сброс приоритетов, Порядок общего списка (kind-settings.md) — the general priority list through the two resets
+// of the kind and the «Default order» button.
+Console.WriteLine("the general priority list through the resets");
+Fresh();
+SetEverything(cattle);
+cattle.prioritySettings.general.Move(1, 0, cattle.prioritySettings, cow);
+Check("Порядок общего списка | the order set by a move: set, IsPrioritiesCustomized is true — there are rules", cattle.prioritySettings.HasGeneralOrder && cattle.IsPrioritiesCustomized(cow, globals), true);
+(window, tabs) = Open(cow);
+Press(window, cow, tabs[0], ASMKeys.ResetPriorities);
+Confirm(Asking("«Сброс приоритетов» with the general order set"));
+Check("Сброс приоритетов | after the confirming: the order of the general list is not set, nothing is left to reset", !cattle.prioritySettings.HasGeneralOrder && !cattle.IsPrioritiesCustomized(cow, globals), true);
+Find.WindowStack.Windows.Clear();
+Fresh();
+SetEverything(cattle);
+cattle.prioritySettings.general.Move(1, 0, cattle.prioritySettings, cow);
+(window, tabs) = Open(cow);
+Press(window, cow, tabs[0], ASMKeys.ResetKind);
+Confirm(Asking("«Сброс настроек вида» with the general order set"));
+Check("Сброс настроек вида | after the confirming: the order of the general list is not set", cattle.prioritySettings.HasGeneralOrder, false);
+Find.WindowStack.Windows.Clear();
+Fresh();
+SetEverything(cattle);
+cattle.prioritySettings.general.Move(1, 0, cattle.prioritySettings, cow);
+var orderVersion = SettingsChangeTracker.Version;
+cattle.prioritySettings.general.ResetOrder();
+Check("Порядок общего списка | «Default order»: the order is not set, the rows stay, the tracker moved once", !cattle.prioritySettings.HasGeneralOrder && cattle.prioritySettings.general.GetDisplayOrder(cattle.prioritySettings, cow).Count == 2 && SettingsChangeTracker.Version - orderVersion == 1, true);
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 

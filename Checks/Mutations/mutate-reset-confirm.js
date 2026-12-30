@@ -16,6 +16,7 @@ const ruleSet = core + 'Settings/KindSettings/KindPrioritySettings/PriorityRuleS
 const preferences = core + 'Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs';
 const modEntry = core + 'System/ASMMod.cs';
 const modSettings = core + 'System/ASMSettings.cs';
+const generalList = core + 'Settings/KindSettings/KindPrioritySettings/GeneralPriorityList.cs';
 
 // What a tab passes the helper — whether there is something to reset and the text of the asking — and the box it opens.
 const prioritiesAsked = 'Ask(settings.IsPrioritiesCustomized(animalDef, comp.GlobalSettings), ASMKeys.ConfirmResetPriorities.Translate';
@@ -95,6 +96,10 @@ const mutations = {
   // The mode of a gravship flight among the reset ones (ASM-0095): the asking forgets the mode; the reset leaves it as it was.
   M47: [modSettings, /\r?\n {8}\|\| gravshipSettingsMode != GravshipSettingsMode\.StayWithMap;/, ';'],
   M48: [modSettings, / {8}gravshipSettingsMode = GravshipSettingsMode\.StayWithMap;\r?\n/, ''],
+  // ASM-0017: «Default order» leaves the order of the general priority list set. (The reset of the kind's priorities is
+  // not broken on purpose: its general.Reset() is backed by the lazy Sync — with no rule left the order is not set
+  // either way, so a mutant there survives.)
+  G7: [generalList, /if \(!customized\)\r?\n        \{\r?\n            return;\r?\n        \}\r?\n\r?\n        customized = false;\r?\n        SettingsChangeTracker\.Raise\(\);/, 'return;'],
 };
 
 if (root && id === '--list') {

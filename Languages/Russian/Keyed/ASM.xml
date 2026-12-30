@@ -241,4 +241,9 @@
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
+  <ASM.GeneralPriorityTitle>Общий список приоритетов</ASM.GeneralPriorityTitle>
+  <ASM.GeneralPriorityTip>Правила из всех списков вида — порядок для забоя по общему количеству: чем выше правило, с которым совпало животное, тем дольше его держат; при одном правиле решают остальные совпавшие правила, сигналы и возраст. Списки групп отсюда не меняются. Пока порядок здесь не изменён, общий лимит упорядочивает по положению правила в списке его группы, как прежде.</ASM.GeneralPriorityTip>
+  <ASM.GeneralPriorityDefaultOrder>Порядок по умолчанию</ASM.GeneralPriorityDefaultOrder>
+  <ASM.GeneralPriorityDefaultOrderTip>Общий лимит упорядочивает по положению правила в списке его группы, как прежде. Порядок правил в списках групп не меняется.</ASM.GeneralPriorityDefaultOrderTip>
+  <ASM.GeneralPriorityRowTip>Список: {0}</ASM.GeneralPriorityRowTip>
 </LanguageData>
