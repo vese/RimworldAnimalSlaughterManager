@@ -90,7 +90,7 @@ public static class AgApi
         }
         catch (Exception ex)
         {
-            Log.Error($"[ASM] writing the genetic trait {geneticTrait.defName} failed: {ex}");
+            LogHelper.Error(null, $"writing the genetic trait {geneticTrait.defName} failed: {ex}");
             return false;
         }
     }
