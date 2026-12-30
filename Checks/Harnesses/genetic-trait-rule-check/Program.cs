@@ -263,6 +263,10 @@ Check(preset, "the converter takes the rule to the file model and back: genetic 
     file.Above && file.Threshold == 1.5f && file.GeneticTrait == "MeatAmount" && dto.Above && dto.Threshold == 1.5f && dto.GeneticTrait == "MeatAmount");
 Check(preset, "the file type of the rule is «GeneticTrait»",
     ((XmlTypeAttribute?)Attribute.GetCustomAttribute(typeof(V2PriorityGeneticTraitRulePreset), typeof(XmlTypeAttribute)))?.TypeName == "GeneticTrait");
+Check(preset, "the root of the rule's model is «GeneticTrait»: a kind's recorded list names the rule by it",
+    ((XmlRootAttribute?)Attribute.GetCustomAttribute(typeof(PriorityGeneticTraitRulePreset), typeof(XmlRootAttribute)))?.ElementName == "GeneticTrait");
+Check(preset, "the root of the condition's model is «GeneticTraitCondition»: a kind's recorded special list names the condition by it",
+    ((XmlRootAttribute?)Attribute.GetCustomAttribute(typeof(GeneticTraitConditionPreset), typeof(XmlRootAttribute)))?.ElementName == "GeneticTraitCondition");
 var fileText = PresetSerializer.SerializeContent(new V2PriorityListPreset { Rules = [file] });
 Check(preset, "the written file names the genetic trait by its own names — the file type and the element — and carries none of the former name «gene»",
     fileText.Contains("GeneticTrait") && !HasGeneName(fileText), fileText);

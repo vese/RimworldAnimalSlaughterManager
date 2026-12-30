@@ -135,7 +135,7 @@
 
 - **Правила с неразрешившимся def'ом** (мод, давший def, выключен) — и в списках приоритетов, и в спец-правилах — отбрасывает один фильтр `HasNullDef` при чтении сейва и при применении пресета (`…FromPreset`); поведение — `Specs/save-compatibility.md`, `Specs/special-rules.md` («Мёртвые элементы», «Неразрешившиеся def'ы в пресете»), `Specs/presets.md` («Отсутствующие def'ы»).
 
-- **Индивидуальная защита сейвов до переноса** — `Legacy/LegacySavedProtection` (`Legacy/IndividualProtection/`): узел `protectedPawnIDs` компонента карты, формат main; зовут его `ASM_MapComp.ExposeData` (чтение) и `ASM_MapComp.FinalizeInit` (перенос в компонент игры `ASM_GameComp`). Удаление = убрать класс, поле компонента карты и вызов переноса.
+- **Индивидуальная защита сейвов до переноса** — `Legacy/IndividualProtection/LegacySavedProtection`: узел `protectedPawnIDs` компонента карты, формат main; зовут его `ASM_MapComp.ExposeData` (чтение) и `ASM_MapComp.FinalizeInit` (перенос в компонент игры `ASM_GameComp`). Удаление = убрать класс, поле компонента карты и вызов переноса.
 
 - После чтения настройки приводятся к корзинам вида в одном месте — `KindSettings.AfterLoad` (`KindPrioritySettings.FitBuckets` списков, `BasePreferenceSettings.FitBuckets` направлений, `FitScopes` особых правил), зовётся из `SlaughterSettings.ExposeData` в PostLoadInit и не зависит от порядка PostLoadInit; список, оставшийся `null` (узла в сейве нет), становится пустым (`PriorityRuleSet.AfterLoad` — шаг списка после чтения, каким бы проходом его ни принесли).
 

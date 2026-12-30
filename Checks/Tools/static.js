@@ -135,7 +135,9 @@ check('languages hold the same placeholders', mismatched.length === 0, mismatche
 // one name held by classes of two projects is a conflict of the format, not two independent families.
 // The declarations are read from the text without its comments, and a declaration starts at the start of its line:
 // `class <word>` in a doc comment above a class used to become a class of its own and to take the real declaration
-// along — the class fell out of the check silently, and a wrong name of its model passed.
+// along — the class fell out of the check silently, and a wrong name of its model passed. A byte order mark before
+// the declaration is passed too (a file with a BOM and a declaration in its first line — until 30.12.2026, ASM-0093,
+// that declaration was lost the same silent way); a declaration not at the start of its line the rule does not see.
 
 // The text without its comments: // … to the end of the line and /* … */. A comment keeps its length — every character
 // but a line end becomes a space — so a declaration stays at its line. A comment mark inside a string or a character
@@ -153,7 +155,7 @@ for (const file of walk(path.join(root, 'Source'))) {
     const where = path.relative(root, file).split(path.sep).join('/');
 
     // the attributes stand right before the modifiers; the base list ends at a where or at the body
-    for (const m of withoutComments(fs.readFileSync(file, 'utf8')).matchAll(/^[ \t]*((?:\[(?:[^\[\]{}]|\[[^\[\]{}]*\])*\]\s*)*)((?:(?:public|internal|private|protected|abstract|sealed|partial|static|new)\s+)*)class\s+(\w+)[^{]*?(?::\s*([^{]+?))?\s*(?:where\b|\{)/gm)) {
+    for (const m of withoutComments(fs.readFileSync(file, 'utf8')).matchAll(/^[\t \uFEFF]*((?:\[(?:[^\[\]{}]|\[[^\[\]{}]*\])*\]\s*)*)((?:(?:public|internal|private|protected|abstract|sealed|partial|static|new)\s+)*)class\s+(\w+)[^{]*?(?::\s*([^{]+?))?\s*(?:where\b|\{)/gm)) {
         const [, attributes, modifiers, name, bases] = m;
         types.push({
             name,
