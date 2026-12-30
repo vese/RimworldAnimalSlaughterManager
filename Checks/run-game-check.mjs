@@ -633,7 +633,9 @@ async function scenario(ctx, sc, { fromMenu = false } = {}) {
     }
     // Without phases the scenario is one call: smoke.lua starts a debug game, and the map is generated inside it — longer
     // than a bridge call. With phases every phase is a call of its own: the bridge stops one script after 60 s, and the
-    // start of a debug map takes about 40 of them (Tools/lua-phases.mjs). The verdicts of the phases are summed.
+    // start of a debug map takes about 40 of them (Tools/lua-phases.mjs). The verdicts of the phases are summed. A phase
+    // with a line `FAIL run: …` ends the scenario — the run cannot go on (the map did not start, a mod the scenario
+    // needs is off): the phases after it are not run, and their checks are not counted.
     const scripts = scenarioScripts(ctx, sc);
     const lines = [], fails = [];
     let checks = 0, failures = 0, noted = false;
@@ -654,6 +656,8 @@ async function scenario(ctx, sc, { fromMenu = false } = {}) {
         if (v.fails.length && v.failures === 0) throw new Error(`${label}: ${v.checks} checks, the summary says 0 failures but there are ${v.fails.length} FAIL lines`);
         checks += v.checks;
         failures += v.failures;
+
+        if (v.fails.some((l) => l.startsWith('FAIL run:'))) break; // the scenario cannot go on: its own line says so
     }
     note();
     const detail = `${checks} checks, ${failures} failures${failures ? ` — ${fails[0] ?? ''}`.slice(0, 160) : ''}`;
