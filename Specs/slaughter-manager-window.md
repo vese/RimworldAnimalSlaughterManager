@@ -12,6 +12,55 @@
 
 ### Спека 1: открытие и состав таблицы
 
+#### Макет: Менеджер забоя
+
+По коду: `Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/Dialog_SlaughterManager.cs` (конструктор, `DoWindowContents`), `Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/Elements/SlaughterColumns.cs` (ширины колонок), `Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/Elements/SlaughterTableHeader.cs` (`Groups`, `SubCells`), `Source/AnimalSlaughterManager/AnimalsTab/SlaughterManager/Elements/SlaughterTableRow.cs` (`Draw`, `PregnantSlaughterModeButton`).
+
+```text
+┌     ┬                ┬     Всего     ┬Взрослые самцы ┬ Молодые самцы ┐
+│     │ Вид            │Сейчас │ Порог │Сейчас │ Порог │Сейчас │ Порог │
+├─────┼────────────────┼───────┼───────┼───────┼───────┼───────┼───────┤
+│ [И] │ ◆ Вид          │    12 │    20 │     3 │     5 │     1 │     2 │
+└─────┴────────────────┴───────┴───────┴───────┴───────┴───────┴───────┘
+… продолжение той же строки таблицы вправо:
+┌Взрослые самки ┬ Молодые самки ┬   Беременные   ┬С привязанностью┬     Защита      ┬          ┐
+│Сейчас │ Порог │Сейчас │ Порог │Сейчас │ Забить │Сейчас │ Забить │Чертами │Индивид.│Настроить │
+├───────┼───────┼───────┼───────┼───────┼────────┼───────┼────────┼────────┼────────┼──────────┤
+│     4 │     6 │     0 │     0 │     1 │  [||]  │     0 │  [x]   │   2    │   1    │Настроить │
+└───────┴───────┴───────┴───────┴───────┴────────┴───────┴────────┴────────┴────────┴──────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                  [ Управление пресетами... ]                                   │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Элемент | Ключ | RU | EN |
+|---|---|---|---|
+| «Управление пресетами...» | `ASM.ManagePresets` | Управление пресетами... | Manage presets... |
+| «Настроить» | `ASM.ConfigureKind` | Настроить | Configure |
+| «Защита» | `ASM.Protection` | Защита | Protection |
+| «Чертами» | `ASM.ProtTraits` | Чертами | Traits |
+| «Индивид.» | `ASM.ProtIndivSub` | Индивид. | Indiv. |
+| «◆» перед именем вида — индикатор (подсказка: текст) | `ASM.IndicatorPriority` | ◆ Настроены приоритеты забоя (возраст/пол, приоритетные и неприоритетные черты) | ◆ Slaughter priority set (age/sex, cull and spare traits) |
+| «★» перед именем вида — индикатор (подсказка: текст) | `ASM.IndicatorProtection` | ★ Настроена защита от забоя (разведение по чертам) | ★ Protection set (breeding traits) |
+| «▼» перед именем вида — индикатор (подсказка: текст) | `ASM.IndicatorForceCull` | ▼ Принудительный забой (независимо от количества) | ▼ Force slaughter (regardless of count) |
+| «[ ]» — переключатель беременных, режим (подсказка) | `ASM.PregNever` | Не забивать беременных | Never slaughter pregnant |
+| «[||]» — переключатель беременных, режим (подсказка) | `ASM.PregDefer` | Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите | Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot |
+| «[x]» — переключатель беременных, режим (подсказка) | `ASM.PregAlways` | Забивать беременных как обычно | Slaughter pregnant normally |
+| «Всего» | (игра) `AutoSlaugtherHeaderColTotal` | Всего | Total |
+| «Взрослые самцы» | (игра) `AnimalMaleAdult` | Взрослые самцы | Male adult |
+| «Молодые самцы» | (игра) `AnimalMaleYoung` | Молодые самцы | Male young |
+| «Взрослые самки» | (игра) `AnimalFemaleAdult` | Взрослые самки | Female adult |
+| «Молодые самки» | (игра) `AnimalFemaleYoung` | Молодые самки | Female young |
+| «Беременные» | (игра) `AnimalPregnant` | Беременные | Pregnant |
+| «С привязанностью» | (игра) `AnimalBonded` | С привязанностью | Bonded |
+| «Вид» | (игра) `AutoSlaugtherHeaderColLabel` | Вид | Animal |
+| «Сейчас» | (игра) `AutoSlaugtherHeaderColCurrent` | Сейчас | Current |
+| «Порог» | (игра) `AutoSlaugtherHeaderColMax` | Порог | Max |
+| «Забить» | (игра) `AllowSlaughter` | Забить | Slaughter |
+
+Отличия: таблица шириной 1266 сложена в две полосы — правый край первой продолжен началом второй; окно 1330 × 680, с крестиком, перетаскивается и растягивается. Числа строки-образца: слева «Сейчас», справа «Порог»; число сверх лимита — красным, вид без животных — серым. У вида без пола колонки самцов прочёркнуты (подсказка `ASM.SexlessColumnsTip`), у вида без беременности — вся группа «Беременные» (`ASM.PregnancyImpossibleTip`); переключатель беременных центрирован по всей группе, клик с протягиванием красит строки, как и галочка «С привязанностью». Имя вида при наведении показывается целиком поверх колонок чисел. Ниже — режим беременных в таблице («`pregnant-slaughter.md`», «Спека 1»).
+Ванильные элементы: колонки лимитов и галочка привязанных — те же `AutoSlaughterConfig`, что редактирует ванильное окно «Управление забоем...»; иконка вида — `Widgets.ThingIcon`.
+
 ```gherkin
 Rule: Кнопка
   When игрок нажимает «Менеджер забоя» на вкладке животных
