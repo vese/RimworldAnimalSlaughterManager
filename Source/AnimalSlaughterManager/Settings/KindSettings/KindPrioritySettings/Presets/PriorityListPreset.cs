@@ -6,5 +6,5 @@ namespace ASM;
 /// rules.</summary>
 public class PriorityListPreset : BasePreset
 {
-    public List<BasePriorityRulePreset> Rules { get; set; } = [];
+    public List<BasePriorityRulePreset> Rules { get; init; } = [];
 }

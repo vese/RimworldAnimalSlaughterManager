@@ -6,8 +6,8 @@ namespace ASM;
 [XmlRoot("HediffAnyCondition")]
 public class HediffAnyConditionPreset : SpecialListConditionPreset
 {
-    public bool Has { get; set; }
-    public string? Kind { get; set; }
+    public bool Has { get; init; }
+    public string? Kind { get; init; }
 
     public override SpecialListCondition ToCondition() => new HediffAnyCondition(this);
 }

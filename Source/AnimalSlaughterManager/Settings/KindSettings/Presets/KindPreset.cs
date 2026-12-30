@@ -9,12 +9,12 @@ namespace ASM;
 public class KindPreset : BasePreset
 {
     /// <summary>The kind's defName.</summary>
-    public string AnimalDefName { get; set; } = null!;
+    public string AnimalDefName { get; init; } = null!;
 
-    public PreferenceSettingsPreset Preferences { get; set; } = new();
-    public PrioritySettingsPreset Priorities { get; set; } = new();
+    public PreferenceSettingsPreset Preferences { get; init; } = new();
+    public PrioritySettingsPreset Priorities { get; init; } = new();
 
-    public List<BaseSpecialRulePreset> ProtectRules { get; set; } = [];
+    public List<BaseSpecialRulePreset> ProtectRules { get; init; } = [];
 
-    public List<BaseSpecialRulePreset> ForceCullRules { get; set; } = [];
+    public List<BaseSpecialRulePreset> ForceCullRules { get; init; } = [];
 }

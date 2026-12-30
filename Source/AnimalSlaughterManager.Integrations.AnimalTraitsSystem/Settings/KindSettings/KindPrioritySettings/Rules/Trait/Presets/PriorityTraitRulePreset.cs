@@ -6,8 +6,8 @@ namespace ASM;
 [XmlRoot("Trait")]
 public class PriorityTraitRulePreset : BasePriorityRulePreset
 {
-    public bool Has { get; set; }
-    public string? Trait { get; set; }
+    public bool Has { get; init; }
+    public string? Trait { get; init; }
 
     public override BasePriorityRule ToSetting() => new TraitPriorityRule(this);
 }
