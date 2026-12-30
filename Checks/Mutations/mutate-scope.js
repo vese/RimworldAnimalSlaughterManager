@@ -1,7 +1,7 @@
 // Breaks one line of "a special rule's scope follows its condition" and of "a condition is a rule of the special
 // lists' own" on purpose: a harness that stays green on a broken build is no check. The caller backs the files up and
 // restores them.
-//   node mutate-scope.js <worktree> <M1..M25>
+//   node mutate-scope.js <worktree> <M1..M26>
 const fs = require('fs');
 const path = require('path');
 
@@ -16,6 +16,7 @@ const kind = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSettings.c
 const registration = special + 'SpecialSettingsRegistration.cs';
 const traitSet = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitGeneralCondition.cs';
 const trait = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs';
+const unconditional = conditions + 'Unconditional/UnconditionalCondition.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once).
 const mutations = {
@@ -52,10 +53,13 @@ const mutations = {
     M23: [trait, ['    public override Color LabelColor => TraitDisplay.GetColor(trait);', '    public override Color LabelColor => Color.white;']],
     M24: [conditionClass, ['    public virtual Color LabelColor => Color.white;', '    public virtual Color LabelColor => Color.gray;']],
     M25: [conditionRule, ['    public Color LabelColor => condition?.LabelColor ?? Color.white;', '    public Color LabelColor => Color.white;']],
+    // The condition without a trait keeps the males and the females alone: with Any back, the rule's sex menu offers it
+    // and a new rule starts with it (condition-scope-check, «scopes»; special-conditions-check, «Условие без черты»).
+    M26: [unconditional, ['    public override IReadOnlyList<GenderScope> GenderScopes => sexedScopes;', '    public override IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-scope.js <worktree> <M1..M25>');
+  console.error('usage: node mutate-scope.js <worktree> <M1..M26>');
     process.exit(2);
 }
 

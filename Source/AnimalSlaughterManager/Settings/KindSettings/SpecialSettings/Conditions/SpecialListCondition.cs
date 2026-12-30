@@ -80,6 +80,12 @@ public abstract class SpecialListCondition : IExposable
     /// </summary>
     public virtual void DrawRowField(Rect rect) { }
 
+    /// <summary>
+    /// False when the condition has no variant: a click on the rule's label changes nothing, and the label's tip has no
+    /// line about the click. True unless the condition says otherwise.
+    /// </summary>
+    public virtual bool HasVariant => true;
+
     /// <summary>Switches the condition to its other variant, if it has one.</summary>
     public void ChangeVariant()
     {

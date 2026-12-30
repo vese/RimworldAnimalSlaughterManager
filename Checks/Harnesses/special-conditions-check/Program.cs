@@ -93,6 +93,7 @@ string ShowCondition(SpecialListCondition? condition) => condition switch
     HediffCondition hediff => $"hediff:{(hediff.has ? "has" : "no")}:{hediff.hediff?.defName}",
     TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
     TrainingGeneralCondition level => $"trainingLevel:{level.type}",
+    UnconditionalCondition => "unconditional",
     _ => condition.GetType().Name,
 };
 
@@ -168,6 +169,25 @@ var cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
 cullSet.FromPreset(converter.ToModel(cullFile)!);
 Check("a force-cull rule with a trait-set condition: there and back", string.Join(", ", cullSet.rules.Select(ShowRule)), "cull[traitset:no:Negative/Inheritable Both/Male]");
 
+// The condition without a trait keeps no fields: in the file and in a save it is its type alone.
+var withoutTraitList = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+withoutTraitList.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
+var withoutTraitFile = converter.ToFile(withoutTraitList.ToPreset(), PresetScope.SpecialList);
+Console.WriteLine("  " + Tidy(withoutTraitFile.Content));
+Check("the condition without a trait is a type alone in the file", Tidy(withoutTraitFile.Content),
+    "<SpecialList><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"1\" AgeScope=\"Both\" GenderScope=\"Male\"><Condition xsi:type=\"UnconditionalCondition\" /></Rule></Rules></SpecialList>");
+var withoutTraitBack = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+withoutTraitBack.FromPreset(converter.ToModel(withoutTraitFile)!);
+Check("and back: the rule with its fields", string.Join(", ", withoutTraitBack.rules.Select(ShowRule)), "protect[unconditional keep=1 Both/Male]");
+var withoutTraitSaved = new SpecialRulesSettings();
+withoutTraitSaved.protectRules.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
+var withoutTraitXml = Save(withoutTraitSaved);
+var withoutTraitDoc = new XmlDocument();
+withoutTraitDoc.LoadXml(withoutTraitXml);
+Console.WriteLine("  the save: " + withoutTraitXml);
+Check("in a save: an element of its class, without elements", $"{withoutTraitDoc.SelectNodes("//condition")!.Count}/{withoutTraitDoc.SelectNodes("//condition/*")!.Count}", "1/0");
+Check("and back from the save", ShowSettings(Load(withoutTraitXml["<save>".Length..^"</save>".Length])), "protect[unconditional keep=1 Both/Male] || ");
+
 Console.WriteLine("the V2 file form of before: the trait rules");
 PresetFile OfContent(string content) => new() { Version = PresetFormat.CurrentVersion, Scope = PresetScope.SpecialList, Type = V2SpecialListPreset.FileTypeName, Content = content };
 var oldProtect = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
@@ -219,6 +239,19 @@ Check("N is 0: none", protect.SelectProtected(kindPawns).Count, 0);
 protect.keepCount = 1;
 protect.ageScope = AgeScope.Young;
 Check("narrowed to the young", Where(protect.SelectProtected(kindPawns)), "3");
+
+// «Условие без черты»: the rule keeps the first N of its sex, whatever traits the animals carry.
+var withoutTrait = new ConditionProtectRule { condition = new UnconditionalCondition(), keepCount = 2, genderScope = GenderScope.Female };
+Check("the condition without a trait: the first N of the sex, whatever traits they carry", Where(withoutTrait.SelectProtected(kindPawns)), "1, 2");
+withoutTrait.keepCount = 3;
+Check("the condition without a trait: fewer fit than N — all that fit", Where(withoutTrait.SelectProtected(kindPawns)), "1, 2, 3");
+withoutTrait.genderScope = GenderScope.Male;
+Check("the condition without a trait: the males alone", Where(withoutTrait.SelectProtected(kindPawns)), "0");
+withoutTrait.genderScope = GenderScope.Female;
+withoutTrait.ageScope = AgeScope.Young;
+Check("the condition without a trait: narrowed to the young females", Where(withoutTrait.SelectProtected(kindPawns)), "3");
+withoutTrait.keepCount = 0;
+Check("the condition without a trait: N is 0 — none", withoutTrait.SelectProtected(kindPawns).Count, 0);
 
 var cull = new ConditionCullRule { condition = HasTrait(nuzzle) };
 Check("an animal with the trait matches", cull.Matches(male), true);
@@ -351,11 +384,22 @@ var culledWithProtection = Sorted(EngineList([cowP1], SettingsOf(Culling(cullNuz
 var culledWithoutProtection = Sorted(EngineList([cowP1], SettingsOf(Culling(cullNuzzle))));
 Check("nor by a force-cull rule; without the protection rule the same animal is culled by it", $"{culledWithProtection}/{culledWithoutProtection}", "/P1");
 
+// The same with the condition without a trait: it holds the first animal of the herd, whatever its traits.
+var keepWithoutTrait = new ConditionProtectRule { condition = new UnconditionalCondition(), keepCount = 1 };
+var byRuleWithoutTrait = SettingsOf(KindOf(keepWithoutTrait));
+byBucket = EngineList(cows, byRuleWithoutTrait, ConfigOf(females: 2));
+Check("the condition without a trait: not by the limits — another animal goes in its place", byBucket.Contains(cowP1), false);
+Check("the condition without a trait: it counts toward its bucket's limit", byBucket.Count, 1);
+var byTotalWithoutTrait = EngineList(cows, byRuleWithoutTrait, ConfigOf(total: 2));
+Check("the condition without a trait: and toward the total limit", $"{byTotalWithoutTrait.Count}/{byTotalWithoutTrait.Contains(cowP1)}", "1/False");
+Check("the condition without a trait: nor by a force-cull rule", $"{Sorted(EngineList([cowP1], SettingsOf(Culling(cullNuzzle, keepWithoutTrait))))}/{culledWithoutProtection}", "/P1");
+
 Console.WriteLine("«Защита сильнее» — protection wins over a force-cull rule");
 var ofBothRules = new List<Pawn> { Animal(cow, "P1", Gender.Female, nuzzle, flu), Animal(cow, "P2", Gender.Female, nuzzle) };
 var keepFlu = new ConditionProtectRule { condition = new DiseaseCondition { has = true, disease = flu }, keepCount = 1 };
 Check("an animal of both a protection and a force-cull rule is not slaughtered", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle, keepFlu)))), "P2");
 Check("without the protection rule it is culled", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle)))), "P1, P2");
+Check("the condition without a trait: an animal of both a protection and a force-cull rule is not slaughtered", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle, keepWithoutTrait)))), "P2");
 
 Console.WriteLine("«Срез из пресета вида» — a kind's file read as one of the lists");
 // The preset files of the run are in a folder of the temporary ones, of this run alone: another run, or what a fallen
@@ -431,6 +475,48 @@ new ConditionSpecialRulesSource().AddRuleOptions(menuOptions, SpecialListKind.Pr
 menuOptions.Single(option => option.Label == "ASM.CondGeneralPregnancy").action!.Invoke();
 Check("the entry adds a protection rule of the condition pregnant, in its variant has", string.Join(", ", addedByEntry.Select(ShowRule)), "protect[pregnancy:has keep=1 Adult/Female]");
 
+Console.WriteLine("«Условие без черты» — the entry without a condition: the protection list alone");
+// The entry of a list's add menu for the kind, as the menu shows it: nothing when the kind gets none, gray or plain.
+string UnconditionalEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+    return string.Join(", ", options.Where(option => option.Label.Contains("Unconditional")).Select(option => $"{option.GetType().Name}: {option.Label}"));
+}
+
+Check("a kind with sexes: the entry in the protection list", UnconditionalEntry(cow, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
+Check("no kind: the entry", UnconditionalEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
+Check("a kind without a sex: no entry at all, gray or plain", UnconditionalEntry(lumen, SpecialListKind.Protect), "");
+Check("the force-cull list offers it not", UnconditionalEntry(cow, SpecialListKind.ForceCull), "");
+var unconditionalOptions = new List<FloatMenuOption>();
+var addedUnconditional = new List<ISpecialRule>();
+new ConditionSpecialRulesSource().AddRuleOptions(unconditionalOptions, SpecialListKind.Protect, cow, addedUnconditional.AddRange);
+unconditionalOptions.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
+Check("the entry adds a protection rule: «Оставлять» 1, «Любой», «Самцы» — the first of the condition's sexes", string.Join(", ", addedUnconditional.Select(ShowRule)), "protect[unconditional keep=1 Both/Male]");
+
+// The replace menu of a rule's row (OpenReplaceMenu), as the row opens it: its entries, and the rules a chosen one brings.
+string OpenReplaceMenu(ConditionSpecialRule of, ThingDef? kind, List<ISpecialRule> replaced)
+{
+    Find.WindowStack.Windows.Clear();
+    typeof(ConditionSpecialRulesSource).GetMethod("OpenReplaceMenu", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [of, kind, (Action<IEnumerable<ISpecialRule>>)replaced.AddRange]);
+    return Find.WindowStack.Windows.Count > 0 ? string.Join(", ", ((FloatMenu)Find.WindowStack.Windows[^1]).Options.Select(option => option.Label)) : "";
+}
+
+var toReplace = new ConditionProtectRule { condition = HasTrait(nuzzle), keepCount = 4, ageScope = AgeScope.Adult };
+Check("the replace menu of a protection rule's row offers it", OpenReplaceMenu(toReplace, cow, []).Contains("ASM.CondGeneralUnconditional"), true);
+var replacedUnconditional = new List<ISpecialRule>();
+OpenReplaceMenu(toReplace, cow, replacedUnconditional);
+((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
+Check("a chosen entry takes a copy of the rule — its count and its age — and «Любой» becomes «Самцы»", string.Join(", ", replacedUnconditional.Select(ShowRule)), "protect[unconditional keep=4 Adult/Male]");
+Check("the rule itself is left as it was", ShowRule(toReplace), "protect[trait:has:Nuzzle keep=4 Adult/Any]");
+Check("the replace menu of a force-cull rule's row offers it not", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Contains("ASM.CondGeneralUnconditional"), false);
+Find.WindowStack.Windows.Clear();
+
+// The label's tip (GetConditionTip): what the condition tells about itself, without the line about the click.
+var unconditionalTip = typeof(ConditionSpecialRulesSource).GetMethod("GetConditionTip", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [new ConditionProtectRule { condition = new UnconditionalCondition() }]);
+Check("the label's tip of the condition without a trait has no line about the click", unconditionalTip, ASMKeys.CondUnconditionalTip.Translate().Resolve());
+Check("and the condition has no variant to click for", new UnconditionalCondition().HasVariant, false);
+
 Console.WriteLine("«Общая вкладка» — the lists of the tab, their add menus and the notices");
 const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
 var tabType = typeof(SpecialSettingsTab);
@@ -457,8 +543,8 @@ var forceCullSection = tabType.GetField("forceCullList", hidden)!.GetValue(first
 var protectMenu = OpenAddMenu(protectSection);
 var forceCullMenu = OpenAddMenu(forceCullSection);
 Check("the add menu of each list is the available sources' entries, for that list",
-    $"{string.Join(",", present.Asked)}/{protectMenu.Contains("Present")}/{protectMenu.Contains("ASM.CondGeneralPregnancy")}/{forceCullMenu.Contains("Present")}/{forceCullMenu.Contains("ASM.CondGeneralPregnancy")}",
-    "Protect,ForceCull/True/True/True/True");
+    $"{string.Join(",", present.Asked)}/{protectMenu.Contains("Present")}/{protectMenu.Contains("ASM.CondGeneralPregnancy")}/{forceCullMenu.Contains("Present")}/{forceCullMenu.Contains("ASM.CondGeneralPregnancy")}/{protectMenu.Contains("ASM.CondGeneralUnconditional")}/{forceCullMenu.Contains("ASM.CondGeneralUnconditional")}",
+    "Protect,ForceCull/True/True/True/True/True/False");
 Check("a tab without a source that has nothing: no notices", NoticesOf(firstTab), "");
 
 // A source whose mod is missing joins after the first tab was built: the lists of the tab built next never ask it.
