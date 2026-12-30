@@ -5,7 +5,7 @@
 // measurements), the window of the mod's settings (the change of a weight told to the change tracker, the row of a
 // measurement shown only while it is measured), the reset of a weight. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-signal-weights.js <worktree> <W1..W12> | --list
+//   node mutate-signal-weights.js <worktree> <W1..W14> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -15,29 +15,34 @@ const settings = core + 'System/ASMSettings.cs';
 const modEntry = core + 'System/ASMMod.cs';
 const helper = core + 'Slaughter/SlaughterSignalWeightsHelper.cs';
 const builder = core + 'Slaughter/SlaughterListBuilder.cs';
+const measurement = core + 'Slaughter/SlaughterMeasurement.cs';
 
 const mean = 'return weights == 0 ? 0f : sum / weights;';
 
 const mutations = {
-  // The file of the settings: the weight of the diseases is neither written nor read; the default of the traits' weight is 0 —
-  // a default is not written, and this one is not the default; the field of the genetic traits is made at 0.
-  W1: [settings, 'Scribe_Values.Look(ref signalWeightDiseases, "signalWeightDiseases", 100);', ''],
-  W2: [settings, 'Scribe_Values.Look(ref signalWeightTraits, "signalWeightTraits", 100);', 'Scribe_Values.Look(ref signalWeightTraits, "signalWeightTraits", 0);'],
-  W3: [settings, 'public int signalWeightGeneticTraits = 100;', 'public int signalWeightGeneticTraits = 0;'],
-  // The weighted mean: the sum of the values; a third-party dimension weighs nothing; the sum of the weights 0 divides as it is.
+  // The file of the settings: the line of the weights is neither written nor read; the default weight of a measurement is 0;
+  // a weight equal to the default is kept as a setting.
+  W1: [settings, 'Scribe_Values.Look(ref signalWeights, "signalWeights", "");', ''],
+  W2: [measurement, 'int defaultWeight = SlaughterSignalWeightsHelper.Default', 'int defaultWeight = 0'],
+  W3: [settings, 'if (weight == measurement.Default)', 'if (false)'],
+  // The weighted mean: the sum of the values; a source without a measurement weighs nothing; the sum of the weights 0 divides as it is.
   W4: [helper, mean, 'return sum;'],
-  W5: [helper, '_ => Default,', '_ => 0,'],
+  W5: [helper, 'return measurement?.Default ?? Default;', 'return measurement?.Default ?? 0;'],
   W6: [helper, mean, 'return sum / weights;'],
   // The diseases as a measurement of the core: read backwards; left out of the measurements.
   W7: [builder, 'float diseases = sick ? -1f : 0f;', 'float diseases = sick ? 0f : -1f;'],
-  W8: [builder, 'parts.Add((SlaughterSignalDimension.Diseases, diseases));', ''],
-  // The window of the mod's settings: a change of a weight is not told to the change tracker; the row of the traits is drawn
-  // without a source of them.
-  W9: [modEntry, / {8}if \(traitsWeight != Settings\.signalWeightTraits \|\| geneticTraitsWeight != Settings\.signalWeightGeneticTraits \|\| diseasesWeight != Settings\.signalWeightDiseases\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
-  W10: [modEntry, 'if (SlaughterSignalWeightsHelper.IsMeasured(SlaughterSignalDimension.Traits))', 'if (true)'],
+  W8: [builder, 'parts.Add((SlaughterMeasurement.Diseases, diseases));', ''],
+  // The window of the mod's settings: a change of a weight is not told to the change tracker; the measurements go by the
+  // order of the registration of their sources, not by the place they name.
+  W9: [modEntry, / {8}if \(weightChanged\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
+  W10: [helper, 'return measured.OrderBy(measurement => measurement.Order).ToList();', 'return measured;'],
   // The reset of a weight; the step of the slider.
-  W11: [settings, / {8}signalWeightDiseases = 100;\r?\n/, ''],
+  W11: [settings, / {8}weightsById\.Clear\(\);\r?\n(?= {8}gravshipSettingsMode)/, ''],
   W12: [helper, 'int snapped = (int)Math.Round(percent / Step, MidpointRounding.AwayFromZero) * Step;', 'int snapped = (int)percent;'],
+  // ASM-0106, round 3: the core tells a measurement of another mod by a name of its own — every measurement is read as the
+  // diseases; the slider of a measurement is drawn under the label of the diseases, not under its own.
+  W13: [settings, 'GetWeights().TryGetValue(measurement.Id, out int weight)', 'weightsById.TryGetValue(SlaughterMeasurement.Diseases.Id, out int weight)'],
+  W14: [modEntry, 'DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement,', 'DrawWeightSlider(list, ASMKeys.SettingSignalWeightDiseases.Translate(), measurement.DescriptionKey.Translate(), measurement,'],
 };
 
 if (root && id === '--list') {

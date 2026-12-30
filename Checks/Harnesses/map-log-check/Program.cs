@@ -528,7 +528,7 @@ Pawn SourceAnimal(Map? map, string name)
 string GetSourceLine(Type type, Pawn pawn, Exception fault) => $"The slaughter signal source {type.Name} failed on {pawn}: {fault}";
 
 var failingPawn = SourceAnimal(first, "A");
-var failing = ((float, string, SlaughterSignalDimension))getSourcePart.Invoke(null, [new FirstFailingSource(), failingPawn])!;
+var failing = ((float, string, SlaughterMeasurement?))getSourcePart.Invoke(null, [new FirstFailingSource(), failingPawn])!;
 Check("a source that fails: 0 under the type's name, one red line with the animal's map", $"{failing.Item1} | {failing.Item2} | {Log.Errors.ElementAtOrDefault(0)}", $"0 | FirstFailingSource | {LogHelper.GetLine(first, GetSourceLine(typeof(FirstFailingSource), failingPawn, FailingSource.Fault))}");
 var homeSourcePawn = SourceAnimal(second, "B");
 getSourcePart.Invoke(null, [new AnotherFailingSource(), homeSourcePawn]);
@@ -547,7 +547,7 @@ abstract class FailingSource : IPawnSlaughterSignals
 {
     public static readonly Exception Fault = new InvalidOperationException("the source has no data");
     public string Name => "FailingSource";
-    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.Other;
+    public SlaughterMeasurement? Measurement => null;
     public float GetSignals(Pawn pawn) => throw Fault;
 }
 

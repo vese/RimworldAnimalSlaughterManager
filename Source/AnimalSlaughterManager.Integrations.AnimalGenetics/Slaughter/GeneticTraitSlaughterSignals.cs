@@ -12,9 +12,14 @@ namespace ASM;
 /// </summary>
 public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
 {
+    /// <summary>The measurement this source brings and measures — the genetic traits of Animal Genetics: its identifier, the
+    /// keys of the label and the tooltip of its slider in the settings window and its place among the measurements. The
+    /// core keeps the weight of the signal by the identifier and draws the slider while a source names the measurement.</summary>
+    public static readonly SlaughterMeasurement GeneticTraitsMeasurement = new("AnimalGenetics.geneticTraits", AgKeys.GeneticTraitSignalWeightLabel, AgKeys.GeneticTraitSignalWeightLabelDesc, order: 20);
+
     public string Name => "genetic traits";
 
-    public SlaughterSignalDimension Dimension => SlaughterSignalDimension.GeneticTraits;
+    public SlaughterMeasurement? Measurement => GeneticTraitsMeasurement;
 
     public float GetSignals(Pawn pawn)
     {

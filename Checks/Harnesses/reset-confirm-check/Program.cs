@@ -571,13 +571,18 @@ void Click(string label)
 ];
 
 // The three weights of the measurements of the slaughter signal (Specs/slaughter-list.md, «Веса измерений в настройках мода»):
-// the label of their slider in the window, the setting it sets. Outside the game only the slider of the diseases is drawn —
-// no source of the other two measurements is registered — but all three are settings of the mod and go with the reset.
+// the label of their slider in the window, the setting it sets — the diseases of the core and two measurements outside it,
+// as an integration brings its own. Outside the game only the slider of the diseases is drawn — no source of the other two
+// measurements is registered — but all three are settings of the mod and go with the reset.
+var Third = new SlaughterMeasurement("third", "ASM.TestThirdWeight", "ASM.TestThirdWeightDesc", order: 5);
+var Fourth = new SlaughterMeasurement("fourth", "ASM.TestFourthWeight", "ASM.TestFourthWeightDesc", order: 20);
+const string ThirdLabel = "ASM.TestThirdWeight";
+const string FourthLabel = "ASM.TestFourthWeight";
 (string Label, Func<ASMSettings, int> Get, Action<ASMSettings, int> Set)[] weights =
 [
-    (ASMKeys.SettingSignalWeightTraits, s => s.signalWeightTraits, (s, v) => s.signalWeightTraits = v),
-    (ASMKeys.SettingSignalWeightGeneticTraits, s => s.signalWeightGeneticTraits, (s, v) => s.signalWeightGeneticTraits = v),
-    (ASMKeys.SettingSignalWeightDiseases, s => s.signalWeightDiseases, (s, v) => s.signalWeightDiseases = v),
+    (ThirdLabel, s => s.GetSignalWeight(Third) ?? Third.Default, (s, v) => s.SetSignalWeight(Third, v)),
+    (FourthLabel, s => s.GetSignalWeight(Fourth) ?? Fourth.Default, (s, v) => s.SetSignalWeight(Fourth, v)),
+    (ASMKeys.SettingSignalWeightDiseases, s => s.GetSignalWeight(SlaughterMeasurement.Diseases) ?? SlaughterMeasurement.Diseases.Default, (s, v) => s.SetSignalWeight(SlaughterMeasurement.Diseases, v)),
 ];
 
 // The slider's label with its weight: the key of the row, the colon and the percent the game's own GenText.ToStringPercent writes.
@@ -659,7 +664,7 @@ SetEverything(cattle);
 ChangeAll();
 Check("every setting changed: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
 Same("…and the file the game would write on closing holds all ten settings", GetSettingsFile(),
-    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,signalWeightDiseases,signalWeightGeneticTraits,signalWeightTraits,useSlaughterSignals");
+    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,signalWeights,useSlaughterSignals");
 DropMarks();
 world = World();
 version = SettingsChangeTracker.Version;
@@ -798,7 +803,7 @@ ASMMod.Settings.useSlaughterSignals = false;
 Count("…the setting of the signals tells the tracker once", GetReports(ASMMod.Settings.Reset), 1);
 Same("…and marks both maps", GetMarks(), "marked, marked");
 DropMarks();
-ASMMod.Settings.signalWeightDiseases = 300;
+ASMMod.Settings.SetSignalWeight(SlaughterMeasurement.Diseases, 300);
 Count("…a weight of the measurements tells the tracker once", GetReports(ASMMod.Settings.Reset), 1);
 Same("…and marks both maps", GetMarks(), "marked, marked");
 Count("…a reset with nothing to undo tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
