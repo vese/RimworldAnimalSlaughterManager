@@ -7,7 +7,8 @@
 // Since ASM-0010 (M40…) the table breaks the choice of the load source too — the rule «Выбор источника загрузки» of the same
 // spec: the repository, the rows, the choice, the question with the rows and the windows that offer it. The mutations whose
 // line moved in ASM-0010 (M7, M12–M16, M19, M20) say so in their comment.
-//   node mutate-browser.js <worktree> <M1..M55> | --list
+// Round 3 of ASM-0010 (31.12.2026): the question carries the list of the preset — M46, M49 and M55 are re-issued for it, M56–M63 are new.
+//   node mutate-browser.js <worktree> <M1..M63> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -138,14 +139,14 @@ const mutations = {
   M44: [loadChoice, 'Where(bucket => slice.Priorities.GetBucket(bucket).Count > 0)', 'Where(bucket => true)'],
   // ---- Kinds without a list of the window's type are offered in the window of a special list.
   M45: [loadChoice, '.Where(slice => GetList(slice, list) is { Count: > 0 })', ''],
-  // ---- One option is a choice too: the button presses.
-  M46: [loadRow, 'Labels.Count > 1', 'Labels.Count >= 1'],
+  // ---- A kind's row in a list window has a button too.
+  M46: [loadRow, 'rows.Count == 0', 'rows.Count >= 0'],
   // ---- «Load» in the question with the rows loads nothing.
   M47: [confirmLoad, 'ASMKeys.LoadPreset.Translate(), confirmed,', 'ASMKeys.LoadPreset.Translate(), null,'],
   // ---- The cross does not close the question with the rows.
   M48: [confirmLoad, 'doCloseX = true;', 'doCloseX = false;'],
-  // ---- The window is not made taller for its rows.
-  M49: [confirmLoad, 'choice.Rows.Count * UIConstants.ButtonHeight + ', ''],
+  // ---- The window is not the size of the game's box.
+  M49: [confirmLoad, 'base.InitialSize;', 'new Vector2(640f, 300f);'],
   // ---- The window of a kind offers no choice for an All preset.
   M50: [kindBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForKind(', 'false ? PresetLoadChoice.ForKind('],
   // ---- The window of a list offers no choice for a Kind preset.
@@ -156,8 +157,24 @@ const mutations = {
   M53: [specialBrowser, 'entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(', 'false ? PresetLoadChoice.ForSpecialList('],
   // ---- Slices of an All preset that name no kind are offered all the same (an empty label and option).
   M54: [loadChoice, '.Where(slice => HasKindName(slice.AnimalDefName))', ''],
-  // ---- The menu of a row is built once and kept: it is not built anew at every asking.
-  M55: [loadRow, 'menuOptions ??=', 'menuOptions =']
+  // ---- A folded kind's row does not unfold.
+  M55: [loadChoice, 'row.IsExpanded = !row.IsExpanded;', 'row.IsExpanded = false;'],
+  // ---- The buckets of a folded kind stay in the list.
+  M56: [loadChoice, 'if (kind.IsExpanded)', 'if (true)'],
+  // ---- A kind's name says nothing of its non-empty buckets.
+  M57: [loadChoice, 'Translate(GetKindLabel(name), buckets.Count)', 'Translate(GetKindLabel(name), 0)'],
+  // ---- Every kind's row stands open however many kinds there are.
+  M58: [loadChoice, 'this.kinds.Count <= FewKinds || kind == chosenKind', 'true || kind == chosenKind'],
+  // ---- The chosen row's button is not on.
+  M59: [loadChoice, 'row.IsChosen = true;', 'row.IsChosen = false;'],
+  // ---- The row that was chosen keeps its button on.
+  M60: [loadChoice, 'Chosen!.IsChosen = false;', ''],
+  // ---- A broader preset with nothing to take from it is asked about all the same.
+  M61: [browser, 'else if (!IsOwnLoad(entry))', 'else if (false)'],
+  // ---- The list runs under the buttons.
+  M62: [confirmLoad, 'inRect.yMax - ButtonHeight - RowsGap - top', 'inRect.yMax - top'],
+  // ---- The window of a special list does not take a Kind preset whole: it is not asked about.
+  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope != PresetScope.SpecialList;']
 };
 
 if (root && id === '--list') {

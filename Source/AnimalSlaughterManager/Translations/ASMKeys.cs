@@ -151,8 +151,7 @@ public static class ASMKeys
     public const string KeepTraitsHelp = "ASM.KeepTraitsHelp";
     public const string KindPresets = "ASM.KindPresets";
     public const string LoadPreset = "ASM.LoadPreset";
-    public const string LoadSourceBucket = "ASM.LoadSourceBucket";
-    public const string LoadSourceKind = "ASM.LoadSourceKind";
+    public const string LoadSourceKindBuckets = "ASM.LoadSourceKindBuckets";
     public const string LoadTargetKind = "ASM.LoadTargetKind";
     public const string LoadTargetPriorities = "ASM.LoadTargetPriorities";
     public const string LoadTargetSpecialList = "ASM.LoadTargetSpecialList";

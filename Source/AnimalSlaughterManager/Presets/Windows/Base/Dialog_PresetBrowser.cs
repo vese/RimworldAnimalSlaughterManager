@@ -114,8 +114,18 @@ public abstract class Dialog_PresetBrowser : MapWindow
 
     /// <summary>The rows of the choice of the load source for a preset of a broader scope than the window's own — the
     /// slice of it the Load applies; null = no choice (the preset of the window's own scope, or nothing to choose from).
-    /// The question asks with the rows when there are any.</summary>
+    /// The question asks with the list when there are any.</summary>
     protected virtual PresetLoadChoice? GetLoadChoice(PresetEntry entry) => null;
+
+    /// <summary>The scope of the window's own presets — the narrowest the window edits; a preset of a broader scope is
+    /// loaded through the choice of its source.</summary>
+    protected PresetScope OwnScope => OfferedScopes.Max();
+
+    /// <summary>Whether the Load takes the preset whole, with the game's plain question: a preset of the window's own scope —
+    /// and what else a window takes whole, as the window of a special list takes a Kind preset's list. Such a preset is asked
+    /// even when it has no slice to load, and the confirming reports that. A preset of a broader scope is loaded through the
+    /// choice of its source; with nothing to choose there is nothing to load, and it is not asked about (AskLoad).</summary>
+    protected virtual bool IsOwnLoad(PresetEntry entry) => entry.scope == OwnScope;
 
     /// <summary>Applies the preset's slice of the chosen source; false = the preset had no usable slice there. The base
     /// applies the preset whole: a window of the broadest scope needs no source.</summary>
@@ -195,8 +205,10 @@ public abstract class Dialog_PresetBrowser : MapWindow
     /// <summary>The row's Load, as the row's other questions (overwrite, delete): asks first — the game's message box
     /// with «Load» and «No» — and only the confirming loads the preset. A refusal — «No», Esc, the cross — changes
     /// nothing: the preset is not applied, the folders are not read again, nothing is reported. Enter does nothing,
-    /// as the game's decision boxes without an action of their own. A preset of a broader scope asks with the rows
-    /// of the choice of its source (GetLoadChoice): the same box of the game, the rows under its text.</summary>
+    /// as the game's decision boxes without an action of their own. A preset of a broader scope asks with the list of
+    /// the choice of its source (GetLoadChoice): the same box of the game, the list between its text and its buttons;
+    /// such a preset with nothing to take from it is not asked about at all — there is nothing to choose and nothing
+    /// to load, and the Load reports the no-slice at once.</summary>
     private void AskLoad(PresetEntry entry)
     {
         var text = GetConfirmLoadText(entry);
@@ -207,8 +219,14 @@ public abstract class Dialog_PresetBrowser : MapWindow
 
         if (GetLoadChoice(entry) is { } choice)
         {
-            // The source is read when the question is confirmed, not when it is asked: the rows are the player's until then.
+            // The source is read when the question is confirmed, not when it is asked: the list is the player's until then.
             question = new Dialog_ConfirmPresetLoad(text, choice, () => LoadEntry(entry, choice.Source));
+        }
+        else if (!IsOwnLoad(entry))
+        {
+            // A preset of a broader scope with no fitting source: no question — the load itself reports the no-slice.
+            LoadEntry(entry, null);
+            return;
         }
         else
         {

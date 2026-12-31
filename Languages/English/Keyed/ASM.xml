@@ -240,8 +240,7 @@
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
-  <ASM.LoadSourceKind>Kind in the preset:</ASM.LoadSourceKind>
-  <ASM.LoadSourceBucket>Bucket of the kind:</ASM.LoadSourceBucket>
+  <ASM.LoadSourceKindBuckets>{0} ({1})</ASM.LoadSourceKindBuckets>
   <ASM.TipKindToPriorities>Kind preset. One bucket of the kind's settings is loaded — '{0}' by default; the bucket is chosen in the confirmation.</ASM.TipKindToPriorities>
   <ASM.TipAllToPriorities>All-animals preset. One bucket of one kind of the preset is loaded — '{0}' of {1} by default; the kind and the bucket are chosen in the confirmation.</ASM.TipAllToPriorities>
 </LanguageData>

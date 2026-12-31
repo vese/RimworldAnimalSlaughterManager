@@ -44,6 +44,10 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
     protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
         entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(PresetRepository.ReadAllKindsSettings(entry), kind, list) : null;
 
+    // A Kind preset carries its own list of this type and is loaded whole, as a preset of the window's own scope; only an
+    // All preset is loaded through the choice.
+    protected override bool IsOwnLoad(PresetEntry entry) => entry.scope != PresetScope.All;
+
     protected override bool Apply(PresetEntry entry) => applyList(entry, null);
 
     protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source) => applyList(entry, source.KindDefName);
