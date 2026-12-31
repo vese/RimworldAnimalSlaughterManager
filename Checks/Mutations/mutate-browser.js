@@ -173,8 +173,8 @@ const mutations = {
   M61: [browser, 'else if (!IsOwnLoad(entry))', 'else if (false)'],
   // ---- The list runs under the buttons.
   M62: [confirmLoad, 'inRect.yMax - ButtonHeight - RowsGap - top', 'inRect.yMax - top'],
-  // ---- The window of a special list does not take a Kind preset whole: it is not asked about.
-  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope != PresetScope.SpecialList;']
+  // ---- The window of a special list does not take a Kind preset whole: the Kind preset is loaded without the game's question (a SpecialList preset and an All one are asked as before) — caught by the check «окно особого списка, пресет Kind — …» of preset-browser-check.
+  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;']
 };
 
 if (root && id === '--list') {
