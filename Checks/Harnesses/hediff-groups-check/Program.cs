@@ -626,6 +626,9 @@ Check("a disease named in its own file type is read as any rule is", string.Join
 
 Console.WriteLine("the special lists' add menu: the hediff conditions");
 // The conditions' options stand where the priority lists' hediff options do — after the diseases, before the training.
+// The protection list's menu alone holds the entry without a condition (IProtectOnlyConditionSource): the core's
+// last entry, before the trait ones — the integration's registration runs after the core's, as in the game's menu
+// order it is not fixed by the mod.
 string HediffConditions = string.Join(", ", ASMKeys.CondAddInjury, AnyInjuryName, AnyLastingInjuryName,
     ASMKeys.CondAddImplant, AnyImplantName, ASMKeys.CondAddEffect);
 
@@ -643,7 +646,8 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     Find.WindowStack.Windows.Clear();
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
     Check($"the {name} list's menu holds every condition source's options, the hediff ones after the diseases", Labels(options),
-        OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + OthersAfter + compositeEntry);
+        OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
+        + (specialList == SpecialListKind.Protect ? ", " + ASMKeys.CondGeneralUnconditional : "") + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
 
     Click(options, AnyInjuryName);
     Check($"«injured» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),

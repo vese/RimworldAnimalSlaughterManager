@@ -395,7 +395,7 @@ Rule: Файл main и вид без пола
   TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneticTraitCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -421,6 +421,9 @@ Rule: Файл main и вид без пола
 - Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`) и типы
   условий — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
   `TraitProtect`/`TraitCull` читаются их конвертерами из `Legacy/` интеграции.
+- Тип условия `UnconditionalCondition` — без элементов и атрибутов: в меню его берёт только список защиты, в файле он стоит
+  внутри `ConditionProtect`; правило `ConditionCull` с ним при чтении файла в список обязательного забоя не попадает
+  (SpecialRulesSet.RemoveProtectOnlyRules); файлы без него читаются как раньше.
 
 ## Проверка
 
@@ -431,6 +434,8 @@ Rule: Файл main и вид без пола
 Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
 
 - `preset-check` — «Свой скоуп», «Срез более широкого», «Единая форма файла», «Раскладка на диске», «All», «Kind», «Kind — файл вида без пола», «PriorityList», «SpecialList», «Вид без пола», «Нет среза», «Чтение версий», «Смена Settings-DTO», «Смена файловой модели», «Дополнение невыпущенной версии», «Старая раскладка», «Файл main и вид без пола».
+- Файловый тип `UnconditionalCondition` (правило «Условие без черты» `special-rules.md`) туда и обратно — `condition-scope-check`
+  (образцы условий) и `special-conditions-check` (файловая форма списка защиты и файла обязательного забоя с этим условием); его имя — статикой `condition file names`.
 - `genetic-trait-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
   «Отсутствующие def'ы» (стат Animal Genetics без неё) и «Правило, которого виду не бывает» (GatherYield
   виду без собираемых компоновок): `KindPrioritySettings.FromPreset`.
