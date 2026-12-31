@@ -73,8 +73,10 @@ const mutations = {
     // variant»).
     M31: [unconditional, ['public override bool HasVariant => false;', 'public override bool HasVariant => true;']],
     M32: [set, [/^ {12}LogHelper\.Message\(map, .*is left out .*\);\r?\n/m, '']],
-    // M33 breaks the flag that makes the condition without a trait the protection list's alone (condition-scope-check, the check
-    // of every source: «a marked source brings conditions»; special-conditions-check — the rule is kept at reading).
+    // M33 breaks the flag that makes the condition without a trait the protection list's alone. This runner asks special-conditions-check
+    // alone, and it catches the mutant there: the rule of the force-cull list is kept at reading instead of being left out. The same
+    // flag against the mark of its source is checked by condition-scope-check («a marked source brings conditions, all IsProtectOnly»),
+    // whose runner is mutate-scope: there the same mutation is M27.
     M33: [unconditional, ['public override bool IsProtectOnly => true;', 'public override bool IsProtectOnly => false;']],
 };
 
