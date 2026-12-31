@@ -12,6 +12,9 @@
 // the post-load passes come in, the lists the kind has no bucket for dropped with a line in the log — the problems of
 // its lists, when the mod's list stands in for the game's, what the manager table's tip says of the kind, and the
 // game's own list — why a limit of a kind without sexes needs the mod's.
+// Then an egg of the framework's component (VEF.AnimalBehaviours.CompExplodingEggLayer, known by its full type
+// name): a fertilized one counts as a pregnancy the same as the game's egg layer — the three modes and the order
+// by its progress, the rule and the condition, the table's counts — and a member that does not read is one red line.
 // Last, the whole assembly read as a file: no key of ASMKeys leaves a method untranslated but by the carriers named.
 // Not here: the drawing of the table's rows and of the kind's window, the General tab's confirmation.
 // The game's assembly is a stand-in (asm-stub); its own slaughter list is read of the decompiled source (VanillaDir) —
@@ -327,6 +330,68 @@ Check("and the breakdown says it was deferred", Build(HerdWithPregnant(), settin
 Check("Never — it is no candidate", Run(HerdWithPregnant(), new SlaughterSettings(), Config(lumen, females: 0)), "A5, A3, A1");
 Check("a fertilized egg it carries counts the same: Always", Run(HerdWithEggLayer(), new SlaughterSettings(), Config(lumen, females: 0, pregnant: true)), "A5, A3, A1, E6");
 
+Console.WriteLine("the engine: an egg of the framework's component");
+Check("Always — the one with a fertilized egg closes its bucket, culled last", Run(HerdWithFrameworkEggLayer(), new SlaughterSettings(), Config(lumen, females: 0, pregnant: true)), "A5, A3, A1, X6");
+settings = new SlaughterSettings();
+settings.pregnantSlaughter.Set(lumen, PregnantSlaughterMode.Defer);
+Check("Defer — it is spared", Run(HerdWithFrameworkEggLayer(), settings, Config(lumen, females: 0)), "A5, A3, A1");
+Check("and the breakdown says it was deferred", Build(HerdWithFrameworkEggLayer(), settings, true, Config(lumen, females: 0)).Text.Contains("pregnant deferred: X6"), true);
+Check("Never — it is no candidate", Run(HerdWithFrameworkEggLayer(), new SlaughterSettings(), Config(lumen, females: 0)), "A5, A3, A1");
+Check("an egg that is not fertilized is no pregnancy: Never culls the animal with the others, by its age", Run(HerdWithFrameworkEggLayer(false), new SlaughterSettings(), Config(lumen, females: 0)), "X6, A5, A3, A1");
+herd = LumenHerd();
+herd.Add(FrameworkLayer(lumen, "X9", true, 0.9f));
+herd.Add(FrameworkLayer(lumen, "X3", true, 0.3f));
+Check("two of them under Always — the closer to the laying first", Run(herd, new SlaughterSettings(), Config(lumen, females: 0, pregnant: true)), "A5, A3, A1, X9, X3");
+Check("the rule matches the one with a fertilized egg of the framework's component", new PregnancyPriorityRule().Matches(HerdWithFrameworkEggLayer()[6]), true);
+Check("and so does the condition", new PregnancyCondition().Matches(HerdWithFrameworkEggLayer()[6]), true);
+Check("the rule does not match the one whose egg is not fertilized", new PregnancyPriorityRule().Matches(HerdWithFrameworkEggLayer(false)[6]), false);
+Check("and neither does the condition", new PregnancyCondition().Matches(HerdWithFrameworkEggLayer(false)[6]), false);
+Check("the rule matches the one with a fertilized egg of the game's egg layer — the old rule, so far untested by Matches", new PregnancyPriorityRule().Matches(HerdWithEggLayer()[6]), true);
+Check("and so does the condition", new PregnancyCondition().Matches(HerdWithEggLayer()[6]), true);
+
+// The framework's component is known by its full type name and read by its members' names: a member that does
+// not read — the egg is no pregnancy and its progress 0, one red line for the session, with the animal's map.
+if (mod.GetType("ASM.FrameworkEggCarrier") is { } frameworkCarrier)
+{
+    var progressFieldOfTheComponent = frameworkCarrier.GetField("eggProgressField", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var countFieldOfTheComponent = frameworkCarrier.GetField("fertilizationCountField", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var savedProgressField = (FieldInfo?)progressFieldOfTheComponent.GetValue(null);
+    var savedCountField = (FieldInfo?)countFieldOfTheComponent.GetValue(null);
+    const string progressLine = "The progress of a forming egg reads as 0 — VEF.AnimalBehaviours.CompExplodingEggLayer.eggProgress is not found; pregnant egg-layers keep no \"closest to birth first\" order.";
+    const string fertilizationLine = "The fertilization of a forming egg reads as none — VEF.AnimalBehaviours.CompExplodingEggLayer.fertilizationCount is not found; the animal is culled as not pregnant.";
+    var withMap = new Map();
+
+    void ForgetEggReport() => typeof(PregnancyAndEggUtility).GetField("eggProgressReported", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, false);
+
+    progressFieldOfTheComponent.SetValue(null, null);
+    ForgetEggReport();
+    Log.Errors.Clear();
+    var unread = HerdWithFrameworkEggLayer()[6];
+    unread.Map = withMap;
+    Check("the progress of the framework's egg that does not read: 0, and one red line with the animal's map", $"{PregnancyAndEggUtility.GetPregnancyProgress(unread)} | {string.Join(" | ", Log.Errors)}", $"0 | {LogHelper.GetLine(withMap, progressLine)}");
+    PregnancyAndEggUtility.GetPregnancyProgress(HerdWithFrameworkEggLayer()[6]);
+    Check("once per session: the next animal's progress writes nothing", Log.Errors.Count, 1);
+    ForgetEggReport();
+    PregnancyAndEggUtility.GetPregnancyProgress(HerdWithFrameworkEggLayer()[6]);
+    Check("an animal off the maps: the progress line without a name", Log.Errors.ElementAtOrDefault(1), "[ASM] " + progressLine);
+    Check("two animals, two progress lines, no more", Log.Errors.Count, 2);
+    progressFieldOfTheComponent.SetValue(null, savedProgressField);
+    countFieldOfTheComponent.SetValue(null, null);
+    ForgetEggReport();
+    Log.Errors.Clear();
+    var unfertilized = HerdWithFrameworkEggLayer()[6];
+    unfertilized.Map = withMap;
+    Check("the fertilization of the framework's egg that does not read: no pregnancy, and one red line with the animal's map", $"{PregnancyAndEggUtility.IsPregnantOrCarryingEgg(unfertilized)} | {string.Join(" | ", Log.Errors)}", $"False | {LogHelper.GetLine(withMap, fertilizationLine)}");
+    PregnancyAndEggUtility.IsPregnantOrCarryingEgg(HerdWithFrameworkEggLayer()[6]);
+    Check("once per session: the next animal's fertilization writes nothing", Log.Errors.Count, 1);
+    ForgetEggReport();
+    PregnancyAndEggUtility.IsPregnantOrCarryingEgg(HerdWithFrameworkEggLayer()[6]);
+    Check("an animal off the maps: the fertilization line without a name", Log.Errors.ElementAtOrDefault(1), "[ASM] " + fertilizationLine);
+    Check("two animals, two fertilization lines, no more", Log.Errors.Count, 2);
+    countFieldOfTheComponent.SetValue(null, savedCountField);
+    Log.Errors.Clear();
+}
+
 Console.WriteLine("the breakdown of a kind without a sex");
 breakdown = Build(herd, new SlaughterSettings(), true, Config(lumen, total: 1, females: 2, femalesYoung: 3)).Text;
 Check("the kind's line names its two limits", breakdown.Contains("lumen: total limit 1, sexless 2 / young 3;"), true);
@@ -398,6 +463,16 @@ if (mod.GetType("ASM.SlaughterTable")?.GetMethod("CountKind", BindingFlags.Publi
     MakePregnant(femaleOfTheKind);
     map3.mapPawns.SpawnedColonyAnimals.AddRange([.. LumenHerd()[..4], Animal(lumen, "M4", Gender.Male, true, 4f), femaleOfTheKind]);
     Check("animals the kind has a sex for are in the total only", Counts(map3, lumen, comp3), "total 6: males 0, males young 0, females 3, females young 1; pregnant 0, bonded 0");
+
+    var map4 = new Map();
+    var comp4 = new ASM_MapComp(map4);
+    map4.mapPawns.SpawnedColonyAnimals.AddRange(HerdWithFrameworkEggLayer());
+    Check("a kind without a sex with an egg of the framework's component", Counts(map4, lumen, comp4), "total 6: males 0, males young 0, females 3, females young 3; pregnant 1, bonded 0");
+
+    var map5 = new Map();
+    var comp5 = new ASM_MapComp(map5);
+    map5.mapPawns.SpawnedColonyAnimals.AddRange(HerdWithFrameworkEggLayer(false));
+    Check("an egg of the component that is not fertilized is no pregnancy", Counts(map5, lumen, comp5), "total 7: males 0, males young 0, females 4, females young 3; pregnant 0, bonded 0");
 }
 
 Console.WriteLine("the notices of the rules");
@@ -1713,6 +1788,32 @@ List<Pawn> HerdWithEggLayer()
     });
     layer.comps.OfType<CompEggLayer>().First().Fertilize();
     herd.Add(layer);
+    return herd;
+}
+
+// An adult of the kind with an egg of the framework's component: fertilized — the component's count is up,
+// and the egg's progress is set. The mod reads both by name, no reference to the framework's assembly.
+Pawn FrameworkLayer(ThingDef kind, string name, bool fertilized, float progress)
+{
+    var pawn = Animal(kind, name, Gender.None, true, 6f);
+    var comp = new VEF.AnimalBehaviours.CompExplodingEggLayer();
+
+    if (fertilized)
+    {
+        comp.Fertilize();
+    }
+
+    comp.SetProgress(progress);
+    pawn.comps.Add(comp);
+    return pawn;
+}
+
+// The herd with a sixth adult carrying an egg of the framework's component: the same two answers the game's
+// egg layer gives, read by the component's full type name.
+List<Pawn> HerdWithFrameworkEggLayer(bool fertilized = true, float progress = 0.8f)
+{
+    var herd = LumenHerd();
+    herd.Add(FrameworkLayer(lumen, "X6", fertilized, progress));
     return herd;
 }
 

@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M145> | --list
+//   node mutate-sexless.js <worktree> <M1..M147> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -41,6 +41,8 @@ const browser = core + 'Presets/Windows/KindPriorities/Dialog_KindPrioritiesList
 const baseRule = core + 'Settings/KindSettings/KindPrioritySettings/Rules/BasePriorityRule.cs';
 const specialRule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const listCondition = core + 'Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs';
+const eggCarrier = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/FrameworkEggCarrier.cs';
+const eggHelper = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs';
 
 const sterile = 'race.lifeStageAges?.Any(age => age.def.reproductive) == true';
 const pregnancyNotice = 'WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve()';
@@ -268,6 +270,12 @@ const mutations = {
   // The condition without a trait keeps males or females: a kind without a sex gets neither its notice nor the leaving
   // out of its rule from a preset (sexless-animals-check, the condition's notice and its rule of a preset).
   M145: [core + 'Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs', 'WorksForKind(animalDef) ? null : ASMKeys.UnconditionalSexlessTip.Translate().Resolve();', 'null;'],
+  // The unfertilized egg of the framework's component counts as a fertilized one: the monitor of Alpha Animals
+  // is spared by the Never and Defer modes with no young coming.
+  M146: [eggCarrier, ' > 0', ' >= 0'],
+  // The second carrier is gone: an animal of the framework's component is never pregnant and its progress is
+  // never read — the framework's egg layer is as invisible to the mod as before the carriers.
+  M147: [eggHelper, ' ?? FrameworkEggCarrier.GetCarrier(p)', ''],
 };
 
 if (root && id === '--list') {
