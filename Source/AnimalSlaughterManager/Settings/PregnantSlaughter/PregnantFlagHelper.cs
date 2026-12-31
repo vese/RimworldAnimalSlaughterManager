@@ -12,7 +12,7 @@ namespace ASM;
 /// mod's the flag disagrees with follows it (PregnantSlaughterSettings.FollowVanilla).
 /// A class of its own rather than two methods of the patch: the patch class does not load outside the game — its
 /// initializer asks the vanilla window for its private field, and the stand-in for the game's assembly has no such
-/// type —, so the harness plays the patch's steps with these two, taken by the class's name.
+/// type — so the harness plays the patch's steps with these two, taken by the class's name.
 /// </summary>
 public static class PregnantFlagHelper
 {
