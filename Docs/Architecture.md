@@ -133,7 +133,7 @@
   `ConditionSpecialRule.HasNullDef`; поведение — `Specs/save-compatibility.md`. Удаление Legacy = убрать
   эти точки.
 
-- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) — и в списках приоритетов, и в спец-правилах — отбрасывает один фильтр `HasNullDef` при чтении сейва и при применении пресета (`…FromPreset`); поведение — `Specs/save-compatibility.md`, `Specs/special-rules.md` («Мёртвые элементы», «Неразрешившиеся def'ы в пресете»), `Specs/presets.md` («Отсутствующие def'ы»).
+- **Правила с неразрешившимся def'ом** (мод, давший def, выключен) — и в списках приоритетов, и в спец-правилах — отбрасывает один фильтр `HasNullDef` при чтении сейва и при применении пресета (`…FromPreset`), и запись пресета без имени def строится с пустым def, а не падает на поиске (ASM-0141); поведение — `Specs/save-compatibility.md`, `Specs/special-rules.md` («Мёртвые элементы», «Неразрешившиеся def'ы в пресете»), `Specs/presets.md` («Отсутствующие def'ы»).
 
 - **Индивидуальная защита сейвов до переноса** — `Legacy/IndividualProtection/LegacySavedProtection`: узел `protectedPawnIDs` компонента карты, формат main; зовут его `ASM_MapComp.ExposeData` (чтение) и `ASM_MapComp.FinalizeInit` (перенос в компонент игры `ASM_GameComp`). Удаление = убрать класс, поле компонента карты и вызов переноса.
 
