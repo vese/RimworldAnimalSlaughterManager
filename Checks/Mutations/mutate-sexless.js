@@ -86,7 +86,8 @@ const mutations = {
   M33: [bucketType, 'return pawn.gender == Gender.None ? (adult ? RuleBucket.AdultSexless : RuleBucket.YoungSexless) : null;', 'return pawn.gender == Gender.None ? GetBucket(false, adult) : null;'],
   M34: [bucket, '(adult ? RuleBucket.AdultSexless : RuleBucket.YoungSexless)', 'RuleBuckets.GetBucket(Male, adult)'],
   M35: [engine, 'kindSettings?.prioritySettings.Get(bucket.Rules);', 'kindSettings?.prioritySettings.Get(bucket.Male ? RuleBucket.AdultMale : bucket.Adult ? RuleBucket.AdultFemale : RuleBucket.YoungFemale);'],
-  M36: [engine, 'GetPreference(settings, kindSettings, bucket.Rules));', 'GetPreference(settings, kindSettings, bucket.Male ? RuleBucket.AdultMale : bucket.Adult ? RuleBucket.AdultFemale : RuleBucket.YoungFemale));'],
+  // M36 moved to the new line by ASM-0079 (the order by the next matched rules): SortBucket takes the signals switch after the preference.
+  M36: [engine, 'GetPreference(settings, kindSettings, bucket.Rules), useSignals);', 'GetPreference(settings, kindSettings, bucket.Male ? RuleBucket.AdultMale : bucket.Adult ? RuleBucket.AdultFemale : RuleBucket.YoungFemale), useSignals);'],
   M37: [engine, 'RuleBuckets.GetBucket(pawn.def, pawn) ?? RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)', 'RuleBuckets.GetBucket(pawn.gender == Gender.Male, pawn.ageTracker.CurLifeStage.reproductive)'],
   M38: [settings, 'KindSexHelper.IsSexless(kind) && RuleBuckets.IsSexless(bucket)', 'KindSexHelper.IsSexless(kind)'],
 // Moved with ASM-0065 (round 2 made the Sum a loop): the kind's problem count is taken over every bucket, not the kind's own.
@@ -224,8 +225,9 @@ const mutations = {
   M139: [baseRule, 'public virtual bool IsSuitableFor(RuleBucket bucket) => true;', 'public virtual bool IsSuitableFor(RuleBucket bucket) => false;'],
   // The kind's own preset fills the lists without the kind.
   M120: [settings, 'FromPreset(preset.GetBucket(bucket), bucket, kind);', 'FromPreset(preset.GetBucket(bucket), bucket);'],
-  // A pasted copy brings every rule.
-  M121: [settings, '.Where(r => r.WorksForKind(kind))', '.Where(r => true)'],
+  // A pasted copy brings a rule that cannot work for the kind / one that does not belong in the list (ASM-0060: the
+  // defect itself — the paste asked the kind alone).
+  M121: [settings, '.Where(r => r.IsSuitableFor(bucket) && r.WorksForKind(kind))', '.Where(r => r.IsSuitableFor(bucket))'],
   // The list window applies a preset without the kind.
   M122: [browser, 'prioritySettings.FromPreset(dto.Rules, bucket, kind);', 'prioritySettings.FromPreset(dto.Rules, bucket);'],
   // A special list's preset brings a rule that cannot work for the kind / such a rule says it can work.
