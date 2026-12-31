@@ -11,16 +11,19 @@
 -- other indexes, fix the literals before the run. The dialog's surface is taken by its window type, the add button
 -- and the tab by their labels. Menu options are numbered from 1.
 -- Phases: the bridge stops one script after 60 s and every click waits for a frame (timeoutMs = 12000 on a machine
--- with slow frames), so the probe is split into phases; every phase takes the layout anew and a click on a menu
+-- with slow frames), so the scenario is split into phases; every phase takes the layout anew and a click on a menu
 -- button is preceded by its own hover (a FloatMenu lives only while the virtual hover lives). The tooltip of the
 -- condition label and the value of the count field are not returned by the layout (seen by hand only). Every phase
--- prints its values and a summary line, so the runner runs the probe:
+-- compares what it reads with the expected values and ends with its own summary line, so the runner runs the scenario
+-- (it is in the runner's default set DEFAULT_SCENARIOS: a run without --scenario plays it after smoke.lua):
 --   node Checks/run-game-check.mjs --version 1.6|1.7 --scenario no-condition-entry.lua
--- nav-probe2-0148.lua -- coordinator probe v7 for ASM-0148 (temporary, not part of the check set). English game language.
--- Navigation: debug map -> Animals tab -> "Slaughter manager" -> "Configure" of the first kind row -> the kind dialog ->
--- the first actionable "Special rules" element -> a dump of the dialog's labelled elements. Then the task probe:
--- the body of Checks/lua/no-condition-entry.lua with its parameters taken from a fresh layout (the add button of the first
--- list by label, the dialog's surfaceTargetId as surfaceId, sexless = false) and with its values printed.
+-- Compared with the expected, a mismatch prints FAIL and goes into the phase's summary: the first option of the add
+-- menu and of the replace menu is "No condition"; in the added row (25 is the condition button, 26 its label, 27 the
+-- replace button, 28 the count field, 29 the age button, 30 the sex button) the label reads "No condition" and the age
+-- button "Any", the sex button reads "Any" and its menu holds three options with "Any" first. The literal indexes are
+-- guarded by these comparisons and by existence checks: a moved element fails the scenario instead of reading a wrong
+-- one. The sexless parameter skips the sex button and its menu (for a kind without a sex); the test mod set has no
+-- such kind, so that branch has never run.
 local checks = 0
 local failures = 0
 
@@ -129,16 +132,19 @@ while round < 4 and tabTarget == nil do
     end
 end
 if tabTarget == nil then
+    failures = failures + 1
     rb.print("FAIL tabs: no Special rules tab in " .. round .. " captures")
 else
+    checks = checks + 1
     local click3 = rb.call("rimworld/click_ui_target", { targetId = tabTarget, timeoutMs = 12000 })
     if click3.result.success then
-        rb.print("tabs: Special rules open")
+        rb.print("ok tabs: Special rules open")
     else
+        failures = failures + 1
         rb.print("FAIL tabs: click " .. click3.result.message)
     end
 end
-rb.print("1 checks, 0 failures")
+rb.print(checks .. " checks, " .. failures .. " failures")
 return { tab = tabTarget }
 
 -- @phase add
@@ -156,19 +162,28 @@ for si, sv in ipairs(lay0.result.surfaces) do
     end
 end
 if addButton == nil then
+    failures = failures + 1
     rb.print("FAIL add: no Add rule button of the dialog")
 else
     rb.call("rimworld/set_hover_target", { targetId = addButton, settleMs = 300, durationMs = 60000 })
     local click = rb.call("rimworld/click_ui_target", { targetId = addButton, timeoutMs = 12000 })
     local addOptions = rb.call("rimworld/get_context_menu_options", {})
     if addOptions.result.success then
-        rb.print("add: click " .. (click.result.success and "ok" or "FAIL") .. " | options " .. addOptions.result.optionCount .. " | first: " .. addOptions.result.options[1].label)
+        checks = checks + 1
+        local first = addOptions.result.options[1]
+        if first ~= nil and first.label == "No condition" then
+            rb.print("ok add: click " .. (click.result.success and "ok" or "FAIL") .. " | options " .. addOptions.result.optionCount .. " | first: " .. first.label)
+        else
+            failures = failures + 1
+            rb.print("FAIL add: the first option is " .. (first ~= nil and (first.label or "") or "nil") .. ", expected No condition")
+        end
     else
+        failures = failures + 1
         rb.print("FAIL add: no menu: " .. addOptions.result.message)
     end
     rb.call("rimworld/execute_context_menu_option", { optionIndex = 1 })
 end
-rb.print("1 checks, 0 failures")
+rb.print(checks .. " checks, " .. failures .. " failures")
 return { add = "done" }
 
 -- @phase sex
@@ -180,30 +195,69 @@ for si, sv in ipairs(layout.result.surfaces) do
     end
 end
 if after == nil then
+    failures = failures + 1
     rb.print("FAIL row: no kind settings dialog in the layout")
 else
-    if after[25] ~= nil then
-        rb.print("row: condition [" .. (after[26].label or "") .. "] age [" .. (after[29].label or "") .. "]")
+    checks = checks + 1
+    if after[25] ~= nil and after[28] ~= nil then
+        rb.print("ok row: the row stands at 25-30")
     else
-        rb.print("FAIL row: no row at 25")
+        failures = failures + 1
+        rb.print("FAIL row: no condition button at 25 or no count field at 28")
     end
-    if not params.sexless then
+    checks = checks + 1
+    if after[26] ~= nil and (after[26].label or "") == "No condition" then
+        rb.print("ok row: condition label No condition")
+    else
+        failures = failures + 1
+        rb.print("FAIL row: the label at 26 is " .. (after[26] ~= nil and (after[26].label or "") or "nil") .. ", expected No condition")
+    end
+    checks = checks + 1
+    if after[29] ~= nil and (after[29].label or "") == "Any" then
+        rb.print("ok row: age button [" .. (after[29].label or "") .. "]")
+    else
+        failures = failures + 1
+        rb.print("FAIL row: the age button at 29 is " .. (after[29] ~= nil and (after[29].label or "") or "nil") .. ", expected Any")
+    end
+    local sexless = (params.sexless == true) or (params.sexless == "true")
+    if not sexless then
+        checks = checks + 1
+        if after[30] ~= nil and (after[30].label or "") == "Any" then
+            rb.print("ok sex: button [" .. (after[30].label or "") .. "]")
+        else
+            failures = failures + 1
+            rb.print("FAIL sex: the button at 30 is " .. (after[30] ~= nil and (after[30].label or "") or "nil") .. ", expected Any")
+        end
         if after[30] ~= nil then
             rb.call("rimworld/set_hover_target", { targetId = after[30].targetId, settleMs = 300, durationMs = 60000 })
             local sex = rb.call("rimworld/click_ui_target", { targetId = after[30].targetId, timeoutMs = 12000 })
             local menu = rb.call("rimworld/get_context_menu_options", {})
+            checks = checks + 1
             if menu.result.success then
-                rb.print("sex: button [" .. (after[30].label or "") .. "] | options " .. menu.result.optionCount .. " | first: " .. menu.result.options[1].label)
+                checks = checks + 1
+                local first = menu.result.options[1]
+                if menu.result.optionCount == 3 then
+                    rb.print("ok sex: options " .. menu.result.optionCount)
+                else
+                    failures = failures + 1
+                    rb.print("FAIL sex: options " .. menu.result.optionCount .. ", expected 3")
+                end
+                checks = checks + 1
+                if first ~= nil and first.label == "Any" then
+                    rb.print("ok sex: first: " .. first.label)
+                else
+                    failures = failures + 1
+                    rb.print("FAIL sex: the first option is " .. (first ~= nil and (first.label or "") or "nil") .. ", expected Any")
+                end
             else
+                failures = failures + 1
                 rb.print("FAIL sex: no menu: " .. menu.result.message)
             end
             rb.call("rimworld/execute_context_menu_option", { optionIndex = 1 })
-        else
-            rb.print("FAIL sex: no sex button at 30")
         end
     end
 end
-rb.print("1 checks, 0 failures")
+rb.print(checks .. " checks, " .. failures .. " failures")
 return { row = "done" }
 
 -- @phase replace
@@ -215,21 +269,33 @@ for si, sv in ipairs(layout2.result.surfaces) do
     end
 end
 if after2 == nil then
+    failures = failures + 1
     rb.print("FAIL replace: no kind settings dialog in the layout")
 else
+    checks = checks + 1
     if after2[27] ~= nil then
         rb.call("rimworld/set_hover_target", { targetId = after2[27].targetId, settleMs = 300, durationMs = 60000 })
         local replaceClick = rb.call("rimworld/click_ui_target", { targetId = after2[27].targetId, timeoutMs = 12000 })
         local replaceMenu = rb.call("rimworld/get_context_menu_options", {})
+        checks = checks + 1
         if replaceMenu.result.success then
-            rb.print("replace: click " .. (replaceClick.result.success and "ok" or "FAIL") .. " | options " .. replaceMenu.result.optionCount .. " | first: " .. replaceMenu.result.options[1].label)
+            checks = checks + 1
+            local first = replaceMenu.result.options[1]
+            if first ~= nil and first.label == "No condition" then
+                rb.print("ok replace: click " .. (replaceClick.result.success and "ok" or "FAIL") .. " | options " .. replaceMenu.result.optionCount .. " | first: " .. first.label)
+            else
+                failures = failures + 1
+                rb.print("FAIL replace: the first option is " .. (first ~= nil and (first.label or "") or "nil") .. ", expected No condition")
+            end
         else
+            failures = failures + 1
             rb.print("FAIL replace: no menu: " .. replaceMenu.result.message)
         end
         rb.call("rimworld/execute_context_menu_option", { optionIndex = 1 })
     else
+        failures = failures + 1
         rb.print("FAIL replace: no replace button at 27")
     end
 end
-rb.print("1 checks, 0 failures")
+rb.print(checks .. " checks, " .. failures .. " failures")
 return { replace = "done" }
