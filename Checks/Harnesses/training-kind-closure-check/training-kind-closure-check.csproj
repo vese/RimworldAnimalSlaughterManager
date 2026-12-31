@@ -11,7 +11,7 @@
     <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
     <!-- Referenced by path, not as a project: a target framework passed to this harness must not reach the stand-ins.
          UnityStub is the stand-in for UnityEngine.CoreModule, which the game stand-in's menu option constructor
-         names under both frameworks; UnityStubReal is the game's own UnityStubs.dll, which the 1.7 assemblies
+         names on 1.6; UnityStubReal is the game's own UnityStubs.dll, which the 1.7 assemblies
          take Unity's types from. -->
     <UnityStub Condition="'$(UnityStub)' == ''">..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</UnityStub>
   </PropertyGroup>
