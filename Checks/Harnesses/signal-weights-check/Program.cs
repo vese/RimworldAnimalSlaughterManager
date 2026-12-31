@@ -293,7 +293,7 @@ reset.SetSignalWeight(fourth, 0);
 reset.SetSignalWeight(SlaughterMeasurement.Diseases, 1000);
 var version = SettingsChangeTracker.Version;
 reset.Reset();
-Check(weightsRule, "the reset returns every weight to its default: nothing is set and the file is empty",
+Check(weightsRule, "the reset returns every weight to its default: nothing is set and the file gets no entry of a weight",
     reset.GetSignalWeight(third) == null && reset.GetSignalWeight(fourth) == null && reset.GetSignalWeight(SlaughterMeasurement.Diseases) == null && Scribe_Values.Save(reset.ExposeData).Count == 0);
 Count(weightsRule, "…and tells the change tracker once", SettingsChangeTracker.Version - version, 1);
 version = SettingsChangeTracker.Version;
