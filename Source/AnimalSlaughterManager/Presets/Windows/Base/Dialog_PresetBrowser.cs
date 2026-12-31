@@ -35,8 +35,8 @@ public abstract class Dialog_PresetBrowser : MapWindow
     // The presets of each offered scope as last read from the folders — by ReloadEntries, never by a frame.
     private readonly Dictionary<PresetScope, List<PresetEntry>> entries = [];
 
-    // The question of a Load this window asked and the player has not answered yet; null = none. It leaves with the
-    // window (PreClose).
+    // The question of a Load this window asked last — open, or already closed by the answer; null = none was asked.
+    // It leaves with the window (PreClose); a repeated Close there does nothing.
     private Dialog_MessageBox? loadQuestion;
 
     /// <summary>The target the presets apply to (a kind's or bucket's label): the argument the
@@ -58,7 +58,7 @@ public abstract class Dialog_PresetBrowser : MapWindow
 
     private EntryRowController RowController =>
         field ??= new(GetRowMark, GetRowTip, CanOverwrite, CanDelete, GetConfirmDeleteText, AskLoad, OverwriteEntry, DeleteEntry,
-            targetLabel, MarkColumnWidth);
+            MarkColumnWidth);
 
     private const float MarkColumnMinWidth = 80f;
 

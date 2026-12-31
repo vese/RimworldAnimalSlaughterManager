@@ -138,8 +138,8 @@ public sealed class GeneticTraitCondition : SpecialListCondition
 
         // The game gives an object it read through Scribe_Deep a post-load pass of its own and calls its ExposeData in
         // PostLoadInit — to this condition as to the genetic trait rule of the priority lists. A threshold from a save — of
-        // another build, or edited by hand — beyond the field comes to the nearest bound here; the pass may repeat, and the
-        // list's own pass may come before or after it: the bringing changes nothing once it is done.
+        // another build, or edited by hand — beyond the field comes to the nearest bound here; the pass comes once per load,
+        // and the list's own pass may come before or after it: the bringing is idempotent, it changes nothing once done.
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             threshold = NormalizeThreshold(threshold);

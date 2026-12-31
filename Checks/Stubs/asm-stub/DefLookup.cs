@@ -37,9 +37,16 @@ namespace Verse
         }
 
         // Vanilla's lookup by the def's own type: null when nothing is registered under the name.
+        // The game's DefDatabase<T>.GetNamed goes straight into Dictionary.TryGetValue with the same name at any
+        // errorOnFail, so a null name throws ArgumentNullException("key") there — the stand-in keeps that behaviour.
         public static Def? GetDef(Type defType, string? defName, bool errorOnFail = true)
         {
-            if (defName != null && registered.TryGetValue(defType, out var ofType) && ofType.TryGetValue(defName, out var def))
+            if (defName == null)
+            {
+                throw new ArgumentNullException("key");
+            }
+
+            if (registered.TryGetValue(defType, out var ofType) && ofType.TryGetValue(defName, out var def))
             {
                 return def;
             }
