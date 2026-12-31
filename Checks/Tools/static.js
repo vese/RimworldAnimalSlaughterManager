@@ -254,7 +254,8 @@ const ownTags = outsideHelper.filter((file) => /\[ASM\]|\bASM:/.test(file.text))
 check("the tag is the helper's alone", ownTags.length === 0,
     ownTags.length ? `the tag written in [${ownTags}]` : 'no [ASM] or ASM: outside LogHelper.cs');
 // The files the rule names as writing without a map: preset files, the rule and the condition by one hediff, the
-// integrations, the debug action (the whole map at once, and without the game).
+// integrations, the debug action (the whole map at once, and without the game), the debug actions of the genetic
+// trait check (the protocol of a run scenario: whole lines compared, the map not named).
 const withoutMap = [
     'Presets/PresetSerializer.cs', 'Presets/PresetRepository.cs', 'Presets/Converters/V2/V2RuleConversion.cs',
     'Legacy/Presets/LegacyPresets.cs', 'Legacy/Presets/LegacyRulePresets.cs',
@@ -263,6 +264,7 @@ const withoutMap = [
     'Settings/IndividualProtection/IndividualProtectionDebugActions.cs',
 ].map((file) => 'Source/AnimalSlaughterManager/' + file).concat([
     'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/AgApi/AgApi.cs',
+    'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/Slaughter/GeneticTraitSlaughterCheckActions.cs',
     'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AtsApi/AtsApi.cs',
 ]).sort();
 const writtenWithoutMap = outsideHelper.filter((file) => /LogHelper\.(Message|Warning|Error|ErrorOnce)\(\s*null\s*,/.test(file.text)).map((file) => file.where).sort();
