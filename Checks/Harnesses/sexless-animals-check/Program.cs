@@ -87,6 +87,9 @@ var cow = GenDefDatabase.Register(Kind("Cow", stages: [false, false, true]));
 var lumen = GenDefDatabase.Register(Kind("Lumen", hasGenders: false, stages: [false, false, true]));
 // Vanilla's insects: sexes, but no stage they can breed at.
 var insect = Kind("Insect", stages: [false, false, false]);
+// A kind of a zero gestation period: sexes, a stage to breed at and no egg layer — the game births in the same tick.
+var zeroGestation = Kind("ZeroGestation", stages: [false, false, true]);
+zeroGestation.race.gestationPeriodDays = 0f;
 // Vanilla's hive queen: the game generates every one as a female.
 var queen = Kind("Queen", forceGender: Gender.Female, stages: [false, false, true]);
 var stallion = Kind("Stallion", forceGender: Gender.Male, stages: [false, false, true]);
@@ -106,6 +109,7 @@ else
 
     Check("a sexed kind: has sexes, gets pregnant", Read(cow), "False/True");
     Check("a kind without a sex: no sexes, no pregnancy", Read(lumen), "True/False");
+    Check("a kind with a zero gestation period: has sexes, gets pregnant", Read(zeroGestation), "False/True");
     Check("a kind with sexes but no stage to breed at", Read(insect), "False/False");
     Check("a kind the game generates as females only", Read(queen), "False/True");
     Check("a kind the game generates as males only", Read(stallion), "False/False");
