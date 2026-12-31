@@ -145,12 +145,12 @@ const mutations = {
     // no order, no gray. M114, M115: the rule's, the condition's notice never shown; M116, M117: shown with the implant's
     // text. M118, M119: the order and the setting's filter of the conditions' disease submenu. M120, M121: the guard of
     // the notice by one hediff — a disease named by it gets the implant's notice.
-    M104: [core + 'System/HediffApplicabilityHelper.cs', ['// An implant no recipe adds is given to no kind: the game offers no way to it.', 'if (DefDatabase<RecipeDef>.AllDefs.Any()) return true;']],
+    M104: [core + 'System/HediffApplicabilityHelper.cs', ['// An implant no recipe adds is given to no kind: the game offers no way to it.', 'if (DefDatabase<RecipeDef>.AllDefsListForReading.Count > 0) return true;']],
     M105: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '']],
     M106: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '|| race.Humanlike']],
     M107: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker)']],
     M108: [core + 'System/HediffApplicabilityHelper.cs', ['set.hediffGivers != null && set.hediffGivers.Any(giver => giver.hediff == disease)', 'false']],
-    M109: [core + 'System/HediffApplicabilityHelper.cs', ['disease == HediffDefOf.WoundInfection || disease == HediffDefOf.ScariaInfection', 'false']],
+    M109: [core + 'System/HediffApplicabilityHelper.cs', ['disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection', 'false']],
     M110: [core + 'System/HediffApplicabilityHelper.cs', ['if (affected == null || affected.Count == 0 || HasPartToAffect(affected, parts))', 'if (true)']],
     M111: [core + 'System/HediffApplicabilityHelper.cs', ['if (race == null || !race.IsFlesh)', 'if (race == null)']],
     M112: [core + 'System/HediffApplicabilityHelper.cs', ['return hediff.GetKind() == HediffKind.Disease ? GetDiseaseReport(hediff, kind) : true;', 'return true;']],
