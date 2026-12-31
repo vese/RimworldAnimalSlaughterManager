@@ -645,9 +645,9 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     var added = new List<IEnumerable<ISpecialRule>>();
     Find.WindowStack.Windows.Clear();
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
-    Check($"the {name} list's menu holds every condition source's options, the hediff ones after the diseases", Labels(options),
-        OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
-        + (specialList == SpecialListKind.Protect ? ", " + ASMKeys.CondGeneralUnconditional : "") + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
+    Check($"the {name} list's menu holds every condition source's options, the condition without a trait first on protection, the hediff ones after the diseases", Labels(options),
+        (specialList == SpecialListKind.Protect ? ASMKeys.CondGeneralUnconditional + ", " : "") + OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
+        + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
 
     Click(options, AnyInjuryName);
     Check($"«injured» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),
