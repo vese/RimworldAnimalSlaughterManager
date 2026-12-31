@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M144> | --list
+//   node mutate-sexless.js <worktree> <M1..M145> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -255,6 +255,9 @@ const mutations = {
   M135: [patch, '!SlaughterListBuilder.ReplacesGameList(comp.settings, __instance)', '!comp.settings.AnyCustomization'],
   // The gestation period is read as a sign: a kind whose period is zero is taken for one that cannot get pregnant.
   M144: [helper, 'return race.hasGenders', 'return race.hasGenders && race.gestationPeriodDays != 0f'],
+  // The condition without a trait keeps males or females: a kind without a sex gets neither its notice nor the leaving
+  // out of its rule from a preset (sexless-animals-check, the condition's notice and its rule of a preset).
+  M145: [core + 'Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs', 'WorksForKind(animalDef) ? null : ASMKeys.UnconditionalSexlessTip.Translate().Resolve();', 'null;'],
 };
 
 if (root && id === '--list') {
