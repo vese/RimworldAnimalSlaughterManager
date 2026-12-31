@@ -247,7 +247,6 @@ public static class ASMKeys
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
-    public const string UnconditionalSexlessTip = "ASM.UnconditionalSexlessTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string Young = "ASM.Young";

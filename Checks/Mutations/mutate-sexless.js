@@ -265,9 +265,9 @@ const mutations = {
   M143: [patch, 'HarmonyAfter("com.abobashark.zoology.bionic")', 'HarmonyBefore("com.abobashark.zoology.bionic")'],
   // The gestation period is read as a sign: a kind whose period is zero is taken for one that cannot get pregnant.
   M144: [helper, 'return race.hasGenders', 'return race.hasGenders && race.gestationPeriodDays != 0f'],
-  // The condition without a trait keeps males or females: a kind without a sex gets neither its notice nor the leaving
-  // out of its rule from a preset (sexless-animals-check, the condition's notice and its rule of a preset).
-  M145: [core + 'Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs', 'WorksForKind(animalDef) ? null : ASMKeys.UnconditionalSexlessTip.Translate().Resolve();', 'null;'],
+  // The condition without a trait is offered to every kind: a kind without a sex gets its entry too — the mutant
+  // offers it to a kind without a sex alone (sexless-animals-check, the add menu).
+  M145: [core + 'Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalConditionOptionsSource.cs', '        options.Add(new FloatMenuOption(', '        if (KindSexHelper.IsSexless(animalDef)) options.Add(new FloatMenuOption('],
 };
 
 if (root && id === '--list') {
