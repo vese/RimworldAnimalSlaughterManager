@@ -9,9 +9,11 @@ namespace ASM;
 /// The question of a Load of a preset of a broader scope: the game's message box — of the size of every simple
 /// warning of the game, with the text, «Load» and «No» —, and between the text and the buttons the list of
 /// everything the preset has that fits (PresetLoadChoice): a row per kind, and under a kind's row that stands open
-/// the rows of its buckets. A click on a kind's row folds and unfolds it; a row's button chooses it, and «Load»
-/// applies the chosen source. The list scrolls where its rows do not fit. «No», Esc and the cross change nothing,
-/// as in the box without the list; the question leaves with the preset window that asked it (Dialog_PresetBrowser.PreClose).
+/// its buckets with their rules — in a special list's window the rules of each kind's list under its name. A rule
+/// that does not fit the window's target stands muted (grey). A click on a row's name folds and unfolds what stands
+/// under it; a row's button chooses it, and «Load» applies the chosen source. The list scrolls where its rows do not
+/// fit. «No», Esc and the cross change nothing, as in the box without the list; the question leaves with the preset
+/// window that asked it (Dialog_PresetBrowser.PreClose).
 /// </summary>
 public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
 {
@@ -103,8 +105,8 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
 
     /// <summary>
     /// The rects of the rows shown, in the window's coordinates as the list is not scrolled: each a row high, the
-    /// buckets indented under their kind, clear of the scroll bar; the rows that do not fit the list's rect run
-    /// under its low edge, where the scroll view cuts them.
+    /// buckets indented under their kind, their rules another step in, clear of the scroll bar; the rows that do not
+    /// fit the list's rect run under its low edge, where the scroll view cuts them.
     /// </summary>
     public IReadOnlyList<Rect> GetRowRects(Rect inRect)
     {
@@ -121,26 +123,51 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
         return rects;
     }
 
-    // A kind's row: a click anywhere on it folds or unfolds the buckets under it; the mark before the name says which
-    // way. A row with a button of its own: the game's radio button with the row's text — a press chooses it.
+    // A row with rows under it: a click on its name folds or unfolds what stands under it — the mark before the name
+    // says which way —; where the row has a button of its own, the name alone folds (the button is the game's radio at
+    // the row's right edge, as in the labeled one, and the press on it chooses the row). A row without rows under it:
+    // the game's radio button with the row's text — a press chooses it. A rule's row is a plain label, in grey where
+    // the rule does not fit the window's target.
     private void DrawRow(Rect rect, PresetLoadRow row)
     {
         if (row.IsFoldable)
         {
             Widgets.DrawHighlightIfMouseover(rect);
+            var name = row.IsChoosable ? new Rect(rect.x, rect.y, rect.width - 24f, rect.height) : rect;
 
-            if (Widgets.ButtonInvisible(rect))
+            if (Widgets.ButtonInvisible(name))
             {
                 choice.Toggle(row);
             }
 
-            Widgets.Label(rect, (row.IsExpanded ? OpenMark : FoldedMark) + row.Label.ToString());
+            Widgets.Label(name, (row.IsExpanded ? OpenMark : FoldedMark) + row.Label.ToString());
+
+            if (row.IsChoosable && Widgets.RadioButton(rect.x + rect.width - 24f, rect.y + rect.height / 2f - 12f, row.IsChosen))
+            {
+                choice.Select(row);
+            }
+
             return;
         }
 
-        if (Widgets.RadioButtonLabeled(rect, row.Label.ToString(), row.IsChosen))
+        if (row.IsChoosable)
         {
-            choice.Select(row);
+            if (Widgets.RadioButtonLabeled(rect, row.Label.ToString(), row.IsChosen))
+            {
+                choice.Select(row);
+            }
+
+            return;
         }
+
+        var color = GUI.color;
+
+        if (row.IsMuted)
+        {
+            GUI.color = Color.gray;
+        }
+
+        Widgets.Label(rect, row.Label.ToString());
+        GUI.color = color;
     }
 }

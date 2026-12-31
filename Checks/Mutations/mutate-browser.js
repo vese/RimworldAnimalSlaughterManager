@@ -136,11 +136,11 @@ const mutations = {
   // ---- The window's own bucket is not chosen by default.
   M43: [loadChoice, 'return ownBucket >= 0 ? ownBucket : 0;', 'return 0;'],
   // ---- Buckets without rules are offered.
-  M44: [loadChoice, 'Where(bucket => slice.Priorities.GetBucket(bucket).Count > 0)', 'Where(bucket => true)'],
+  M44: [loadChoice, 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef)]', 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef).Where(option => kinds[i].Priorities.GetBucket(option).Count > 0)]'],
   // ---- Kinds without a list of the window's type are offered in the window of a special list.
-  M45: [loadChoice, '.Where(slice => GetList(slice, list) is { Count: > 0 })', ''],
+  M45: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 })', 'preset is null'],
   // ---- A kind's row in a list window has a button too.
-  M46: [loadRow, 'rows.Count == 0', 'rows.Count >= 0'],
+  M46: [loadChoice, 'if (!row.IsChoosable || row == Chosen)', 'if (row == Chosen)'],
   // ---- «Load» in the question with the rows loads nothing.
   M47: [confirmLoad, 'ASMKeys.LoadPreset.Translate(), confirmed,', 'ASMKeys.LoadPreset.Translate(), null,'],
   // ---- The cross does not close the question with the rows.
@@ -162,7 +162,7 @@ const mutations = {
   // ---- The buckets of a folded kind stay in the list.
   M56: [loadChoice, 'if (kind.IsExpanded)', 'if (true)'],
   // ---- A kind's name says nothing of its non-empty buckets.
-  M57: [loadChoice, 'Translate(GetKindLabel(name), buckets.Count)', 'Translate(GetKindLabel(name), 0)'],
+  M57: [loadChoice, 'Translate(GetKindLabel(name), buckets.Count(option => kinds[i].Priorities.GetBucket(option).Count > 0))', 'Translate(GetKindLabel(name), 0)'],
   // ---- Every kind's row stands open however many kinds there are.
   M58: [loadChoice, 'this.kinds.Count <= FewKinds || kind == chosenKind', 'true || kind == chosenKind'],
   // ---- The chosen row's button is not on.
@@ -174,7 +174,25 @@ const mutations = {
   // ---- The list runs under the buttons.
   M62: [confirmLoad, 'inRect.yMax - ButtonHeight - RowsGap - top', 'inRect.yMax - top'],
   // ---- The window of a special list does not take a Kind preset whole: the Kind preset is loaded without the game's question (a SpecialList preset and an All one are asked as before) — caught by the check «окно особого списка, пресет Kind — …» of preset-browser-check.
-  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;']
+  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;'],
+  // ---- A list window asks about a preset with nothing to take from it.
+  M64: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => Fits(slice, target, bucket))', 'preset is null'],
+  // ---- An empty list is not marked.
+  M65: [loadChoice, 'rules.Count == 0 ? ASMKeys.LoadSourceEmptyList.Translate(title)', 'false ? ASMKeys.LoadSourceEmptyList.Translate(title)'],
+  // ---- The rules of a list are not in the question.
+  M66: [loadChoice, 'rows.AddRange(row.Rows);', ''],
+  // ---- A rule that does not fit the window's bucket is not muted.
+  M67: [loadChoice, 'windowBucket is not { } window || rule.HasNullDef || !rule.IsSuitableFor(window) || !rule.WorksForKind(target)', 'false'],
+  // ---- An empty bucket chosen in the question reports the no-slice.
+  M68: [priorityBrowser, 'source.Bucket != null', 'false'],
+  // ---- The empty slice of an explicitly chosen bucket is not read.
+  M69: [repository, 'rules.Count > 0 || allowEmpty', 'rules.Count > 0'],
+  // ---- The empty list of the chosen kind reports the no-slice.
+  M70: [specialBrowser, 'applyList(entry, source.KindDefName, true)', 'applyList(entry, source.KindDefName, false)'],
+  // ---- A rule of a special list that cannot work for the kind's animals is not muted.
+  M71: [loadChoice, 'rule.HasNullDef || !rule.WorksForKind(target)', 'false'],
+  // ---- The empty list of the chosen kind is not read in the repository.
+  M72: [repository, 'rules is { Count: 0 } && allowEmpty', 'false'],
 };
 
 if (root && id === '--list') {

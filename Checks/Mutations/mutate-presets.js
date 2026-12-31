@@ -33,7 +33,7 @@ const mutations = {
   // ---- SpecialList: a preset of the other list is read.
   M6: [repository, 'return model is { List: var of } && of == list ? model : null;', 'return model;'],
   // ---- Нет среза: an empty slice is given as a list.
-  M7: [repository, 'return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;', 'return new PriorityListPreset { Rules = rules };'],
+  M7: [repository, 'return rules.Count > 0 || allowEmpty ? new PriorityListPreset { Rules = rules } : null;', 'return new PriorityListPreset { Rules = rules };'],
   // ---- Чтение версий: a file of a newer version is read.
   M8: [serializer, 'if (file != null && file.Version > PresetFormat.CurrentVersion)', 'if (file != null && file.Version > int.MaxValue)'],
   // ---- Файл main и вид без пола, Чтение версий, Старая раскладка: the slices of a kind without a sex are not brought to its own

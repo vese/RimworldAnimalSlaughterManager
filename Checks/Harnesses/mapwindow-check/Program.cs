@@ -125,7 +125,7 @@ Window[] OpenMapA()
         Open(new Dialog_SettingsPresetBrowser(compA)),
         Open(new Dialog_KindSettingsPresetBrowser(cow, kind)),
         Open(new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, kind.prioritySettings)),
-        Open(new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true)),
+        Open(new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _, _) => true)),
         Open(picker),
     ];
 }
@@ -471,7 +471,7 @@ for (var which = 0; which < 3; which++)
     {
         0 => new Dialog_KindSettingsPresetBrowser(cow, kindOfCow),
         1 => new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, kindOfCow.prioritySettings),
-        _ => new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true),
+        _ => new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _, _) => true),
     };
     Open(preset);
     var name = preset.GetType().Name;

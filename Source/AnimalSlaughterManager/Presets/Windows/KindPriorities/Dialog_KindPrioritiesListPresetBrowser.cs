@@ -53,7 +53,9 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
 
     protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source)
     {
-        var dto = PresetRepository.ReadPriorityList(entry, kind, source.Bucket ?? bucket, source.KindDefName);
+        // The bucket chosen in the question loads even where its list is empty: the load of an empty list clears the
+        // target's list (the rule «Выбор источника загрузки»); a load without a question keeps the strict read.
+        var dto = PresetRepository.ReadPriorityList(entry, kind, source.Bucket ?? bucket, source.KindDefName, source.Bucket != null);
 
         if (dto == null)
         {
