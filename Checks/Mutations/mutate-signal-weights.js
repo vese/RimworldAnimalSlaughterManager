@@ -5,7 +5,7 @@
 // measurements), the window of the mod's settings (the change of a weight told to the change tracker, the row of a
 // measurement shown only while it is measured), the reset of a weight. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-signal-weights.js <worktree> <W1..W14> | --list
+//   node mutate-signal-weights.js <worktree> <W1..W15> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -43,6 +43,9 @@ const mutations = {
   // diseases; the slider of a measurement is drawn under the label of the diseases, not under its own.
   W13: [settings, 'GetWeights().TryGetValue(measurement.Id, out int weight)', 'weightsById.TryGetValue(SlaughterMeasurement.Diseases.Id, out int weight)'],
   W14: [modEntry, 'DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement,', 'DrawWeightSlider(list, ASMKeys.SettingSignalWeightDiseases.Translate(), measurement.DescriptionKey.Translate(), measurement,'],
+  // ASM-0106, round 3, fix 5: the guard of the identifier is gone from SetSignalWeight — the weight of a measurement without
+  // an identifier goes under it: an entry «=250» in the line of the field, which the next read drops.
+  W15: [settings, / {8}if \(string\.IsNullOrEmpty\(measurement\.Id\)\)\r?\n {8}\{\r?\n {12}return;\r?\n {8}\}\r?\n/, ''],
 };
 
 if (root && id === '--list') {

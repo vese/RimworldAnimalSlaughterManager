@@ -78,9 +78,17 @@ public class ASMSettings : ModSettings
     public int? GetSignalWeight(SlaughterMeasurement measurement) =>
         string.IsNullOrEmpty(measurement.Id) ? null : (GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null);
 
-    /// <summary>Keeps the weight of the measurement in the line; the default of the measurement is no setting — it is not kept.</summary>
+    /// <summary>Keeps the weight of the measurement in the line; the default of the measurement is no setting — it is not kept;
+    /// a measurement without an identifier is no measurement — nothing changes.</summary>
     public void SetSignalWeight(SlaughterMeasurement measurement, int weight)
     {
+        // A measurement without an identifier is no measurement — nothing to keep a weight for: the kept weights and the line
+        // of the field stay as they are, as GetSignalWeight keeps none for it.
+        if (string.IsNullOrEmpty(measurement.Id))
+        {
+            return;
+        }
+
         Dictionary<string, int> weights = GetWeights();
 
         if (weight == measurement.Default)

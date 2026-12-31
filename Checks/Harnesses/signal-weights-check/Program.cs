@@ -243,12 +243,35 @@ Same(weightsRule, "…its sources go at the default weight through the core, and
     Shown(With("healthy", 3f), [new Source("no id", _ => -1f, nullId), new Source("empty id", _ => 1f, emptyId)]), "0 | no id -1.00, empty id 1.00, diseases 0.00");
 Check(weightsRule, "…and draw no slider: the measurement of such a source is read as none",
     SlaughterSignalWeightsHelper.GetMeasurement(new Source("no id", _ => 0f, nullId)) == null && SlaughterSignalWeightsHelper.GetMeasurement(new Source("empty id", _ => 0f, emptyId)) == null);
+// The other side of it: setting the weight of such a measurement keeps nothing — the line of the field and the file get no
+// entry. Without the guard the weight went under the empty identifier — «=250;third=200», an entry the next read drops, the
+// weight lost in silence — and the null identifier threw.
+var noId = Weighted(third, 200);
+noId.SetSignalWeight(emptyId, 250);
+string noIdFact = $"{noId.signalWeights} | {string.Join(",", Scribe_Values.Save(noId.ExposeData).Select(pair => $"{pair.Key}={pair.Value}"))}";
 
-// A field written to null from outside is read as the empty line: every weight at its default, no crash in the reset or the file.
+try
+{
+    noId.SetSignalWeight(nullId, 0);
+    noIdFact += $" / null: {noId.signalWeights}";
+}
+catch (Exception e)
+{
+    noIdFact += $" / null: {e.GetType().Name}";
+}
+
+Same(weightsRule, "…and setting the weight of such a measurement changes nothing: the line of the field and the file get no entry",
+    noIdFact, "third=200 | signalWeights=third=200 / null: third=200");
+
+// A field written to null from outside is read as the empty line: every weight at its default, no crash in the reset or the
+// file. In the game the null line is written as an element with IsNull="True" and read back as null (Verse.Scribe_Values,
+// Look) — and goes as the empty line, as the checks «a field written to null from outside…» read it; the stand-in's Save
+// writes nothing for null. What holds in both: the file gets no entry of a weight.
 var nulled = Weighted(third, 200);
 nulled.signalWeights = null!;
-Check(weightsRule, "a field written to null from outside is read as the empty line: no weight is kept, nothing to reset, the file is empty, no crash",
-    nulled.GetSignalWeight(third) == null && !nulled.HasSomethingToReset() && Scribe_Values.Save(nulled.ExposeData).Count == 0);
+var nulledSaved = Scribe_Values.Save(nulled.ExposeData);
+Check(weightsRule, "a field written to null from outside is read as the empty line: no weight is kept, nothing to reset, the file gets no entry of a weight, no crash",
+    nulled.GetSignalWeight(third) == null && !nulled.HasSomethingToReset() && (!nulledSaved.TryGetValue("signalWeights", out var nulledLine) || nulledLine is null or ""));
 nulled.Reset();
 Check(weightsRule, "…and the reset of it does not crash: nothing to reset afterwards", !nulled.HasSomethingToReset());
 ASMMod.Settings = null!;
