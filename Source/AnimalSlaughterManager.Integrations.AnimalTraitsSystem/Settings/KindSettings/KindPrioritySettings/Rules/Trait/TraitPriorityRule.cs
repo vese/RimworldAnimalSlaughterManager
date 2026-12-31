@@ -34,7 +34,7 @@ public class TraitPriorityRule : BasePriorityRule
     public TraitPriorityRule(PriorityTraitRulePreset preset)
     {
         has = preset.Has;
-        trait = (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), preset.Trait, false);
+        trait = preset.Trait == null ? null : (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), preset.Trait, false);
     }
 
     private static readonly Type[] traitSetTypes = [typeof(AnimalTraitSet)];
