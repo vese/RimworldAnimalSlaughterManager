@@ -506,6 +506,7 @@ Check("«sick» above «infected»: another axis — nothing to find", Problems(
 Check("«infected» above «sick»: the same the other way round", Problems(anyInfected, new DiseaseAnyPriorityRule()), "1:- | 2:-");
 Check("«infected» above an injury and «with addiction» above an implant: the axes do not see one another", Problems(anyInfected, Has(cut)) + " / " + Problems(anyAddicted, Any(HediffAnyKind.Implant)), "1:- | 2:- / 1:- | 2:-");
 Check("«with addiction» above «has it» by one addiction: every animal with it is taken, the rule is redundant", Problems(anyAddicted, Has(alcohol)), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyAddicted, 1)}]");
+Check("«with addiction» above «has it» by a dependency added as a disease rule: the rule joins the axis whatever item added it — the lower one is redundant", Problems(anyAddicted, new DiseasePriorityRule { disease = alcohol }), $"1:- | 2:ASM.ValidationRedundant[{Ref(anyAddicted, 1)}]");
 Check("«has it» by one addiction above «with addiction»: an animal with another addiction is left to the lower rule", Problems(Has(alcohol), anyAddicted), "1:- | 2:-");
 Check("«has it not» by one addiction above «without addictions»: every animal without addictions lacks this one too — the lower rule is redundant", Problems(HasNot(alcohol), anyNotAddicted), $"1:- | 2:ASM.ValidationRedundant[{Ref(HasNot(alcohol), 1)}]");
 Check("«has it» by an addiction above «maimed»: an addiction is no injury — nothing to find", Problems(Has(alcohol), anyMaimed), "1:- | 2:-");
