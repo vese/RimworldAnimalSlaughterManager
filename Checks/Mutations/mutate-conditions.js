@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M30>
+//   node mutate-conditions.js <worktree> <M1..M32>
 const fs = require('fs');
 const path = require('path');
 
@@ -68,10 +68,15 @@ const mutations = {
     // from a file or a preset and from a save (special-conditions-check, «Условие без черты»: a file made by hand).
     M29: [set, ['        rules.RemoveAll(r => r is ConditionSpecialRule { condition: { IsProtectOnly: true } });', '']],
     M30: [kind, [/^ {8}specialRules\.forceCullRules\.RemoveProtectOnlyRules\(kind\);\r?\n/m, '']],
+    // M31 and M32 break the condition's having no variant and the line in the log about a force-cull rule left out when a
+    // list is read (special-conditions-check, «Условие без черты»; M31 also reddens condition-scope-check, «it has no
+    // variant»).
+    M31: [unconditional, ['public override bool HasVariant => false;', 'public override bool HasVariant => true;']],
+    M32: [set, [/^ {12}LogHelper\.Message\(map, .*is left out .*\);\r?\n/m, '']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M30>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M32>');
     process.exit(2);
 }
 
