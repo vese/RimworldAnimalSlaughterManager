@@ -195,7 +195,8 @@ var notInfected = Any(HediffAnyKind.Infection, false);
 var withAddiction = Any(HediffAnyKind.Addiction);
 var noPart = Any(HediffAnyKind.MissingPart);
 Check("[infected, has mod infection]: the second is redundant", Of(2, infected, Has(modInfection)), RedundantWith([infected], (infected, 1)));
-Check("[has not mod infection, not infected]: redundant — an animal without infections lacks this one too", Of(2, HasNot(modInfection), notInfected), RedundantWith([HasNot(modInfection)], (HasNot(modInfection), 1)));Check("[infected, not infected]: the second exhausts", Of(2, infected, notInfected), Exhausts(notInfected, infected));
+Check("[has not mod infection, not infected]: redundant — an animal without infections lacks this one too", Of(2, HasNot(modInfection), notInfected), RedundantWith([HasNot(modInfection)], (HasNot(modInfection), 1)));
+Check("[infected, not infected]: the second exhausts", Of(2, infected, notInfected), Exhausts(notInfected, infected));
 Check("[with addiction, has alcohol addiction]: the second is redundant", Of(2, withAddiction, Has(alcohol)), RedundantWith([withAddiction], (withAddiction, 1)));
 Check("[maimed, no part]: the second is redundant — a part that is gone is a lasting injury", Of(2, maimed, noPart), RedundantWith([maimed], (maimed, 1)));
 Check("[no part, has missing body part]: the second is redundant", Of(2, noPart, Has(missing)), RedundantWith([noPart], (noPart, 1)));
@@ -340,8 +341,12 @@ void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[
 
                 var above = list.Take(i).Select((rule, j) => (rule, j)).ToArray();
                 Func<int, List<string>> GetMessagesOf = j => problems[j] ?? [];
-                var duplicatesAbove = above.Where(x => GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
-                var closedAbove = above.Where(x => !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
+                // A rule above that is exhausting closes its set whatever else it says: it is among the closed sets without
+                // a choice and is checked exactly, even when it carries a duplicate message too (ASM-0093, row 97 of #218 —
+                // until 30.12.2026 such a rule was left to the subsets, and the check passed with or without its set).
+                var exhaustingAbove = above.Where(x => GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationExhausts))).ToArray();
+                var duplicatesAbove = above.Where(x => !exhaustingAbove.Contains(x) && GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
+                var closedAbove = above.Where(x => exhaustingAbove.Contains(x) || !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
                 Func<bool, string> GetOwnLines = closes => lines[0] + "\n" + Above(closedAbove.Select(x => x.rule).ToArray()) + "\n" + (closes ? Closes(list[i]) : ClosesNone);
                 compared++;
 

@@ -14,7 +14,8 @@ namespace ASM;
 ///
 /// Order: (1) the protection rules' stock is picked up front — protected animals are never slaughtered and count toward
 /// the limits; (2) each vanilla config with limits is culled by its limits, the candidates ordered by the bucket's
-/// priority rules, the tie-breaker signals (<see cref="IPawnSlaughterSignals"/>) and the age preference; (3) external
+/// priority rules, the next rules matched, the signals (<see cref="IPawnSlaughterSignals"/> — while the mod's setting
+/// is on) and the age preference; (3) external
 /// force-cull (see <see cref="IExternalForceCullSource"/>); (4) the force-cull rules, regardless of limits. Individual
 /// protection and the protection rules both win over (3) and (4).
 /// </summary>

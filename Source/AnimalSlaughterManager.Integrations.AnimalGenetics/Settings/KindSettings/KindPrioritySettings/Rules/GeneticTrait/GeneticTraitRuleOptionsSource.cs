@@ -26,7 +26,7 @@ public sealed class GeneticTraitRuleOptionsSource : IRuleOptionsSource
     }
 
     // Every option is named as the mod names the genetic trait — without the direction and the threshold;
-        // the rule a chosen one adds is the «{genetic trait} below 100 %» variant.
+    // the rule a chosen one adds is the «{genetic trait} below 100 %» variant.
     private static void OpenGeneticTraitMenu(List<StatDef> geneticTraits, Action<BasePriorityRule> addRule)
     {
         var options = geneticTraits.Select(geneticTrait => new FloatMenuOption(

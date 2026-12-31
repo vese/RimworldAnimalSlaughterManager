@@ -1068,5 +1068,98 @@ Check("reader | switch (0x45) with the count 0xFFFFFFFE after a nop: throws the 
 Check("reader | switch (0x45) with the count 0xFFFFFFFF: throws about the targets — not about the bytes the reader would read in their place", Outcome([0x45, 0xFF, 0xFF, 0xFF, 0xFF, 0x2A]), $"{TargetsCut}4294967295 distances of four bytes do not fit in the body");
 Check("reader | a code ending on the operand of another opcode — ldc.i4 (0x20), ldstr (0x72) and ldc.r8 (0x23) — is read without an exception: the last instruction overhangs the end, and the rule sees it", $"{Bounds([0x20])} ; {Bounds([0x72])} ; {Bounds([0x23])}", "0+5 ; 0+5 ; 0+9");
 
+Console.WriteLine("Rule: Ранг, Следующие совпавшие правила, Сигналы — настройка мода — the build's own order: the matches it collects for each animal (GetRuleMatches) and the setting it hands to both of its sorts, in a bucket and in the total (ASM-0093)");
+// A cow of the herd of an order: of the age named, sick or not (a hediff that makes a sick thought).
+Pawn SickCow(string name, float years, bool sick = false)
+{
+    var pawn = new Pawn { def = cow, LabelShort = name, gender = Gender.Female, thingIDNumber = nextId++ };
+    pawn.ageTracker.AgeBiologicalTicks = (long)(years * GenDate.TicksPerYear);
+    pawn.ageTracker.CurLifeStage.reproductive = true;
+
+    if (sick)
+    {
+        pawn.health.hediffSet.hediffs.Add(new Hediff { def = new HediffDef { defName = "Flu", makesSickThought = true } });
+    }
+
+    return pawn;
+}
+
+// A map with the herd given, read as the harness's maps are.
+(Map Map, AutoSlaughterManager Manager, ASM_MapComp Comp) OrderMap(Game game, List<Pawn> herd, AutoSlaughterConfig[] configs)
+{
+    var map = new Map { uniqueID = nextMapId++ };
+    var manager = new AutoSlaughterManager { map = map, configs = [.. configs] };
+    map.autoSlaughterManager = manager;
+    map.mapPawns.SpawnedColonyAnimals.AddRange(herd);
+    var comp = new ASM_MapComp(map);
+    map.components.Add(comp);
+    game.Maps.Add(map);
+    MapComponentUtility.FinalizeInit(map);
+    return (map, manager, comp);
+}
+
+// The rules of the females bucket of the cow: «not pregnant», then «sick», then «not sick» — a cow of the herd matches the
+// first and one more: the sick one the second, the plain one the third; or the first alone (noSignals: one rule).
+// The bucket's age direction is the kind's own: the youngest first.
+void BucketRules(SlaughterSettings settings, bool oneRule)
+{
+    var kind = settings.GetKindSettings(cow);
+    kind.prioritySettings.Add(RuleBucket.AdultFemale, new PregnancyPriorityRule { has = false });
+
+    if (!oneRule)
+    {
+        kind.prioritySettings.Add(RuleBucket.AdultFemale, new DiseaseAnyPriorityRule { has = true });
+        kind.prioritySettings.Add(RuleBucket.AdultFemale, new DiseaseAnyPriorityRule { has = false });
+    }
+
+    kind.preferenceSettings.Set(RuleBucket.AdultFemale, SlaughterPreference.YoungestFirst);
+}
+
+// The next matched rules order the animals of one rank before the age and whatever the setting: the plain cow, matching
+// the lower rule, is culled before the sick one matching the higher — in a bucket (both over the limit) and in the total
+// (one of the two). The ages are set against that order: in the bucket the youngest goes first, in the total the oldest.
+var modSettingsBefore = ASMMod.Settings;
+
+foreach (var on in new[] { true, false })
+{
+    ASMMod.Settings = new ASMSettings { useSlaughterSignals = on };
+    var (ruleMap, ruleMgr, ruleComp) = OrderMap(game, [SickCow("plain", 9f), SickCow("sick", 1f, sick: true)], [Config(cow, females: 0)]);
+    BucketRules(ruleComp.settings, oneRule: false);
+    Check($"build order | the setting {(on ? "on" : "off")}: in a bucket the next matched rules order the animals of one rank — the one matching the lower rule is culled first, whatever its age",
+        List(ruleMgr, ruleComp.settings, ruleMap), "plain, sick");
+    var (ruleTotalMap, ruleTotalMgr, ruleTotalComp) = OrderMap(game, [SickCow("plain", 1f), SickCow("sick", 9f, sick: true)], [new AutoSlaughterConfig { animal = cow, maxTotal = 1 }]);
+    BucketRules(ruleTotalComp.settings, oneRule: false);
+    Check($"build order | the setting {(on ? "on" : "off")}: in the total the next matched rules order the animals of one rank the same way — before the age",
+        List(ruleTotalMgr, ruleTotalComp.settings, ruleTotalMap), "plain");
+}
+
+// The signals order the animals of one rank and one set of matches only while the setting is on: in a bucket behind the
+// rules (the smaller signal first; off — the bucket's own direction, the youngest), in the total (the smaller signal first;
+// off — the oldest). The ages are set against the signals.
+ServiceRegistry.Add<IPawnSlaughterSignals>(new LabelSignals());
+
+foreach (var on in new[] { true, false })
+{
+    ASMMod.Settings = new ASMSettings { useSlaughterSignals = on };
+    var (signalMap, signalMgr, signalComp) = OrderMap(game, [SickCow("bad", 9f), SickCow("good", 1f)], [Config(cow, females: 0)]);
+    BucketRules(signalComp.settings, oneRule: true);
+    Check($"build order | the setting {(on ? "on" : "off")}: in a bucket the signals order the animals of one rank and one set of matches — or are skipped for the bucket's own direction",
+        List(signalMgr, signalComp.settings, signalMap), on ? "bad, good" : "good, bad");
+    var (signalTotalMap, signalTotalMgr, signalTotalComp) = OrderMap(game, [SickCow("bad", 1f), SickCow("good", 9f)], [new AutoSlaughterConfig { animal = cow, maxTotal = 1 }]);
+    BucketRules(signalTotalComp.settings, oneRule: true);
+    Check($"build order | the setting {(on ? "on" : "off")}: in the total the signals order the animals of one rank and one set of matches — or are skipped for the age",
+        List(signalTotalMgr, signalTotalComp.settings, signalTotalMap), on ? "bad" : "good");
+}
+
+ASMMod.Settings = modSettingsBefore;
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
+
+// A source of the signals of the harness: the value by the animal's label — «bad» gives -1, «good» +1, the others 0.
+sealed class LabelSignals : IPawnSlaughterSignals
+{
+    public string Name => "label";
+
+    public float GetSignals(Pawn pawn) => pawn.LabelShort switch { "bad" => -1f, "good" => 1f, _ => 0f };
+}
