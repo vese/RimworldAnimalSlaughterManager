@@ -6,44 +6,42 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The choice of what a Load takes from a preset of a broader scope (the rule «Выбор источника загрузки»): the rows
-/// the question shows under its text and the source they add up to — the kind of an All-scope preset, and in a list
-/// window the bucket of that kind's slice under it. The rows are built from the preset as it was read; only the
-/// fitting options are offered (decisions.md, 15): every kind of the preset in a kind's window, the kinds and the
-/// buckets with a non-empty list in the list windows, the kinds with a non-empty list of the window's type in a
-/// special list's window. The target's own kind and bucket are chosen when the preset has them, the first option
-/// otherwise; one option is no choice — its button shows it, disabled; none — there is no choice (null).
+/// The choice of what a Load takes from a preset of a broader scope (the rule «Выбор источника загрузки»): the list
+/// the question shows under its text — everything the preset has that fits — and the source the chosen row adds up
+/// to: the kind of an All-scope preset, and in a list window the bucket of that kind's slice under it. The list is
+/// built from the preset as it was read; only the fitting rows are in it (decisions.md, 15): every kind of the
+/// preset in a kind's window, the kinds and the buckets with a non-empty list in the list windows, the kinds with
+/// a non-empty list of the window's type in a special list's window. The target's own kind and bucket are chosen
+/// when the preset has them, the first row otherwise; none — there is no choice (null).
 /// </summary>
 public sealed class PresetLoadChoice
 {
-    // The kinds the choice offers, in the order of the kind row, and their defNames.
-    private readonly List<KindPreset> kinds = [];
+    /// <summary>With this many kinds or fewer every kind's row stands open when the question opens; with more — the
+    /// chosen kind's row only, the others folded (the count in their names tells what they hold).</summary>
+    private const int FewKinds = 4;
+
+    // The kinds the list shows, in the order of the list, and their defNames.
+    private readonly List<PresetLoadRow> kinds = [];
     private readonly List<string> kindNames = [];
 
-    // The buckets the bucket row offers, in its order.
-    private readonly List<RuleBucket> buckets = [];
-
-    // The window's target and, in a list window, its bucket: what is chosen by default and how the buckets are named.
-    private readonly ThingDef target;
-    private readonly RuleBucket? bucket;
+    // The rows as the list shows them: each kind, then the buckets of the kinds that stand open.
     private readonly List<PresetLoadRow> rows = [];
 
-    /// <summary>The row of the kind of an All-scope preset; null when the preset's kind is the window's own.</summary>
-    public PresetLoadRow? Kind { get; private set; }
+    // What each row with a button adds up to.
+    private readonly Dictionary<PresetLoadRow, PresetLoadSource> sources = [];
 
-    /// <summary>The row of the bucket of the kind's slice; null outside a list window.</summary>
-    public PresetLoadRow? Bucket { get; private set; }
+    /// <summary>The kind rows in the order of the list; in a list window each holds the bucket rows under it.</summary>
+    public IReadOnlyList<PresetLoadRow> Kinds => kinds;
 
-    /// <summary>The rows in the order the question shows them: the kind, then the bucket.</summary>
+    /// <summary>The rows in the order the list shows them — the folded kinds' buckets are not among them.</summary>
     public IReadOnlyList<PresetLoadRow> Rows => rows;
 
-    /// <summary>What the Load takes: the chosen kind of an All-scope preset (null — none is chosen) and the chosen
-    /// bucket of its slice (null — the window has no buckets).</summary>
-    public PresetLoadSource Source => new()
-    {
-        KindDefName = Kind is { } kind ? kindNames[kind.Selected] : null,
-        Bucket = Bucket is { } bucket ? buckets[bucket.Selected] : null
-    };
+    /// <summary>The row whose button is on; a choice always has one.</summary>
+    public PresetLoadRow? Chosen { get; private set; }
+
+    /// <summary>What the Load takes: the chosen kind of an All-scope preset and the chosen bucket of its slice (null —
+    /// the window has no buckets).</summary>
+    public PresetLoadSource Source => Chosen is { } chosen ? sources[chosen] : new PresetLoadSource();
 
     /// <summary>The kind whose settings a kind's window loads from an All-scope preset: every kind of the preset — its
     /// slice replaces the target's settings whole, empty lists too —, by name. Null: nothing to read, or no kind.</summary>
@@ -56,81 +54,111 @@ public sealed class PresetLoadChoice
         preset is null ? null : ForKinds(preset.Kinds.Where(slice => GetList(slice, list) is { Count: > 0 }), target, null);
 
     /// <summary>The kind and the bucket of its slice a list window loads from an All-scope preset: the kinds with at
-    /// least one non-empty bucket, by name, and the buckets of the chosen kind. Null: nothing to read, or no such kind.</summary>
+    /// least one non-empty bucket, by name, and the buckets of every such kind. Null: nothing to read, or no such kind.</summary>
     public static PresetLoadChoice? ForPriorityList(AllKindsPreset? preset, ThingDef target, RuleBucket bucket) => // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
         preset is null ? null : ForKinds(preset.Kinds.Where(slice => GetNonEmptyBuckets(slice).Count > 0), target, bucket);
 
-    /// <summary>The bucket a list window loads from a Kind-scope preset: the buckets of the kind's slice with a
-    /// non-empty list, in the order of the buckets. Null: nothing to read, or no such bucket.</summary>
+    /// <summary>The buckets of the kind's slice a list window loads from a Kind-scope preset, under the kind's name:
+    /// the buckets with a non-empty list, in the order of the buckets. Null: nothing to read, or no such bucket.</summary>
     public static PresetLoadChoice? ForPriorityListOfKind(KindPreset? preset, ThingDef target, RuleBucket bucket) =>
-        preset is null || GetNonEmptyBuckets(preset).Count == 0 ? null : new PresetLoadChoice(target, [preset], bucket, false);
+        preset is null || GetNonEmptyBuckets(preset).Count == 0 ? null : new PresetLoadChoice([preset], target, bucket);
 
-    // The choice over the kinds that fit, by name: the row of the kind over them all; null when there is none. A slice
+    // The choice over the kinds that fit, by name: the list of their rows; null when there is none. A slice
     // without a kind's name — an All preset of a hand-made or damaged file — is skipped, as the applying of an All preset
     // as a whole (SlaughterSettings.FromPreset) skips a kind the game does not know: it has no name to show and no slice
-    // to read. A kind the game does not know is not skipped here: it is offered under its defName and its slice loads.
+    // to read. A kind the game does not know is not skipped here: it is shown under its defName and its slice loads.
     private static PresetLoadChoice? ForKinds(IEnumerable<KindPreset> kinds, ThingDef target, RuleBucket? bucket) // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
     {
         List<KindPreset> ordered = [.. kinds.Where(slice => HasKindName(slice.AnimalDefName)).OrderBy(kind => GetKindLabel(kind.AnimalDefName).ToString())];
 
-        return ordered.Count == 0 ? null : new PresetLoadChoice(target, ordered, bucket, true);
+        return ordered.Count == 0 ? null : new PresetLoadChoice(ordered, target, bucket);
     }
 
-    private PresetLoadChoice(ThingDef target, List<KindPreset> kinds, RuleBucket? bucket, bool withKind)
+    private PresetLoadChoice(List<KindPreset> kinds, ThingDef target, RuleBucket? bucket)
     {
-        this.target = target;
-        this.kinds = kinds;
-        this.bucket = bucket;
-        kindNames = [.. kinds.Select(kind => kind.AnimalDefName)];
+        List<List<RuleBucket>> bucketsOf = [];
 
-        if (withKind)
+        for (var i = 0; i < kinds.Count; i++)
         {
-            Kind = new PresetLoadRow(ASMKeys.LoadSourceKind.Translate(), [.. kinds.Select(kind => GetKindLabel(kind.AnimalDefName))],
-                GetDefaultKindIndex(kindNames, target));
+            var name = kinds[i].AnimalDefName;
+            List<RuleBucket> buckets = bucket == null ? [] : GetNonEmptyBuckets(kinds[i]);
+            var kindRow = new PresetLoadRow(bucket == null ? GetKindLabel(name) : ASMKeys.LoadSourceKindBuckets.Translate(GetKindLabel(name), buckets.Count),
+                [.. buckets.Select(option => new PresetLoadRow(KindPrioritySettings.GetTitle(target, option)))]);
+            this.kinds.Add(kindRow);
+            kindNames.Add(name);
+            bucketsOf.Add(buckets);
 
-            if (bucket != null)
+            if (bucket == null)
             {
-                Kind.Changed = RebuildBucket;
+                sources[kindRow] = new PresetLoadSource { KindDefName = name };
+                continue;
+            }
+
+            for (var j = 0; j < buckets.Count; j++)
+            {
+                kindRow.Rows[j].Depth = 1;
+                sources[kindRow.Rows[j]] = new PresetLoadSource { KindDefName = name, Bucket = buckets[j] };
             }
         }
 
-        if (bucket != null)
-        {
-            RebuildBucket();
-        }
-        else
-        {
-            RefreshRows();
-        }
-    }
+        // The chosen kind's row: the target's own kind when the list has it, the first otherwise; the chosen row under it —
+        // the window's own bucket when the kind has it, its first bucket otherwise, or the kind's row itself where there
+        // are no buckets.
+        var chosenKindIndex = GetDefaultKindIndex(kindNames, target);
+        var chosenKind = this.kinds[chosenKindIndex];
+        Chosen = bucket is { } own ? chosenKind.Rows[GetDefaultBucketIndex(bucketsOf[chosenKindIndex], own)] : chosenKind;
+        Chosen.IsChosen = true;
 
-    // The bucket row is the chosen kind's: the buckets of its slice with a non-empty list, in their order — the window's
-    // own bucket chosen when the kind has it. Built again at every change of the kind.
-    private void RebuildBucket()
-    {
-        buckets.Clear();
-        buckets.AddRange(GetNonEmptyBuckets(kinds[Kind?.Selected ?? 0]));
-        Bucket = new PresetLoadRow(ASMKeys.LoadSourceBucket.Translate(), [.. buckets.Select(option => KindPrioritySettings.GetTitle(target, option))],
-            GetDefaultBucketIndex(buckets, bucket!.Value));
+        foreach (var kind in this.kinds)
+        {
+            kind.IsExpanded = this.kinds.Count <= FewKinds || kind == chosenKind;
+        }
+
         RefreshRows();
     }
 
+    /// <summary>Folds or unfolds a kind's row — what a click on it does. A row without rows under it changes nothing.</summary>
+    public void Toggle(PresetLoadRow row)
+    {
+        if (!row.IsFoldable)
+        {
+            return;
+        }
+
+        row.IsExpanded = !row.IsExpanded;
+        RefreshRows();
+    }
+
+    /// <summary>Chooses the row — what its button does. A row without a button, or the row already chosen, changes nothing.</summary>
+    public void Select(PresetLoadRow row)
+    {
+        if (!row.IsChoosable || row == Chosen)
+        {
+            return;
+        }
+
+        Chosen!.IsChosen = false;
+        Chosen = row;
+        row.IsChosen = true;
+    }
+
+    // The rows as the list shows them: each kind, then the buckets of the kinds that stand open.
     private void RefreshRows()
     {
         rows.Clear();
 
-        if (Kind is { } kind)
+        foreach (var kind in kinds)
         {
             rows.Add(kind);
-        }
 
-        if (Bucket is { } bucket)
-        {
-            rows.Add(bucket);
+            if (kind.IsExpanded)
+            {
+                rows.AddRange(kind.Rows);
+            }
         }
     }
 
-    // The target's own kind when the choice offers it, the first option otherwise.
+    // The target's own kind when the list has it, the first one otherwise.
     private static int GetDefaultKindIndex(List<string> kindNames, ThingDef target)
     {
         var own = kindNames.IndexOf(target.defName);
@@ -138,7 +166,7 @@ public sealed class PresetLoadChoice
         return own >= 0 ? own : 0;
     }
 
-    // The window's own bucket when the row offers it, the first option otherwise.
+    // The window's own bucket when the kind's rows have it, the first one otherwise.
     private static int GetDefaultBucketIndex(List<RuleBucket> buckets, RuleBucket bucket)
     {
         var ownBucket = buckets.IndexOf(bucket);

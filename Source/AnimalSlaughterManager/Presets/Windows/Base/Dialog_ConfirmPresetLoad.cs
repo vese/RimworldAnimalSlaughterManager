@@ -6,27 +6,39 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The question of a Load of a preset of a broader scope: the game's message box — the text, «Load» and «No» — with
-/// the rows of the choice of the load source under the text (PresetLoadChoice): the caption at the left, the button
-/// of the options at the right — a click opens the game's float menu, over the question. One option is no choice:
-/// the button shows it and does not press. «No», Esc and the cross change nothing, as in the box without the rows;
-/// the question leaves with the preset window that asked it (Dialog_PresetBrowser.PreClose).
+/// The question of a Load of a preset of a broader scope: the game's message box — of the size of every simple
+/// warning of the game, with the text, «Load» and «No» —, and between the text and the buttons the list of
+/// everything the preset has that fits (PresetLoadChoice): a row per kind, and under a kind's row that stands open
+/// the rows of its buckets. A click on a kind's row folds and unfolds it; a row's button chooses it, and «Load»
+/// applies the chosen source. The list scrolls where its rows do not fit. «No», Esc and the cross change nothing,
+/// as in the box without the list; the question leaves with the preset window that asked it (Dialog_PresetBrowser.PreClose).
 /// </summary>
 public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
 {
-    /// <summary>The air over the rows and under them; a row is a button high, the rows a gap apart.</summary>
+    /// <summary>The air over the list under the text and under it above the buttons' band.</summary>
     private const float RowsGap = 10f;
 
-    /// <summary>The width of the game's message box (Dialog_MessageBox.InitialSize); its height is not taken — the
-    /// window is as tall as its text and the rows.</summary>
+    /// <summary>A row of the list: a line of the small font high with air around it.</summary>
+    public const float RowHeight = 28f;
+
+    /// <summary>How far the rows of a kind's buckets stand in under its name.</summary>
+    public const float RowIndent = 24f;
+
+    /// <summary>The width of the game's message box (Dialog_MessageBox.InitialSize): the text is measured in the width the
+    /// box gives it.</summary>
     private const float BoxWidth = 640f;
+
+    private const string FoldedMark = "+ ";
+    private const string OpenMark = "- ";
 
     private readonly PresetLoadChoice choice;
 
-    // The text's height, measured when the window opens: the window is sized by it (InitialSize) and the rows stand under it.
+    // The text's height, measured when the window opens: the list starts under it.
     private readonly float textHeight;
 
-    /// <summary>The rows of the choice the window shows and the source they add up to — as the window was asked with them.</summary>
+    private Vector2 scroll;
+
+    /// <summary>The list the window shows and the source its chosen row adds up to — as the window was asked with them.</summary>
     public PresetLoadChoice Choice => choice;
 
     /// <param name="confirmed">What «Load» does: the load of the preset with the source chosen by then
@@ -38,7 +50,7 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
         doCloseX = true;
 
         // The text is measured as the game's box measures it: in the small font, in the width the box gives it (the inner
-        // width less its scroll bar). Taken once, where the window is yet to be sized by it (InitialSize).
+        // width less its scroll bar).
         var font = Text.Font;
         Text.Font = GameFont.Small;
         textHeight = Text.CalcHeight(text.ToString(), BoxWidth - 2f * Margin - UIConstants.ScrollbarWidth);
@@ -46,58 +58,89 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
     }
 
     /// <summary>
-    /// The game's box, as wide as it makes it and as tall as its text and the rows take: the text, a gap, the rows a
-    /// gap apart, a gap, the buttons.
+    /// The game's box, as it sizes every simple warning: the list takes the room between the text and the buttons and
+    /// scrolls where its rows do not fit.
     /// </summary>
-    public override Vector2 InitialSize => new(BoxWidth,
-        2f * Margin + textHeight + RowsGap + choice.Rows.Count * UIConstants.ButtonHeight + Mathf.Max(0, choice.Rows.Count - 1) * UIConstants.GapY + RowsGap + ButtonHeight);
+    public override Vector2 InitialSize => base.InitialSize;
 
     /// <summary>
-    /// The game's box — the text and its buttons — in the whole rect, then the rows between the text and the buttons.
+    /// The game's box — the text and its buttons — in the whole rect, then the list between the text and the buttons.
     /// The box is drawn in the whole rect and in no shorter one: its buttons are tied to the low edge of the rect and
-    /// a shorter rect would raise them, the rows under them.
+    /// a shorter rect would raise them, the list under them.
     /// </summary>
     public override void DoWindowContents(Rect inRect)
     {
         base.DoWindowContents(inRect);
         var font = Text.Font;
         Text.Font = GameFont.Small;
+        var list = GetListRect(inRect);
         var rects = GetRowRects(inRect);
+        Widgets.BeginScrollView(list, ref scroll, new Rect(0f, 0f, list.width, ViewHeight));
 
         for (var i = 0; i < rects.Count; i++)
         {
-            DrawRow(rects[i], choice.Rows[i]);
+            DrawRow(new Rect(rects[i].x - list.x, rects[i].y - list.y, rects[i].width, rects[i].height), choice.Rows[i]);
         }
 
+        Widgets.EndScrollView();
         Text.Font = font;
     }
 
+    /// <summary>The height of the list's content: its rows, a row high each, packed.</summary>
+    private float ViewHeight => choice.Rows.Count * RowHeight;
+
     /// <summary>
-    /// The rects of the rows: under the text — a gap over them —, each a button high, a gap apart, in the width of the
-    /// box's text; the window is tall enough for them to end a gap above the buttons (InitialSize). The one method
-    /// for the drawing and for the check of the layout.
+    /// The list's rect: under the text — a gap over it —, ending a gap above the buttons' band (the game's box keeps
+    /// its buttons the last ButtonHeight of the rect, its text's rect 5 above them). The one method for the drawing
+    /// and for the check of the layout.
+    /// </summary>
+    public Rect GetListRect(Rect inRect)
+    {
+        var top = inRect.y + textHeight + RowsGap;
+
+        return new Rect(inRect.x, top, inRect.width, inRect.yMax - ButtonHeight - RowsGap - top);
+    }
+
+    /// <summary>
+    /// The rects of the rows shown, in the window's coordinates as the list is not scrolled: each a row high, the
+    /// buckets indented under their kind, clear of the scroll bar; the rows that do not fit the list's rect run
+    /// under its low edge, where the scroll view cuts them.
     /// </summary>
     public IReadOnlyList<Rect> GetRowRects(Rect inRect)
     {
+        var list = GetListRect(inRect);
         var rows = choice.Rows;
         var rects = new Rect[rows.Count];
-        var top = inRect.y + textHeight + RowsGap;
 
-        for (var i = 0; i < rows.Count; i++)
+        for (var i = 0; i < rects.Length; i++)
         {
-            rects[i] = new Rect(inRect.x, top + i * (UIConstants.ButtonHeight + UIConstants.GapY), inRect.width, UIConstants.ButtonHeight);
+            var indent = RowIndent * rows[i].Depth;
+            rects[i] = new Rect(list.x + indent, list.y + i * RowHeight, list.width - UIConstants.ScrollbarWidth - indent, RowHeight);
         }
 
         return rects;
     }
 
-    // A row: the caption at the left, the button of the options at the right — as wide as a third of the row; the
-    // caption's line is set to the middle of the row's height. With one option the button shows it, disabled.
-    private static void DrawRow(Rect rect, PresetLoadRow row)
+    // A kind's row: a click anywhere on it folds or unfolds the buckets under it; the mark before the name says which
+    // way. A row with a button of its own: the game's radio button with the row's text — a press chooses it.
+    private void DrawRow(Rect rect, PresetLoadRow row)
     {
-        var buttonWidth = rect.width / 3f;
-        var lineTop = rect.y + (rect.height - Text.LineHeight) / 2f;
-        Widgets.Label(new Rect(rect.x, lineTop, rect.width - buttonWidth - UIConstants.GapX, Text.LineHeight), row.Caption);
-        Dropdown.Draw(rect.xMax - buttonWidth, rect.y, buttonWidth, row.CurrentLabel, row.MenuOptions, row.IsPressable);
+        if (row.IsFoldable)
+        {
+            Widgets.DrawHighlightIfMouseover(rect);
+
+            if (Widgets.ButtonInvisible(rect))
+            {
+                choice.Toggle(row);
+            }
+
+            Widgets.Label(rect, (row.IsExpanded ? OpenMark : FoldedMark) + row.Label.ToString());
+            return;
+        }
+
+        if (Widgets.RadioButtonLabeled(rect, row.Label.ToString(), row.IsChosen))
+        {
+            choice.Select(row);
+        }
     }
 }
