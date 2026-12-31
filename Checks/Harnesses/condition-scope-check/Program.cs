@@ -185,6 +185,20 @@ var conditionSources = ServiceRegistry.GetServices<IConditionOptionsSource>().Se
 var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOptionsSource").ToArray();
 Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource");
 Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource", true);
+// The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
+// must agree: the add menus filter by the mark, a list that is read — by the flag. Every entry's action is run, as the menu runs it.
+foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
+{
+    var brought = new List<SpecialListCondition>();
+    var options = new List<FloatMenuOption>();
+    source.AddConditionOptions(options, sexedKind, brought.Add);
+    foreach (var option in options)
+    {
+        option.action?.Invoke();
+    }
+    var marked = source is IProtectOnlyConditionSource;
+    Check($"menu | {source.GetType().Name}: {(marked ? "a marked source brings only conditions IsProtectOnly" : "a source without the mark brings no condition IsProtectOnly")}", brought.All(condition => condition.IsProtectOnly == marked), true);
+}
 
 var samples = new (string Kind, SpecialListCondition Condition, string Text, string FileType)[]
 {
@@ -306,14 +320,18 @@ Cycle("training", new TrainingCondition { trainable = rescue }, animals, ($"{T(A
 Cycle("training level", new TrainingGeneralCondition(), animals, (T(ASMKeys.CondTrainingPartialOrFull), "0,1"), (T(ASMKeys.CondTrainingFull), "1"), (T(ASMKeys.CondTrainingNone), "2,3,4"), (T(ASMKeys.CondTrainingPartial), "0"));
 Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ASMKeys.CondHasTrait)}[Nuzzle]", "0,1"), ($"{T(ASMKeys.CondNoTrait)}[Nuzzle]", "2,3,4"));
 
-// «Условие без черты»: met by every animal, by no one that is not there; no variant — a click on the label changes nothing.
+// «Условие без черты»: met by every animal, by no one that is not there; no variant — the label's tip of its row has no
+// line about the click. The click itself is guarded in the window (ConditionSpecialRulesSource.DrawCondition), not here:
+// ChangeVariant of a condition without a variant is empty whatever HasVariant says, so a check of the click cannot fail.
 var unconditional = new UnconditionalCondition();
 Check("unconditional | met by every animal of the kind", Matched(unconditional, animals), "0,1,2,3,4");
 Check("unconditional | no pawn is no match", unconditional.Matches(null), false);
 Check("unconditional | it has no variant", unconditional.HasVariant, false);
 Check("unconditional | the other conditions have one", $"{new BondCondition().HasVariant}/{new PregnancyCondition().HasVariant}/{new TraitCondition().HasVariant}", "True/True/True");
-unconditional.ChangeVariant();
-Check("unconditional | a click on the label changes nothing: the label and the animals it matches are the same", $"{unconditional.Label} | {Matched(unconditional, animals)}", $"{T(ASMKeys.CondGeneralUnconditional)} | 0,1,2,3,4");
+// HasVariant and the tip go together: the tip of the row (GetConditionTip) leaves out the line about the click when the
+// condition says it has no variant — a condition that claims one gets the line, and has nothing to switch.
+var unconditionalTip = typeof(ConditionSpecialRulesSource).GetMethod("GetConditionTip", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [new ConditionProtectRule { condition = new UnconditionalCondition() }]);
+Check("unconditional | no variant, and the label's tip has no line about the click — together", $"{unconditional.HasVariant} | {unconditionalTip}", $"False | {T(ASMKeys.CondUnconditionalTip)}");
 
 // The trait set: two known ATS traits, a good and a bad one, and an animal carrying each. ATS is not active in the
 // stand-in, so no trait counts as inheritable: the «inheritable» filter names none, the rest — as their polarity says.

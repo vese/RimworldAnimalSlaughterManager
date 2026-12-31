@@ -139,9 +139,10 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
     }
 
-    // The condition as a label button — a click switches the condition's variant where it has one — the notice icon when the condition
-    // cannot work for the kind or every animal of the kind meets it (the text says which), and the button replacing the
-    // condition. Returns the width drawn.
+    // The condition of a rule's row: the label button, the notice icon when the condition cannot work for the kind
+    // or every animal of the kind meets it (the text says which), and the button replacing the condition.
+    // A click on the label switches the condition's variant where it has one.
+    // Returns the width drawn.
     private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var notice = rule.GetKindWarning(animalDef);
@@ -223,10 +224,10 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     // The condition label's tip: the line about the click, then through a blank line what the condition tells about
-    // itself (SpecialListCondition.GetInfoTip); the line alone when the condition has nothing to tell; nothing at all
-    // when the condition has no variant and nothing to tell. A condition without a variant
-    // (SpecialListCondition.HasVariant) has no line about the click. The line
-    // breaks of the whole tip are the game's own, as of the row's other tips.
+    // itself (SpecialListCondition.GetInfoTip); the line alone when the condition has nothing to tell.
+    // A condition without a variant (SpecialListCondition.HasVariant) has no line about the click: what it tells about
+    // itself alone, or nothing at all.
+    // The line breaks of the whole tip are the game's own, as of the row's other tips.
     private static string? GetConditionTip(ConditionSpecialRule rule)
     {
         var info = rule.condition?.GetInfoTip()?.Replace("\r\n", "\n");
