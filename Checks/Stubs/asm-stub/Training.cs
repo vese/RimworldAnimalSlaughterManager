@@ -105,6 +105,16 @@ namespace RimWorld
         public static HediffDef? SentienceCatalyst;
 
         public static HediffDef? Pregnant;
+
+        // What the infecter of a wound adds (HediffComp_Infecter), named by the game itself: the disease rule's
+        // «way open to every wound».
+        public static HediffDef? WoundInfection;
+
+        public static HediffDef? ScariaInfection;
+
+        // What the toxic fallout, the tox gas and the polluted terrain bring (ToxicUtility.DoPawnToxicDamage): the other
+        // way open to every flesh.
+        public static HediffDef? ToxicBuildup;
     }
 
     public static class TrainableUtility

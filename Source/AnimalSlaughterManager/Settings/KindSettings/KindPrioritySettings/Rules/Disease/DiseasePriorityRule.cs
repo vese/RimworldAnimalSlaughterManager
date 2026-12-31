@@ -34,6 +34,11 @@ public class DiseasePriorityRule : BasePriorityRule
 
     public override bool Matches(Pawn? p) => disease != null && (p?.health?.hediffSet?.HasHediff(disease) ?? false) == has;
 
+    // A disease the game brings to no animal of the kind — the notice of the row, as for an implant the game lets not be
+    // given to the kind and as the condition by the same disease.
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        HediffApplicabilityHelper.GetReport(disease, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve();
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref has, "has", true);
