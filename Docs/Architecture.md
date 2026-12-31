@@ -189,22 +189,30 @@
   настройка мода через `ImpossibleItemsHelper`, общая для всех мест); то, что определяется
   составом правила (например, проверка дубля по полям правила), общим помощником не делается.
   Спеки — `Specs/kind-settings.md`, `Specs/special-rules.md`.
-- **Пометки имплантов** — общий помощник `HediffApplicabilityHelper` (`System/HediffApplicabilityHelper.cs`,
-  по образцу пометок умений): им пользуются и правило приоритетов (`HediffPriorityRule.GetKindWarning`), и
-  условие особых списков (`HediffCondition.GetKindWarning`). Он возвращает то, что диктует сама игра по своим
+- **Пометки имплантов и болезней** — общий помощник `HediffApplicabilityHelper` (`System/HediffApplicabilityHelper.cs`,
+  по образцу пометок умений): им пользуются и правило приоритетов (`HediffPriorityRule.GetKindWarning`,
+  `DiseasePriorityRule.GetKindWarning`), и условие особых списков (`HediffCondition.GetKindWarning`,
+  `DiseaseCondition.GetKindWarning`). Он возвращает то, что диктует сама игра по своим
   данным — правило вкладки операций: имплант ставится рецептом операции, рецепт предлагается пешке вида, когда
   вид стоит среди пользователей рецепта (`RecipeDef.recipeUsers` или свои `ThingDef.recipes` дефа вида), рецепт
   не «только для человекоподобных» (`humanlikeOnly`) и в теле вида (`RaceProperties.body.AllParts`) есть часть,
-  на которую он ставится (`appliedOnFixedBodyParts`, `appliedOnFixedBodyPartGroups`). Имплант без рецепта правила
-  вида не имеет — применим. `GetReport(hediff, kind)` — отчёт игры (принят; отказ без причины: игра её не называет),
-  `IsApplicableToKind`, `IsImplantableKind` (есть ли виду хоть один имплант). Подменю имплантов каждого
-  семейства (`HediffRuleOptionsSource`, `HediffConditionOptionsSource`) делит пункты на белые и серые по тому же
+  на которую он ставится (`appliedOnFixedBodyParts`, `appliedOnFixedBodyPartGroups`). Имплант без рецепта
+  игре нечем поставить — неприменим всякому виду (решение владельца). О болезни (`GetDiseaseReport`) — пути игры:
+  инцидент болезней животных (`IncidentDef.diseaseIncident`, работник `IncidentWorker_DiseaseAnimal`, вид не
+  человекоподобный и из плоти, части `diseasePartsToAffect`), гивер вида (`RaceProperties.hediffGiverSets`) и пути,
+  открытые всякой плоти — заражение раны (`HediffDefOf.WoundInfection`, `ScariaInfection`) и токсичное накопление
+  (`HediffDefOf.ToxicBuildup`); имена вшиты в код игры и названы явно. `GetReport(hediff, kind)` — отчёт игры (принят;
+  отказ без причины: игра её не называет), `IsApplicableToKind`, `IsImplantableKind` (есть ли виду хоть один имплант),
+  `IsReachableByDiseaseKind` (есть ли к виду хоть один путь болезни). Подменю имплантов и подменю болезней каждого
+  семейства (`HediffRuleOptionsSource.AddOptionsByApplicability`, `HediffConditionOptionsSource`,
+  `DiseaseConditionOptionsSource`) делит пункты на белые и серые по тому же
   ответу, серое выбирается, как серое умение; `WorksForKind` не переопределяется — пресет, вставка и сейв такое
   правило не отсеивают. Спеки — `Specs/kind-settings.md`, `Specs/special-rules.md`, `Specs/impossible-items.md`.
 - **Показ невозможных пунктов** — `ImpossibleItemsHelper` (`System/ImpossibleItemsHelper.cs`): один ответ
   настройки мода на вопрос «показывать ли пункт, невозможный для вида» (`IsShown(applicable)`) для подменю
-  умений и подменю имплантов обоих семейств и таблицы выбора черт интеграции; `IsSkillSubmenuOffered(kind)` —
-  есть ли у подменю умений вида хоть один пункт, `IsImplantSubmenuOffered(kind)` — у подменю имплантов. «Невозможно»
+  умений, подменю имплантов и подменю болезней обоих семейств и таблицы выбора черт интеграции; `IsSkillSubmenuOffered(kind)` —
+  есть ли у подменю умений вида хоть один пункт, `IsImplantSubmenuOffered(kind)` — у подменю имплантов,
+  `IsDiseaseSubmenuOffered(kind)` — у подменю болезней. «Невозможно»
   определяют не он, а игра (`TrainingApplicabilityHelper`, `HediffApplicabilityHelper`) и ATS
   (`AtsApi.IsTraitApplicableToKind`). Без настроек мода (вне игры) невозможное показывается. Спека —
   `Specs/impossible-items.md`.
