@@ -735,7 +735,7 @@ Open(allBrowser);
 Check($"{SourceRule}: окно всех настроек, строка All — окно вопроса игры без списка", PressLoad(allBrowser, five).GetType() == typeof(Dialog_MessageBox), true);
 Find.WindowStack.Windows.Clear();
 Open(protectBrowser);
-Check($"{SourceRule}: окно особого списка, пресет Kind — свои списки этого типа пресет вида несёт сам и грузится целиком: окно вопроса игры без списка", PressLoad(protectBrowser, protectKind).GetType() == typeof(Dialog_MessageBox), true);
+Check($"{SourceRule}: окно особого списка, пресет Kind — свои списки этого типа пресет вида несёт сам и грузится целиком: окно вопроса игры без списка", AskLoad(protectBrowser, protectKind)?.GetType() == typeof(Dialog_MessageBox), true);
 
 // The refusals of the question with the list — «No», Esc, the cross: nothing is applied, the folders are not read again, nothing is reported.
 Messages.Shown.Clear();
