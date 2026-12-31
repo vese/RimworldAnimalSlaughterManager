@@ -5,7 +5,7 @@
 -- advances the map a tick or two per call (Checks/README.md, the ticks note), while fertilization in the game
 -- takes days - the engine's side of the component is covered by sexless-animals-check outside the game.
 --   node Checks/run-game-check.mjs --scenario framework-egg-layer.lua --extra-mods oskarpotocki.vanillafactionsexpanded.core,sarg.alphaanimals
---   7 checks (`start` - 1, `load` - 6). The scenario is manual (outside DEFAULT_SCENARIOS) and only makes sense
+--   8 checks (`start` - 1, `load` - 7). The scenario is manual (outside DEFAULT_SCENARIOS) and only makes sense
 --   with --extra-mods: without the mods their checks go red - the mods are the point of the run.
 -- What it checks:
 --   1. the debug game is playable and paused (the phase `start`, as smoke.lua);

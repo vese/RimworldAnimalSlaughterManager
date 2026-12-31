@@ -107,7 +107,7 @@ internal sealed class FrameworkEggCarrier : IEggCarrier
         }
 
         carrierType = type;
-        fertilizationCountField = type.GetField("fertilizationCount", BindingFlags.NonPublic | BindingFlags.Instance);
-        eggProgressField = type.GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
+        fertilizationCountField = type.GetField("fertilizationCount", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        eggProgressField = type.GetField("eggProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
     }
 }
