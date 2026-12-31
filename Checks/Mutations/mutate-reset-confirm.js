@@ -75,8 +75,8 @@ const mutations = {
   M38: [modSettings, / {8}showRuleProblemsAlert = true;/, '        showRuleProblemsAlert = false;'],
   M39: [modSettings, / {8}useSlaughterSignals = true;/, '        useSlaughterSignals = false;'],
   // …tells the change tracker nothing, or every time (its checkbox tells it only when the setting of the signals changed).
-  M40: [modSettings, / {8}if \(useSignals != useSlaughterSignals \|\| weights\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
-  M41: [modSettings, 'if (useSignals != useSlaughterSignals || weights)', 'if (true)'],
+  M40: [modSettings, / {8}if \(useSignals != useSlaughterSignals \|\| keptWeights\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
+  M41: [modSettings, 'if (useSignals != useSlaughterSignals || keptWeights)', 'if (true)'],
   // What there is to reset in the mod's settings: a setting the asking forgets, the asking always, never.
   M42: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        false || hideVanillaSlaughterButton'],
   M43: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        true || hideVanillaSlaughterButton'],
