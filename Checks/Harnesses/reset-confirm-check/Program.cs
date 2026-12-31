@@ -580,9 +580,9 @@ const string ThirdLabel = "ASM.TestThirdWeight";
 const string FourthLabel = "ASM.TestFourthWeight";
 (string Label, Func<ASMSettings, int> Get, Action<ASMSettings, int> Set)[] weights =
 [
-    (ThirdLabel, s => s.GetSignalWeight(Third) ?? Third.Default, (s, v) => s.SetSignalWeight(Third, v)),
-    (FourthLabel, s => s.GetSignalWeight(Fourth) ?? Fourth.Default, (s, v) => s.SetSignalWeight(Fourth, v)),
-    (ASMKeys.SettingSignalWeightDiseases, s => s.GetSignalWeight(SlaughterMeasurement.Diseases) ?? SlaughterMeasurement.Diseases.Default, (s, v) => s.SetSignalWeight(SlaughterMeasurement.Diseases, v)),
+    (ThirdLabel, s => s.GetSignalWeight(Third) ?? SlaughterSignalWeightsHelper.Default, (s, v) => s.SetSignalWeight(Third, v)),
+    (FourthLabel, s => s.GetSignalWeight(Fourth) ?? SlaughterSignalWeightsHelper.Default, (s, v) => s.SetSignalWeight(Fourth, v)),
+    (ASMKeys.SettingSignalWeightDiseases, s => s.GetSignalWeight(SlaughterMeasurement.Diseases) ?? SlaughterSignalWeightsHelper.Default, (s, v) => s.SetSignalWeight(SlaughterMeasurement.Diseases, v)),
 ];
 
 // The slider's label with its weight: the key of the row, the colon and the percent the game's own GenText.ToStringPercent writes.

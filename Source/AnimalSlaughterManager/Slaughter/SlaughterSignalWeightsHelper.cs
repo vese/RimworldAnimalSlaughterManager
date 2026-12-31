@@ -27,17 +27,17 @@ public static class SlaughterSignalWeightsHelper
     /// <summary>The step of the sliders, in percent.</summary>
     public const int Step = 5;
 
-    /// <summary>The weight of the measurement in percent, from the mod's settings, cut to the range of the measurement;
-    /// without a kept weight, without the settings of the mod — the default of the measurement; a source without a
-    /// measurement (<see langword="null"/>) — the default.</summary>
+    /// <summary>The weight of the measurement in percent, from the mod's settings, cut to the range of the weights;
+    /// without a kept weight, without the settings of the mod — the default; a source without a measurement
+    /// (<see langword="null"/>) — the default.</summary>
     public static int GetWeight(SlaughterMeasurement? measurement)
     {
         if (measurement == null || ASMMod.Settings?.GetSignalWeight(measurement) is not int weight)
         {
-            return measurement?.Default ?? Default;
+            return Default;
         }
 
-        return Math.Max(measurement.Min, Math.Min(measurement.Max, weight));
+        return Math.Max(Min, Math.Min(Max, weight));
     }
 
     /// <summary>The signal as the weighted mean of the measurements, each from −1 to 1: the sum of the weight times the
@@ -66,8 +66,8 @@ public static class SlaughterSignalWeightsHelper
         {
             var measurement = source.Measurement;
 
-            // A measurement without an identifier — a broken integration brought it — is no measurement.
-            return string.IsNullOrEmpty(measurement?.Id) ? null : measurement;
+            // A measurement whose identifier is off the contract — a broken integration brought it — is no measurement.
+            return SlaughterMeasurement.IsValidId(measurement?.Id) ? measurement : null;
         }
         catch (Exception)
         {
@@ -101,12 +101,12 @@ public static class SlaughterSignalWeightsHelper
     /// source names it.</summary>
     public static bool IsMeasured(SlaughterMeasurement measurement) => GetMeasured().Any(named => named.Id == measurement.Id);
 
-    /// <summary>The slider's value, in percent, snapped to the step of the weights and cut to the range of the measurement.</summary>
+    /// <summary>The slider's value, in percent, snapped to the step of the weights and cut to the range of the weights.</summary>
     public static int Snap(float percent, SlaughterMeasurement measurement)
     {
         int snapped = (int)Math.Round(percent / Step, MidpointRounding.AwayFromZero) * Step;
 
-        return Math.Max(measurement.Min, Math.Min(measurement.Max, snapped));
+        return Math.Max(Min, Math.Min(Max, snapped));
     }
 
     /// <summary>The weight as the log line names it behind the measurement: nothing at the default, otherwise « ×N»

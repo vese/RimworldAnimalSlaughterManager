@@ -73,25 +73,25 @@ public class ASMSettings : ModSettings
         base.ExposeData();
     }
 
-    /// <summary>The weight of the measurement in percent as the settings keep it; null — none is kept, the default of the
-    /// measurement applies; a measurement without an identifier is no measurement of the mod: null, whatever is kept.</summary>
+    /// <summary>The weight of the measurement in percent as the settings keep it; null — none is kept, the default
+    /// applies; a measurement with an identifier off the contract is no measurement of the mod: null, whatever is kept.</summary>
     public int? GetSignalWeight(SlaughterMeasurement measurement) =>
-        string.IsNullOrEmpty(measurement.Id) ? null : (GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null);
+        SlaughterMeasurement.IsValidId(measurement.Id) ? (GetWeights().TryGetValue(measurement.Id, out int weight) ? weight : null) : null;
 
-    /// <summary>Keeps the weight of the measurement in the line; the default of the measurement is no setting — it is not kept;
-    /// a measurement without an identifier is no measurement — nothing changes.</summary>
+    /// <summary>Keeps the weight of the measurement in the line; the default is no setting — it is not kept;
+    /// a measurement with an identifier off the contract is no measurement — nothing changes.</summary>
     public void SetSignalWeight(SlaughterMeasurement measurement, int weight)
     {
-        // A measurement without an identifier is no measurement — nothing to keep a weight for: the kept weights and the line
-        // of the field stay as they are, as GetSignalWeight keeps none for it.
-        if (string.IsNullOrEmpty(measurement.Id))
+        // A measurement whose identifier is off the contract is no measurement — nothing to keep a weight for: the kept
+        // weights and the line of the field stay as they are, as GetSignalWeight keeps none for it.
+        if (!SlaughterMeasurement.IsValidId(measurement.Id))
         {
             return;
         }
 
         Dictionary<string, int> weights = GetWeights();
 
-        if (weight == measurement.Default)
+        if (weight == SlaughterSignalWeightsHelper.Default)
         {
             weights.Remove(measurement.Id);
         }

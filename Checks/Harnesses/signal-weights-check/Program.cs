@@ -109,7 +109,7 @@ Check(weightsRule, "the constants: the default 100 %, the range 0…1000 %, the 
     SlaughterSignalWeightsHelper.Default == 100 && SlaughterSignalWeightsHelper.Min == 0 && SlaughterSignalWeightsHelper.Max == 1000 && SlaughterSignalWeightsHelper.Step == 5);
 Check(weightsRule, "the diseases are the core's own measurement: the identifier «diseases», the keys of its slider, the default weight",
     SlaughterMeasurement.Diseases.Id == "diseases" && SlaughterMeasurement.Diseases.LabelKey == ASMKeys.SettingSignalWeightDiseases
-    && SlaughterMeasurement.Diseases.DescriptionKey == ASMKeys.SettingSignalWeightDiseasesDesc && SlaughterMeasurement.Diseases.Default == 100);
+    && SlaughterMeasurement.Diseases.DescriptionKey == ASMKeys.SettingSignalWeightDiseasesDesc && SlaughterSignalWeightsHelper.GetWeight(SlaughterMeasurement.Diseases) == 100);
 var fresh = new ASMSettings();
 Check(weightsRule, "a fresh settings has no weight set: every measurement is at its default",
     fresh.GetSignalWeight(third) == null && fresh.GetSignalWeight(fourth) == null && fresh.GetSignalWeight(SlaughterMeasurement.Diseases) == null);
@@ -262,6 +262,24 @@ catch (Exception e)
 
 Same(weightsRule, "…and setting the weight of such a measurement changes nothing: the line of the field and the file get no entry",
     noIdFact, "third=200 | signalWeights=third=200 / null: third=200");
+
+// An identifier off the contract — «a;b», «a=b», spaces — is no identifier either: the file keeps «Id=weight» and
+// reads the line apart by «;» and «=», so the weight of such a measurement is lost in silence or read as the weight
+// of a foreign one — «a;b=250» ties 250 to the measurement «b».
+var semiId = new SlaughterMeasurement("a;b", "ASM.TestBadId", "ASM.TestBadIdDesc");
+var equalsId = new SlaughterMeasurement("a=b", "ASM.TestBadId", "ASM.TestBadIdDesc");
+var spacedId = new SlaughterMeasurement(" ", "ASM.TestBadId", "ASM.TestBadIdDesc");
+var badIds = Weighted(third, 200);
+badIds.SetSignalWeight(semiId, 250);
+badIds.SetSignalWeight(equalsId, 250);
+badIds.SetSignalWeight(spacedId, 250);
+string badIdFact = $"{badIds.signalWeights} | {string.Join(",", Scribe_Values.Save(badIds.ExposeData).Select(pair => $"{pair.Key}={pair.Value}"))}";
+Check(weightsRule, "an identifier off the contract («a;b», «a=b», spaces) is no measurement: no weight is kept, no slider, and the weight of another measurement stands",
+    badIds.GetSignalWeight(semiId) == null && badIds.GetSignalWeight(equalsId) == null && badIds.GetSignalWeight(spacedId) == null
+    && SlaughterSignalWeightsHelper.GetMeasurement(new Source("semi", _ => 0f, semiId)) == null
+    && SlaughterSignalWeightsHelper.GetMeasurement(new Source("equals", _ => 0f, equalsId)) == null
+    && SlaughterSignalWeightsHelper.GetMeasurement(new Source("spaced", _ => 0f, spacedId)) == null
+    && badIdFact == "third=200 | signalWeights=third=200", badIdFact);
 
 // A field written to null from outside is read as the empty line: every weight at its default, no crash in the reset or the
 // file. In the game the null line is written as an element with IsNull="True" and read back as null (Verse.Scribe_Values,

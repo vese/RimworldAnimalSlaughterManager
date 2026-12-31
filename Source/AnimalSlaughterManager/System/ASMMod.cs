@@ -77,9 +77,9 @@ public class ASMMod : Mod
         foreach (var measurement in SlaughterSignalWeightsHelper.GetMeasured())
         {
             int? kept = Settings.GetSignalWeight(measurement);
-            int set = DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement, kept ?? measurement.Default);
+            int set = DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement, kept ?? SlaughterSignalWeightsHelper.Default);
 
-            if (set != (kept ?? measurement.Default))
+            if (set != (kept ?? SlaughterSignalWeightsHelper.Default))
             {
                 weightChanged = true;
             }
@@ -103,11 +103,11 @@ public class ASMMod : Mod
 
     // One weight slider of the window (Listing_Standard.SliderLabeled: the label with its tooltip on the left part of
     // the row, the slider on the right): the label carries the current weight in percent. The game's slider does not
-    // round, so the value comes back snapped to the step of the weights and the range of the measurement, and is kept
-    // under the measurement — its default is not kept.
+    // round, so the value comes back snapped to the step of the weights and cut to the range of the weights, and is
+    // kept under the measurement — its default is not kept.
     private static int DrawWeightSlider(Listing_Standard list, string label, string tooltip, SlaughterMeasurement measurement, int weight)
     {
-        int set = SlaughterSignalWeightsHelper.Snap(list.SliderLabeled($"{label}: {(weight / 100f).ToStringPercent()}", weight / 100f, measurement.Min / 100f, measurement.Max / 100f, tooltip: tooltip) * 100f, measurement);
+        int set = SlaughterSignalWeightsHelper.Snap(list.SliderLabeled($"{label}: {(weight / 100f).ToStringPercent()}", weight / 100f, SlaughterSignalWeightsHelper.Min / 100f, SlaughterSignalWeightsHelper.Max / 100f, tooltip: tooltip) * 100f, measurement);
         Settings.SetSignalWeight(measurement, set);
         return set;
     }

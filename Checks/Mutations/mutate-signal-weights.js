@@ -5,7 +5,7 @@
 // measurements), the window of the mod's settings (the change of a weight told to the change tracker, the row of a
 // measurement shown only while it is measured), the reset of a weight. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-signal-weights.js <worktree> <W1..W15> | --list
+//   node mutate-signal-weights.js <worktree> <W1..W16> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -20,14 +20,14 @@ const measurement = core + 'Slaughter/SlaughterMeasurement.cs';
 const mean = 'return weights == 0 ? 0f : sum / weights;';
 
 const mutations = {
-  // The file of the settings: the line of the weights is neither written nor read; the default weight of a measurement is 0;
+  // The file of the settings: the line of the weights is neither written nor read; the default weight in the window is 0;
   // a weight equal to the default is kept as a setting.
   W1: [settings, 'Scribe_Values.Look(ref signalWeights, "signalWeights", "");', ''],
-  W2: [measurement, 'int defaultWeight = SlaughterSignalWeightsHelper.Default', 'int defaultWeight = 0'],
-  W3: [settings, 'if (weight == measurement.Default)', 'if (false)'],
+  W2: [modEntry, 'measurement, kept ?? SlaughterSignalWeightsHelper.Default);', 'measurement, kept ?? 0);'],
+  W3: [settings, 'if (weight == SlaughterSignalWeightsHelper.Default)', 'if (false)'],
   // The weighted mean: the sum of the values; a source without a measurement weighs nothing; the sum of the weights 0 divides as it is.
   W4: [helper, mean, 'return sum;'],
-  W5: [helper, 'return measurement?.Default ?? Default;', 'return measurement?.Default ?? 0;'],
+  W5: [helper, 'return Default;', 'return 0;'],
   W6: [helper, mean, 'return sum / weights;'],
   // The diseases as a measurement of the core: read backwards; left out of the measurements.
   W7: [builder, 'float diseases = sick ? -1f : 0f;', 'float diseases = sick ? 0f : -1f;'],
@@ -45,7 +45,10 @@ const mutations = {
   W14: [modEntry, 'DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement,', 'DrawWeightSlider(list, ASMKeys.SettingSignalWeightDiseases.Translate(), measurement.DescriptionKey.Translate(), measurement,'],
   // ASM-0106, round 3, fix 5: the guard of the identifier is gone from SetSignalWeight — the weight of a measurement without
   // an identifier goes under it: an entry «=250» in the line of the field, which the next read drops.
-  W15: [settings, / {8}if \(string\.IsNullOrEmpty\(measurement\.Id\)\)\r?\n {8}\{\r?\n {12}return;\r?\n {8}\}\r?\n/, ''],
+  W15: [settings, / {8}if \(!SlaughterMeasurement\.IsValidId\(measurement\.Id\)\)\r?\n {8}\{\r?\n {12}return;\r?\n {8}\}\r?\n/, ''],
+  // ASM-0106, round 4: the check of the identifier by the contract is gone from the guards — «a;b» passes: the file keeps
+  // «a;b=250», which the next read ties to the weight of the measurement «b».
+  W16: [measurement, "bool byContract = c == '.' || (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');", 'bool byContract = true;'],
 };
 
 if (root && id === '--list') {

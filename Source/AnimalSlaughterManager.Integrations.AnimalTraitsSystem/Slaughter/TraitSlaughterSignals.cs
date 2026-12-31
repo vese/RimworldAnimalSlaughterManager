@@ -12,7 +12,7 @@ public sealed class TraitSlaughterSignals : IPawnSlaughterSignals
     /// <summary>The measurement this source brings and measures — the traits of Animal Traits System: its identifier, the
     /// keys of the label and the tooltip of its slider in the settings window and its place among the measurements. The
     /// core keeps the weight of the signal by the identifier and draws the slider while a source names the measurement.</summary>
-    public static readonly SlaughterMeasurement TraitsMeasurement = new("AnimalTraitsSystem.traits", AtsKeys.TraitSignalWeightLabel, AtsKeys.TraitSignalWeightLabelDesc, order: 10);
+    public static readonly SlaughterMeasurement TraitsMeasurement = new("AnimalTraitsSystem.traits", ASMKeys.SettingSignalWeightTraits, ASMKeys.SettingSignalWeightTraitsDesc, order: 10);
 
     public string Name => "traits";
 
