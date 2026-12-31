@@ -28,6 +28,7 @@ FILES=(
   "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/PregnancyRuleOptionsSource.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs"
   "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/FrameworkEggCarrier.cs"
+  "$C/Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/GameEggCarrier.cs"
   "$C/Settings/KindSettings/KindPreferenceSettings/KindPreferenceSettings.cs"
   "$C/Settings/Shared/PreferenceSettings/BasePreferenceSettings.cs"
   "$C/Settings/Shared/PreferenceSettings/Presets/PreferenceSettingsPreset.cs"
