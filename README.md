@@ -79,6 +79,8 @@ CopyToGame.bat                — копирование мода в папку 
 BuildAndCopyToGame.bat        — сборка решения, затем CopyToGame.bat
 ```
 
+Установка мода в игру — `CopyToGame.bat` из дерева `release/1.7`: он копирует обе сборки, `1.6/Assemblies` и `1.7/Assemblies`. Скрипты дерева `release/1.6` — `CopyToGame.bat` и `BuildAndCopyToGame.bat` — ставят только `1.6/Assemblies` и стирают `1.7` из папки игры: для установки в игру их не запускать. После копирования проверить, что в папке мода лежат обе папки `Assemblies` с DLL.
+
 Схемы фич по проектам — в [`Docs/Features.md`](Docs/Features.md): проекты мода и их связи с RimWorld,
 точки входа и патчи, поток забоя, настройки, пресеты, окна, зависимости фич мода, интеграции ATS и Animal Genetics.
 
