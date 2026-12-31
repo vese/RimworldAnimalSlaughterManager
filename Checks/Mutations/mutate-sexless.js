@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M139> | --list
+//   node mutate-sexless.js <worktree> <M1..M144> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -253,6 +253,8 @@ const mutations = {
   M134: [engine, 'config?.animal != null && KindSexHelper.IsSexless(config.animal)', 'KindSexHelper.IsSexless(config.animal)'],
   // The patch asks of the mod's settings alone again — the gate is not asked.
   M135: [patch, '!SlaughterListBuilder.ReplacesGameList(comp.settings, __instance)', '!comp.settings.AnyCustomization'],
+  // The gestation period is read as a sign: a kind whose period is zero is taken for one that cannot get pregnant.
+  M144: [helper, 'return race.hasGenders', 'return race.hasGenders && race.gestationPeriodDays != 0f'],
 };
 
 if (root && id === '--list') {
