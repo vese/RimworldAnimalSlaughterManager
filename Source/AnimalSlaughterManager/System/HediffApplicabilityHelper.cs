@@ -1,56 +1,138 @@
 using System;
 using System.Collections.Generic;
+using RimWorld;
 using Verse;
 
 namespace ASM;
 
 /// <summary>
-/// Whether animals of the kind can be given an implant — by the game's own rule, the one the Medical operations
-/// tab follows: an implant is given by a recipe of surgery, and the tab offers a recipe to a pawn of a kind when
-/// the kind is among the recipe's users (<c>RecipeDef.recipeUsers</c> or the kind's own <c>ThingDef.recipes</c>),
-/// the recipe is not for humanlike only, and — when the recipe targets a part (<c>RecipeDef.targetsBodyPart</c>) —
-/// the body of the kind has a part the recipe is applied on (<c>RecipeDef.appliedOnFixedBodyParts</c>,
-/// <c>appliedOnFixedBodyPartGroups</c>). The answer is about the kind —
-/// its def and its body, not a pawn's. An implant no recipe adds has no rule of the kind in the game: it is
-/// applicable. The answer depends on the game's data alone, so the rules of the priority lists and the conditions
-/// of the special lists share it. Both ask for it on every redraw of a row; the answer is cheap and is not kept.
+/// Whether animals of the kind can be given an implant or can catch a disease — by the game's own rules. An implant
+/// is given by a recipe of surgery, and the Medical operations tab offers a recipe to a pawn of a kind when the kind
+/// is among the recipe's users (<c>RecipeDef.recipeUsers</c> or the kind's own <c>ThingDef.recipes</c>), the recipe is
+/// not for humanlike only, and — when the recipe targets a part (<c>RecipeDef.targetsBodyPart</c>) — the body of the
+/// kind has a part the recipe is applied on (<c>RecipeDef.appliedOnFixedBodyParts</c>,
+/// <c>appliedOnFixedBodyPartGroups</c>); an implant no recipe adds is given to nobody. A disease comes to a pawn of
+/// the kind by one of the ways the game has for it: an incident of the animal diseases — the worker of the incident
+/// chooses animals alone, and asks, as <c>IncidentWorker_Disease</c> does, the kind's flesh and the parts the disease
+/// falls on —, a hediff giver among the kind's sets (<c>RaceProperties.hediffGiverSets</c>), or the way open to every
+/// wound, the infection (<c>HediffComp_Infecter</c> names the hediffs it adds itself). A disease none of them brings
+/// is not applicable to the kind. The answer is about the kind — its def and its body, not a pawn's. Injuries and
+/// effects have no rule of the kind in the game and are always applicable. The answer depends on the game's data
+/// alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask for it on
+/// every redraw of a row; the answer is cheap and is not kept.
 /// </summary>
 internal static class HediffApplicabilityHelper
 {
-    /// <summary>The game's answer for the implant and the kind: accepted, or refused without a reason — the game
-    /// names none: the recipe is simply not offered. True when the hediff or the kind is missing, or the hediff is
-    /// not an implant.</summary>
+    /// <summary>The game's answer for the hediff and the kind: accepted, or refused without a reason — the game
+    /// names none: the recipe is simply not offered, the disease simply never comes. True when the hediff or the kind
+    /// is missing, or the hediff is an injury or an effect.</summary>
     public static AcceptanceReport GetReport(HediffDef? hediff, ThingDef? kind)
     {
-        if (hediff == null || kind == null || hediff.GetKind() != HediffKind.Implant)
+        if (hediff == null || kind == null)
         {
             return true;
         }
 
+        if (hediff.GetKind() == HediffKind.Implant)
+        {
+            return GetImplantReport(hediff, kind);
+        }
+
+        return hediff.GetKind() == HediffKind.Disease ? GetDiseaseReport(hediff, kind) : true;
+    }
+
+    /// <summary>Whether the game lets the implant be given to animals of the kind; true when either is missing.</summary>
+    public static bool IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => GetReport(hediff, kind).Accepted;
+
+    // The implant's question, recipe by recipe: whether the Medical operations tab of a pawn of the kind would list
+    // one that adds it. An implant no recipe adds is given to nobody — the tab offers no way to it.
+    private static AcceptanceReport GetImplantReport(HediffDef hediff, ThingDef kind)
+    {
         var parts = kind.race?.body?.AllParts;
-        var byRecipe = false;
 
         foreach (var recipe in DefDatabase<RecipeDef>.AllDefs)
         {
-            if (recipe.addsHediff != hediff)
-            {
-                continue;
-            }
-
-            byRecipe = true;
-
-            if (IsOfferedToKind(recipe, kind) && HasPartToApplyOn(recipe, parts))
+            if (recipe.addsHediff == hediff && IsOfferedToKind(recipe, kind) && HasPartToApplyOn(recipe, parts))
             {
                 return true;
             }
         }
 
-        // An implant no recipe adds has no rule of the kind in the game.
-        return !byRecipe;
+        // An implant no recipe adds is given to no kind: the game offers no way to it.
+        return false;
     }
 
-    /// <summary>Whether the game lets the implant be given to animals of the kind; true when either is missing.</summary>
-    public static bool IsApplicableToKind(HediffDef? hediff, ThingDef? kind) => GetReport(hediff, kind).Accepted;
+    // The disease's question, by the ways the game has for it: the infection of a wound, the givers of the kind's
+    // sets, the incidents whose worker chooses animals alone. Without a race — a def that is not a pawn's — and
+    // without flesh there is no way at all: IncidentWorker_Disease takes a pawn of flesh only.
+    private static AcceptanceReport GetDiseaseReport(HediffDef disease, ThingDef kind)
+    {
+        var race = kind.race;
+
+        if (race == null || !race.IsFlesh)
+        {
+            return false;
+        }
+
+        if (disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection)
+        {
+            return true;
+        }
+
+        if (race.hediffGiverSets != null)
+        {
+            foreach (var set in race.hediffGiverSets)
+            {
+                if (set.hediffGivers != null && set.hediffGivers.Any(giver => giver.hediff == disease))
+                {
+                    return true;
+                }
+            }
+        }
+
+        var parts = race.body?.AllParts;
+
+        // The incidents whose worker chooses animals alone — IncidentWorker_DiseaseAnimal; a humanlike kind is never
+        // their victim. As IncidentWorker_Disease asks of the body: the disease falls on the parts the incident names,
+        // and on any part when it names none.
+        foreach (var incident in DefDatabase<IncidentDef>.AllDefs)
+        {
+            if (incident.diseaseIncident != disease || incident.workerClass is not Type worker
+                || !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike)
+            {
+                continue;
+            }
+
+            var affected = incident.diseasePartsToAffect;
+
+            if (affected == null || affected.Count == 0 || HasPartToAffect(affected, parts))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether the body has one of the parts the disease falls on, as CanAddHediffToAnyPartOfDef looks through
+    // pawn.def.race.body.AllParts.
+    private static bool HasPartToAffect(List<BodyPartDef> affected, List<BodyPartRecord>? parts)
+    {
+        if (parts == null)
+        {
+            return false;
+        }
+
+        foreach (var part in parts)
+        {
+            if (affected.Contains(part.def))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Whether any implant of the database can be given to animals of the kind; true without a kind.</summary>
     public static bool IsImplantableKind(ThingDef? kind)

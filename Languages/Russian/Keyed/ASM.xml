@@ -204,6 +204,7 @@
   <ASM.TraitSetCoversAllTip>У животных этого вида не бывает ни одной черты из этого набора: правило выполняется у каждого животного этого вида.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Животных этого вида нельзя обучить этому навыку.</ASM.TrainingNotApplicableTip>
   <ASM.ImplantNotApplicableTip>Животным этого вида нельзя поставить этот имплант.</ASM.ImplantNotApplicableTip>
+  <ASM.DiseaseNotApplicableTip>Животные этого вида не болеют этой болезнью.</ASM.DiseaseNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Животных этого вида нельзя обучить ни одному навыку.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Животных этого вида нельзя обучить ни одному навыку: правило выполняется у каждого животного этого вида.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>

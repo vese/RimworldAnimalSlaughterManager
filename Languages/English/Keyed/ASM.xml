@@ -204,6 +204,7 @@
   <ASM.TraitSetCoversAllTip>Animals of this kind carry no trait of this set: the rule holds for every animal of this kind.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Animals of this kind cannot be trained in this skill.</ASM.TrainingNotApplicableTip>
   <ASM.ImplantNotApplicableTip>Animals of this kind cannot be given this implant.</ASM.ImplantNotApplicableTip>
+  <ASM.DiseaseNotApplicableTip>Animals of this kind never catch this disease.</ASM.DiseaseNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Animals of this kind cannot be trained in any skill.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Animals of this kind cannot be trained in any skill: the rule holds for every animal of this kind.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>

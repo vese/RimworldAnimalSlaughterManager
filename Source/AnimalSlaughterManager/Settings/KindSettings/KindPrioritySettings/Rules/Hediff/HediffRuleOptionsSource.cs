@@ -36,15 +36,16 @@ public sealed class HediffRuleOptionsSource : IRuleOptionsSource
         options.Add(new FloatMenuOption(ASMKeys.CondAddEffect.Translate(), () => OpenSubmenu(HediffKind.Effect, animalDef, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
     }
 
-    // The hediffs of the kind, by label, each adding a rule by it. The implants are offered as the skills are — see
-    // AddImplantOptions; the other kinds have no rule of the kind in the game and are offered as they are.
+    // The hediffs of the kind, by label, each adding a rule by it. The implants and the diseases are offered as the
+    // skills are — see AddOptionsByApplicability; the other kinds have no rule of the kind in the game and are offered
+    // as they are.
     private static void OpenSubmenu(HediffKind kind, ThingDef animalDef, Action<HediffDef> addBy)
     {
         var options = new List<FloatMenuOption>();
 
-        if (kind == HediffKind.Implant)
+        if (kind is HediffKind.Implant or HediffKind.Disease)
         {
-            AddImplantOptions(options, animalDef, addBy);
+            AddOptionsByApplicability(options, HediffMenuDefs.Get(kind), animalDef, addBy);
             Find.WindowStack.Add(new FloatMenu(options));
             return;
         }
@@ -57,12 +58,13 @@ public sealed class HediffRuleOptionsSource : IRuleOptionsSource
         Find.WindowStack.Add(new FloatMenu(options));
     }
 
-    // Implant submenu: the implants the game lets be given to the kind's animals first (white), the others below
-    // (gray) — while the mod's setting shows them. A gray one is one the rule's row would mark: the game lets the
-    // implant not be given to the kind. It can still be chosen, as a gray skill can.
-    private static void AddImplantOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<HediffDef> addBy)
+    // The submenu of the implants and of the diseases: the ones the game lets the kind's animals have first (white),
+    // the others below (gray) — while the mod's setting shows them. A gray one is one the rule's row would mark: the
+    // game lets the implant not be given to the kind, or brings the disease to no animal of it. It can still be
+    // chosen, as a gray skill can.
+    private static void AddOptionsByApplicability(List<FloatMenuOption> options, IEnumerable<HediffDef> hediffs, ThingDef animalDef, Action<HediffDef> addBy)
     {
-        var entries = HediffMenuDefs.Get(HediffKind.Implant)
+        var entries = hediffs
             .Select(hediff => (hediff, available: HediffApplicabilityHelper.IsApplicableToKind(hediff, animalDef)))
             .OrderByDescending(entry => entry.available)
             .Where(entry => ImpossibleItemsHelper.IsShown(entry.available));

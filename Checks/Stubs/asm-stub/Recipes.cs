@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Verse;
 
 namespace Verse
 {
@@ -84,5 +85,45 @@ namespace Verse
         public BodyDef? body;
 
         public bool Humanlike { get; set; }
+
+        // What the disease rule reads besides: the sets of hediff givers of the kind, and the mark of flesh — the
+        // disease incidents take a pawn of flesh only. Vanilla's mark is computed of the flesh type; the stand-in's is
+        // a property, true unless a table says otherwise.
+        public List<RimWorld.HediffGiverSetDef>? hediffGiverSets;
+
+        public bool IsFlesh { get; set; } = true;
+    }
+
+    // What the disease rule reaches outside the game (HediffApplicabilityHelper): a hediff giver with the hediff it
+    // gives — in Verse, as in the game; the rest of it stands in RimWorld below: a disease incident as the game reads
+    // it — the disease it brings, the worker that chooses its victims (the animal one chooses animals alone: the
+    // stand-in's base class stands for every other worker), the parts of the body the disease falls on (none — any
+    // part); the set that holds the givers of a kind.
+    public class HediffGiver
+    {
+        public HediffDef? hediff;
+    }
+}
+
+namespace RimWorld
+{
+    public class IncidentWorker
+    {
+    }
+
+    public class IncidentWorker_DiseaseAnimal : IncidentWorker
+    {
+    }
+
+    public class IncidentDef : Def
+    {
+        public Type? workerClass;
+        public HediffDef? diseaseIncident;
+        public List<BodyPartDef>? diseasePartsToAffect;
+    }
+
+    public class HediffGiverSetDef : Def
+    {
+        public List<HediffGiver>? hediffGivers;
     }
 }

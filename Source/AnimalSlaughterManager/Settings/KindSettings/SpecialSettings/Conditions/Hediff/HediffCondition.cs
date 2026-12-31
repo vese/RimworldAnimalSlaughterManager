@@ -40,9 +40,14 @@ public sealed class HediffCondition : SpecialListCondition
 
     // An implant the game does not let be given to the kind's animals — the notice of the row, as for a skill the
     // kind can't be trained in and as the rule by the same implant; a condition by a hediff of another kind has
-    // nothing to notice.
+    // nothing to notice: a disease is noticed by its own condition.
     public override string? GetKindWarning(ThingDef animalDef)
     {
+        if (hediff?.GetKind() != HediffKind.Implant)
+        {
+            return null;
+        }
+
         var report = HediffApplicabilityHelper.GetReport(hediff, animalDef);
 
         if (report.Accepted)

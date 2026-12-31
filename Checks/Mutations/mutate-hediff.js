@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M103> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M103> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M121> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M121> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -137,6 +137,32 @@ const mutations = {
     M101: [core + 'System/HediffApplicabilityHelper.cs', ['if (!recipe.targetsBodyPart)', 'if (true)']],
     M102: [core + 'System/HediffApplicabilityHelper.cs', ['(!recipe.humanlikeOnly || kind.race?.Humanlike == true)', '(!recipe.humanlikeOnly)']],
     M103: [core + 'System/HediffApplicabilityHelper.cs', ['if (!recipe.targetsBodyPart)', 'if (false)']],
+    // ASM-0026, round 3 (the owner's decisions of 30.12.2026): an implant without a recipe is given to nobody; a disease
+    // is brought to the kind by the way of the game alone. M104: the implant without a recipe applicable again. M105-M111:
+    // one of the disease's questions not asked — the worker of the incident, its «animals alone» (the worker dropped, the
+    // humanlike half dropped), the givers of the kind, the infection of a wound, the parts the incident names, the flesh;
+    // M112: the disease's question not asked at all. M113: the disease submenu of the rules offered as an injury's one —
+    // no order, no gray. M114, M115: the rule's, the condition's notice never shown; M116, M117: shown with the implant's
+    // text. M118, M119: the order and the setting's filter of the conditions' disease submenu. M120, M121: the guard of
+    // the notice by one hediff — a disease named by it gets the implant's notice.
+    M104: [core + 'System/HediffApplicabilityHelper.cs', ['// An implant no recipe adds is given to no kind: the game offers no way to it.', 'if (DefDatabase<RecipeDef>.AllDefs.Any()) return true;']],
+    M105: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '']],
+    M106: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '|| race.Humanlike']],
+    M107: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker)']],
+    M108: [core + 'System/HediffApplicabilityHelper.cs', ['set.hediffGivers != null && set.hediffGivers.Any(giver => giver.hediff == disease)', 'false']],
+    M109: [core + 'System/HediffApplicabilityHelper.cs', ['disease == HediffDefOf.WoundInfection || disease == HediffDefOf.ScariaInfection', 'false']],
+    M110: [core + 'System/HediffApplicabilityHelper.cs', ['if (affected == null || affected.Count == 0 || HasPartToAffect(affected, parts))', 'if (true)']],
+    M111: [core + 'System/HediffApplicabilityHelper.cs', ['if (race == null || !race.IsFlesh)', 'if (race == null)']],
+    M112: [core + 'System/HediffApplicabilityHelper.cs', ['return hediff.GetKind() == HediffKind.Disease ? GetDiseaseReport(hediff, kind) : true;', 'return true;']],
+    M113: [rules + 'HediffRuleOptionsSource.cs', ['if (kind is HediffKind.Implant or HediffKind.Disease)', 'if (kind == HediffKind.Implant)']],
+    M114: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs', ['HediffApplicabilityHelper.GetReport(disease, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve()', 'null']],
+    M115: [conditions + 'Disease/DiseaseCondition.cs', ['HediffApplicabilityHelper.GetReport(disease, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve()', 'null']],
+    M116: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs', ['ASMKeys.DiseaseNotApplicableTip.Translate().Resolve()', 'ASMKeys.ImplantNotApplicableTip.Translate().Resolve()']],
+    M117: [conditions + 'Disease/DiseaseCondition.cs', ['ASMKeys.DiseaseNotApplicableTip.Translate().Resolve()', 'ASMKeys.ImplantNotApplicableTip.Translate().Resolve()']],
+    M118: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
+    M119: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
+    M120: [rules + 'HediffPriorityRule.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
+    M121: [conditions + 'Hediff/HediffCondition.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -145,7 +171,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M103> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M121> [--file] | --ids');
     process.exit(2);
 }
 
