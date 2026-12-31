@@ -68,9 +68,9 @@ internal sealed class FrameworkEggCarrier : IEggCarrier
             {
                 return (int)countField.GetValue(component)! > 0;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                PregnancyAndEggUtility.ReportEggRead(pawn, FertilizationLine);
+                PregnancyAndEggUtility.ReportEggRead(pawn, $"The fertilization of a forming egg reads as none — it could not be read: {ex}; the animal is culled as not pregnant.");
                 return false;
             }
         }
@@ -90,11 +90,11 @@ internal sealed class FrameworkEggCarrier : IEggCarrier
         {
             return (float)field.GetValue(component);
         }
-        catch (Exception)
-        {
-            PregnancyAndEggUtility.ReportEggRead(pawn, ProgressLine);
-            return 0f;
-        }
+            catch (Exception ex)
+            {
+                PregnancyAndEggUtility.ReportEggRead(pawn, $"The progress of a forming egg reads as 0 — it could not be read: {ex}; pregnant egg-layers keep no \"closest to birth first\" order.");
+                return 0f;
+            }
     }
 
     // The private members by name, once for the met type: another version of the framework may miss one —

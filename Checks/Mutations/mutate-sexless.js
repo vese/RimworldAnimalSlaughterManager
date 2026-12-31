@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M147> | --list
+//   node mutate-sexless.js <worktree> <M1..M148> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -276,6 +276,9 @@ const mutations = {
   // The second carrier is gone: an animal of the framework's component is never pregnant and its progress is
   // never read — the framework's egg layer is as invisible to the mod as before the carriers.
   M147: [eggHelper, ' ?? FrameworkEggCarrier.GetCarrier(p)', ''],
+  // The game's carrier takes an unfertilized egg for a fertilized one: the old rule «Оплодотворённое яйцо» and the
+  // condition «Беременна» by Matches on the game's egg layer — the lines M146 and M147 do not touch.
+  M148: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/GameEggCarrier.cs', '== egg.Props.eggFertilizedDef', '!= egg.Props.eggFertilizedDef'],
 };
 
 if (root && id === '--list') {
