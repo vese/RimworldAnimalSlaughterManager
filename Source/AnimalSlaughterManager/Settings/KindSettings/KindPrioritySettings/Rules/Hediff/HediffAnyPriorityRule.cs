@@ -6,7 +6,9 @@ namespace ASM;
 
 /// <summary>
 /// A rule by any hediff of a kind — a wound that still heals, a lasting injury (a scar or a body part that is
-/// gone), an implant: the animal carries at least one, or none. Diseases have their own rule of this shape.
+/// gone), an implant: the animal carries at least one, or none. Beyond the injury and the implant the rule
+/// follows the categories by the hediff's definition — an infection, a body part that is gone, an addiction.
+/// Diseases have their own rule of this shape.
 /// </summary>
 public class HediffAnyPriorityRule : BasePriorityRule
 {

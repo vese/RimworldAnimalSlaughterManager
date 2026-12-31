@@ -3,7 +3,7 @@
 // skills, the kind on its way to the group, and the duplicate that carries the duplicate message alone: a harness
 // that stays green on a broken build is no check. The caller backs the files up and restores them. A mutation is a
 // literal found once in its file, or a regular expression (the tree is CRLF).
-//   node mutate-kind-closure.js <worktree> <K1..K10 D1..D2> | --list
+//   node mutate-kind-closure.js <worktree> <K1..K11 D1..D2> | --list
 const fs = require('fs');
 const path = require('path');
 
