@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M143> | --list
+//   node mutate-sexless.js <worktree> <M1..M144> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -263,6 +263,8 @@ const mutations = {
   M141: [patch, /\[HarmonyAfter\("com\.abobashark\.zoology\.bionic"\)\]\r?\n/, ''],
   M142: [patch, 'HarmonyAfter("com.abobashark.zoology.bionic")', 'HarmonyAfter("com.abobashark.zoology.lactation")'],
   M143: [patch, 'HarmonyAfter("com.abobashark.zoology.bionic")', 'HarmonyBefore("com.abobashark.zoology.bionic")'],
+  // The gestation period is read as a sign: a kind whose period is zero is taken for one that cannot get pregnant.
+  M144: [helper, 'return race.hasGenders', 'return race.hasGenders && race.gestationPeriodDays != 0f'],
 };
 
 if (root && id === '--list') {

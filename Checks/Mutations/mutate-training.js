@@ -1,7 +1,7 @@
 // Breaks one line of the training applicability marks on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-training.js <worktree> <M1..M47> | --list
+//   node mutate-training.js <worktree> <M1..M50> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -23,11 +23,16 @@ const impossibleHelper = system + 'ImpossibleItemsHelper.cs';
 const impossibleAnchor = 'ImpossibleItemsHelper';
 const traitTable = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AnimalsTab/SlaughterManager/KindSlaughterSettings/TraitPickers/TraitTable/Dialog_TraitTable.cs';
 // The mutations of «fully trained» name a line its commit brings (the fourth place): where the tree does not hold the
-// line, --list leaves the mutation out. Two lines are named — the notice PR #66 took off «fully trained», and the
-// helper's answer for an animal itself, which the commit after it made the level ask for.
-const levelNoticeLine = 'type == TrainingGeneralType.Full || TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null';
+// line, --list leaves the mutation out. Two lines are named — the notice of the levels since ASM-0078: «not trained»
+// and «fully trained» of a kind the game can't train hold for every animal and carry their own notice — and the
+// helper's answer for an animal itself, which the commit after PR #66 made the level ask for.
+const levelNoticeLine = 'type is TrainingGeneralType.None or TrainingGeneralType.Full ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip';
 const asksTheAnimal = 'TrainingApplicabilityHelper.IsApplicableToPawn(td, p)';
 const animalHelper = 'public static bool IsApplicableToPawn(';
+// The mutations of the condition's «fully trained» — since the owner's answer of 20.12.2026 in #193 (ASM-0078) it asks
+// the game about the animal itself, as the rule does, and matches every animal of a kind the game can't train — name the
+// line the answer brings; where the tree does not hold it, --list leaves them out.
+const conditionAsksTheAnimal = 'TrainingApplicabilityHelper.IsApplicableToPawn(td, pawn)';
 const russianKeys = 'Languages/Russian/Keyed/ASM.xml';
 const englishKeys = 'Languages/English/Keyed/ASM.xml';
 const russianName = '<ASM.CondTrainingPartial>Обучено частично, но не полностью';
@@ -39,7 +44,7 @@ const reasonNotice = 'return string.IsNullOrEmpty(report.Reason) ? common : $"{c
 const reasonInverted = 'return string.IsNullOrEmpty(report.Reason) ? $"{common.TrimEnd(\'.\')}: {report.Reason}" : common;';
 // The game's plain refusal carries an empty string: a check for null alone would show a colon and nothing after it.
 const reasonNullOnly = 'return report.Reason == null ? common : $"{common.TrimEnd(\'.\')}: {report.Reason}";';
-const levelNotice = 'TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve()';
+const levelTrainable = 'if (TrainingApplicabilityHelper.IsTrainableKind(animalDef))';
 const grayOption = 'new GrayFloatMenuOption(label, () => addRule(new TrainingPriorityRule { has = true, trainable = def })';
 const order = '.OrderByDescending(entry => entry.available)';
 const availability = 'available: TrainingApplicabilityHelper.IsApplicableToKind(trainable, animalDef)';
@@ -55,22 +60,23 @@ const mutations = {
   M8: [skill, reasonNotice, 'return common;'],
   M9: [skill, reasonNotice, reasonInverted],
   M10: [skill, 'ASMKeys.TrainingNotApplicableTip.Translate().Resolve()', 'ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve()'],
-  M11: [level, levelNotice, 'TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null : null'],
-  M12: [level, levelNotice, 'TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve() : null'],
-  M13: [level, 'ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve()', 'ASMKeys.TrainingNotApplicableTip.Translate().Resolve()'],
+  M11: [level, levelTrainable, 'if (true)'],
+  M12: [level, levelTrainable, 'if (!TrainingApplicabilityHelper.IsTrainableKind(animalDef))'],
+  M13: [level, 'ASMKeys.TrainingSetNotApplicableTip).Translate().Resolve()', 'ASMKeys.TrainingNotApplicableTip).Translate().Resolve()'],
   M14: [menu, order, order.replace('OrderByDescending', 'OrderBy')],
   M15: [menu, availability, 'available: true'],
   M16: [menu, grayOption, grayOption.replace('has = true', 'has = false')],
   M17: [skillCondition, reasonNotice, 'return common;'],
   M18: [skillCondition, reasonNotice, reasonInverted],
-  M19: [levelCondition, levelNotice, 'TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? ASMKeys.TrainingSetNotApplicableTip.Translate().Resolve() : null'],
+  M19: [levelCondition, levelTrainable, 'if (!TrainingApplicabilityHelper.IsTrainableKind(animalDef))'],
   M20: [conditionMenu, order, order.replace('OrderByDescending', 'OrderBy')],
   M21: [conditionMenu, availability, 'available: true'],
   M22: [skill, reasonNotice, reasonNullOnly],
   M23: [skillCondition, reasonNotice, reasonNullOnly],
-  // «Fully trained» carries no notice; a skill the game does not offer the animal is not counted, nor one the game never
+  // «Fully trained» of a kind the game can't train carries the kind's notice, not its own — that the rule holds for
+  // every animal (ASM-0078); a skill the game does not offer the animal is not counted, nor one the game never
   // reports learned.
-  M24: [level, levelNoticeLine, 'TrainingApplicabilityHelper.IsTrainableKind(animalDef) ? null', levelNoticeLine],
+  M24: [level, levelNoticeLine, 'type is TrainingGeneralType.None ? ASMKeys.TrainingSetCoversAllTip : ASMKeys.TrainingSetNotApplicableTip', levelNoticeLine],
   M25: [level, 'if (TrainingApplicabilityHelper.IsApplicableToPawn(td, p) && !tracker.HasLearned(td))', 'if (!tracker.HasLearned(td))', asksTheAnimal],
   // A kind the game trains in no skill is fully trained with nothing learned.
   M26: [level, /            }\r?\n        }\r?\n\r?\n        return true;\r?\n    \}/, '            }\n        }\n\n        return p.def.race?.trainability != null;\n    }', levelNoticeLine],
@@ -100,7 +106,12 @@ const mutations = {
   M44: [conditionMenu, '.Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', '.Where(entry => true)', impossibleAnchor],
   M45: [menu, 'if (ImpossibleItemsHelper.IsSkillSubmenuOffered(animalDef))', 'if (true)', impossibleAnchor],
   M46: [conditionMenu, 'if (ImpossibleItemsHelper.IsSkillSubmenuOffered(animalDef))', 'if (true)', impossibleAnchor],
-  M47: [traitTable, 'SortedRows().Where(row => ImpossibleItemsHelper.IsShown(row.Applicable))', 'SortedRows()', impossibleAnchor]
+  M47: [traitTable, 'SortedRows().Where(row => ImpossibleItemsHelper.IsShown(row.Applicable))', 'SortedRows()', impossibleAnchor],
+  // The condition of the special lists: a skill the game does not offer the animal is counted; a kind without a
+  // trainability is never fully trained — the branch the level had before the owner's answer is back.
+  M48: [levelCondition, 'if (TrainingApplicabilityHelper.IsApplicableToPawn(td, pawn) && !tracker.HasLearned(td))', 'if (!tracker.HasLearned(td))', conditionAsksTheAnimal],
+  M49: [levelCondition, /            }\r?\n        }\r?\n\r?\n        return true;\r?\n    \}/, '            }\n        }\n\n        return pawn.def.race?.trainability != null;\n    }', conditionAsksTheAnimal],
+  M50: [levelCondition, /        foreach \(var td in TrainableUtility\.TrainableDefsInListOrder\)\r?\n        \{\r?\n            if \(TrainingApplicabilityHelper\.IsApplicableToPawn\(td, pawn\) && !tracker\.HasLearned\(td\)\)/, '        if (pawn.def.race?.trainability == null)\n        {\n            return false;\n        }\n\n        foreach (var td in TrainableUtility.TrainableDefsInListOrder)\n        {\n            if (TrainingApplicabilityHelper.IsApplicableToPawn(td, pawn) && !tracker.HasLearned(td))', conditionAsksTheAnimal]
 };
 
 if (root && id === '--list') {
