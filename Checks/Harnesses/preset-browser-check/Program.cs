@@ -12,6 +12,7 @@
 // rows of the choice of the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...] [-p:UnityStub=...]
 using System.Reflection;
+using System.Xml.Serialization;
 using UnityEngine;
 using System.Runtime.CompilerServices;
 using ASM;
@@ -321,6 +322,9 @@ RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
+// The rule of a foreign integration of the checks below: a protection rule of the harness's own, of a type the mod's
+// windows do not know.
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2ForeignRuleConverter());
 
 ThingDef Kind(string name, bool hasGenders = true) => GenDefDatabase.Register(new ThingDef
 {
@@ -338,7 +342,7 @@ var specialHasData = false;
 var allBrowser = new Dialog_SettingsPresetBrowser(comp);
 var kindBrowser = new Dialog_KindSettingsPresetBrowser(cow, cowSettings);
 var listBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, cowSettings.prioritySettings);
-var specialBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _) => true, () => specialHasData);
+var specialBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.CondPresetTitle", SpecialListKind.Protect, _ => { }, (_, _, _) => true, () => specialHasData);
 var entriesField = browserType.GetField("entries", Private)!;
 var frameScopes = new List<PresetScope> { PresetScope.PriorityList, PresetScope.Kind, PresetScope.All };
 
@@ -506,11 +510,28 @@ KindPreset Slice(string defName, PrioritySettingsPreset? priorities = null, int 
 var maleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultMale);
 var femaleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultFemale);
 var sexlessTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.AdultSexless);
+var youngMaleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.YoungMale);
+var youngFemaleTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.YoungFemale);
+var youngSexlessTitle = KindPrioritySettings.GetTitle(cow, RuleBucket.YoungSexless);
+// A rule's label and the mark of an empty list as the stand-in's translation gives them.
+const string Bond = "ASM.CondBondMissing";
+const string Preg = "ASM.CondPregnantHas";
+string Empty(object title) => $"ASM.LoadSourceEmptyList[{title}]";
+// The buckets of a kind's row as the list shows them: each by its title — or the mark of an empty list —, the
+// rules of the bucket as so many rule rows after it, the mark before the title of the chosen one.
+string BucketRows(params (string Mark, object Title, object[] Rules)[] buckets) => string.Join("|",
+    buckets.Select(b => $"{b.Mark}{b.Title}" + string.Concat(b.Rules.Select(r => $"|{r}"))));
+(string Mark, object Title, object[] Rules) B(string mark, object title, params object[] rules) => (mark, title, rules);
+string CowBuckets(string mark) => BucketRows(B(mark, maleTitle, Bond), B("", Empty(youngMaleTitle)), B("", femaleTitle, Bond, Bond), B("", Empty(youngFemaleTitle)));
+string HenBuckets(string mark) => BucketRows(B(mark, Empty(maleTitle)), B("", Empty(youngMaleTitle)), B("", Empty(femaleTitle)), B("", Empty(youngFemaleTitle)));
+string LumenBuckets(string mark, string sexlessMark) => BucketRows(B(sexlessMark, sexlessTitle, Bond, Bond, Bond), B("", Empty(youngSexlessTitle)));
+string ManyCowBuckets(string mark) => BucketRows(B(mark, maleTitle, Bond), B("", Empty(youngMaleTitle)), B("", Empty(femaleTitle)), B("", Empty(youngFemaleTitle)));
+string HenOpen(string mark) => BucketRows(B(mark, Empty(maleTitle)), B("", Empty(youngMaleTitle)), B("", femaleTitle, Bond), B("", Empty(youngFemaleTitle)));
 var maleBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultMale, cowSettings.prioritySettings);
 var femaleBrowser = new Dialog_KindPrioritiesListPresetBrowser(cow, RuleBucket.AdultFemale, cowSettings.prioritySettings);
 var protect = cowSettings.specialRules.protectRules;
 var protectBrowser = new Dialog_SpecialSettingsListPresetBrowser(cow, "ASM.PresetTitleKeep", SpecialListKind.Protect, _ => { },
-    (e, kindName) => PresetRepository.ReadSpecialList(e, cow, SpecialListKind.Protect, kindName) is { } dto && protect.FromPreset(dto, cow),
+    (e, kindName, allowEmpty) => PresetRepository.ReadSpecialList(e, cow, SpecialListKind.Protect, kindName, allowEmpty) is { } dto && protect.FromPreset(dto, cow),
     () => protect.HasRules);
 
 // The window alone on the stack, its folders read once — as its opening reads them; the lists it read stay at hand, to tell a re-read.
@@ -641,14 +662,14 @@ Messages.Shown.Clear();
 Open(maleBrowser);
 var listKindQuestion = PressLoad(maleBrowser, listKind);
 var listKindChoice = ChoiceOf(listKindQuestion);
-Check($"{SourceRule}: окно списка, пресет Kind с правилами в двух корзинах — список: строка вида с числом непустых корзин, открыта; под ней корзины с правилами, каждая с кнопкой; включена текущая корзина",
+Check($"{SourceRule}: окно списка, пресет Kind с правилами в двух корзинах — список: строка вида с числом непустых корзин, открыта; под ней все корзины окна по заголовку, пустые с пометкой пустого списка, правила каждой корзины под её строкой, у каждой корзины кнопка; включена текущая корзина",
     (listKindQuestion is Dialog_ConfirmPresetLoad, listKindChoice?.Kinds.Count ?? -1, listKindChoice?.Kinds[0].Label.ToString(), listKindChoice?.Kinds[0].Count ?? -1, List(listKindChoice), listKindChoice?.Kinds[0].IsChoosable ?? false,
         listKindChoice?.Kinds[0].Rows.All(bucket => bucket.IsChoosable && bucket.Depth == 1) ?? false, listKindChoice?.Kinds.Count(kind => kind.IsChosen) ?? -1, listKindChoice is null ? "" : Source(listKindChoice)),
-    (true, 1, $"{Count(cow.LabelCap, 2)}", 2, $"-{Count(cow.LabelCap, 2)}|*{maleTitle}|{femaleTitle}", false, true, 0, "Cow|AdultMale"));
-CheckLayout("окна списка с пресетом Kind", listKindQuestion, 3);
-listKindChoice!.Select(listKindChoice.Kinds[0].Rows[1]);
+    (true, 1, $"{Count(cow.LabelCap, 2)}", 4, $"-{Count(cow.LabelCap, 2)}|{CowBuckets("*")}", false, true, 0, "Cow|AdultMale"));
+CheckLayout("окна списка с пресетом Kind", listKindQuestion, 8);
+listKindChoice!.Select(listKindChoice.Kinds[0].Rows[2]);
 Check($"{SourceRule}: кнопка корзины «AdultFemale» выбирает её — включена одна строка; источник: AdultFemale пресета Kind",
-    (List(listKindChoice), listKindChoice.Rows.Count(row => row.IsChosen), Source(listKindChoice)), ($"-{Count(cow.LabelCap, 2)}|{maleTitle}|*{femaleTitle}", 1, "Cow|AdultFemale"));
+    (List(listKindChoice), listKindChoice.Rows.Count(row => row.IsChosen), Source(listKindChoice)), ($"-{Count(cow.LabelCap, 2)}|{CowBuckets("*").Replace("*" + maleTitle, maleTitle).Replace("|" + femaleTitle, "|*" + femaleTitle)}", 1, "Cow|AdultFemale"));
 listKindQuestion.buttonAAction?.Invoke();
 listKindQuestion.Close();
 Check($"{SourceRule}: подтверждение — в AdultMale вида приходит список AdultFemale пресета (2 правила), сообщение «Пресет загружен»", (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (2, "ASM.PresetLoaded"));
@@ -666,18 +687,21 @@ Messages.Shown.Clear();
 Open(maleBrowser);
 var listAllQuestion = PressLoad(maleBrowser, listAll);
 var listAllChoice = ChoiceOf(listAllQuestion);
-Check($"{SourceRule}: окно списка, All с правилами у двух видов — список: строка вида с числом непустых корзин на каждый вид (вид без правил в списке нет), видов немного — обе открыты, корзины под своими видами; включены текущие вид и корзина",
+Check($"{SourceRule}: окно списка, All с правилами у двух видов — список: строка каждого вида пресета с числом непустых корзин, вид со всеми списками пустыми тоже, с нулём; видов немного — все три открыты, у каждой — все корзины окна, пустые с пометкой, правила под своими корзинами; включены текущие вид и корзина",
     (listAllChoice?.Kinds.Count ?? -1, Labels(listAllChoice?.Kinds), string.Join(",", listAllChoice?.Kinds.Select(kind => kind.Count) ?? []), List(listAllChoice), listAllChoice?.Rows.Count(row => row.IsChosen) ?? -1, listAllChoice is null ? "" : Source(listAllChoice)),
-    (2, $"{Count(cow.LabelCap, 2)}|{Count(lumen.LabelCap, 1)}", "2,1", $"-{Count(cow.LabelCap, 2)}|*{maleTitle}|{femaleTitle}|-{Count(lumen.LabelCap, 1)}|{sexlessTitle}", 1, "Cow|AdultMale"));
-CheckLayout("окна списка с пресетом All", listAllQuestion, 5);
+    (3, $"{Count(cow.LabelCap, 2)}|{Count(hen.LabelCap, 0)}|{Count(lumen.LabelCap, 1)}", "4,4,2", $"-{Count(cow.LabelCap, 2)}|{CowBuckets("*")}|-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "")}", 1, "Cow|AdultMale"));
+CheckLayout("окна списка с пресетом All", listAllQuestion, 19);
 listAllChoice!.Toggle(listAllChoice.Kinds[0]);
-Check($"{SourceRule}: клик по строке вида сворачивает её — корзины вида ушли из списка, строка помечена свёрнутой, число корзин при имени; выбор прежний",
-    (List(listAllChoice), listAllChoice.Kinds[0].IsExpanded, Source(listAllChoice), listAllChoice.Chosen?.IsChosen ?? false), ($"+{Count(cow.LabelCap, 2)}|-{Count(lumen.LabelCap, 1)}|{sexlessTitle}", false, "Cow|AdultMale", true));
+Check($"{SourceRule}: клик по строке вида сворачивает её — корзины вида с их правилами ушли из списка, строка помечена свёрнутой, число корзин при имени; выбор прежний",
+    (List(listAllChoice), listAllChoice.Kinds[0].IsExpanded, Source(listAllChoice), listAllChoice.Chosen?.IsChosen ?? false),
+    ($"+{Count(cow.LabelCap, 2)}|-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "")}", false, "Cow|AdultMale", true));
 listAllChoice.Toggle(listAllChoice.Kinds[0]);
-Check($"{SourceRule}: второй клик разворачивает строку — корзины вида на прежних местах", (List(listAllChoice), listAllChoice.Kinds[0].IsExpanded), ($"-{Count(cow.LabelCap, 2)}|*{maleTitle}|{femaleTitle}|-{Count(lumen.LabelCap, 1)}|{sexlessTitle}", true));
-listAllChoice.Select(listAllChoice.Kinds[1].Rows[0]);
+Check($"{SourceRule}: второй клик разворачивает строку — корзины вида с их правилами на прежних местах",
+    (List(listAllChoice), listAllChoice.Kinds[0].IsExpanded), ($"-{Count(cow.LabelCap, 2)}|{CowBuckets("*")}|-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "")}", true));
+listAllChoice.Select(listAllChoice.Kinds[2].Rows[0]);
 Check($"{SourceRule}: кнопка корзины «AdultSexless» вида Lumen выбирает её — включена одна строка, прежняя выключена; источник — Lumen и AdultSexless",
-    (Source(listAllChoice), listAllChoice.Rows.Count(row => row.IsChosen), listAllChoice.Kinds[0].Rows[0].IsChosen, List(listAllChoice)), ("Lumen|AdultSexless", 1, false, $"-{Count(cow.LabelCap, 2)}|{maleTitle}|{femaleTitle}|-{Count(lumen.LabelCap, 1)}|*{sexlessTitle}"));
+    (Source(listAllChoice), listAllChoice.Rows.Count(row => row.IsChosen), listAllChoice.Kinds[0].Rows[0].IsChosen, List(listAllChoice)),
+    ("Lumen|AdultSexless", 1, false, $"-{Count(cow.LabelCap, 2)}|{CowBuckets("")}|-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "*")}"));
 listAllChoice.Select(listAllChoice.Kinds[0]);
 Check($"{SourceRule}: строка вида кнопки не имеет — её выбор ничего не меняет", (Source(listAllChoice), listAllChoice.Kinds[0].IsChosen, listAllChoice.Rows.Count(row => row.IsChosen)), ("Lumen|AdultSexless", false, 1));
 listAllQuestion.buttonAAction?.Invoke();
@@ -690,14 +714,18 @@ var many = SourceFile("Many", PresetScope.All, AllText(Slice("Zebra", Rules((Rul
     Slice("Boar", Rules((RuleBucket.AdultMale, 1), (RuleBucket.AdultFemale, 1), (RuleBucket.AdultSexless, 0)))));
 Open(maleBrowser);
 var manyChoice = ChoiceOf(PressLoad(maleBrowser, many));
-var manyList = $"+{Count(boar.LabelCap, 2)}|-{Count(cow.LabelCap, 1)}|*{maleTitle}|+{Count(hen.LabelCap, 1)}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}";
-Check($"{SourceRule}: видов много (пять) — открыта только строка выбранного вида, остальные свёрнуты; в имени вида — число непустых корзин (у вида с пустой корзиной в их числе её нет)",
-    (manyChoice?.Kinds.Count ?? -1, List(manyChoice), manyChoice?.Kinds.Count(kind => kind.IsExpanded) ?? -1, string.Join(",", manyChoice?.Kinds.Select(kind => kind.Count) ?? [])), (5, manyList, 1, "2,1,1,1,1"));
-CheckLayout("окна списка с пятью видами", PressLoad(maleBrowser, many), 6);
+var manyList = $"+{Count(boar.LabelCap, 2)}|-{Count(cow.LabelCap, 1)}|{ManyCowBuckets("*")}|+{Count(hen.LabelCap, 1)}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}";
+Check($"{SourceRule}: видов много (пять) — открыта только строка выбранного вида, остальные свёрнуты; в имени вида — число непустых корзин, у вида со всеми списками пустыми — ноль",
+    (manyChoice?.Kinds.Count ?? -1, List(manyChoice), manyChoice?.Kinds.Count(kind => kind.IsExpanded) ?? -1, string.Join(",", manyChoice?.Kinds.Select(kind => kind.Count) ?? [])), (5, manyList, 1, "4,4,4,2,6"));
+CheckLayout("окна списка с пятью видами", PressLoad(maleBrowser, many), 10);
 manyChoice!.Toggle(manyChoice.Kinds[2]);
-Check($"{SourceRule}: клик по свёрнутой строке вида разворачивает её — её корзины в списке под ней, открытых строк две", (List(manyChoice), manyChoice.Kinds.Count(kind => kind.IsExpanded)), ($"+{Count(boar.LabelCap, 2)}|-{Count(cow.LabelCap, 1)}|*{maleTitle}|-{Count(hen.LabelCap, 1)}|{femaleTitle}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}", 2));
+Check($"{SourceRule}: клик по свёрнутой строке вида разворачивает её — её корзины с их правилами в списке под ней, открытых строк две",
+    (List(manyChoice), manyChoice.Kinds.Count(kind => kind.IsExpanded)),
+    ($"+{Count(boar.LabelCap, 2)}|-{Count(cow.LabelCap, 1)}|{ManyCowBuckets("*")}|-{Count(hen.LabelCap, 1)}|{HenOpen("")}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}", 2));
 manyChoice.Toggle(manyChoice.Kinds[1]);
-Check($"{SourceRule}: клик по строке выбранного вида сворачивает и её — выбранная корзина остаётся источником, хоть её строки в списке нет", (List(manyChoice), Source(manyChoice)), ($"+{Count(boar.LabelCap, 2)}|+{Count(cow.LabelCap, 1)}|-{Count(hen.LabelCap, 1)}|{femaleTitle}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}", "Cow|AdultMale"));
+Check($"{SourceRule}: клик по строке выбранного вида сворачивает и её — выбранная корзина остаётся источником, хоть её строки в списке нет",
+    (List(manyChoice), Source(manyChoice)),
+    ($"+{Count(boar.LabelCap, 2)}|+{Count(cow.LabelCap, 1)}|-{Count(hen.LabelCap, 1)}|{HenOpen("")}|+{Count(lumen.LabelCap, 1)}|+{Count(zebra, 1)}", "Cow|AdultMale"));
 Find.WindowStack.Windows.Clear();
 
 // A Kind preset with empty lists — no rules in any bucket: no question, the no-slice with the bucket's title at once, the list as before.
@@ -715,10 +743,17 @@ Messages.Shown.Clear();
 Open(protectBrowser);
 var protectQuestion = PressLoad(protectBrowser, protectAll);
 var protectChoice = ChoiceOf(protectQuestion);
-Check($"{SourceRule}: окно особого списка, All — список видов, у которых есть список этого типа («Cow|Hen»), строки с кнопкой, включена Cow",
-    (protectQuestion is Dialog_ConfirmPresetLoad, protectChoice?.Kinds.Count ?? -1, protectChoice?.Kinds is null ? "" : Labels(protectChoice.Kinds), protectChoice?.Kinds.All(kind => kind.IsChoosable && kind.Count == 0) ?? false, protectChoice?.Chosen?.Label.ToString()),
-    (true, 2, $"{cow.LabelCap}|{hen.LabelCap}", true, cow.LabelCap.ToString()));
-CheckLayout("окна особого списка", protectQuestion, 2);
+Check($"{SourceRule}: окно особого списка, All — все виды пресета по имени, правила списка этого типа под именем вида, пустой список вида — строкой с пометкой пустого списка без правил; у всех строк кнопка, включена Cow",
+    (protectQuestion is Dialog_ConfirmPresetLoad, protectChoice?.Kinds.Count ?? -1, protectChoice?.Kinds is null ? "" : Labels(protectChoice.Kinds),
+        protectChoice?.Kinds.All(kind => kind.IsChoosable) ?? false, protectChoice?.Kinds.Count(kind => kind.IsFoldable) ?? -1,
+        protectChoice?.Kinds.SelectMany(kind => kind.Rows).All(rule => !rule.IsMuted && rule.Depth == 1 && rule.Label.ToString() == Preg) ?? false,
+        protectChoice?.Chosen?.Label.ToString()),
+    (true, 3, $"{cow.LabelCap}|{hen.LabelCap}|{Empty(lumen.LabelCap)}", true, 2, true, cow.LabelCap.ToString()));
+CheckLayout("окна особого списка", protectQuestion, 5);
+protectChoice!.Toggle(protectChoice.Kinds[0]);
+Check($"{SourceRule}: клик по имени строки вида сворачивает её правила — кнопка не в имени, выбор прежний",
+    (List(protectChoice), protectChoice.Kinds[0].IsExpanded, Source(protectChoice)), ($"*+{cow.LabelCap}|-{hen.LabelCap}|{Preg}|{Empty(lumen.LabelCap)}", false, "Cow|null"));
+protectChoice.Toggle(protectChoice.Kinds[0]);
 protectChoice!.Select(protectChoice.Kinds[1]);
 protectQuestion.buttonAAction?.Invoke();
 protectQuestion.Close();
@@ -808,6 +843,121 @@ var namelessSpecialNoQuestion = AskLoad(protectBrowser, namelessAll) is null;
 Check($"{SourceRule}: All, где записей без имени вида только и есть, — вопроса нет в окнах вида, списка и особого списка, сразу «нет среза», настройки прежние",
     (NamelessOf(namelessAll), namelessAllNoQuestion, namelessListNoQuestion, namelessSpecialNoQuestion, CowState() == stateBeforeNameless), (3, true, true, true, true));
 Find.WindowStack.Windows.Clear();
+
+// A preset with nothing to take from it — no rules in any list of the window's type: the question about it is still
+// not asked in any of the list windows (the rule «Подтверждение загрузки пресета»).
+var nothing = SourceFile("Nothing", PresetScope.All, AllText(Slice("Cow"), Slice("Hen")));
+var stateBeforeNothing = CowState();
+Messages.Shown.Clear();
+Open(kindBrowser);
+var nothingKind = AskLoad(kindBrowser, nothing)?.GetType() == typeof(Dialog_ConfirmPresetLoad);
+Open(maleBrowser);
+var nothingList = AskLoad(maleBrowser, nothing) is null;
+Open(protectBrowser);
+var nothingSpecial = AskLoad(protectBrowser, nothing) is null;
+Check($"{SourceRule}: All, где во всех списках нужного типа нет правил, — окно вида спрашивает его списком (загрузка целого среза, пустые корзины ей не мешают), окна списка и особого списка не спрашивают вовсе — сразу «нет среза», настройки прежние",
+    (nothingKind, nothingList, nothingSpecial, CowState() == stateBeforeNothing), (true, true, true, true));
+Find.WindowStack.Windows.Clear();
+
+// The rules of the preset's lists in the window: a rule under its list's row, two steps in; a rule that does not fit
+// the window's own bucket stands muted — the pregnancy rule of the females' list in the window of the males' list —,
+// the rules that fit stand in the usual color.
+// The muted rule of a special list: the pregnancy rule does not work for a kind without sexes — in the window of
+// its protection list it stands muted (it would not load).
+var lumenProtect = lumenSettings.specialRules.protectRules;
+var lumenProtectBrowser = new Dialog_SpecialSettingsListPresetBrowser(lumen, "ASM.PresetTitleKeep", SpecialListKind.Protect, _ => { },
+    (e, kindName, allowEmpty) => PresetRepository.ReadSpecialList(e, lumen, SpecialListKind.Protect, kindName, allowEmpty) is { } dto && lumenProtect.FromPreset(dto, lumen),
+    () => lumenProtect.HasRules);
+var lumenMutedChoice = ChoiceOf(PressLoad(Open(lumenProtectBrowser), SourceFile("LumenProtect", PresetScope.All, AllText(Slice("Cow", protectKeep: 2)))));
+Check($"{SourceRule}: правило особого списка, не работающее для животных вида, приглушено (беременные в защите вида без полов), работающее — обычным",
+    (lumenMutedChoice!.Kinds.Count, lumenMutedChoice.Kinds[0].Rows.Single().Label.ToString(), lumenMutedChoice.Kinds[0].Rows.Single().IsMuted),
+    (1, Preg, true));
+Find.WindowStack.Windows.Clear();
+
+var mutedPriorities = new PrioritySettingsPreset();
+mutedPriorities.SetBucket(RuleBucket.AdultMale, [new BondRulePreset()]);
+mutedPriorities.SetBucket(RuleBucket.AdultFemale, [new PregnancyRulePreset { Has = true }]);
+var mutedChoice = ChoiceOf(PressLoad(Open(maleBrowser), SourceFile("Muted", PresetScope.All, AllText(Slice("Cow", mutedPriorities)))));
+var mutedRows = mutedChoice!.Kinds[0].Rows;
+Check($"{SourceRule}: правила списков пресета в окне вопроса — под строкой своей корзины, на две ступени в уступ; правило, которое в корзину окна не попадёт, приглушено (беременные в списке самцов), подходящее — в обычном",
+    (List(mutedChoice), mutedChoice.Chosen?.Label.ToString(), mutedRows[0].Rows.Single().Label.ToString(), mutedRows[0].Rows.Single().IsMuted,
+        mutedRows[2].Rows.Single().Label.ToString(), mutedRows[2].Rows.Single().IsMuted),
+    ($"-{Count(cow.LabelCap, 2)}|{BucketRows(B("*", maleTitle, Bond), B("", Empty(youngMaleTitle)), B("", femaleTitle, Preg), B("", Empty(youngFemaleTitle)))}", maleTitle.ToString(), Bond, false, Preg, true));
+Find.WindowStack.Windows.Clear();
+
+// The load of an empty list chosen in the question clears the target's list (the rule «Выбор источника загрузки»):
+// the bucket with the mark of an empty list loads, the message is the loaded one, the list is empty.
+Messages.Shown.Clear();
+Open(maleBrowser);
+var emptyLoadChoice = ChoiceOf(PressLoad(maleBrowser, listKind));
+emptyLoadChoice!.Select(emptyLoadChoice.Kinds[0].Rows[1]);
+emptyLoadChoice.Select(emptyLoadChoice.Kinds[0].Rows[1]);
+Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last().buttonAAction?.Invoke();
+Find.WindowStack.Windows.Clear();
+Check($"{SourceRule}: загрузка выбранного пустого списка — корзина с пометкой пустого списка применяется: список корзины обнулен, сообщение «Пресет загружен»",
+    (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (0, "ASM.PresetLoaded"));
+
+// The same in the window of a special list: the kind with an empty list of this type loads, the target's list is cleared.
+Messages.Shown.Clear();
+Open(protectBrowser);
+var protectEmptyChoice = ChoiceOf(PressLoad(protectBrowser, protectAll));
+protectEmptyChoice!.Select(protectEmptyChoice.Kinds[2]);
+Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last().buttonAAction?.Invoke();
+Find.WindowStack.Windows.Clear();
+Check($"{SourceRule}: загрузка пустого списка защиты — правила выбранного вида без правил этого списка применяются: список защиты обнулен, сообщение «Пресет загружен»",
+    (protect.Count, string.Join("|", Messages.Shown)), (0, "ASM.PresetLoaded"));
+
+// The default choice stands on a row with rules: the target's own bucket empty while the kind holds rules in another
+// one — the kind's first bucket with rules stands on, so a load without a look does not clear the target's list.
+var onlyFemale = SourceFile("OnlyFemale", PresetScope.Kind, KindText(Slice("Cow", Rules((RuleBucket.AdultFemale, 2)))));
+Open(maleBrowser);
+var onlyFemaleChoice = ChoiceOf(PressLoad(maleBrowser, onlyFemale));
+Check($"{SourceRule}: своя корзина окна пуста, у вида правила в другой корзине — включена первая непустая корзина вида, не пустая своя; источник — AdultFemale",
+    (onlyFemaleChoice?.Chosen?.Label.ToString(), onlyFemaleChoice is null ? "" : Source(onlyFemaleChoice)), (femaleTitle.ToString(), "Cow|AdultFemale"));
+Find.WindowStack.Windows.Clear();
+
+// A preset whose only rules are in a bucket of a kind with another set of buckets (a kind without sexes — two buckets
+// instead of four): the gate asks it in the window of the opposite kind — the question with the rows is open, the
+// kind's own buckets stand under its name, the first kind with rules stands on by default, and the load takes it.
+var sexlessOnly = SourceFile("SexlessOnly", PresetScope.All, AllText(Slice("Hen"), Slice("Lumen", Rules((RuleBucket.AdultSexless, 3)))));
+Messages.Shown.Clear();
+Open(maleBrowser);
+var sexlessOnlyQuestion = PressLoad(maleBrowser, sexlessOnly);
+var sexlessOnlyChoice = ChoiceOf(sexlessOnlyQuestion);
+Check($"{SourceRule}: All, где правила только у вида без полов (в его собственной корзине) — окно списка вида с полами спрашивает его списком: строка вида без полов с его собственными корзинами под именем, включён первый непустой источник списка (его корзина), а не пустая строка вида с полами",
+    (sexlessOnlyQuestion is Dialog_ConfirmPresetLoad, sexlessOnlyChoice?.Kinds.Count ?? -1, List(sexlessOnlyChoice), sexlessOnlyChoice is null ? "" : Source(sexlessOnlyChoice)),
+    (true, 2, $"-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "*")}", "Lumen|AdultSexless"));
+sexlessOnlyQuestion.buttonAAction?.Invoke();
+sexlessOnlyQuestion.Close();
+Check($"{SourceRule}: подтверждение — в корзину окна приходят правила собственной корзины вида без полов (3), сообщение «Пресет загружен»",
+    (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (3, "ASM.PresetLoaded"));
+Find.WindowStack.Windows.Clear();
+
+// A rule of a foreign integration in the protection list of a preset: the question shows it under the kind's name by
+// the name of its type — the window cannot read the rule's condition —, not muted while it works for the kind's
+// animals; it loads with the kind's list.
+var foreign = SourceFile("Foreign", PresetScope.All, AllText(new KindPreset
+{
+    AnimalDefName = "Hen",
+    Preferences = new PreferenceSettingsPreset { FemalePref = SlaughterPreference.OldestFirst },
+    Priorities = new PrioritySettingsPreset(),
+    ProtectRules = [new ForeignRulePreset()]
+}));
+Messages.Shown.Clear();
+Open(protectBrowser);
+var foreignQuestion = PressLoad(protectBrowser, foreign);
+var foreignChoice = ChoiceOf(foreignQuestion);
+Check($"{SourceRule}: правило чужой интеграции в списке пресета — строка под именем вида по имени типа правила (не потеряна и не помечена пустым списком), работающее для животных вида — обычным цветом; строка вида с правилами сворачивается",
+    (foreignQuestion is Dialog_ConfirmPresetLoad, foreignChoice?.Kinds.Count ?? -1, foreignChoice?.Kinds.Single().Label.ToString(), foreignChoice?.Kinds.Single().IsFoldable ?? false,
+        foreignChoice?.Kinds.Single().Rows.Single().Label.ToString(), foreignChoice?.Kinds.Single().Rows.Single().IsMuted ?? false),
+    (true, 1, hen.LabelCap.ToString(), true, "ForeignRule", false));
+foreignChoice!.Select(foreignChoice.Kinds[0]);
+foreignQuestion.buttonAAction?.Invoke();
+foreignQuestion.Close();
+Check($"{SourceRule}: подтверждение — правило чужой интеграции в списке защиты вида (1 правило), сообщение «Пресет загружен»",
+    (protect.Count, protect.ToPreset().Rules.Single().GetType().Name, string.Join("|", Messages.Shown)), (1, "ForeignRulePreset", "ASM.PresetLoaded"));
+Find.WindowStack.Windows.Clear();
+
 // The root of the preset folders: where the stand-in's Application takes one, the folder checks run; where the property is
 // read-only (the game's own UnityStubs.dll), they are skipped with a line.
 var setRoot = typeof(UnityEngine.Application).GetProperty("persistentDataPath")?.SetMethod;
@@ -934,4 +1084,42 @@ sealed class CountingBrowser : Dialog_PresetBrowser
         scope = scope,
         bucket = bucket
     };
+}
+
+/// <summary>A protection rule of a foreign integration, as an integration would bring it into the lists: a type of its
+/// own that is not a ConditionSpecialRule — the mod's windows do not know its condition and show it by the name of the
+/// type. The stub of the checks of the rule «Выбор источника загрузки».</summary>
+public sealed class ForeignRule : IProtectRule
+{
+    public bool HasNullDef => false;
+
+    public bool Matches(Pawn? pawn) => false;
+
+    public bool WorksForKind(ThingDef? animalDef) => true;
+
+    public ISpecialRule Copy() => new ForeignRule();
+
+    public BaseSpecialRulePreset ToPreset() => new ForeignRulePreset();
+
+    public List<Pawn> SelectProtected(List<Pawn> kindPawns) => [];
+}
+
+/// <summary>The preset model of the stub rule above.</summary>
+public sealed class ForeignRulePreset : BaseProtectRulePreset
+{
+    public override IProtectRule ToProtectRule() => new ForeignRule();
+}
+
+/// <summary>The frozen file model of the stub rule above.</summary>
+[XmlType("ForeignProtect")]
+public sealed class V2ForeignRulePreset : V2SpecialRulePreset
+{
+}
+
+/// <summary>The version-2 conversion of the stub rule above: the file model carries nothing — the rule is its type.</summary>
+public sealed class V2ForeignRuleConverter : V2SpecialRuleConverter<ForeignRulePreset, V2ForeignRulePreset>
+{
+    protected override V2ForeignRulePreset ToFileModel(ForeignRulePreset dto) => new();
+
+    protected override ForeignRulePreset ToDto(V2ForeignRulePreset file) => new();
 }

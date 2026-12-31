@@ -97,7 +97,7 @@ public sealed class SpecialRulesListSection<T>(SpecialRulesSet<T> rules, ThingDe
         {
             Find.WindowStack.Add(new Dialog_SpecialSettingsListPresetBrowser(animalDef, PresetsTitleKey, rules.List,
                 name => PresetRepository.Save(name, PresetScope.SpecialList, rules.ToPreset(), SpecialListPresetBuckets.GetBucket(rules.List)),
-                (e, kindName) => PresetRepository.ReadSpecialList(e, animalDef, rules.List, kindName) is { } dto && rules.FromPreset(dto, animalDef),
+                (e, kindName, allowEmpty) => PresetRepository.ReadSpecialList(e, animalDef, rules.List, kindName, allowEmpty) is { } dto && rules.FromPreset(dto, animalDef),
                 () => rules.HasRules));
         }
 

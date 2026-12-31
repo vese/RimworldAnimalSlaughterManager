@@ -8,7 +8,9 @@
 // spec: the repository, the rows, the choice, the question with the rows and the windows that offer it. The mutations whose
 // line moved in ASM-0010 (M7, M12–M16, M19, M20) say so in their comment.
 // Round 3 of ASM-0010 (31.12.2026): the question carries the list of the preset — M46, M49 and M55 are re-issued for it, M56–M63 are new.
-//   node mutate-browser.js <worktree> <M1..M63> | --list
+// Round 5 of ASM-0010 (31.12.2026): the full choice of the source — M44, M45, M46 and M57 are re-issued for it, M64–M72 are new; its
+// final edits re-issue M43 and M64 — the default stands on a row with rules and the gates read the kind's own buckets — and M73–M78 are new.
+//   node mutate-browser.js <worktree> <M1..M78> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -134,13 +136,15 @@ const mutations = {
   // ---- The target's own kind is not chosen by default.
   M42: [loadChoice, 'return own >= 0 ? own : 0;', 'return 0;'],
   // ---- The window's own bucket is not chosen by default.
-  M43: [loadChoice, 'return ownBucket >= 0 ? ownBucket : 0;', 'return 0;'],
+  // Round 5, the final edits: the default takes the own bucket only while it holds rules — the kind's first bucket with
+  // rules otherwise (the empty rows stand on last); caught by the checks «своя корзина окна пуста…» and «окно списка другой корзины…» of preset-browser-check.
+  M43: [loadChoice, 'if (ownBucket >= 0 && kind.Priorities.GetBucket(bucket).Count > 0)', 'if (false)'],
   // ---- Buckets without rules are offered.
-  M44: [loadChoice, 'Where(bucket => slice.Priorities.GetBucket(bucket).Count > 0)', 'Where(bucket => true)'],
+  M44: [loadChoice, 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef)]', 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef).Where(option => kinds[i].Priorities.GetBucket(option).Count > 0)]'],
   // ---- Kinds without a list of the window's type are offered in the window of a special list.
-  M45: [loadChoice, '.Where(slice => GetList(slice, list) is { Count: > 0 })', ''],
+  M45: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 })', 'preset is null'],
   // ---- A kind's row in a list window has a button too.
-  M46: [loadRow, 'rows.Count == 0', 'rows.Count >= 0'],
+  M46: [loadChoice, 'if (!row.IsChoosable || row == Chosen)', 'if (row == Chosen)'],
   // ---- «Load» in the question with the rows loads nothing.
   M47: [confirmLoad, 'ASMKeys.LoadPreset.Translate(), confirmed,', 'ASMKeys.LoadPreset.Translate(), null,'],
   // ---- The cross does not close the question with the rows.
@@ -162,7 +166,7 @@ const mutations = {
   // ---- The buckets of a folded kind stay in the list.
   M56: [loadChoice, 'if (kind.IsExpanded)', 'if (true)'],
   // ---- A kind's name says nothing of its non-empty buckets.
-  M57: [loadChoice, 'Translate(GetKindLabel(name), buckets.Count)', 'Translate(GetKindLabel(name), 0)'],
+  M57: [loadChoice, 'Translate(GetKindLabel(name), buckets.Count(option => kinds[i].Priorities.GetBucket(option).Count > 0))', 'Translate(GetKindLabel(name), 0)'],
   // ---- Every kind's row stands open however many kinds there are.
   M58: [loadChoice, 'this.kinds.Count <= FewKinds || kind == chosenKind', 'true || kind == chosenKind'],
   // ---- The chosen row's button is not on.
@@ -174,7 +178,39 @@ const mutations = {
   // ---- The list runs under the buttons.
   M62: [confirmLoad, 'inRect.yMax - ButtonHeight - RowsGap - top', 'inRect.yMax - top'],
   // ---- The window of a special list does not take a Kind preset whole: the Kind preset is loaded without the game's question (a SpecialList preset and an All one are asked as before) — caught by the check «окно особого списка, пресет Kind — …» of preset-browser-check.
-  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;']
+  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;'],
+  // ---- A list window asks about a preset with nothing to take from it.
+  // Round 5, the final edits: the gate reads the kind's own buckets (Fits) — the kinds' bucket sets differ.
+  M64: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => Fits(slice))', 'preset is null'],
+  // ---- An empty list is not marked.
+  M65: [loadChoice, 'rules.Count == 0 ? ASMKeys.LoadSourceEmptyList.Translate(title)', 'false ? ASMKeys.LoadSourceEmptyList.Translate(title)'],
+  // ---- The rules of a list are not in the question.
+  M66: [loadChoice, 'rows.AddRange(row.Rows);', ''],
+  // ---- A rule that does not fit the window's bucket is not muted.
+  M67: [loadChoice, 'windowBucket is not { } window || rule.HasNullDef || !rule.IsSuitableFor(window) || !rule.WorksForKind(target)', 'false'],
+  // ---- An empty bucket chosen in the question reports the no-slice.
+  M68: [priorityBrowser, 'source.Bucket != null', 'false'],
+  // ---- The empty slice of an explicitly chosen bucket is not read.
+  M69: [repository, 'rules.Count > 0 || allowEmpty', 'rules.Count > 0'],
+  // ---- The empty list of the chosen kind reports the no-slice.
+  M70: [specialBrowser, 'applyList(entry, source.KindDefName, true)', 'applyList(entry, source.KindDefName, false)'],
+  // ---- A rule of a special list that cannot work for the kind's animals is not muted.
+  M71: [loadChoice, 'rule.HasNullDef || !rule.WorksForKind(target)', 'false'],
+  // ---- The empty list of the chosen kind is not read in the repository.
+  M72: [repository, 'rules is { Count: 0 } && allowEmpty', 'false'],
+  // ---- Round 5, the final edits: the branches the full choice grew.
+  // ---- An empty list of a special list's kind is not marked.
+  M73: [loadChoice, 'rules.Count == 0 ? ASMKeys.LoadSourceEmptyList.Translate(GetKindLabel(name))', 'rules.Count < 0 ? ASMKeys.LoadSourceEmptyList.Translate(GetKindLabel(name))'],
+  // ---- A special list's kind row does not fold over its rules.
+  M74: [loadChoice, 'kindRow.IsFoldable = rules.Count > 0;', 'kindRow.IsFoldable = false;'],
+  // ---- The question of a special list offers only the kinds with rules of its type, not every kind of the preset — caught by the check «окно особого списка, All — все виды пресета по имени…» of preset-browser-check.
+  M75: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 }) ? null : ForKinds(preset.Kinds, target, null, list)', 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 }) ? null : ForKinds(preset.Kinds.Where(slice => GetList(slice, list).Count > 0), target, null, list)'],
+  // ---- The gates of the list windows see nothing in a kind's own buckets: the question is not asked for a preset whose rules are only in a bucket of a kind with another set of buckets — caught by the check «All, где правила только у вида без полов…» of preset-browser-check.
+  M76: [loadChoice, 'KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), slice.AnimalDefName, false) as ThingDef).Any(option => slice.Priorities.GetBucket(option).Count > 0)', 'KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), slice.AnimalDefName, false) as ThingDef).All(option => slice.Priorities.GetBucket(option).Count > 0)'],
+  // ---- The buckets of a kind's slice carry no buttons — caught by the check «окно списка, пресет Kind с правилами в двух корзинах…» of preset-browser-check.
+  M77: [loadChoice, 'kindRow2.Rows[j].IsChoosable = true;', 'kindRow2.Rows[j].IsChoosable = false;'],
+  // ---- The default stands on an empty row while the preset has rules in a bucket of another kind — caught by the check «All, где правила только у вида без полов…» of preset-browser-check.
+  M78: [loadChoice, 'if (kinds[kindIndex].Priorities.GetBucket(bucketsOf[kindIndex][bucketIndex]).Count == 0)', 'if (false)'],
 };
 
 if (root && id === '--list') {

@@ -145,7 +145,7 @@ public static class PresetRepository
     /// <summary>A priority rule list of a PriorityList preset, or the given bucket's slice (the one
     /// chosen for the load; by default the target's) of a Kind/All preset's source kind (cross-scope import);
     /// the version-1 formats migrate into the model. Null when nothing readable.</summary>
-    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket, string? sourceDefName = null)
+    public static PriorityListPreset? ReadPriorityList(PresetEntry entry, ThingDef targetDef, RuleBucket bucket, string? sourceDefName = null, bool allowEmpty = false)
     {
         var file = GetFile(entry);
 
@@ -165,7 +165,7 @@ public static class PresetRepository
 
             var rules = kindSettings.Priorities.GetBucket(bucket);
 
-            return rules is { Count: > 0 } ? new PriorityListPreset { Rules = rules } : null;
+            return rules.Count > 0 || allowEmpty ? new PriorityListPreset { Rules = rules } : null;
         }
 
         return null;
@@ -174,7 +174,7 @@ public static class PresetRepository
     /// <summary>A special-rules list of a SpecialList preset of this list kind, or the matching slice
     /// of a Kind/All preset's source kind (cross-scope import; by default the target's own kind);
     /// the version-1 format migrates into the model. Null when nothing readable.</summary>
-    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef, SpecialListKind list, string? sourceDefName = null)
+    public static SpecialListPreset? ReadSpecialList(PresetEntry entry, ThingDef targetDef, SpecialListKind list, string? sourceDefName = null, bool allowEmpty = false)
     {
         var file = GetFile(entry);
 
@@ -190,7 +190,7 @@ public static class PresetRepository
             var kind = ReadKindSettings(file, targetDef, sourceDefName);
             var rules = list == SpecialListKind.Protect ? kind?.ProtectRules : kind?.ForceCullRules;
 
-            return rules is { Count: > 0 } ? new SpecialListPreset { List = list, Rules = rules } : null;
+            return rules is { Count: > 0 } || (rules is { Count: 0 } && allowEmpty) ? new SpecialListPreset { List = list, Rules = rules } : null;
         }
 
         return null;
