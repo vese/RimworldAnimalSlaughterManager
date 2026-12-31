@@ -1,7 +1,7 @@
 // Breaks one line of "a special rule's scope follows its condition" and of "a condition is a rule of the special
 // lists' own" on purpose: a harness that stays green on a broken build is no check. The caller backs the files up and
 // restores them.
-//   node mutate-scope.js <worktree> <M1..M26>
+//   node mutate-scope.js <worktree> <M1..M28>
 const fs = require('fs');
 const path = require('path');
 
@@ -56,10 +56,17 @@ const mutations = {
     // The condition without a trait keeps the males and the females alone: with Any back, the rule's sex menu offers it
     // and a new rule starts with it (condition-scope-check, «scopes»; special-conditions-check, «Условие без черты»).
     M26: [unconditional, ['    public override IReadOnlyList<GenderScope> GenderScopes => sexedScopes;', '    public override IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;']],
+    // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
+    // must agree (condition-scope-check, «menu | a marked source brings conditions», «a source without the mark brings conditions»):
+    // the condition without a trait keeps the flag of the protection list's alone, and the condition of pregnancy, which takes the
+    // flag false from the base class, must not take it. The same mutation as M27 is M33 of mutate-conditions.js, whose runner
+    // asks special-conditions-check alone.
+    M27: [unconditional, ['    public override bool IsProtectOnly => true;', '    public override bool IsProtectOnly => false;']],
+    M28: [pregnancy, ['    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n', '    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n    public override bool IsProtectOnly => true;\n']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-scope.js <worktree> <M1..M26>');
+  console.error('usage: node mutate-scope.js <worktree> <M1..M28>');
     process.exit(2);
 }
 
