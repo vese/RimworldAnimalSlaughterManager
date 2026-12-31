@@ -241,7 +241,7 @@ flowchart TB
         D2["Dialog_KindSettingsPresetBrowser<br/>Kind + All"]
         D3["Dialog_KindPrioritiesListPresetBrowser<br/>PriorityList + Kind + All"]
         D4["Dialog_SpecialSettingsListPresetBrowser<br/>SpecialList + Kind + All"]
-        Q["Dialog_ConfirmPresetLoad<br/>вопрос загрузки пресета более широкого скоупа:<br/>окно игры со строками выбора источника"]
+        Q["Dialog_ConfirmPresetLoad<br/>вопрос загрузки пресета более широкого скоупа:<br/>окно игры того же размера, что простое предупреждение, со списком выбора источника"]
     end
 
     D1 & D2 & D3 & D4 ---|"наследуют"| BASE
