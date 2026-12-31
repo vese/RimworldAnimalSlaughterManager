@@ -111,6 +111,10 @@ namespace RimWorld
         public static HediffDef? WoundInfection;
 
         public static HediffDef? ScariaInfection;
+
+        // What the toxic fallout, the tox gas and the polluted terrain bring (ToxicUtility.DoPawnToxicDamage): the other
+        // way open to every flesh.
+        public static HediffDef? ToxicBuildup;
     }
 
     public static class TrainableUtility

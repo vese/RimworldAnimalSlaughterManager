@@ -29,5 +29,10 @@ public static class ImpossibleItemsHelper
     /// «Implant...» is left out where its submenu would be empty. True without a kind.</summary>
     public static bool IsImplantSubmenuOffered(ThingDef? kind) => IsSettingOn() || HediffApplicabilityHelper.IsImplantableKind(kind);
 
+    /// <summary>Whether the diseases submenu of the kind is offered at all: always while the setting shows the
+    /// impossible diseases; otherwise only for a kind the game brings at least one disease to — the item «Disease...»
+    /// is left out where its submenu would be empty. True without a kind.</summary>
+    public static bool IsDiseaseSubmenuOffered(ThingDef? kind) => IsSettingOn() || HediffApplicabilityHelper.IsReachableByDiseaseKind(kind);
+
     private static bool IsSettingOn() => ASMMod.Settings?.showImpossibleItems ?? true;
 }

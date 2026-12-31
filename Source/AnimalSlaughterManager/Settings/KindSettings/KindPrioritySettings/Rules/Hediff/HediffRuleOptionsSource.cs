@@ -19,7 +19,13 @@ public sealed class HediffRuleOptionsSource : IRuleOptionsSource
 {
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
-        options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(), () => OpenSubmenu(HediffKind.Disease, animalDef, disease => addRule(new DiseasePriorityRule { has = true, disease = disease }))));
+        // «Disease...» is left out where its submenu would be empty: the impossible diseases are not shown, and the
+        // game brings none to the kind — as «Implant...» is below.
+        if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))
+        {
+            options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(), () => OpenSubmenu(HediffKind.Disease, animalDef, disease => addRule(new DiseasePriorityRule { has = true, disease = disease }))));
+        }
+
         AddOption(options, ASMKeys.CondGeneralAnyDisease.Translate(), () => addRule(new DiseaseAnyPriorityRule { has = true }));
         options.Add(new FloatMenuOption(ASMKeys.CondAddInjury.Translate(), () => OpenSubmenu(HediffKind.Injury, animalDef, hediff => addRule(new HediffPriorityRule { has = true, hediff = hediff }))));
         AddOption(options, ASMKeys.CondGeneralAnyInjury.Translate(), () => addRule(new HediffAnyPriorityRule { has = true, kind = HediffAnyKind.Injury }));

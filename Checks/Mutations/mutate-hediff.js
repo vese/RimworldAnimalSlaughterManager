@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M121> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M121> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M125> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M125> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -163,6 +163,12 @@ const mutations = {
     M119: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
     M120: [rules + 'HediffPriorityRule.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
     M121: [conditions + 'Hediff/HediffCondition.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
+    // The second half of the round 3 (the coordinator's decisions of 31.12.2026): M122: the toxic buildup no longer a way
+    // open to every flesh. M123-M125: the «Disease...» item never left out — the helper's own condition, and the two menus'.
+    M122: [core + 'System/HediffApplicabilityHelper.cs', ['|| disease == RimWorld.HediffDefOf.ToxicBuildup', '']],
+    M123: [core + 'System/ImpossibleItemsHelper.cs', ['IsSettingOn() || HediffApplicabilityHelper.IsReachableByDiseaseKind(kind)', 'true']],
+    M124: [rules + 'HediffRuleOptionsSource.cs', ['if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))', 'if (true)']],
+    M125: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))', 'if (true)']],
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -171,7 +177,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M121> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M125> [--file] | --ids');
     process.exit(2);
 }
 

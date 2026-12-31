@@ -1317,8 +1317,9 @@ if (showImpossibleItemsField is not null)
 
         string WithImplant(string menu) => menu.Replace($"{AnyLastingInjuryName}, {AnyImplantName}", $"{AnyLastingInjuryName}, {ASMKeys.CondAddImplant}, {AnyImplantName}");
 
-        // With the box off the «Training...» item leaves the menu of a kind that trains in nothing too: both items out, the menus read alike.
-        string WithoutChoices(string menu) => menu.Replace($"{ASMKeys.CondAddImplant}, ", "").Replace($"{ASMKeys.CondAddTraining}, ", "");
+        // With the box off the «Training...» item leaves the menu of a kind that trains in nothing too, and «Disease...» the
+        // menu of a def without a race: all three items out, the menus read alike.
+        string WithoutChoices(string menu) => menu.Replace($"{ASMKeys.CondAddImplant}, ", "").Replace($"{ASMKeys.CondAddTraining}, ", "").Replace($"{ASMKeys.CondAddDisease}, ", "");
 
         Check("the box unticked, a kind that can't be given any implant: no «Implant...» item in the rules' menu, «any implant» in its place; with the box on the item stands between «maimed» and «any implant», the rest as it was",
             YesNo(!beetleOff.rules.Contains(ASMKeys.CondAddImplant), beetleOff.rules.Contains(AnyImplantName), WithImplant(beetleOff.rules) == beetleOn.rules || WithoutChoices(beetleOn.rules) == WithoutChoices(beetleOff.rules)), "True/True/True");
@@ -1345,7 +1346,8 @@ var rot = Def("Rot", "rot", sick: true);
 var giverPlague = Def("GiverPlague", "giver plague", sick: true);
 var anInfection = Def("WoundInfection", "infection", sick: true);
 var legFlu = Def("LegFlu", "leg flu", sick: true);
-ListDefs(catFlu, humanFlu, rot, giverPlague, anInfection, legFlu);
+var toxicBuildup = Def("ToxicBuildup", "toxic buildup", sick: true);
+ListDefs(catFlu, humanFlu, rot, giverPlague, anInfection, legFlu, toxicBuildup);
 var mechKind = Kind("Mech", Part(leg));
 mechKind.race.IsFlesh = false;
 var bugKind = Kind("Bug", Part(brain));
@@ -1356,6 +1358,7 @@ dogKind.race.hediffGiverSets = [new HediffGiverSetDef { defName = "DogGivers", h
 var hediffDefOf = typeof(HediffDef).Assembly.GetType("RimWorld.HediffDefOf")!;
 hediffDefOf.GetField("WoundInfection")!.SetValue(null, anInfection);
 hediffDefOf.GetField("ScariaInfection")!.SetValue(null, null);
+hediffDefOf.GetField("ToxicBuildup")!.SetValue(null, toxicBuildup);
 
 IncidentDef Incident(string defName, HediffDef disease, Type worker, BodyPartDef[]? parts = null) =>
     new() { defName = defName, diseaseIncident = disease, workerClass = worker, diseasePartsToAffect = parts is null ? null : [.. parts] };
@@ -1369,11 +1372,11 @@ DefDatabase<IncidentDef>.AllDefsListForReading.AddRange([
 // «Y» where a way of the game brings the disease to the kind, «N» where none does: the infection of a wound — to every
 // kind of flesh; a giver of the kind's sets; an incident whose worker chooses animals alone — not to a humanlike kind,
 // with a part the disease falls on when the incident names parts; nothing without flesh, nothing without a race.
-var diseases = new[] { catFlu, humanFlu, rot, giverPlague, anInfection, legFlu };
+var diseases = new[] { catFlu, humanFlu, rot, giverPlague, anInfection, legFlu, toxicBuildup };
 string DiseaseRow(ThingDef? kind) => string.Join(" ", diseases.Select(disease => Applies(disease, kind) ? "Y" : "N"));
-Check("the game's ways of a disease by the stand-in's data: the infection of a wound, a giver of the kind's sets, an incident whose worker chooses animals alone — refused to a humanlike kind, asked of the parts the incident names", YesNo(
-    DiseaseRow(dogKind) == "Y N N Y Y N", DiseaseRow(birdKind) == "Y N N N Y N", DiseaseRow(humanKind) == "N N N N Y N",
-    DiseaseRow(bugKind) == "Y N N N Y Y", DiseaseRow(mechKind) == "N N N N N N", DiseaseRow(rockKind) == "N N N N N N"), "True/True/True/True/True/True");
+Check("the game's ways of a disease by the stand-in's data: the infection of a wound and the toxic buildup — the ways open to every flesh, a giver of the kind's sets, an incident whose worker chooses animals alone — refused to a humanlike kind, asked of the parts the incident names", YesNo(
+    DiseaseRow(dogKind) == "Y N N Y Y N Y", DiseaseRow(birdKind) == "Y N N N Y N Y", DiseaseRow(humanKind) == "N N N N Y N Y",
+    DiseaseRow(bugKind) == "Y N N N Y Y Y", DiseaseRow(mechKind) == "N N N N N N N", DiseaseRow(rockKind) == "N N N N N N N"), "True/True/True/True/True/True");
 Check("without a hediff, without a kind, or for a hediff of another kind: accepted, with no reason; a disease no way brings: refused, with none either", YesNo(
     Applies(null, dogKind), Applies(catFlu, null), Applies(cut, dogKind), !Report(rot, dogKind).Accepted, Report(rot, dogKind).Reason is null or ""), "True/True/True/True/True");
 
@@ -1405,12 +1408,12 @@ Check("without a hediff, without a kind, or for a hediff of another kind: accept
     return (submenu, [.. conditions.Select(condition => condition.disease!)], [.. conditions.Select<DiseaseCondition, Func<ThingDef, string?>>(condition => condition.GetKindWarning)]);
 }
 
-Check("the rules' disease submenu for a kind with three ways to a disease: they first, white, the other three gray below",
-    Sequence(DiseaseRulesSubmenu(dogKind)), "Cat flu Giver plague Infection (Human flu) (Leg flu) (Rot)");
-Check("for a kind with the incident and the infection alone: those two white", Sequence(DiseaseRulesSubmenu(birdKind)), "Cat flu Infection (Giver plague) (Human flu) (Leg flu) (Rot)");
-Check("for a humanlike kind: the infection alone is white", Sequence(DiseaseRulesSubmenu(humanKind)), "Infection (Cat flu) (Giver plague) (Human flu) (Leg flu) (Rot)");
+Check("the rules' disease submenu for a kind with four ways to a disease: they first, white, the other three gray below",
+    Sequence(DiseaseRulesSubmenu(dogKind)), "Cat flu Giver plague Infection Toxic buildup (Human flu) (Leg flu) (Rot)");
+Check("for a kind with the incident and the two common ways alone: those three white", Sequence(DiseaseRulesSubmenu(birdKind)), "Cat flu Infection Toxic buildup (Giver plague) (Human flu) (Leg flu) (Rot)");
+Check("for a humanlike kind: the two common ways alone are white", Sequence(DiseaseRulesSubmenu(humanKind)), "Infection Toxic buildup (Cat flu) (Giver plague) (Human flu) (Leg flu) (Rot)");
 Check("for a kind without flesh and for a def without a race: all gray", YesNo(
-    Sequence(DiseaseRulesSubmenu(mechKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot)", Sequence(DiseaseRulesSubmenu(rockKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot)"), "True/True");
+    Sequence(DiseaseRulesSubmenu(mechKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot) (Toxic buildup)", Sequence(DiseaseRulesSubmenu(rockKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot) (Toxic buildup)"), "True/True");
 Check("the conditions' disease submenu — the one the special lists' menu has of its own — reads the same", YesNo(
     Sequence(DiseaseConditionsSubmenu(dogKind)) == Sequence(DiseaseRulesSubmenu(dogKind)), Sequence(DiseaseConditionsSubmenu(birdKind)) == Sequence(DiseaseRulesSubmenu(birdKind)),
     Sequence(DiseaseConditionsSubmenu(humanKind)) == Sequence(DiseaseRulesSubmenu(humanKind))), "True/True/True");
@@ -1436,7 +1439,7 @@ var diseaseTip = "ASM.DiseaseNotApplicableTip";
 
 Check("the rule's notice stands exactly where no way of the game brings the disease to the kind — the kind of three ways, the kind of two, the humanlike kind",
     $"{DiseaseNotices(dogKind, (disease, kind) => new DiseasePriorityRule { disease = disease }.GetKindWarning(kind))} {DiseaseNotices(birdKind, (disease, kind) => new DiseasePriorityRule { disease = disease }.GetKindWarning(kind))} {DiseaseNotices(humanKind, (disease, kind) => new DiseasePriorityRule { disease = disease }.GetKindWarning(kind))}",
-    "-!!--! -!!!-! !!!!-!");
+    "-!!--!- -!!!-!- !!!!-!-");
 Check("and «has not» alike", YesNo(
     DiseaseNotices(dogKind, (disease, kind) => new DiseasePriorityRule { has = false, disease = disease }.GetKindWarning(kind)) == DiseaseNotices(dogKind, (disease, kind) => new DiseasePriorityRule { disease = disease }.GetKindWarning(kind)),
     DiseaseNotices(birdKind, (disease, kind) => new DiseasePriorityRule { has = false, disease = disease }.GetKindWarning(kind)) == DiseaseNotices(birdKind, (disease, kind) => new DiseasePriorityRule { disease = disease }.GetKindWarning(kind))),
@@ -1471,13 +1474,17 @@ if (showImpossibleItemsField is not null)
         showImpossibleItemsField.SetValue(settings, false);
         ASMMod.Settings = settings;
         Check("the box unticked: the rules' disease submenu holds the diseases the game brings to the kind alone, in the former order; the conditions' likewise", YesNo(
-            Sequence(DiseaseRulesSubmenu(dogKind)) == "Cat flu Giver plague Infection", Sequence(DiseaseConditionsSubmenu(dogKind)) == "Cat flu Giver plague Infection"), "True/True");
+            Sequence(DiseaseRulesSubmenu(dogKind)) == "Cat flu Giver plague Infection Toxic buildup", Sequence(DiseaseConditionsSubmenu(dogKind)) == "Cat flu Giver plague Infection Toxic buildup"), "True/True");
         var ruleOptions = new List<FloatMenuOption>();
         new HediffRuleOptionsSource().AddRuleOptions(ruleOptions, RuleBucket.AdultMale, mechKind, _ => { });
         var conditionOptions = new List<FloatMenuOption>();
         source.AddRuleOptions(conditionOptions, SpecialListKind.Protect, mechKind, _ => { });
-        Check("a kind no way brings a disease to: the «Disease...» item stays in both menus — it is not hidden where the submenu would be empty", YesNo(
-            Labels(ruleOptions).Contains(ASMKeys.CondAddDisease), Labels(conditionOptions).Contains(ASMKeys.CondAddDisease)), "True/True");
+        var dogRuleOptions = new List<FloatMenuOption>();
+        new HediffRuleOptionsSource().AddRuleOptions(dogRuleOptions, RuleBucket.AdultMale, dogKind, _ => { });
+        Check("the box unticked, a kind no way brings a disease to: no «Disease...» item in either menu, «any disease» in its place; for a kind with a way the item stays; without a kind the item is offered", YesNo(
+            !Labels(ruleOptions).Contains(ASMKeys.CondAddDisease), !Labels(conditionOptions).Contains(ASMKeys.CondAddDisease),
+            Labels(ruleOptions).Contains(ASMKeys.CondGeneralAnyDisease) && Labels(conditionOptions).Contains(ASMKeys.CondGeneralAnyDisease),
+            Labels(dogRuleOptions).Contains(ASMKeys.CondAddDisease), ImpossibleItemsHelper.IsDiseaseSubmenuOffered(null)), "True/True/True/True/True");
         Check("the rule's notice stays in the row whatever the box", new DiseasePriorityRule { disease = rot }.GetKindWarning(dogKind), diseaseTip);
     }
     finally
@@ -1485,7 +1492,8 @@ if (showImpossibleItemsField is not null)
         ASMMod.Settings = modSettings;
     }
 
-    Check("without the mod's settings — outside the game — the impossible diseases are shown", Sequence(DiseaseRulesSubmenu(mechKind)), "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot)");
+    Check("with the box on, the «Disease...» item is offered to the kind no way brings a disease to", YesNo(
+        ImpossibleItemsHelper.IsDiseaseSubmenuOffered(mechKind), Sequence(DiseaseRulesSubmenu(mechKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot) (Toxic buildup)"), "True/True");
 }
 
 DefDatabase<IncidentDef>.AllDefsListForReading.Clear();
@@ -1493,6 +1501,7 @@ dogKind.race.hediffGiverSets = null;
 DefDatabase<ThingDef>.AllDefsListForReading.RemoveAll(kind => kind == mechKind || kind == bugKind);
 hediffDefOf.GetField("WoundInfection")!.SetValue(null, null);
 hediffDefOf.GetField("ScariaInfection")!.SetValue(null, null);
+hediffDefOf.GetField("ToxicBuildup")!.SetValue(null, null);
 Find.WindowStack.Windows.Clear();
 ASMMod.Settings = null;
 

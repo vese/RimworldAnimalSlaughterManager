@@ -15,8 +15,14 @@ public sealed class DiseaseConditionOptionsSource : IConditionOptionsSource
 
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
-        options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
-            () => OpenDiseaseSubmenu(animalDef, addCondition)));
+        // «Disease...» is left out where its submenu would be empty: the impossible diseases are not shown, and the
+        // game brings none to the kind — as «Implant...» is in the hediff source.
+        if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))
+        {
+            options.Add(new FloatMenuOption(ASMKeys.CondAddDisease.Translate(),
+                () => OpenDiseaseSubmenu(animalDef, addCondition)));
+        }
+
         options.Add(new FloatMenuOption(ASMKeys.CondGeneralAnyDisease.Translate(), () => addCondition(new DiseaseAnyCondition { has = true })));
     }
 

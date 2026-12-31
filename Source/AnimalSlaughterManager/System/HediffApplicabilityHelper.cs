@@ -62,6 +62,25 @@ internal static class HediffApplicabilityHelper
         return false;
     }
 
+    /// <summary>Whether any disease of the database can be brought to animals of the kind; true without a kind.</summary>
+    public static bool IsReachableByDiseaseKind(ThingDef? kind)
+    {
+        if (kind == null)
+        {
+            return true;
+        }
+
+        foreach (var hediff in DefDatabase<HediffDef>.AllDefs)
+        {
+            if (hediff.GetKind() == HediffKind.Disease && IsApplicableToKind(hediff, kind))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // The disease's question, by the ways the game has for it: the infection of a wound, the givers of the kind's
     // sets, the incidents whose worker chooses animals alone. Without a race — a def that is not a pawn's — and
     // without flesh there is no way at all: IncidentWorker_Disease takes a pawn of flesh only.
@@ -74,7 +93,7 @@ internal static class HediffApplicabilityHelper
             return false;
         }
 
-        if (disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection)
+        if (IsBroughtByCommonWay(disease))
         {
             return true;
         }
@@ -113,6 +132,13 @@ internal static class HediffApplicabilityHelper
 
         return false;
     }
+
+    // The ways open to every pawn of flesh, whatever the kind — named by the game's code, not its data: the infection of
+    // a wound (HediffComp_Infecter adds HediffDefOf.WoundInfection, or ScariaInfection of a scaria) and the toxic
+    // buildup (ToxicUtility.DoPawnToxicDamage: the toxic fallout's weather, the tox gas, the polluted terrain).
+    private static bool IsBroughtByCommonWay(HediffDef disease) =>
+        disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection
+        || disease == RimWorld.HediffDefOf.ToxicBuildup;
 
     // Whether the body has one of the parts the disease falls on, as CanAddHediffToAnyPartOfDef looks through
     // pawn.def.race.body.AllParts.
