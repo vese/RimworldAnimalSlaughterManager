@@ -19,7 +19,7 @@ public sealed class HediffCondition : SpecialListCondition
     public HediffCondition(HediffConditionPreset preset)
     {
         has = preset.Has;
-        hediff = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Hediff, false);
+        hediff = preset.Hediff == null ? null : (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Hediff, false);
 
         // A disease is not this condition's hediff: its conditions are of their own class.
         if (hediff != null && HediffConditionKinds.GetKind(hediff) == HediffConditionKind.Disease)

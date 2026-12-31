@@ -346,7 +346,8 @@ Check("no skill given: [«trained partially», «trained partly or fully», «le
 Check("the alert counts what the window of the kind marks: [«trained partly or fully», «fully trained»] — one rule, the exhausting one", GetAlertCount(beetle, partOrFull, full), 1);
 Check("the alert counts what the window of the kind marks: [«not trained», «fully trained»] — two rules, the exhausting one and the redundant one", GetAlertCount(beetle, none, full), 2);
 
-// The notice of the row — what tells the player of the rules that never fire; here which text each level carries, by
+// The notice of the row — what tells the player of the rules that never fire or that hold for every animal of the
+// kind; here which text each level carries, by
 // a letter (ASM-0078): `-` no notice, `N` the kind can't be trained in any skill, `A` the rule holds for every
 // animal of the kind, `S` the kind can't be trained in this skill, `?` any other text. The notice stands on all four
 // levels and on «learned X»: «not trained» and «fully trained» take every animal of the kind and carry `A`; «trained

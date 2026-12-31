@@ -41,7 +41,7 @@ public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
     }
 
     // The genetic trait's deviation from the norm in norms, cut to the range of the signal. Of an inverted genetic trait
-    // (the wildness) the value is the one the mod itself counts by — 1 / max(значение, 0.1), as in its
+    // (the wildness) the value is the one the mod itself counts by — 1 / max(value, 0.1), as in its
     // MarketValueCalculator —, so a larger value of the record is the better one; the deviation is taken from that value
     // by the common rule.
     private static float GetDeviation(float value, bool inverted) =>

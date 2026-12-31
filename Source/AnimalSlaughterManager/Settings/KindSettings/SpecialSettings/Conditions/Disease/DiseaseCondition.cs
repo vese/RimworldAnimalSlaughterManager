@@ -18,7 +18,7 @@ public sealed class DiseaseCondition : SpecialListCondition
     public DiseaseCondition(DiseaseConditionPreset preset)
     {
         has = preset.Has;
-        disease = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Disease, false);
+        disease = preset.Disease == null ? null : (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Disease, false);
     }
 
     public override bool HasNullDef => disease == null;
