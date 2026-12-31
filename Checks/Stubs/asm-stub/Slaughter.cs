@@ -20,6 +20,10 @@ namespace Verse
     public class ThingWithComps : Thing
     {
         public List<ThingComp> comps = new();
+
+        // Vanilla's: every component of the thing, as the game's own — the mod walks it for a component of a
+        // foreign mod, which the typed lookup of TryGetComp never finds.
+        public List<ThingComp> AllComps => comps;
     }
 
     public abstract class ThingComp

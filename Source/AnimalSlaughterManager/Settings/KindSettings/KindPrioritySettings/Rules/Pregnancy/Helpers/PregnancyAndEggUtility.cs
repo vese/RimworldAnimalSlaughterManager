@@ -8,10 +8,14 @@ namespace ASM;
 /// <summary>
 /// RimWorld.PregnancyUtility with eggs: a "pregnant" animal for the slaughter engine is a mammal with the Pregnant
 /// hediff or an egg-layer carrying a fertilized egg. The vanilla one knows no eggs, hence this class beside it.
+/// The egg is asked of the animal's first egg carrier (IEggCarrier): the game's CompEggLayer, then the framework's
+/// CompExplodingEggLayer — a carrier of another mod is one more of them beside these two.
 /// </summary>
 public static class PregnancyAndEggUtility
 {
-    private static readonly FieldInfo? EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
+    // The game egg layer's progress field, looked up once. Internal: the game's carrier reads the forming egg
+    // through it, and a harness clears it by name to play an egg the mod cannot read.
+    internal static readonly FieldInfo? EggProgressField = typeof(CompEggLayer).GetField("eggProgress", BindingFlags.NonPublic | BindingFlags.Instance);
 
     // The egg progress fails for every pawn or for none; one report is enough — it names the map of the first animal.
     private static bool eggProgressReported;
@@ -33,7 +37,7 @@ public static class PregnancyAndEggUtility
             return true;
         }
 
-        return HasFertilizedEgg(p);
+        return GetEggCarrier(p)?.HasFertilizedEgg == true;
     }
 
     // Pregnancy "severity" for ordering the pregnant bucket: the Pregnant hediff severity, or for
@@ -47,45 +51,17 @@ public static class PregnancyAndEggUtility
             return preg.Severity;
         }
 
-        return HasFertilizedEgg(p) ? GetEggProgress(p) : 0f;
+        var carrier = GetEggCarrier(p);
+        return carrier != null && carrier.HasFertilizedEgg ? carrier.GetProgress() : 0f;
     }
 
-    // CompEggLayer keeps its fertilization count private; its public NextEggType answers by that
-    // count, so the egg about to be laid tells whether the layer carries a fertilized one.
-    private static bool HasFertilizedEgg(Pawn? p) =>
-        p?.TryGetComp<CompEggLayer>() is { } egg && egg.NextEggType() == egg.Props.eggFertilizedDef;
-
-    // The progress (0..1) of the egg the pawn's egg layer is forming. CompEggLayer.eggProgress is
-    // private — RimWorld exposes no public accessor for an in-progress egg — so it is read via
-    // reflection. Returns 0 for a pawn without an egg layer or when unavailable.
-    private static float GetEggProgress(Pawn? p)
-    {
-        var egg = p?.TryGetComp<CompEggLayer>();
-
-        if (egg == null)
-        {
-            return 0f;
-        }
-
-        if (EggProgressField == null)
-        {
-            ReportEggProgress(p, "CompEggLayer.eggProgress is not found");
-            return 0f;
-        }
-
-        try
-        {
-            return (float)EggProgressField.GetValue(egg)!;
-        }
-        catch (Exception ex)
-        {
-            ReportEggProgress(p, $"it could not be read: {ex}");
-            return 0f;
-        }
-    }
+    // The animal's first egg carrier: the game's egg layer, then the framework's component. A mod with its own
+    // egg layer adds a carrier beside these two, not branches in the two methods above.
+    private static IEggCarrier? GetEggCarrier(Pawn? p) =>
+        (IEggCarrier?)GameEggCarrier.GetCarrier(p) ?? FrameworkEggCarrier.GetCarrier(p);
 
     // One line for the whole session, with the animal's map: outside the maps the animal has none, and the line goes without it.
-    private static void ReportEggProgress(Pawn? p, string what)
+    internal static void ReportEggRead(Pawn? p, string line)
     {
         if (eggProgressReported)
         {
@@ -93,6 +69,6 @@ public static class PregnancyAndEggUtility
         }
 
         eggProgressReported = true;
-        LogHelper.Error(p?.Map, $"The progress of a forming egg reads as 0 — {what}; pregnant egg-layers keep no \"closest to birth first\" order.");
+        LogHelper.Error(p?.Map, line);
     }
 }
