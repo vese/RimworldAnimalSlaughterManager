@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M32>
+//   node mutate-conditions.js <worktree> <M1..M33>
 const fs = require('fs');
 const path = require('path');
 
@@ -73,10 +73,13 @@ const mutations = {
     // variant»).
     M31: [unconditional, ['public override bool HasVariant => false;', 'public override bool HasVariant => true;']],
     M32: [set, [/^ {12}LogHelper\.Message\(map, .*is left out .*\);\r?\n/m, '']],
+    // M33 breaks the flag that makes the condition without a trait the protection list's alone (condition-scope-check, the check
+    // of every source: «a marked source brings conditions»; special-conditions-check — the rule is kept at reading).
+    M33: [unconditional, ['public override bool IsProtectOnly => true;', 'public override bool IsProtectOnly => false;']],
 };
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-conditions.js <worktree> <M1..M32>');
+    console.error('usage: node mutate-conditions.js <worktree> <M1..M33>');
     process.exit(2);
 }
 

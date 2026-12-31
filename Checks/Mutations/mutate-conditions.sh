@@ -105,6 +105,7 @@ M29 $S/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
 M30 $S/Settings/KindSettings/KindSettings.cs
 M31 $S/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
 M32 $S/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
+M33 $S/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

@@ -100,6 +100,10 @@ var rescue = GenDefDatabase.Register(new TrainableDef { defName = "Rescue", labe
 // generates as Gender.None, so a sexed scope matches none of them.
 var sexedKind = GenDefDatabase.Register(new ThingDef { defName = "Cow", label = "cow", race = new RaceProperties { hasGenders = true } });
 var sexlessKind = GenDefDatabase.Register(new ThingDef { defName = "Lumen", label = "lumen", race = new RaceProperties { hasGenders = false } });
+// A kind whose animals can get pregnant by the game's rules (KindSexHelper.CanGetPregnant): sexes and one reproductive life
+// stage, as the kind special-conditions-check gets its pregnancy entry for. The two stand kinds have no life stages, so the
+// pregnancy source brings them nothing — a source is asked for this kind.
+var reproductiveKind = GenDefDatabase.Register(new ThingDef { defName = "Heifer", label = "heifer", race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = true } }] } });
 
 var pregnancy = new PregnancyCondition();
 var notPregnant = new PregnancyCondition { has = false };
@@ -186,18 +190,21 @@ var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOpti
 Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource");
 Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource", true);
 // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
-// must agree: the add menus filter by the mark, a list that is read — by the flag. Every entry's action is run, as the menu runs it.
+// must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
+// get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
+// list agrees with any mark, so the count is part of the check.
 foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
 {
     var brought = new List<SpecialListCondition>();
     var options = new List<FloatMenuOption>();
-    source.AddConditionOptions(options, sexedKind, brought.Add);
+    source.AddConditionOptions(options, reproductiveKind, brought.Add);
     foreach (var option in options)
     {
         option.action?.Invoke();
     }
     var marked = source is IProtectOnlyConditionSource;
-    Check($"menu | {source.GetType().Name}: {(marked ? "a marked source brings only conditions IsProtectOnly" : "a source without the mark brings no condition IsProtectOnly")}", brought.All(condition => condition.IsProtectOnly == marked), true);
+    var off = brought.Count(condition => condition.IsProtectOnly != marked);
+    Check($"menu | {source.GetType().Name}: {(marked ? "a marked source brings conditions" : "a source without the mark brings conditions")} ({brought.Count}), {(marked ? "all" : "none")} IsProtectOnly — {off} off", brought.Count > 0 && off == 0, true);
 }
 
 var samples = new (string Kind, SpecialListCondition Condition, string Text, string FileType)[]
