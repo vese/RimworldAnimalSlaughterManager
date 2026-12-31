@@ -12,6 +12,7 @@
 // rows of the choice of the source.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...] [-p:UnityStub=...]
 using System.Reflection;
+using System.Xml.Serialization;
 using UnityEngine;
 using System.Runtime.CompilerServices;
 using ASM;
@@ -321,6 +322,9 @@ RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
+// The rule of a foreign integration of the checks below: a protection rule of the harness's own, of a type the mod's
+// windows do not know.
+RuleConverters.Add<IV2SpecialRuleConverter>(new V2ForeignRuleConverter());
 
 ThingDef Kind(string name, bool hasGenders = true) => GenDefDatabase.Register(new ThingDef
 {
@@ -902,6 +906,58 @@ Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Last().buttonAAction?.Invok
 Find.WindowStack.Windows.Clear();
 Check($"{SourceRule}: загрузка пустого списка защиты — правила выбранного вида без правил этого списка применяются: список защиты обнулен, сообщение «Пресет загружен»",
     (protect.Count, string.Join("|", Messages.Shown)), (0, "ASM.PresetLoaded"));
+
+// The default choice stands on a row with rules: the target's own bucket empty while the kind holds rules in another
+// one — the kind's first bucket with rules stands on, so a load without a look does not clear the target's list.
+var onlyFemale = SourceFile("OnlyFemale", PresetScope.Kind, KindText(Slice("Cow", Rules((RuleBucket.AdultFemale, 2)))));
+Open(maleBrowser);
+var onlyFemaleChoice = ChoiceOf(PressLoad(maleBrowser, onlyFemale));
+Check($"{SourceRule}: своя корзина окна пуста, у вида правила в другой корзине — включена первая непустая корзина вида, не пустая своя; источник — AdultFemale",
+    (onlyFemaleChoice?.Chosen?.Label.ToString(), onlyFemaleChoice is null ? "" : Source(onlyFemaleChoice)), (femaleTitle.ToString(), "Cow|AdultFemale"));
+Find.WindowStack.Windows.Clear();
+
+// A preset whose only rules are in a bucket of a kind with another set of buckets (a kind without sexes — two buckets
+// instead of four): the gate asks it in the window of the opposite kind — the question with the rows is open, the
+// kind's own buckets stand under its name, the first kind with rules stands on by default, and the load takes it.
+var sexlessOnly = SourceFile("SexlessOnly", PresetScope.All, AllText(Slice("Hen"), Slice("Lumen", Rules((RuleBucket.AdultSexless, 3)))));
+Messages.Shown.Clear();
+Open(maleBrowser);
+var sexlessOnlyQuestion = PressLoad(maleBrowser, sexlessOnly);
+var sexlessOnlyChoice = ChoiceOf(sexlessOnlyQuestion);
+Check($"{SourceRule}: All, где правила только у вида без полов (в его собственной корзине) — окно списка вида с полами спрашивает его списком: строка вида без полов с его собственными корзинами под именем, включён первый непустой источник списка (его корзина), а не пустая строка вида с полами",
+    (sexlessOnlyQuestion is Dialog_ConfirmPresetLoad, sexlessOnlyChoice?.Kinds.Count ?? -1, List(sexlessOnlyChoice), sexlessOnlyChoice is null ? "" : Source(sexlessOnlyChoice)),
+    (true, 2, $"-{Count(hen.LabelCap, 0)}|{HenBuckets("")}|-{Count(lumen.LabelCap, 1)}|{LumenBuckets("", "*")}", "Lumen|AdultSexless"));
+sexlessOnlyQuestion.buttonAAction?.Invoke();
+sexlessOnlyQuestion.Close();
+Check($"{SourceRule}: подтверждение — в корзину окна приходят правила собственной корзины вида без полов (3), сообщение «Пресет загружен»",
+    (cowSettings.prioritySettings.Get(RuleBucket.AdultMale).Count, string.Join("|", Messages.Shown)), (3, "ASM.PresetLoaded"));
+Find.WindowStack.Windows.Clear();
+
+// A rule of a foreign integration in the protection list of a preset: the question shows it under the kind's name by
+// the name of its type — the window cannot read the rule's condition —, not muted while it works for the kind's
+// animals; it loads with the kind's list.
+var foreign = SourceFile("Foreign", PresetScope.All, AllText(new KindPreset
+{
+    AnimalDefName = "Hen",
+    Preferences = new PreferenceSettingsPreset { FemalePref = SlaughterPreference.OldestFirst },
+    Priorities = new PrioritySettingsPreset(),
+    ProtectRules = [new ForeignRulePreset()]
+}));
+Messages.Shown.Clear();
+Open(protectBrowser);
+var foreignQuestion = PressLoad(protectBrowser, foreign);
+var foreignChoice = ChoiceOf(foreignQuestion);
+Check($"{SourceRule}: правило чужой интеграции в списке пресета — строка под именем вида по имени типа правила (не потеряна и не помечена пустым списком), работающее для животных вида — обычным цветом; строка вида с правилами сворачивается",
+    (foreignQuestion is Dialog_ConfirmPresetLoad, foreignChoice?.Kinds.Count ?? -1, foreignChoice?.Kinds.Single().Label.ToString(), foreignChoice?.Kinds.Single().IsFoldable ?? false,
+        foreignChoice?.Kinds.Single().Rows.Single().Label.ToString(), foreignChoice?.Kinds.Single().Rows.Single().IsMuted ?? false),
+    (true, 1, hen.LabelCap.ToString(), true, "ForeignRule", false));
+foreignChoice!.Select(foreignChoice.Kinds[0]);
+foreignQuestion.buttonAAction?.Invoke();
+foreignQuestion.Close();
+Check($"{SourceRule}: подтверждение — правило чужой интеграции в списке защиты вида (1 правило), сообщение «Пресет загружен»",
+    (protect.Count, protect.ToPreset().Rules.Single().GetType().Name, string.Join("|", Messages.Shown)), (1, "ForeignRulePreset", "ASM.PresetLoaded"));
+Find.WindowStack.Windows.Clear();
+
 // The root of the preset folders: where the stand-in's Application takes one, the folder checks run; where the property is
 // read-only (the game's own UnityStubs.dll), they are skipped with a line.
 var setRoot = typeof(UnityEngine.Application).GetProperty("persistentDataPath")?.SetMethod;
@@ -1028,4 +1084,42 @@ sealed class CountingBrowser : Dialog_PresetBrowser
         scope = scope,
         bucket = bucket
     };
+}
+
+/// <summary>A protection rule of a foreign integration, as an integration would bring it into the lists: a type of its
+/// own that is not a ConditionSpecialRule — the mod's windows do not know its condition and show it by the name of the
+/// type. The stub of the checks of the rule «Выбор источника загрузки».</summary>
+public sealed class ForeignRule : IProtectRule
+{
+    public bool HasNullDef => false;
+
+    public bool Matches(Pawn? pawn) => false;
+
+    public bool WorksForKind(ThingDef? animalDef) => true;
+
+    public ISpecialRule Copy() => new ForeignRule();
+
+    public BaseSpecialRulePreset ToPreset() => new ForeignRulePreset();
+
+    public List<Pawn> SelectProtected(List<Pawn> kindPawns) => [];
+}
+
+/// <summary>The preset model of the stub rule above.</summary>
+public sealed class ForeignRulePreset : BaseProtectRulePreset
+{
+    public override IProtectRule ToProtectRule() => new ForeignRule();
+}
+
+/// <summary>The frozen file model of the stub rule above.</summary>
+[XmlType("ForeignProtect")]
+public sealed class V2ForeignRulePreset : V2SpecialRulePreset
+{
+}
+
+/// <summary>The version-2 conversion of the stub rule above: the file model carries nothing — the rule is its type.</summary>
+public sealed class V2ForeignRuleConverter : V2SpecialRuleConverter<ForeignRulePreset, V2ForeignRulePreset>
+{
+    protected override V2ForeignRulePreset ToFileModel(ForeignRulePreset dto) => new();
+
+    protected override ForeignRulePreset ToDto(V2ForeignRulePreset file) => new();
 }
