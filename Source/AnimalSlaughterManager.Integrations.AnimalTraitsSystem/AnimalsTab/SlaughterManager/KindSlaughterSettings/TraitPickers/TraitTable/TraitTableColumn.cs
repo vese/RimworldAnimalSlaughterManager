@@ -32,13 +32,13 @@ public sealed class TraitTableColumn
         Cap = cap;
     }
 
-    public static TraitTableColumn Name() => new(TraitTableColumnKind.Name, NameWidth, ATSKeys.Trait.Translate(), "name");
+    public static TraitTableColumn Name() => new(TraitTableColumnKind.Name, NameWidth, ATSKeys.Trait.Translate(), "name"); // naming-check: ok имя существующее, менялся только класс ключа перевода
 
-    public static TraitTableColumn Type() => new(TraitTableColumnKind.Type, TypeWidth, ATSKeys.TypeCol.Translate(), "type");
+    public static TraitTableColumn Type() => new(TraitTableColumnKind.Type, TypeWidth, ATSKeys.TypeCol.Translate(), "type"); // naming-check: ok имя существующее, менялся только класс ключа перевода
 
-    public static TraitTableColumn Inheritability() => new(TraitTableColumnKind.Inheritability, InheritabilityWidth, ATSKeys.InheritabilityCol.Translate(), "inheritability");
+    public static TraitTableColumn Inheritability() => new(TraitTableColumnKind.Inheritability, InheritabilityWidth, ATSKeys.InheritabilityCol.Translate(), "inheritability"); // naming-check: ok имя существующее, менялся только класс ключа перевода
 
-    public static TraitTableColumn Applicability() => new(TraitTableColumnKind.Applicability, ApplicabilityWidth, ATSKeys.ApplicabilityCol.Translate(), "applicability");
+    public static TraitTableColumn Applicability() => new(TraitTableColumnKind.Applicability, ApplicabilityWidth, ATSKeys.ApplicabilityCol.Translate(), "applicability"); // naming-check: ok имя существующее, менялся только класс ключа перевода
 
     public static TraitTableColumn ForStat(StatDef stat) => new(TraitTableColumnKind.Stat, ModifierWidth, stat.LabelCap, stat.defName, stat);
 
