@@ -85,7 +85,7 @@ string GetSetLine(ThingDef kind, Func<TraitType, TraitInheritability, bool, stri
             foreach (var has in new[] { true, false })
             {
                 var text = notice(type, inheritability, has);
-                line.Append(text == null ? '-' : text == ASMKeys.TraitSetNotApplicableTip ? 'N' : text == SetCoversAll ? 'A' : '?');
+                line.Append(text == null ? '-' : text == ATSKeys.TraitSetNotApplicableTip ? 'N' : text == SetCoversAll ? 'A' : '?');
             }
         }
     }
@@ -112,29 +112,29 @@ Check("a kind ATS excludes from every trait: all nine sets are empty, «with» N
 Check("no kind — no icon", GetConditionSetLine(null!), "-- -- -- -- -- -- -- -- --");
 
 Console.WriteLine("one trait: the rule of the priority lists and the condition of the special lists");
-Check("«with» a trait the kind is never given: the trait's notice", new TraitPriorityRule { trait = leader }.GetKindWarning(cow), ASMKeys.TraitNotApplicableTip);
+Check("«with» a trait the kind is never given: the trait's notice", new TraitPriorityRule { trait = leader }.GetKindWarning(cow), ATSKeys.TraitNotApplicableTip);
 Check("«without» it: the rule holds for every animal of the kind", new TraitPriorityRule { trait = leader, has = false }.GetKindWarning(cow), TraitCoversAll);
 Check("a kind ATS gives the trait to: no icon, «with» and «without»",
     YesNo(new TraitPriorityRule { trait = leader }.GetKindWarning(muffalo) == null, new TraitPriorityRule { trait = leader, has = false }.GetKindWarning(muffalo) == null), "True/True");
 Check("a trait without a limit: no icon for any kind, «with» and «without»",
     YesNo(new TraitPriorityRule { trait = plain }.GetKindWarning(cow) == null, new TraitPriorityRule { trait = plain, has = false }.GetKindWarning(cow) == null,
-        new TraitPriorityRule { trait = plain }.GetKindWarning(noTraits) == ASMKeys.TraitNotApplicableTip,
+        new TraitPriorityRule { trait = plain }.GetKindWarning(noTraits) == ATSKeys.TraitNotApplicableTip,
         new TraitPriorityRule { trait = plain, has = false }.GetKindWarning(noTraits) == TraitCoversAll),
     "True/True/True/True");
 Check("a lost trait and no kind: no icon, «with» and «without»",
     YesNo(new TraitPriorityRule().GetKindWarning(cow) == null, new TraitPriorityRule { has = false }.GetKindWarning(cow) == null,
         new TraitPriorityRule { trait = leader }.GetKindWarning(null!) == null, new TraitPriorityRule { trait = leader, has = false }.GetKindWarning(null!) == null),
     "True/True/True/True");
-Check("the condition «with» the trait: the trait's notice", new TraitCondition { trait = leader }.GetKindWarning(cow), ASMKeys.TraitNotApplicableTip);
+Check("the condition «with» the trait: the trait's notice", new TraitCondition { trait = leader }.GetKindWarning(cow), ATSKeys.TraitNotApplicableTip);
 Check("the condition «without» it: the rule holds for every animal of the kind", new TraitCondition { trait = leader, has = false }.GetKindWarning(cow), TraitCoversAll);
 Check("a kind ATS gives the trait to: no icon, either variant",
     YesNo(new TraitCondition { trait = leader }.GetKindWarning(muffalo) == null, new TraitCondition { trait = leader, has = false }.GetKindWarning(muffalo) == null), "True/True");
 Check("the special rule passes on the notice of its condition, either variant",
-    YesNo(new ConditionCullRule { condition = new TraitCondition { trait = leader } }.GetKindWarning(cow) == ASMKeys.TraitNotApplicableTip,
+    YesNo(new ConditionCullRule { condition = new TraitCondition { trait = leader } }.GetKindWarning(cow) == ATSKeys.TraitNotApplicableTip,
         new ConditionCullRule { condition = new TraitCondition { trait = leader, has = false } }.GetKindWarning(cow) == TraitCoversAll), "True/True");
 
 Console.WriteLine("the table of the trait picker keeps its own text");
-Check("the table's notice is the trait's", TraitDisplay.NotApplicableTip, ASMKeys.TraitNotApplicableTip);
+Check("the table's notice is the trait's", TraitDisplay.NotApplicableTip, ATSKeys.TraitNotApplicableTip);
 // The property is the change's own: on the build before it there is none, and the check is red.
 var coversAllTip = typeof(TraitDisplay).GetProperty("CoversAllTip", BindingFlags.Public | BindingFlags.Static);
 Check("the rule's «holds for every animal» notice is the change's own text", coversAllTip?.GetValue(null), TraitCoversAll);

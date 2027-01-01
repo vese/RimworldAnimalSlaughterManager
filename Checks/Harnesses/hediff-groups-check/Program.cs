@@ -214,7 +214,7 @@ string HediffOptions = string.Join(", ", ASMKeys.CondAddDisease, AnyDiseaseName,
     AnyInjuryName, AnyLastingInjuryName, ASMKeys.CondAddImplant,
     AnyImplantName, ASMKeys.CondAddEffect);
 string OthersBefore = $"{PregnancyName}, {BondName}, ";
-string OthersAfter = $", {ASMKeys.CondAddTraining}, {ASMKeys.CondTrainingLevel}, {ASMKeys.CondAddTrait}, {AnyTraitName}";
+string OthersAfter = $", {ASMKeys.CondAddTraining}, {ASMKeys.CondTrainingLevel}, {ATSKeys.CondAddTrait}, {AnyTraitName}";
 
 Console.WriteLine("the add menu");
 var menu = OpenMenu(false);
@@ -252,7 +252,7 @@ var general = new[]
     ("any injury", ASMKeys.CondInjuryAnyHas, ASMKeys.CondInjuryAnyMissing, AnyInjuryName),
     ("any lasting injury", ASMKeys.CondInjuryLastingHas, ASMKeys.CondInjuryLastingMissing, AnyLastingInjuryName),
     ("any implant", ASMKeys.CondImplantAnyHas, ASMKeys.CondImplantAnyMissing, AnyImplantName),
-    ("any trait", ASMKeys.CondTraitHas, ASMKeys.CondTraitMissing, AnyTraitName)
+    ("any trait", ATSKeys.CondTraitHas, ATSKeys.CondTraitMissing, AnyTraitName)
 };
 
 foreach (var (rule, hasKey, missingKey, nameKey) in general)
@@ -647,7 +647,7 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
     Check($"the {name} list's menu holds every condition source's options, the condition without a trait first on protection, the hediff ones after the diseases", Labels(options),
         (specialList == SpecialListKind.Protect ? ASMKeys.CondGeneralUnconditional + ", " : "") + OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
-        + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
+        + ", " + ATSKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
 
     Click(options, AnyInjuryName);
     Check($"«injured» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),

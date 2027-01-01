@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ASM.Trait>Trait</ASM.Trait>
+  <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
+  <ASM.CondHasTrait>Has trait: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>No trait: {0}</ASM.CondNoTrait>
+  <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
+  <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
+  <ASM.CondNegativeHas>With negative trait</ASM.CondNegativeHas>
+  <ASM.CondNegativeMissing>Without negative traits</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>With any trait</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Without any traits</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>With inheritable trait</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Without inheritable traits</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>With non-inheritable trait</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Without non-inheritable traits</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>With inheritable positive trait</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Without inheritable positive traits</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>With non-inheritable positive trait</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Without non-inheritable positive traits</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>With inheritable negative trait</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Without inheritable negative traits</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>With non-inheritable negative trait</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Without non-inheritable negative traits</ASM.CondNonInheritableNegativeMissing>
+  <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
+  <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
+  <ASM.Good>Good</ASM.Good>
+  <ASM.Bad>Bad</ASM.Bad>
+  <ASM.TypeCol>Type</ASM.TypeCol>
+  <ASM.InheritabilityCol>Inheritance</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Inheritable</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Not inheritable</ASM.TraitNotInheritable>
+  <ASM.ApplicabilityCol>Applicability</ASM.ApplicabilityCol>
+  <ASM.TraitApplicable>Applies</ASM.TraitApplicable>
+  <ASM.TraitNotApplicable>Doesn't apply</ASM.TraitNotApplicable>
+  <ASM.TraitNotApplicableTip>This trait does not occur among animals of this kind: it is limited to other kinds or excluded for this one in the ATS settings.</ASM.TraitNotApplicableTip>
+  <ASM.TraitCoversAllTip>This trait does not occur among animals of this kind: the rule holds for every animal of this kind.</ASM.TraitCoversAllTip>
+  <ASM.TraitSetNotApplicableTip>Animals of this kind carry no trait of this set.</ASM.TraitSetNotApplicableTip>
+  <ASM.TraitSetCoversAllTip>Animals of this kind carry no trait of this set: the rule holds for every animal of this kind.</ASM.TraitSetCoversAllTip>
+  <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
+  <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
+  <ASM.SortBy>Sort by this column</ASM.SortBy>
+  <ASM.HideColumn>Hide column</ASM.HideColumn>
+  <ASM.ResetColumns>Reset column settings</ASM.ResetColumns>
+</LanguageData>

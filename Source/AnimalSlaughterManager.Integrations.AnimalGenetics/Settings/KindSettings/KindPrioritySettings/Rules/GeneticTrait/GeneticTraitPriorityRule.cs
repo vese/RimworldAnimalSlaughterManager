@@ -38,7 +38,7 @@ public class GeneticTraitPriorityRule : BasePriorityRule
     public override bool HasNullDef => geneticTrait == null;
 
     public override string Label =>
-        (above ? ASMKeys.CondGeneticTraitAbove : ASMKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
+        (above ? AGKeys.CondGeneticTraitAbove : AGKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
 
     public override BasePriorityRule Clone() => new GeneticTraitPriorityRule { above = above, threshold = threshold, geneticTrait = geneticTrait };
 
@@ -92,7 +92,7 @@ public class GeneticTraitPriorityRule : BasePriorityRule
 
         if (AgApi.IsYieldGeneticTrait(geneticTrait) && animalDef != null && !AgApi.IsGatherable(animalDef))
         {
-            return ASMKeys.GeneticTraitRuleNotGatherable.Translate();
+            return AGKeys.GeneticTraitRuleNotGatherable.Translate();
         }
 
         if (AgApi.IsGeneticTraitTracked(geneticTrait))
@@ -100,7 +100,7 @@ public class GeneticTraitPriorityRule : BasePriorityRule
             return null;
         }
 
-        return AgApi.IsActive ? ASMKeys.GeneticTraitRuleUntracked.Translate() : ASMKeys.GeneticTraitRuleNeedsAg.Translate();
+        return AgApi.IsActive ? AGKeys.GeneticTraitRuleUntracked.Translate() : AGKeys.GeneticTraitRuleNeedsAg.Translate();
     }
 
     // The yield genetic trait is given to gatherable animals alone; such a rule is neither offered to the other kinds
@@ -112,7 +112,7 @@ public class GeneticTraitPriorityRule : BasePriorityRule
 
     public override void DrawRowField(Rect rect)
     {
-        TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
+        TooltipHandler.TipRegion(rect, AGKeys.GeneticTraitThresholdTip.Translate());
         ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent));
     }
 

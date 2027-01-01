@@ -14,7 +14,7 @@ public sealed class GeneticTraitSpecialRulesSource : ISpecialRulesSource
 {
     public bool Available => AgApi.IsActive;
 
-    public TaggedString MissingModNotice => ASMKeys.AGNotDetected.Translate();
+    public TaggedString MissingModNotice => AGKeys.AGNotDetected.Translate();
 
     public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width) => 0f;
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ASM.Trait>Черта</ASM.Trait>
+  <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
+  <ASM.CondHasTrait>Есть черта: {0}</ASM.CondHasTrait>
+  <ASM.CondNoTrait>Нет черты: {0}</ASM.CondNoTrait>
+  <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
+  <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
+  <ASM.CondNegativeHas>С отрицательной чертой</ASM.CondNegativeHas>
+  <ASM.CondNegativeMissing>Без отрицательных черт</ASM.CondNegativeMissing>
+  <ASM.CondTraitHas>С любой чертой</ASM.CondTraitHas>
+  <ASM.CondTraitMissing>Без черт</ASM.CondTraitMissing>
+  <ASM.CondInheritableTraitHas>С наследуемой чертой</ASM.CondInheritableTraitHas>
+  <ASM.CondInheritableTraitMissing>Без наследуемых черт</ASM.CondInheritableTraitMissing>
+  <ASM.CondNonInheritableTraitHas>С ненаследуемой чертой</ASM.CondNonInheritableTraitHas>
+  <ASM.CondNonInheritableTraitMissing>Без ненаследуемых черт</ASM.CondNonInheritableTraitMissing>
+  <ASM.CondInheritablePositiveHas>С наследуемой положительной чертой</ASM.CondInheritablePositiveHas>
+  <ASM.CondInheritablePositiveMissing>Без наследуемых положительных черт</ASM.CondInheritablePositiveMissing>
+  <ASM.CondNonInheritablePositiveHas>С ненаследуемой положительной чертой</ASM.CondNonInheritablePositiveHas>
+  <ASM.CondNonInheritablePositiveMissing>Без ненаследуемых положительных черт</ASM.CondNonInheritablePositiveMissing>
+  <ASM.CondInheritableNegativeHas>С наследуемой отрицательной чертой</ASM.CondInheritableNegativeHas>
+  <ASM.CondInheritableNegativeMissing>Без наследуемых отрицательных черт</ASM.CondInheritableNegativeMissing>
+  <ASM.CondNonInheritableNegativeHas>С ненаследуемой отрицательной чертой</ASM.CondNonInheritableNegativeHas>
+  <ASM.CondNonInheritableNegativeMissing>Без ненаследуемых отрицательных черт</ASM.CondNonInheritableNegativeMissing>
+  <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
+  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
+  <ASM.Good>Хорошая</ASM.Good>
+  <ASM.Bad>Плохая</ASM.Bad>
+  <ASM.TypeCol>Тип</ASM.TypeCol>
+  <ASM.InheritabilityCol>Наследуемость</ASM.InheritabilityCol>
+  <ASM.TraitInheritable>Наследуется</ASM.TraitInheritable>
+  <ASM.TraitNotInheritable>Не наследуется</ASM.TraitNotInheritable>
+  <ASM.ApplicabilityCol>Применимость</ASM.ApplicabilityCol>
+  <ASM.TraitApplicable>Применима</ASM.TraitApplicable>
+  <ASM.TraitNotApplicable>Не применима</ASM.TraitNotApplicable>
+  <ASM.TraitNotApplicableTip>Эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS.</ASM.TraitNotApplicableTip>
+  <ASM.TraitCoversAllTip>Эта черта не встречается у животных этого вида: правило выполняется у каждого животного этого вида.</ASM.TraitCoversAllTip>
+  <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
+  <ASM.TraitSetCoversAllTip>У животных этого вида не бывает ни одной черты из этого набора: правило выполняется у каждого животного этого вида.</ASM.TraitSetCoversAllTip>
+  <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
+  <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
+  <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
+  <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
+  <ASM.ResetColumns>Сброс настроек колонок</ASM.ResetColumns>
+</LanguageData>

@@ -191,7 +191,7 @@ var catReason = Pawn_TrainingTracker.CanAssignToTrain(obedience, cat, out _).Rea
 var terrierReason = Pawn_TrainingTracker.CanAssignToTrain(rescue, terrier, out _).Reason;
 Check("the notice is the skill's own text with the game's reason, apart from a trait's", YesNo(
     new TrainingPriorityRule { trainable = obedience }.GetKindWarning(cat) == $"{tip}: {catReason}",
-    new TrainingPriorityRule { trainable = obedience }.GetKindWarning(cat) == ASMKeys.TraitNotApplicableTip), "True/False");
+    new TrainingPriorityRule { trainable = obedience }.GetKindWarning(cat) == ATSKeys.TraitNotApplicableTip), "True/False");
 Check("the notice names the game's reason: not smart enough and too small, trained and not trained alike", YesNo(
     new TrainingPriorityRule { trainable = obedience }.GetKindWarning(cat) == $"{tip}: {catReason}",
     new TrainingPriorityRule { trainable = obedience, has = false }.GetKindWarning(cat) == $"{tip}: {catReason}",
@@ -348,8 +348,10 @@ if (appliesToAnimalMethod is not null)
         LevelLine("Russian") + " | " + LevelLine("English"), "Обучено частично, но не полностью | Trained partially, but not fully");
 
     // The option that adds the rule is named by the common name of what the rule checks — the release's text of its key,
-    // left as it is: no level is named in it (ASM-0027, round 4); its text is read the same way.
-    string GetOptionLine(string language, string key = "ASM.CondTrainingLevel") => XDocument.Load(Path.Combine(Meta("AsmDir"), "..", "..", "Languages", language, "Keyed", "ASM.xml")).Descendants(key).Single().Value;
+    // left as it is: no level is named in it (ASM-0027, round 4); its text is read the same way. A key lives in the file of its
+    // reader (ASM-0115): the mod's ASM.xml or an integration's file — every file of the language's folder is read, as the game does.
+    string GetOptionLine(string language, string key = "ASM.CondTrainingLevel") => Directory.GetFiles(Path.Combine(Meta("AsmDir"), "..", "..", "Languages", language, "Keyed"))
+        .Where(file => file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)).Select(XDocument.Load).SelectMany(document => document.Descendants(key)).Single().Value;
     Check("the option of the training-level rule is named by its common name in both languages, no level named in it — the spec rule «Названия пунктов общих правил»",
         GetOptionLine("Russian") + " | " + GetOptionLine("English"), "Уровень обучения | Training level");
 
@@ -378,7 +380,7 @@ foreach (var kind in kinds)
 
 Check("the condition's notice is the skill's own text with the game's reason, apart from a trait's", YesNo(
     new TrainingCondition { trainable = obedience }.GetKindWarning(cat) == $"{tip}: {catReason}",
-    new TrainingCondition { trainable = obedience }.GetKindWarning(cat) == ASMKeys.TraitNotApplicableTip), "True/False");
+    new TrainingCondition { trainable = obedience }.GetKindWarning(cat) == ATSKeys.TraitNotApplicableTip), "True/False");
 Check("a lost skill carries no notice", new TrainingCondition().GetKindWarning(dog), null);
 Check("no kind — no notice", new TrainingCondition { trainable = rescue }.GetKindWarning(null!), null);
 Check("the condition's notice names the game's reason: not smart enough and too small, learned and not learned alike", YesNo(

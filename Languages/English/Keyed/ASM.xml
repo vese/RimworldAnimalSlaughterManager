@@ -17,14 +17,12 @@
   <ASM.YoungestFirst>Youngest first</ASM.YoungestFirst>
   <ASM.KeepTraits>Protect from slaughter</ASM.KeepTraits>
   <ASM.KeepTraitsHelp>Protect from auto-slaughter the animals the rules of this list pick. Protected animals still count towards the herd limits. Stronger than force slaughter.</ASM.KeepTraitsHelp>
-  <ASM.Trait>Trait</ASM.Trait>
   <ASM.Keep>Keep</ASM.Keep>
   <ASM.KeepCountTip>How many animals this rule keeps; 0 — it keeps none</ASM.KeepCountTip>
   <ASM.AgeScope>Age</ASM.AgeScope>
   <ASM.AgeBoth>Any</ASM.AgeBoth>
   <ASM.AgeAdult>Adult</ASM.AgeAdult>
   <ASM.AgeYoung>Young</ASM.AgeYoung>
-  <ASM.ATSNotDetected>Animal Traits System not detected — trait rules are unavailable.</ASM.ATSNotDetected>
   <ASM.Manage>Slaughter manager</ASM.Manage>
   <ASM.ManageDesc>A window with every animal kind of the map: how many animals in which groups, the auto-slaughter limits, the pregnant and bonded ones, who is protected from slaughter. A kind's settings and the presets open from here.</ASM.ManageDesc>
   <ASM.SexlessKindTip>Animals of this kind have no sex. Adults and young are counted and limited in the "Female adult" and "Female young" columns; the kind's own rule lists and age order live in its "Adults" and "Young" groups. The kind's limits always apply: once one of them is set, the mod builds the slaughter list.</ASM.SexlessKindTip>
@@ -81,8 +79,6 @@
   <ASM.CondImplantAnyMissing>Without implants</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Has: {0}</ASM.CondHas>
   <ASM.CondMissing>Missing: {0}</ASM.CondMissing>
-  <ASM.CondHasTrait>Has trait: {0}</ASM.CondHasTrait>
-  <ASM.CondNoTrait>No trait: {0}</ASM.CondNoTrait>
   <ASM.CondHasDisease>Has disease: {0}</ASM.CondHasDisease>
   <ASM.CondNoDisease>No disease: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
@@ -94,24 +90,6 @@
   <ASM.CondTrainingPartialOrFull>Trained, partially or fully</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Training level</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Fully trained</ASM.CondTrainingFull>
-  <ASM.CondPositiveHas>With positive trait</ASM.CondPositiveHas>
-  <ASM.CondPositiveMissing>Without positive traits</ASM.CondPositiveMissing>
-  <ASM.CondNegativeHas>With negative trait</ASM.CondNegativeHas>
-  <ASM.CondNegativeMissing>Without negative traits</ASM.CondNegativeMissing>
-  <ASM.CondTraitHas>With any trait</ASM.CondTraitHas>
-  <ASM.CondTraitMissing>Without any traits</ASM.CondTraitMissing>
-  <ASM.CondInheritableTraitHas>With inheritable trait</ASM.CondInheritableTraitHas>
-  <ASM.CondInheritableTraitMissing>Without inheritable traits</ASM.CondInheritableTraitMissing>
-  <ASM.CondNonInheritableTraitHas>With non-inheritable trait</ASM.CondNonInheritableTraitHas>
-  <ASM.CondNonInheritableTraitMissing>Without non-inheritable traits</ASM.CondNonInheritableTraitMissing>
-  <ASM.CondInheritablePositiveHas>With inheritable positive trait</ASM.CondInheritablePositiveHas>
-  <ASM.CondInheritablePositiveMissing>Without inheritable positive traits</ASM.CondInheritablePositiveMissing>
-  <ASM.CondNonInheritablePositiveHas>With non-inheritable positive trait</ASM.CondNonInheritablePositiveHas>
-  <ASM.CondNonInheritablePositiveMissing>Without non-inheritable positive traits</ASM.CondNonInheritablePositiveMissing>
-  <ASM.CondInheritableNegativeHas>With inheritable negative trait</ASM.CondInheritableNegativeHas>
-  <ASM.CondInheritableNegativeMissing>Without inheritable negative traits</ASM.CondInheritableNegativeMissing>
-  <ASM.CondNonInheritableNegativeHas>With non-inheritable negative trait</ASM.CondNonInheritableNegativeHas>
-  <ASM.CondNonInheritableNegativeMissing>Without non-inheritable negative traits</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Add condition</ASM.AddCondition>
   <ASM.AddSpecialRule>Add rule</ASM.AddSpecialRule>
   <ASM.CopyConditions>Copy</ASM.CopyConditions>
@@ -122,16 +100,6 @@
   <ASM.CondToggleTip>Click to switch the condition's variant</ASM.CondToggleTip>
   <ASM.Condition>Condition</ASM.Condition>
   <ASM.ReplaceCondition>Replace condition</ASM.ReplaceCondition>
-  <ASM.CondAddTrait>Trait...</ASM.CondAddTrait>
-  <ASM.CondAddGeneticTrait>Genetic trait...</ASM.CondAddGeneticTrait>
-  <ASM.CondGeneticTraitBelow>{0} below {1} %</ASM.CondGeneticTraitBelow>
-  <ASM.CondGeneticTraitAbove>{0} above {1} %</ASM.CondGeneticTraitAbove>
-  <ASM.GeneticTraitThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneticTraitThresholdTip>
-  <ASM.GeneticTraitRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneticTraitRuleNeedsAg>
-  <ASM.GeneticTraitRuleUntracked>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneticTraitRuleUntracked>
-  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics gives this genetic trait to gatherable animals alone — milk, wool, eggs</ASM.GeneticTraitRuleNotGatherable>
-  <ASM.GeneticTraitConditionNeedsAg>The condition needs the Animal Genetics mod to be active</ASM.GeneticTraitConditionNeedsAg>
-  <ASM.AGNotDetected>Animal Genetics not detected — genetic trait conditions are unavailable.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: condition list issues — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Duplicate of rule {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Redundant rule: every animal it could pick is already taken by rules {0}</ASM.ValidationRedundant>
@@ -148,13 +116,13 @@
   <ASM.SettingConfirmGlobalChange>Warn before changing the general settings</ASM.SettingConfirmGlobalChange>
   <ASM.SettingConfirmGlobalChangeDesc>The "General" tab of a kind's settings window. A change of the age-based slaughter order there reaches every kind that follows the general settings, so the mod asks first. Untick to change without the warning; the warning's own "Don't show this again" box unticks this one.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingShowImpossibleItems>Show impossible items</ASM.SettingShowImpossibleItems>
-  <ASM.SettingShowImpossibleItemsDesc>Menu items and trait table rows that animals of this kind cannot have: in the "Training..." submenu, the skills the game does not train this kind in (gray there); in the trait table, the traits Animal Traits System does not give it. Untick to keep both to what suits the kind. The notices on the rules and conditions already in the lists stay.</ASM.SettingShowImpossibleItemsDesc>
+  <ASM.SettingShowImpossibleItemsDesc>Menu items and trait table rows that animals of this kind cannot have: in the "Training..." submenu, the skills the game does not train this kind in (gray there); in the trait table, the traits this kind can never have. Untick to keep both to what suits the kind. The notices on the rules and conditions already in the lists stay.</ASM.SettingShowImpossibleItemsDesc>
   <ASM.SettingShowRuleProblemsAlert>Show the slaughter priority conflicts alert</ASM.SettingShowRuleProblemsAlert>
   <ASM.SettingShowRuleProblemsAlertDesc>The alert at the edge of the screen when a kind has duplicates or contradictions in its rule lists; clicking it opens the settings of a kind with problems. Untick to hide the alert; the message on closing a kind's settings window stays either way. On by default.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Verbose logging</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Log how the animals for slaughter are chosen — limits, buckets, who is culled and who is deferred — each time the list is rebuilt with at least one animal picked. Off by default.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Use signals when building the slaughter list</ASM.SettingUseSlaughterSignals>
-  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. Traits need Animal Traits System; with Animal Genetics on, its genetic traits count too. On by default.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingUseSlaughterSignalsDesc>Animals the priority rules and the next rules they match rank equal are ordered by their signal: the smaller signal is culled first, then the sick ones. Untick to go from the rules straight to the age. An animal's signal comes from its traits. On by default.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>
   <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself.</ASM.SettingGravshipSettingsDesc>
   <ASM.GravshipSettingsStay>Stay with each map</ASM.GravshipSettingsStay>
@@ -171,7 +139,6 @@
   <ASM.CondGeneralAnyInjury>Healing injuries</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Lasting injuries</ASM.CondGeneralAnyLastingInjury>
   <ASM.CondGeneralAnyImplant>Implants</ASM.CondGeneralAnyImplant>
-  <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
   <ASM.CondGeneralUnconditional>No condition</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
@@ -191,30 +158,12 @@
   <ASM.TabExceptions>Special rules</ASM.TabExceptions>
   <ASM.ForceCullTraits>Force slaughter</ASM.ForceCullTraits>
   <ASM.ForceCullTraitsHelp>Slaughter the animals matching the rules of this list always, regardless of herd size and other settings. Individual protection and the protection rules win.</ASM.ForceCullTraitsHelp>
-  <ASM.Good>Good</ASM.Good>
-  <ASM.Bad>Bad</ASM.Bad>
-  <ASM.TypeCol>Type</ASM.TypeCol>
-  <ASM.InheritabilityCol>Inheritance</ASM.InheritabilityCol>
-  <ASM.TraitInheritable>Inheritable</ASM.TraitInheritable>
-  <ASM.TraitNotInheritable>Not inheritable</ASM.TraitNotInheritable>
-  <ASM.ApplicabilityCol>Applicability</ASM.ApplicabilityCol>
-  <ASM.TraitApplicable>Applies</ASM.TraitApplicable>
-  <ASM.TraitNotApplicable>Doesn't apply</ASM.TraitNotApplicable>
-  <ASM.TraitNotApplicableTip>This trait does not occur among animals of this kind: it is limited to other kinds or excluded for this one in the ATS settings.</ASM.TraitNotApplicableTip>
-  <ASM.TraitCoversAllTip>This trait does not occur among animals of this kind: the rule holds for every animal of this kind.</ASM.TraitCoversAllTip>
-  <ASM.TraitSetNotApplicableTip>Animals of this kind carry no trait of this set.</ASM.TraitSetNotApplicableTip>
-  <ASM.TraitSetCoversAllTip>Animals of this kind carry no trait of this set: the rule holds for every animal of this kind.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Animals of this kind cannot be trained in this skill.</ASM.TrainingNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Animals of this kind cannot be trained in any skill.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Animals of this kind cannot be trained in any skill: the rule holds for every animal of this kind.</ASM.TrainingSetCoversAllTip>
-  <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>
-  <ASM.ShowAllColumns>Show all columns</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Remove rule</ASM.RemoveTrait>
   <ASM.ClearList>Clear list</ASM.ClearList>
   <ASM.No>No</ASM.No>
-  <ASM.SortBy>Sort by this column</ASM.SortBy>
-  <ASM.HideColumn>Hide column</ASM.HideColumn>
-  <ASM.ResetColumns>Reset column settings</ASM.ResetColumns>
   <ASM.ResetPriorities>Reset priorities</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Reset special rules</ASM.ResetSpecialRules>
   <ASM.ResetKind>Reset kind settings</ASM.ResetKind>
