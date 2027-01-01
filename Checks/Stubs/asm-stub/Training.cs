@@ -41,6 +41,10 @@ namespace Verse
         public float gestationPeriodDays = -1f;
 
         public bool Dryad { get; set; }
+
+        // Vanilla's is computed: a tool user is no animal, nor is a thing that is not flesh (a mechanoid). Here a table
+        // sets it — the gizmo and the checkbox column of the individual protection ask it (ASM-0043).
+        public bool Animal { get; set; }
     }
 
     // Vanilla's answer of "can this be done": accepted, or refused with a reason.
