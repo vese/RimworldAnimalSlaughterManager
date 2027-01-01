@@ -91,6 +91,14 @@ Rule: Правило по генетической черте в пресете
 ```
 
 ```gherkin
+Rule: Правило по качеству гибрида в пресете
+  Given правило приоритетов «Качество гибрида» и условие «Качество гибрида» особого списка
+  Then в файле версии 2 правило — `HybridQuality` с полями `Above` и `Quality` (имя ступени игры), условие —
+    `HybridQualityCondition` внутри `Condition` правила `ConditionProtect` / `ConditionCull`; конвертеры туда и обратно
+  And файл без полей читается как «не ниже Normal»; `Awful` в файле даёт Poor
+  But не-имя ступени — запись не читается, ошибка в логе; файл без этих типов читается как раньше
+```
+```gherkin
 Rule: Условие по генетической черте в пресете
   Given особый список содержит правило с условием «{генетическая черта} ниже/выше {порог} %» Animal Genetics
   Then в файле версии 2 условие записано внутри элемента ConditionProtect или ConditionCull файловым типом GeneticTraitCondition:
@@ -392,10 +400,10 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, HybridQuality, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, HybridQualityCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -421,6 +429,12 @@ Rule: Файл main и вид без пола
 - Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`) и типы
   условий — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
   `TraitProtect`/`TraitCull` читаются их конвертерами из `Legacy/` интеграции.
+- Правило по качеству гибрида — `HybridQuality`, его условие особого списка — `HybridQualityCondition` внутри
+  вложенного элемента `Condition`: поля `Above` (true — «не ниже») и `Quality` — имя ступени игры (Poor, Normal, Good,
+  Excellent, Masterwork, Legendary); файл без полей читается как «не ниже Normal»; `Awful` в файле даёт Poor; не-имя ступени —
+  запись не читается, ошибка в логе, как у прочих конвертеров; файлы без этих типов читаются как раньше, версию формата
+  они не поднимают.
+
 - Тип условия `UnconditionalCondition` — без элементов и атрибутов: в меню его берёт только список защиты, в файле он стоит
   внутри `ConditionProtect`; правило `ConditionCull` с ним при чтении файла в список обязательного забоя не попадает
   (SpecialRulesSet.RemoveProtectOnlyRules); файлы без него читаются как раньше.
@@ -436,6 +450,8 @@ Rule: Файл main и вид без пола
 - `preset-check` — «Свой скоуп», «Срез более широкого», «Единая форма файла», «Раскладка на диске», «All», «Kind», «Kind — файл вида без пола», «PriorityList», «SpecialList», «Вид без пола», «Нет среза», «Чтение версий», «Смена Settings-DTO», «Смена файловой модели», «Дополнение невыпущенной версии», «Старая раскладка», «Файл main и вид без пола».
 - Файловый тип `UnconditionalCondition` (правило «Условие без черты» `special-rules.md`) туда и обратно — `condition-scope-check`
   (образцы условий) и `special-conditions-check` (файловая форма списка защиты и файла обязательного забоя с этим условием); его имя — статикой `condition file names`.
+- `hybrid-quality-rule-check` — «Правило по качеству гибрида в пресете» (типы `HybridQuality` и `HybridQualityCondition`, поля `Above`/`Quality`, Awful → Poor, не-имя ступени — ошибка); `preset-check` — «Правило по качеству гибрида в пресете» (типы в файле и вложенное условие).
+
 - `genetic-trait-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
   «Отсутствующие def'ы» (стат Animal Genetics без неё) и «Правило, которого виду не бывает» (GatherYield
   виду без собираемых компоновок): `KindPrioritySettings.FromPreset`.

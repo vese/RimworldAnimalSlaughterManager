@@ -19,6 +19,6 @@ log="$(mktemp -d)"
 trap 'rm -rf "$log"' EXIT
 own=(-p:TargetFramework=net10.0 "-p:MSBuildProjectExtensionsPath=$(cygpath -m "$T/Harnesses/$H")/obj-net10/")
 dotnet restore "$T/Harnesses/$H" "${own[@]}" > "$log/restore.txt" 2>&1 || { echo "run-net10: STOP the net10 restore of $H failed | $(grep -E ' error [A-Z]+[0-9]+' "$log/restore.txt" | head -1 | sed 's/.*error /error /' | cut -c1-170)"; exit 2; }
-PROPS=("${own[@]}" --no-restore -p:AsmDir="$A" -p:GameStub="$(cygpath -m "$T")/Stubs/asm-stub17/bin/Release/net10.0/Assembly-CSharp.dll" -p:AtsStub="$(cygpath -m "$T")/Stubs/ats-stub17/bin/Release/net10.0/AnimalTraits.dll")
+PROPS=("${own[@]}" --no-restore -p:AsmDir="$A" -p:GameStub="$(cygpath -m "$T")/Stubs/asm-stub17/bin/Release/net10.0/Assembly-CSharp.dll" -p:AtsStub="$(cygpath -m "$T")/Stubs/ats-stub17/bin/Release/net10.0/AnimalTraits.dll" -p:VgeStub="$(cygpath -m "$T")/Stubs/vge-stub17/bin/Release/net10.0/GeneticRim.dll")
 [ -n "$U" ] && PROPS+=(-p:UnityStubReal="$U")
 dotnet run --project "$T/Harnesses/$H" -c Release "${PROPS[@]}" "$@"

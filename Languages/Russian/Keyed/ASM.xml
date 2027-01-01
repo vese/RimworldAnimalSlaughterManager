@@ -57,6 +57,7 @@
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Животные этого вида не беременеют: у вида нет самок либо все его животные стерильны по правилам игры.</ASM.PregnancyImpossibleTip>
+  <ASM.HybridQualityImpossibleTip>У животных этого вида нет качества гибрида.</ASM.HybridQualityImpossibleTip>
   <ASM.EggLayInfo>Яйцо: {0}\nНесёт каждые {1} дн.</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Индивидуальная защита животного от авто-забоя</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
@@ -127,6 +128,8 @@
   <ASM.CondAddGeneticTrait>Генетическая черта...</ASM.CondAddGeneticTrait>
   <ASM.CondGeneticTraitBelow>{0} ниже {1} %</ASM.CondGeneticTraitBelow>
   <ASM.CondGeneticTraitAbove>{0} выше {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.CondHybridQualityBelow>Качество ниже «{0}»</ASM.CondHybridQualityBelow>
+  <ASM.CondHybridQualityAbove>Качество не ниже «{0}»</ASM.CondHybridQualityAbove>
   <ASM.GeneticTraitThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneticTraitThresholdTip>
   <ASM.GeneticTraitRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneticTraitRuleNeedsAg>
   <ASM.GeneticTraitRuleUntracked>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneticTraitRuleUntracked>
@@ -167,6 +170,7 @@
   <ASM.CondAddImplant>Имплант...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralHybridQuality>Качество гибрида</ASM.CondGeneralHybridQuality>
   <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
   <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>

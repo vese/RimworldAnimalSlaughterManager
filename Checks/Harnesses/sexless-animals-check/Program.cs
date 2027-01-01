@@ -425,6 +425,23 @@ Check("a pregnancy rule keeps the one sex it can take", Sexes(new ConditionProte
 Check("a sexed kind: the condition's every sex", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(cow)), "Any,Male,Female");
 Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(null)), "Any,Male,Female");
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
+
+// The hybrid quality of Vanilla Genetics Expanded (ASM-0149): the rule in the buckets of a kind without sexes, the
+// condition's notice and its single «any» sex at such a kind. The mod's comp is named by its full name alone, so a class of
+// the harness that carries the name stands in for the mod's one (the end of the file).
+string HybridRuleBuckets(ThingDef? kind) => string.Join(" ", Enum.GetValues<RuleBucket>().Where(bucket =>
+{
+    List<FloatMenuOption> options = [];
+    new HybridQualityRuleOptionsSource().AddRuleOptions(options, bucket, kind!, _ => { });
+    return options.Count > 0;
+}));
+
+const string HybridQualityTip = "ASM.HybridQualityImpossibleTip";
+var mechabear = new ThingDef { defName = "GR_Mechabear", race = new RaceProperties { hasGenders = false }, comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+Check("Пункт «Качество гибрида» меню добавления: a kind without sexes — the entry in every bucket — the four of a kind with sexes and the two of a kind without", HybridRuleBuckets(mechabear), "AdultMale YoungMale AdultFemale YoungFemale AdultSexless YoungSexless");
+Check("Пункт «Качество гибрида» меню добавления: a kind without the comp (the mod is off, or it is not a hybrid) — no entry, in no bucket", HybridRuleBuckets(lumen), "");
+Check("Строка правила — вид без качества гибрида: the rule of a kind without sexes and without the comp carries the notice; with the comp — none", new HybridQualityPriorityRule().GetKindWarning(lumen) + "|" + new HybridQualityPriorityRule().GetKindWarning(mechabear), HybridQualityTip + "|");
+Check("Условие по качеству гибрида: the condition of a kind without sexes has the single «any» sex — no button of sex, as every condition; the notice without the comp", Sexes(new ConditionProtectRule { condition = new HybridQualityCondition() }.GenderScopesFor(mechabear)) + "|" + new HybridQualityCondition().GetKindWarning(lumen), Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(mechabear)) + "|" + HybridQualityTip);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
 Check("a rule of the condition without a trait keeps its males and females: Any is not among them", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Male,Female");
 
@@ -1747,5 +1764,14 @@ static class OtherModListPatch
         Received = string.Join(",", __result?.Select(pawn => pawn.LabelShort) ?? []);
         LastList = [.. __instance.map.mapPawns.SpawnedColonyAnimals.Where(pawn => pawn.gender == Gender.Male)];
         __result = LastList;
+    }
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class
+// of the harness stands in for the mod's one on a kind of the harness.
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
     }
 }

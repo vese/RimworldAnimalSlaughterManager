@@ -57,6 +57,7 @@
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
+  <ASM.HybridQualityImpossibleTip>Animals of this kind have no hybrid quality.</ASM.HybridQualityImpossibleTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
@@ -127,6 +128,8 @@
   <ASM.CondAddGeneticTrait>Genetic trait...</ASM.CondAddGeneticTrait>
   <ASM.CondGeneticTraitBelow>{0} below {1} %</ASM.CondGeneticTraitBelow>
   <ASM.CondGeneticTraitAbove>{0} above {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.CondHybridQualityBelow>Quality below {0}</ASM.CondHybridQualityBelow>
+  <ASM.CondHybridQualityAbove>Quality {0} or better</ASM.CondHybridQualityAbove>
   <ASM.GeneticTraitThresholdTip>Threshold in percent; 100 % is an unmodified genetic trait</ASM.GeneticTraitThresholdTip>
   <ASM.GeneticTraitRuleNeedsAg>The rule needs the Animal Genetics mod to be active</ASM.GeneticTraitRuleNeedsAg>
   <ASM.GeneticTraitRuleUntracked>Animal Genetics does not track this genetic trait with its current settings</ASM.GeneticTraitRuleUntracked>
@@ -167,6 +170,7 @@
   <ASM.CondAddImplant>Implant...</ASM.CondAddImplant>
   <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Pregnancy</ASM.CondGeneralPregnancy>
+  <ASM.CondGeneralHybridQuality>Hybrid quality</ASM.CondGeneralHybridQuality>
   <ASM.CondGeneralBond>Bond</ASM.CondGeneralBond>
   <ASM.CondGeneralAnyDisease>Diseases</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Healing injuries</ASM.CondGeneralAnyInjury>

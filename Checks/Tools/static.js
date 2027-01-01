@@ -262,6 +262,7 @@ const withoutMap = [
     'Settings/KindSettings/KindPrioritySettings/Rules/Hediff/HediffPriorityRule.cs',
     'Settings/KindSettings/SpecialSettings/Conditions/Hediff/HediffCondition.cs',
     'Settings/IndividualProtection/IndividualProtectionDebugActions.cs',
+    'Slaughter/HybridQualitySlaughterCheckActions.cs',
 ].map((file) => 'Source/AnimalSlaughterManager/' + file).concat([
     'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/AgApi/AgApi.cs',
     'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/Slaughter/GeneticTraitSlaughterCheckActions.cs',

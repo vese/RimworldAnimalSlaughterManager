@@ -468,6 +468,20 @@ Check("a kind with sexes but no stage to breed at: none", PregnancyEntry(insect,
 Check("a kind the game makes males only: none", PregnancyEntry(stallion, SpecialListKind.Protect), "");
 Check("one it makes females: the entry", PregnancyEntry(queen, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
 Check("no kind: the entry", PregnancyEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
+
+// The hybrid quality of Vanilla Genetics Expanded (ASM-0149): the entry only for a kind with the mod's comp — the add
+// menu of the protection and of the force-cull alike. The comp is named by its full name alone, so a class of the harness
+// that carries the name stands in for the mod's one (the end of the file).
+string HybridEntry(ThingDef? animalDef)
+{
+    List<FloatMenuOption> options = [];
+    new HybridQualityConditionOptionsSource().AddConditionOptions(options, animalDef!, _ => { });
+    return string.Join(", ", options.Select(option => option.Label));
+}
+
+var hybrid = new ThingDef { defName = "GR_Wolfbear", comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+Check("Пункт «Качество гибрида» меню условий: a hybrid of the mod gets the entry — one source for the protection and for the force-cull", HybridEntry(hybrid), "ASM.CondGeneralHybridQuality");
+Check("Пункт «Качество гибрида» меню условий: a kind without the comp (the mod is off, or it is not a hybrid) — no entry at all, gray or plain", HybridEntry(cow) + "|" + HybridEntry(lumen), "|");
 Check("the force-cull list offers it too", PregnancyEntry(cow, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralPregnancy");
 var menuOptions = new List<FloatMenuOption>();
 var addedByEntry = new List<ISpecialRule>();
@@ -597,4 +611,13 @@ sealed class RecordingSource(string name, bool available = true) : ISpecialRules
     }
 
     public bool DrawRowContent(UnityEngine.Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => false;
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class
+// of the harness stands in for the mod's one on a kind of the harness.
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+    }
 }

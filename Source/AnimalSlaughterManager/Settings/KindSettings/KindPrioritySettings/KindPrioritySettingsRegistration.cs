@@ -15,6 +15,7 @@ public static class KindPrioritySettingsRegistration
         ServiceRegistry.Add<IRuleOptionsSource>(new BondRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new HediffRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new HybridQualityRuleOptionsSource());
         ServiceRegistry.Add<IRuleDefsSource>(new PregnancyRuleDefsSource());
 
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
@@ -25,5 +26,6 @@ public static class KindPrioritySettingsRegistration
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2HybridQualityRuleConverter());
     }
 }
