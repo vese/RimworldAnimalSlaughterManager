@@ -3,7 +3,7 @@
 // is no check. A general option is named by the common name of what the rule or the condition checks (the keys
 // ASM.CondGeneral…), never by a variant and never by both. The caller backs the files up and restores them.
 // A mutation is a literal found once in its file.
-//   node mutate-menulabels.js <worktree> <M1..M12> | --list
+//   node mutate-menulabels.js <worktree> <M1..M14> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -39,7 +39,11 @@ const mutations = {
   // The any-trait condition's option names the variant of another axis, the inheritable one.
   M11: [atsConditions + 'Trait/TraitConditionOptionsSource.cs', label('CondGeneralAnyTrait'), label('CondInheritableTraitHas')],
   // One option enumerates both variants by its own code, with another separator.
-  M12: [rules + 'Hediff/HediffRuleOptionsSource.cs', label('CondGeneralAnyInjury'), joined('CondInjuryAnyHas', 'CondInjuryAnyMissing', '|')]
+  M12: [rules + 'Hediff/HediffRuleOptionsSource.cs', label('CondGeneralAnyInjury'), joined('CondInjuryAnyHas', 'CondInjuryAnyMissing', '|')],
+  // The age threshold's option is named by the variant it adds.
+  M13: [rules + 'AgeThreshold/AgeThresholdRuleOptionsSource.cs', label('CondGeneralAgeThreshold'), label('CondAgeAtLeast')],
+  // The age threshold condition's option — the same.
+  M14: [conditions + 'AgeThreshold/AgeThresholdConditionOptionsSource.cs', label('CondGeneralAgeThreshold'), label('CondAgeAtLeast')]
 };
 
 if (root && id === '--list') {

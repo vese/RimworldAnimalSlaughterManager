@@ -304,15 +304,44 @@ Check("the age threshold rule: a fraction, a sign and a letter are not taken —
     $"{agedField.ApplyThresholdText("1,5")} {agedField.ApplyThresholdText("-1")} {agedField.ApplyThresholdText("a")} {agedField.years} | {agedField.ApplyThresholdText("5")} {agedField.years}", "False False False 5 | False 5");
 Check("the age threshold rule: the field raises the change of the settings on a new number alone — an emptied field and a number beyond the field raise one; the same value, a sign and a letter none",
     $"{AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "x")} {AgeChangesBy(agedField, "-1")}", "1 0 1 0 1 0 0 0");
-// The rule among the other rules of the list: with the bond rule under it, the limit of two keeps the animal of five years by the
-// age and the bonded animal of one year by the bond; the limit of one keeps the first-ranked alone.
+// The rule among the other rules of the list: with the bond rule under it, the animal of five years is kept by the limit of
+// two (the animal of three years alone goes) and kept alone by the limit of one — last in the list, after the bonded one.
+// What the bond rule adds on its own, the limit of two does not tell apart: the same keep comes from the age rule alone.
 var ageHerdBonded = LumenHerd();
 ageHerdBonded[2].relations.Counts[bond] = 1;
 var ageMixed = new SlaughterSettings();
 Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 4 });
 Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new BondPriorityRule { has = true });
-Check("the age threshold rule among the other rules of the list: the limit 2 keeps the animal of five years (rule 1) and the bonded one (rule 2)", Run(ageHerdBonded, ageMixed, Config(lumen, females: 2, bonded: true)), "A3");
-Check("the age threshold rule among the other rules of the list: the limit 1 keeps the first-ranked animal alone", Run(ageHerdBonded, ageMixed, Config(lumen, females: 1, bonded: true)), "A3, A1");
+Check("the age threshold rule among the other rules of the list: with the bond rule in the list, the limit 2 keeps the animal of five years — the animal of three years alone goes", Run(ageHerdBonded, ageMixed, Config(lumen, females: 2, bonded: true)), "A3");
+Check("the age threshold rule among the other rules of the list: the limit 1 keeps the animal of five years alone — the last in the list, after the bonded one", Run(ageHerdBonded, ageMixed, Config(lumen, females: 1, bonded: true)), "A3, A1");
+
+// A save with a threshold beyond the field (Specs/save-compatibility.md, «Правило по порогу возраста»): both fields are read
+// back as the save has them, and the rule's own post-load pass — the one the game gives every object read through
+// Scribe_Deep — brings the threshold to the nearest bound.
+var agedRuleSave = new SlaughterSettings();
+Lists(agedRuleSave, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 0 });
+Lists(agedRuleSave, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { atLeast = false, years = 99999 });
+var agedRuleTree = ScribeTree.Save(agedRuleSave.ExposeData);
+string agedRuleSteps = "-";
+AgeThresholdPriorityRule[] AgedRules(XmlElement tree)
+{
+    var loaded = new SlaughterSettings();
+    ScribeTree.Load(tree, loaded.ExposeData);
+    var rules = Lists(loaded, lumen).Get(RuleBucket.AdultSexless).OfType<AgeThresholdPriorityRule>().ToArray();
+    var asRead = string.Join(",", rules.Select(rule => $"{rule.atLeast}:{rule.years}"));
+    ScribeTree.PostLoadInit(loaded.ExposeData);
+    foreach (var rule in rules)
+    {
+        ScribeTree.PostLoadInit(rule.ExposeData);
+    }
+
+    agedRuleSteps = $"as read {asRead}, after the passes {string.Join(",", rules.Select(rule => $"{rule.atLeast}:{rule.years}"))}";
+    return rules;
+}
+var agedRules = AgedRules(agedRuleTree);
+Check("the age threshold rule: a save round — both fields are written and read back; a threshold beyond the field is as read before the rule's own post-load pass and comes to the nearest bound in it",
+    $"{agedRuleTree.OuterXml.Contains("atLeast")} {agedRuleTree.OuterXml.Contains("years")} | {agedRuleSteps} | {agedRules.Length}",
+    "True True | as read True:0,False:99999, after the passes True:1,False:5000 | 2");
 
 // The two lists of the kind's own rank its animals; the males' and females' lists are not its buckets and never do.
 herd = LumenHerd();

@@ -2,9 +2,11 @@
 // порогу возраста», «Пункт «Порог возраста» меню добавления» Specs/kind-settings.md, «Условие по порогу возраста» Specs/special-rules.md,
 // «Дубликат по порогу возраста», «Избыточность по порогу возраста», «Исчерпание порога возраста» Specs/validation-rules.md, «Правило по
 // порогу возраста в пресете» Specs/presets.md) — on purpose: the comparison with the threshold, the direction switch, the threshold of a
-// file, the duplicate, the item of the menu, the closure of the age threshold group. A harness that stays green on a broken build is no
+// file, the duplicate, the item of the menu, the reception of the field's number with its change signal, the closure of the age
+// threshold group and the choice of its holders, the post-load pass of the rule and of the condition, the file conversion of the
+// preset. A harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-age-threshold.js <worktree> <M1..M12> | --list
+//   node mutate-age-threshold.js <worktree> <M1..M21> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -15,8 +17,10 @@ const conditions = core + 'Settings/KindSettings/SpecialSettings/Conditions/AgeT
 const rule = rules + 'AgeThresholdPriorityRule.cs';
 const group = rules + 'Validation/AgeThresholdRuleGroup.cs';
 const ruleSource = rules + 'AgeThresholdRuleOptionsSource.cs';
+const ruleConverter = rules + 'Presets/V2AgeThresholdRuleConverter.cs';
 const condition = conditions + 'AgeThresholdCondition.cs';
 const conditionSource = conditions + 'AgeThresholdConditionOptionsSource.cs';
+const conditionConverter = conditions + 'Presets/V2AgeThresholdConditionConverter.cs';
 
 const comparison = 'return atLeast ? age >= limit : age < limit;';
 const normalizer = 'public static int NormalizeThreshold(int years) => Math.Max(MinThresholdYears, Math.Min(MaxThresholdYears, years));';
@@ -39,7 +43,22 @@ const mutations = {
   // the other way round; nothing is marked exhausting.
   M10: [group, 'atLeast.Min(claim => claim.years) <= under.Max(claim => claim.years)', 'atLeast.Min(claim => claim.years) < under.Max(claim => claim.years)'],
   M11: [group, 'current.atLeast ? holderYears <= current.years : holderYears >= current.years', 'current.atLeast ? holderYears >= current.years : holderYears <= current.years'],
-  M12: [group, 'MarkExhausts(addProblem, index, GetClosers());', 'if (index < 0) MarkExhausts(addProblem, index, GetClosers());']
+  M12: [group, 'MarkExhausts(addProblem, index, GetClosers());', 'if (index < 0) MarkExhausts(addProblem, index, GetClosers());'],
+  // The file conversion of the preset: the year lost on the way to the file model or back — the file names no threshold, the
+  // rule read of the file is at 0 and comes to the lowest bound.
+  M13: [ruleConverter, 'ToFileModel(AgeThresholdRulePreset dto) => new() { AtLeast = dto.AtLeast, Years = dto.Years }', 'ToFileModel(AgeThresholdRulePreset dto) => new() { AtLeast = dto.AtLeast }'],
+  M14: [ruleConverter, 'ToDto(V2AgeThresholdRulePreset file) => new() { AtLeast = file.AtLeast, Years = file.Years }', 'ToDto(V2AgeThresholdRulePreset file) => new() { AtLeast = file.AtLeast }'],
+  M15: [conditionConverter, 'ToFileModel(AgeThresholdConditionPreset dto) => new() { AtLeast = dto.AtLeast, Years = dto.Years }', 'ToFileModel(AgeThresholdConditionPreset dto) => new() { AtLeast = dto.AtLeast }'],
+  M16: [conditionConverter, 'ToDto(V2AgeThresholdConditionPreset file) => new() { AtLeast = file.AtLeast, Years = file.Years }', 'ToDto(V2AgeThresholdConditionPreset file) => new() { AtLeast = file.AtLeast }'],
+  // The reception of the field's number with its change signal: the same value is taken as a new one — and raises.
+  M17: [rule, 'if (taken == years)', 'if (taken != years)'],
+  M18: [condition, 'if (taken == years)', 'if (taken != years)'],
+  // The choice of the holders of the redundancy message: a rule held by one claimer only is not told redundant.
+  M19: [group, 'if (holders.Count > 0)', 'if (holders.Count > 1)'],
+  // The post-load pass: the threshold of a save beyond the field stays as read (the pass of the rule or of the condition alone,
+  // not the shared NormalizeThreshold — M3 and M7).
+  M20: [condition, 'years = NormalizeThreshold(years);', ';'],
+  M21: [rule, 'years = NormalizeThreshold(years);', ';']
 };
 
 if (root && id === '--list') {
