@@ -2,9 +2,9 @@
 # Runs every mutation of mutate-rowtips.js against the rule-row-tips harness: each must turn it red.
 #   bash Checks/Mutations/mutate-rowtips.sh <worktree> [1.6|1.7] [harness] [extra dotnet run arguments...]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The worktree's files are
-# backed up and restored (on an interrupt too); its assemblies are rebuilt from the files at the end.
+# backed up and restored (on an interrupt too); its assemblies are rebuilt from the files at the end. On an interrupt the assemblies are not rebuilt: the exit line says so, and the tree needs a build.
 # The last line is `mutate-rowtips <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
-# MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore); 4 - the tree is restored, but its
+# MUTATIONS names no mutation (known before any build); 3 - the tree is not as it was (a failed restore; the backup folder is kept and its path is printed); 4 - the tree is restored, but its
 # assemblies are not rebuilt (the last build failed).
 set -u
 W="$(cygpath -m "$(cd "$1" && pwd)")"; A="${2:-1.6}"
@@ -32,7 +32,31 @@ done
 B="$(mktemp -d)"
 for i in "${!FILES[@]}"; do cp "${FILES[$i]}" "$B/$i.src"; done
 restore() { for i in "${!FILES[@]}"; do cp "$B/$i.src" "${FILES[$i]}"; done; }
-trap 'restore; rm -rf "$B"' EXIT
+# keep=1 — the run found the tree not as it was before it (exit code 3); interrupted=1 — the run was stopped by a signal.
+keep=0
+interrupted=0
+# The trap runs on every exit, an interrupt too. The backup folder goes away only after a restore that is confirmed here file
+# by file and that the run did not report as failed: a copy that did not return leaves a mutant in the tree and in its
+# assemblies, and the backup is then the one copy of the source that is left. On an interrupt the assemblies stay from the
+# last built mutant: the line says so, the tree needs a build (as in mutate-sets.sh; until 30.12.2026, ASM-0093, the folder
+# went away silently on an interrupt and on exit code 3).
+finish() {
+  restore
+  same=1
+  for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" || same=0; done
+  if [ "$interrupted" -eq 1 ]; then
+    echo "interrupted: the files are put back, but the assemblies of $A are not rebuilt — the tree needs a build: dotnet build AnimalSlaughterManager.sln -c Release --no-incremental"
+  fi
+  if [ "$keep" -eq 1 ] || [ "$same" -eq 0 ]; then
+    echo "the backup of the worktree's files is kept in $B: the run did not confirm that the tree is as it was before it — put the files back from it by hand"
+    for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" || echo "  $B/$i.src -> ${FILES[$i]}"; done
+  else
+    rm -rf "$B"
+  fi
+}
+trap finish EXIT
+trap 'interrupted=1; exit 130' INT
+trap 'interrupted=1; exit 143' TERM
 
 # The content of every file of Source and Languages of the worktree (without bin and obj): taken before the first mutation and
 # compared after the restore. A copy that did not return leaves a mutant in the tree and in its assemblies.
@@ -91,7 +115,7 @@ restore
 same=0
 for i in "${!FILES[@]}"; do cmp -s "$B/$i.src" "${FILES[$i]}" && same=$((same + 1)); done
 echo "restored: $same of ${#FILES[@]} files as they were"
-[ "$same" -eq "${#FILES[@]}" ] || { echo "restore: STOP — the tree is not as it was before the run"; exit 3; }
+[ "$same" -eq "${#FILES[@]}" ] || { echo "restore: STOP — the tree is not as it was before the run"; keep=1; exit 3; }
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"
 if diff -q "$B/before.sha" "$B/after.sha" > /dev/null; then
@@ -100,6 +124,7 @@ else
   echo "RESTORE MISMATCH: the tree is not as it was before the run"
   diff "$B/before.sha" "$B/after.sha" | grep '^[<>]' | cut -c1-200 | head -20
   echo "mutate-rowtips $A: caught $caught, not caught $survived (STOP: the tree is not as it was before the run)"
+  keep=1
   exit 3
 fi
 if ! dotnet build AnimalSlaughterManager.sln -c Release --no-incremental > "$B/build.log" 2>&1; then

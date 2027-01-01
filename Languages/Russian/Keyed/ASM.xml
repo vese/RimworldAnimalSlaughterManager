@@ -43,6 +43,9 @@
   <ASM.OverwritePreset>Перезаписать</ASM.OverwritePreset>
   <ASM.ConfirmGlobalChange>Изменить порядок забоя по возрасту для «{0}»? Он изменится у всех видов, у которых во всех своих группах он совпадает с общим. Настройки видов с отличающимся порядком забоя не изменятся.</ASM.ConfirmGlobalChange>
   <ASM.ConfirmGlobalChangeDontShowAgain>Больше не показывать</ASM.ConfirmGlobalChangeDontShowAgain>
+  <ASM.ConfirmGlobalChangeReached>Применится к видам ({0}):</ASM.ConfirmGlobalChangeReached>
+  <ASM.ConfirmGlobalChangeNotReached>Не применится к видам ({0}):</ASM.ConfirmGlobalChangeNotReached>
+  <ASM.ConfirmGlobalChangeKindsWithoutSettings>Видов без настроек забоя: {0}</ASM.ConfirmGlobalChangeKindsWithoutSettings>
   <ASM.ConfirmOverwrite>Перезаписать пресет «{0}»?</ASM.ConfirmOverwrite>
   <ASM.ConfirmLoadPreset>Загрузить пресет «{0}»? {1} будут заменены этим пресетом.</ASM.ConfirmLoadPreset>
   <ASM.PresetOverwritten>Пресет перезаписан: {0}</ASM.PresetOverwritten>
@@ -59,6 +62,8 @@
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Не беременная</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Беременность бывает только у взрослых самок</ASM.CondPregnantScopeTip>
+  <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных выбранного пола и возраста, какие бы черты у них ни были</ASM.CondUnconditionalTip>
+  <ASM.UnconditionalSexlessTip>У животных этого вида нет пола: правило без условия держит самцов или самок, а у вида нет ни тех, ни других</ASM.UnconditionalSexlessTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
@@ -67,6 +72,12 @@
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
   <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
   <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
+  <ASM.CondAddictionHas>С зависимостью</ASM.CondAddictionHas>
+  <ASM.CondAddictionMissing>Без зависимостей</ASM.CondAddictionMissing>
+  <ASM.CondInfectionHas>Инфицировано</ASM.CondInfectionHas>
+  <ASM.CondInfectionMissing>Не инфицировано</ASM.CondInfectionMissing>
+  <ASM.CondMissingPartHas>Отсутствует часть тела</ASM.CondMissingPartHas>
+  <ASM.CondMissingPartMissing>Все части на месте</ASM.CondMissingPartMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
@@ -145,6 +156,11 @@
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
+  <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама.</ASM.SettingGravshipSettingsDesc>
+  <ASM.GravshipSettingsStay>Остаются у каждой карты</ASM.GravshipSettingsStay>
+  <ASM.GravshipSettingsCarry>Едут с кораблём, заменяя настройки карты приземления</ASM.GravshipSettingsCarry>
+  <ASM.GravshipSettingsNewMap>Едут с кораблём только на новую карту</ASM.GravshipSettingsNewMap>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
@@ -157,9 +173,10 @@
   <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
   <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
   <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
+  <ASM.CondGeneralUnconditional>Без условия</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода. При перелёте гравикорабля настройки может везти и сам корабль — это режим в настройках мода.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>
@@ -202,6 +219,7 @@
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>
+  <ASM.ResetModSettings>Сброс настроек мода</ASM.ResetModSettings>
   <ASM.KindPresets>Пресеты для вида...</ASM.KindPresets>
   <ASM.TraitListPresets>Пресеты...</ASM.TraitListPresets>
   <ASM.PresetTitleAll>Пресеты настроек забоя</ASM.PresetTitleAll>
@@ -222,6 +240,7 @@
   <ASM.ConfirmResetPriorities>Сбросить приоритеты вида «{0}»? Порядок забоя по возрасту во всех группах вернётся к общему, списки условий опустеют.</ASM.ConfirmResetPriorities>
   <ASM.ConfirmResetSpecialRules>Сбросить особые правила вида «{0}»? Списки «Защита от забоя» и «Принудительный забой» опустеют.</ASM.ConfirmResetSpecialRules>
   <ASM.ConfirmResetKind>Сбросить настройки вида «{0}»? Порядок забоя по возрасту вернётся к общему, списки условий и особые правила опустеют.</ASM.ConfirmResetKind>
+  <ASM.ConfirmResetModSettings>Сбросить настройки мода? Все настройки вернутся к значениям по умолчанию: кнопка ванильного окна автозабоя, невозможные пункты и оповещение о конфликтах в приоритетах забоя снова будут показываться, изменение общих настроек снова будет спрашиваться, сигналы снова будут учитываться при составлении списка забоя, подробное логирование выключится.</ASM.ConfirmResetModSettings>
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>

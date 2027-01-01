@@ -44,6 +44,7 @@ public static class ASMKeys
     public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
+    public const string CondGeneralUnconditional = "ASM.CondGeneralUnconditional";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
     public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
     public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
@@ -60,6 +61,12 @@ public static class ASMKeys
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
     public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
     public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
+    public const string CondAddictionHas = "ASM.CondAddictionHas";
+    public const string CondAddictionMissing = "ASM.CondAddictionMissing";
+    public const string CondInfectionHas = "ASM.CondInfectionHas";
+    public const string CondInfectionMissing = "ASM.CondInfectionMissing";
+    public const string CondMissingPartHas = "ASM.CondMissingPartHas";
+    public const string CondMissingPartMissing = "ASM.CondMissingPartMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasDisease = "ASM.CondHasDisease";
     public const string CondHasSub = "ASM.CondHasSub";
@@ -108,10 +115,12 @@ public static class ASMKeys
     public const string CondTrainingNot = "ASM.CondTrainingNot";
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
     public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
+    public const string CondUnconditionalTip = "ASM.CondUnconditionalTip";
     public const string ConfigureKind = "ASM.ConfigureKind";
     public const string ConfirmDelete = "ASM.ConfirmDelete";
     public const string ConfirmDeleteKind = "ASM.ConfirmDeleteKind";
     public const string ConfirmResetKind = "ASM.ConfirmResetKind";
+    public const string ConfirmResetModSettings = "ASM.ConfirmResetModSettings";
     public const string ConfirmResetPriorities = "ASM.ConfirmResetPriorities";
     public const string ConfirmResetSpecialRules = "ASM.ConfirmResetSpecialRules";
     public const string ConfirmDeleteList = "ASM.ConfirmDeleteList";
@@ -119,6 +128,9 @@ public static class ASMKeys
     public const string ConfirmLoadPreset = "ASM.ConfirmLoadPreset";
     public const string ConfirmGlobalChange = "ASM.ConfirmGlobalChange";
     public const string ConfirmGlobalChangeDontShowAgain = "ASM.ConfirmGlobalChangeDontShowAgain";
+    public const string ConfirmGlobalChangeReached = "ASM.ConfirmGlobalChangeReached";
+    public const string ConfirmGlobalChangeNotReached = "ASM.ConfirmGlobalChangeNotReached";
+    public const string ConfirmGlobalChangeKindsWithoutSettings = "ASM.ConfirmGlobalChangeKindsWithoutSettings";
     public const string Condition = "ASM.Condition";
     public const string Copy = "ASM.Copy";
     public const string CopyConditions = "ASM.CopyConditions";
@@ -183,6 +195,7 @@ public static class ASMKeys
     public const string ReplaceCondition = "ASM.ReplaceCondition";
     public const string ResetColumns = "ASM.ResetColumns";
     public const string ResetKind = "ASM.ResetKind";
+    public const string ResetModSettings = "ASM.ResetModSettings";
     public const string ResetPriorities = "ASM.ResetPriorities";
     public const string ResetSpecialRules = "ASM.ResetSpecialRules";
     public const string SavePreset = "ASM.SavePreset";
@@ -198,6 +211,11 @@ public static class ASMKeys
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
+    public const string SettingGravshipSettings = "ASM.SettingGravshipSettings";
+    public const string SettingGravshipSettingsDesc = "ASM.SettingGravshipSettingsDesc";
+    public const string GravshipSettingsStay = "ASM.GravshipSettingsStay";
+    public const string GravshipSettingsCarry = "ASM.GravshipSettingsCarry";
+    public const string GravshipSettingsNewMap = "ASM.GravshipSettingsNewMap";
     public const string Settings = "ASM.Settings";
     public const string SettingsDesc = "ASM.SettingsDesc";
     public const string SexlessColumnsTip = "ASM.SexlessColumnsTip";
@@ -229,6 +247,7 @@ public static class ASMKeys
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
+    public const string UnconditionalSexlessTip = "ASM.UnconditionalSexlessTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string Young = "ASM.Young";

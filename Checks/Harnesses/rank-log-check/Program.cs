@@ -74,7 +74,7 @@ OrderOf("the share of the traits, youngest first: one bad, one good and four bad
     shareList, shareRanks, shareSignals, "YoungestFirst", "one bad, one good and four bad, without traits, good and bad, two good and one bad, one good");
 OrderOf("the share of the traits, oldest first: the two with 0 change places, the rest keep them",
     shareList, shareRanks, shareSignals, "OldestFirst", "one bad, one good and four bad, good and bad, without traits, two good and one bad, one good");
-Sorted(shareList, shareRanks, shareSignals, "YoungestFirst");
+SortWith(shareList, shareRanks, shareSignals, "YoungestFirst");
 
 var random = new Random(20261205);
 
@@ -195,7 +195,7 @@ Pawn MakePawn(string label, Gender gender, bool reproductive, float years)
 void sorted(List<Pawn> list, string preference) =>
     sortBucket.Invoke(null, [list, ranks, signals, Enum.Parse(preferenceType, preference)]);
 
-void Sorted(List<Pawn> list, Dictionary<Pawn, (int Rule, int RuleCount)> tableRanks,
+void SortWith(List<Pawn> list, Dictionary<Pawn, (int Rule, int RuleCount)> tableRanks,
     Dictionary<Pawn, (float Signal, string Parts, bool Sick)> tableSignals, string preference) =>
     sortBucket.Invoke(null, [list, tableRanks, tableSignals, Enum.Parse(preferenceType, preference)]);
 
@@ -223,7 +223,7 @@ void Order(string name, string preference, string expected)
 void OrderOf(string name, List<Pawn> list, Dictionary<Pawn, (int Rule, int RuleCount)> tableRanks,
     Dictionary<Pawn, (float Signal, string Parts, bool Sick)> tableSignals, string preference, string expected)
 {
-    Sorted(list, tableRanks, tableSignals, preference);
+    SortWith(list, tableRanks, tableSignals, preference);
     Judge(name, string.Join(", ", list.Select(pawn => pawn.LabelShort)), expected);
 }
 

@@ -56,6 +56,7 @@ string Show(SpecialListCondition? condition) => condition switch
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
     TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
     TrainingGeneralCondition level => $"trainingLevel:{level.type}",
+    UnconditionalCondition => "unconditional",
     TraitCondition trait => $"trait:{(trait.has ? "has" : "no")}:{trait.trait?.defName}",
     TraitGeneralCondition set => $"traitSet:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
     _ => "OTHER:" + condition.GetType().Name,
@@ -65,7 +66,7 @@ string NameOf(ISpecialRule rule)
 {
     var condition = ((ConditionSpecialRule)rule).condition;
 
-    return condition is PregnancyCondition { has: true } ? "Pregnant" : condition is PregnancyCondition ? "Not pregnant" : "bond";
+    return condition is PregnancyCondition { has: true } ? "Pregnant" : condition is PregnancyCondition ? "Not pregnant" : condition is UnconditionalCondition ? T(ASMKeys.CondGeneralUnconditional) : "bond";
 }
 
 string Rules(IEnumerable<ISpecialRule> rules, string list) => string.Join(", ", rules.Select(rule => $"{list} {NameOf(rule)} {ShowScope((ConditionSpecialRule)rule)}"
@@ -99,6 +100,10 @@ var rescue = GenDefDatabase.Register(new TrainableDef { defName = "Rescue", labe
 // generates as Gender.None, so a sexed scope matches none of them.
 var sexedKind = GenDefDatabase.Register(new ThingDef { defName = "Cow", label = "cow", race = new RaceProperties { hasGenders = true } });
 var sexlessKind = GenDefDatabase.Register(new ThingDef { defName = "Lumen", label = "lumen", race = new RaceProperties { hasGenders = false } });
+// A kind whose animals can get pregnant by the game's rules (KindSexHelper.CanGetPregnant): sexes and one reproductive life
+// stage, as the kind special-conditions-check gets its pregnancy entry for. The two stand kinds have no life stages, so the
+// pregnancy source brings them nothing — a source is asked for this kind.
+var reproductiveKind = GenDefDatabase.Register(new ThingDef { defName = "Heifer", label = "heifer", race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = true } }] } });
 
 var pregnancy = new PregnancyCondition();
 var notPregnant = new PregnancyCondition { has = false };
@@ -182,8 +187,25 @@ Check("classes | no type of the priority rules names a type of the special lists
 
 var conditionSources = ServiceRegistry.GetServices<IConditionOptionsSource>().Select(source => source.GetType().Name).ToArray();
 var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOptionsSource").ToArray();
-Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource");
-Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource", true);
+Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource");
+Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource", true);
+// The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
+// must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
+// get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
+// list agrees with any mark, so the count is part of the check.
+foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
+{
+    var brought = new List<SpecialListCondition>();
+    var options = new List<FloatMenuOption>();
+    source.AddConditionOptions(options, reproductiveKind, brought.Add);
+    foreach (var option in options)
+    {
+        option.action?.Invoke();
+    }
+    var marked = source is IProtectOnlyConditionSource;
+    var off = brought.Count(condition => condition.IsProtectOnly != marked);
+    Check($"menu | {source.GetType().Name}: {(marked ? "a marked source brings conditions" : "a source without the mark brings conditions")} ({brought.Count}), {(marked ? "all" : "none")} IsProtectOnly — {off} off", brought.Count > 0 && off == 0, true);
+}
 
 var samples = new (string Kind, SpecialListCondition Condition, string Text, string FileType)[]
 {
@@ -194,6 +216,7 @@ var samples = new (string Kind, SpecialListCondition Condition, string Text, str
     ("any disease", new DiseaseAnyCondition { has = false }, "anyDisease:no", "DiseaseAnyCondition"),
     ("training", new TrainingCondition { trainable = rescue }, "training:has:Rescue", "TrainingCondition"),
     ("training level", new TrainingGeneralCondition { type = TrainingGeneralType.Full }, "trainingLevel:Full", "TrainingGeneralCondition"),
+    ("unconditional", new UnconditionalCondition(), "unconditional", "UnconditionalCondition"),
     ("trait", new TraitCondition { trait = nuzzle }, "trait:has:Nuzzle", "TraitCondition"),
     ("trait set", new TraitGeneralCondition { has = false, type = TraitType.Negative, inheritability = TraitInheritability.Inheritable }, "traitSet:no:Negative/Inheritable", "TraitGeneralCondition"),
 };
@@ -206,9 +229,19 @@ foreach (var (kindName, sample, sampleText, fileType) in samples)
     Check($"kind {kindName} | the preset model and back is the same condition", Show(sample.ToPreset().ToCondition()), sampleText);
 
     var saved = new SpecialRulesSettings();
-    saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
+    // A force-cull rule of the condition without a trait is left out when a list is read (SpecialRulesSet.RemoveProtectOnlyRules): that sample's round goes through the protection list.
+    if (sample is UnconditionalCondition)
+    {
+        saved.protectRules.Add([new ConditionProtectRule { condition = sample }]);
+    }
+    else
+    {
+        saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
+    }
     var xml = ScribeTree.Save(saved.ExposeData).OuterXml;
-    var back = ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
+    var back = sample is UnconditionalCondition
+        ? ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).protectRules.rules.Single()).condition
+        : ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
     Check($"kind {kindName} | the save and back is the same condition, by its own class", $"{Show(back)} | names a priority rule: {xml.Contains("PriorityRule")}", $"{sampleText} | names a priority rule: False");
 
     var converter = new V2ConditionProtectRuleConverter();
@@ -293,6 +326,19 @@ Cycle("any disease", new DiseaseAnyCondition(), animals, (T(ASMKeys.CondDiseaseA
 Cycle("training", new TrainingCondition { trainable = rescue }, animals, ($"{T(ASMKeys.CondTrainingLearned)}[Rescue]", "0,1"), ($"{T(ASMKeys.CondTrainingNot)}[Rescue]", "2,3,4"));
 Cycle("training level", new TrainingGeneralCondition(), animals, (T(ASMKeys.CondTrainingPartialOrFull), "0,1"), (T(ASMKeys.CondTrainingFull), "1"), (T(ASMKeys.CondTrainingNone), "2,3,4"), (T(ASMKeys.CondTrainingPartial), "0"));
 Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ASMKeys.CondHasTrait)}[Nuzzle]", "0,1"), ($"{T(ASMKeys.CondNoTrait)}[Nuzzle]", "2,3,4"));
+
+// «Условие без черты»: met by every animal, by no one that is not there; no variant — the label's tip of its row has no
+// line about the click. The click itself is guarded in the window (ConditionSpecialRulesSource.DrawCondition), not here:
+// ChangeVariant of a condition without a variant is empty whatever HasVariant says, so a check of the click cannot fail.
+var unconditional = new UnconditionalCondition();
+Check("unconditional | met by every animal of the kind", Matched(unconditional, animals), "0,1,2,3,4");
+Check("unconditional | no pawn is no match", unconditional.Matches(null), false);
+Check("unconditional | it has no variant", unconditional.HasVariant, false);
+Check("unconditional | the other conditions have one", $"{new BondCondition().HasVariant}/{new PregnancyCondition().HasVariant}/{new TraitCondition().HasVariant}", "True/True/True");
+// HasVariant and the tip go together: the tip of the row (GetConditionTip) leaves out the line about the click when the
+// condition says it has no variant — a condition that claims one gets the line, and has nothing to switch.
+var unconditionalTip = typeof(ConditionSpecialRulesSource).GetMethod("GetConditionTip", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [new ConditionProtectRule { condition = new UnconditionalCondition() }]);
+Check("unconditional | no variant, and the label's tip has no line about the click — together", $"{unconditional.HasVariant} | {unconditionalTip}", $"False | {T(ASMKeys.CondUnconditionalTip)}");
 
 // The trait set: two known ATS traits, a good and a bad one, and an animal carrying each. ATS is not active in the
 // stand-in, so no trait counts as inheritable: the «inheritable» filter names none, the rest — as their polarity says.
@@ -420,6 +466,9 @@ Check("scopes | a rule of another condition: age", ShowAgeGroups(new ConditionPr
 Check("scopes | a rule of another condition: sex", ShowSexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopes), "Any,Male,Female");
 Check("scopes | a rule without a condition: age", ShowAgeGroups(new ConditionProtectRule().AgeScopes), "Both,Adult,Young");
 Check("scopes | a rule without a condition: sex", ShowSexes(new ConditionProtectRule().GenderScopes), "Any,Male,Female");
+Check("scopes | the condition without a trait: every age group", ShowAgeGroups(new UnconditionalCondition().AgeScopes), "Both,Adult,Young");
+Check("scopes | the condition without a trait: males and females, no Any", ShowSexes(new UnconditionalCondition().GenderScopes), "Male,Female");
+Check("scopes | the rule follows the condition without a trait", $"{ShowAgeGroups(new ConditionProtectRule { condition = new UnconditionalCondition() }.AgeScopes)} | {ShowSexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopes)}", "Both,Adult,Young | Male,Female");
 
 // A condition that takes no age group and no sex at all is as one that takes every: the menus are not empty and
 // nothing is out of range.
@@ -438,6 +487,11 @@ Console.WriteLine("a new rule takes the widest age group and sex its condition t
 Check("new rule | Pregnant, protection", Rules([ConditionSpecialRule.For(SpecialListKind.Protect, pregnancy)], "protect"), "protect Pregnant Adult/Female keep=1");
 Check("new rule | Not pregnant, force cull", Rules([ConditionSpecialRule.For(SpecialListKind.ForceCull, notPregnant)], "cull"), "cull Not pregnant Adult/Female");
 Check("new rule | another condition takes the widest there are", Rules([ConditionSpecialRule.For(SpecialListKind.Protect, new BondCondition())], "protect"), "protect bond Both/Any keep=1");
+Check("new rule | the condition without a trait: any age, the males — the first of its sexes", Rules([ConditionSpecialRule.For(SpecialListKind.Protect, new UnconditionalCondition())], "protect"), $"protect {T(ASMKeys.CondGeneralUnconditional)} Both/Male keep=1");
+var anyUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any };
+Check("fit scope | the condition without a trait: a rule that came with Any takes the males", $"{anyUnconditional.FitScope()}: {ShowScope(anyUnconditional)}", "True: Both/Male");
+var maleUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male };
+Check("fit scope | the condition without a trait: the males fit", $"{maleUnconditional.FitScope()}: {ShowScope(maleUnconditional)}", "False: Both/Male");
 
 Console.WriteLine("a rule that got a scope its condition does not take takes the widest one it does");
 foreach (var condition in new SpecialListCondition[] { pregnancy, notPregnant })

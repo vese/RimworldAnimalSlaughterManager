@@ -40,19 +40,29 @@ public class ASM_MapComp : MapComponent
     }
 
     /// <summary>
-    /// After the map is loaded: the settings learn their map — every line they write to the log names it, the line
-    /// about a kind whose pregnant slaughter mode the load changes included — and the records of the save that only
-    /// repeat the vanilla pregnant flags are dropped (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>); the
-    /// individual protection a save before the protection became the game's kept in this component goes to the game's
-    /// (<see cref="HandOverSavedProtection"/>).
+    /// After the map is loaded: the settings learn their map and the records of the save that only repeat the vanilla
+    /// pregnant flags are dropped (<see cref="InitSettings"/>); the individual protection a save before the protection
+    /// became the game's kept in this component goes to the game's (<see cref="HandOverSavedProtection"/>).
     /// </summary>
     public override void FinalizeInit()
     {
         base.FinalizeInit();
+        InitSettings();
+        HandOverSavedProtection();
+    }
+
+    /// <summary>
+    /// The settings learn their map — every line they write to the log names it, the line about a kind whose pregnant
+    /// slaughter mode the load changes included — and the records of the save that only repeat the vanilla pregnant flags
+    /// are dropped (<see cref="PregnantSlaughterSettings.DropVanillaCopies"/>). Called once the map is loaded
+    /// (<see cref="FinalizeInit"/>), and again when the settings are replaced: the stock of a gravship flight becomes
+    /// this map's (<see cref="GravshipSettingsStore.Apply"/>), and the settings that arrive know no map.
+    /// </summary>
+    public void InitSettings()
+    {
         settings.map = map;
         settings.HandDownMap();
         settings.pregnantSlaughter.DropVanillaCopies(map.autoSlaughterManager?.configs ?? []);
-        HandOverSavedProtection();
     }
 
     /// <summary>
