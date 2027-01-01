@@ -59,17 +59,20 @@ About/About.xml               — метаданные мода (описани�
 1.6/Assemblies/*.dll          — скомпилированные DLL (мод, интеграции ATS и Animal Genetics)
 Defs/                         — PawnColumnDef (колонка защиты)
 Patches/                      — XML-патч: колонка защиты в таблице животных
-Languages/{English,Russian}/  — переводы
+Languages/{English,Russian}/  — переводы: ASM.xml — мода, ASM.AnimalTraitsSystem.xml и ASM.AnimalGenetics.xml —
+                                                 интеграций (ключ живёт в файле того, кто его читает)
 Textures/UI/Icons/             — иконки: щит, шестерёнка, значок предупреждения, ModIcon — ASM_<имя>_932daf (PNG + исходники SVG рядом)
 Source/AnimalSlaughterManager/                  — мод по фичам: Slaughter (движок забоя), Settings,
                                                  Presets, AnimalsTab, Gizmos, Alerts, Legacy,
                                                  System (точки входа, HarmonyInit, реестр), Ui,
                                                  Translations
 Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/ — интеграция с ATS (отдельный проект,
-                                                 ссылается на мод; как сделать такую же для другого
+                                                 ссылается на мод; Translations/ — её ключи переводов;
+                                                 как сделать такую же для другого
                                                  мода — Docs/Integrations.md)
 Source/AnimalSlaughterManager.Integrations.AnimalGenetics/    — интеграция с Animal Genetics (отдельный проект,
-                                                 ссылается на мод; Docs/AnimalGenetics.md)
+                                                 ссылается на мод; Translations/ — её ключи переводов;
+                                                 Docs/AnimalGenetics.md)
 AnimalSlaughterManager.sln    — solution для IDE
 Docs/Features.md              — схемы фич по проектам (Mermaid)
 AGENTS.md / Docs/ / Specs/    — справка для агента, доки, спеки
