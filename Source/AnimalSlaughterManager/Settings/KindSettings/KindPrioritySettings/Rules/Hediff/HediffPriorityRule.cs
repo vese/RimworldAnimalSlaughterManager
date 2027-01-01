@@ -31,7 +31,7 @@ public class HediffPriorityRule : BasePriorityRule
     public HediffPriorityRule(HediffRulePreset preset)
     {
         has = preset.Has;
-        hediff = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Hediff, false);
+        hediff = preset.Hediff == null ? null : (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Hediff, false);
 
         // A disease is not this rule's hediff: its rules are of their own class, and one by a disease would pass their checks by.
         if (hediff != null && hediff.GetKind() == HediffKind.Disease)

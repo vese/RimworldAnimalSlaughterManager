@@ -44,6 +44,7 @@ public static class ASMKeys
     public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
+    public const string CondGeneralUnconditional = "ASM.CondGeneralUnconditional";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
     public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
     public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
@@ -114,6 +115,7 @@ public static class ASMKeys
     public const string CondTrainingNot = "ASM.CondTrainingNot";
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
     public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
+    public const string CondUnconditionalTip = "ASM.CondUnconditionalTip";
     public const string ConfigureKind = "ASM.ConfigureKind";
     public const string ConfirmDelete = "ASM.ConfirmDelete";
     public const string ConfirmDeleteKind = "ASM.ConfirmDeleteKind";

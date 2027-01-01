@@ -17,6 +17,13 @@
     <AssemblyMetadata Include="AsmDir" Value="$(AsmDir)" />
     <AssemblyMetadata Include="VanillaDir" Value="$(VanillaDir)" />
   </ItemGroup>
+  <!-- The real Harmony — the one the mod's assembly is built against: on 1.6 the package of the mod's project, on 1.7
+       the 3.0 one (run-net10.sh restores the harness for net10). Unlike the mod's project it is not PrivateAssets: the
+       assembly must reach the harness' output, for the section that patches the stand-in's getter with two postfixes. -->
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.*" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-*" Condition="'$(TargetFramework)' == 'net10.0'" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
       <HintPath>$(AsmDir)\AnimalSlaughterManager.dll</HintPath>

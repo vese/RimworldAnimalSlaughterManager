@@ -82,9 +82,9 @@ const mutations = {
   M43: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        true || hideVanillaSlaughterButton'],
   M44: [modSettings, / {8}\|\| !useSlaughterSignals\r?\n/, '        || false\n'],
   M45: [modSettings, /\r?\n {8}\|\| !confirmGlobalChange/, ''],
-  // The order of the frame (the self-check's finding, 22.12.2026): the asking button drawn above the checkboxes as well —
-  // the same block once more before the boxes, so the click is made by it as before: where the button stands in the frame
-  // is seen by the frame checks of the harness alone.
+  // The order of the frame: the asking button drawn above the checkboxes as well — the same block once more before
+  // the boxes, so the click is made by it as before; where the button stands in the frame is seen by the frame checks
+  // of the reset-confirm-check harness alone.
   M46: [modEntry, / {8}list\.Begin\(inRect\);\r?\n/, `        list.Begin(inRect);
         if (list.ButtonText(ASMKeys.ResetModSettings.Translate()))
         {
