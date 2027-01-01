@@ -51,6 +51,7 @@ string Show(SpecialListCondition? condition) => condition switch
 {
     null => "null",
     BondCondition bond => $"bond:{(bond.has ? "has" : "no")}",
+    GeneticDiseaseCondition geneticDisease => $"geneticDisease:{(geneticDisease.has ? "has" : "no")}",
     PregnancyCondition pregnancy => $"pregnancy:{(pregnancy.has ? "has" : "no")}",
     DiseaseCondition disease => $"disease:{(disease.has ? "has" : "no")}:{disease.disease?.defName}",
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
@@ -94,6 +95,9 @@ RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter()
 
 var nuzzle = GenDefDatabase.Register(new HediffDef { defName = "Nuzzle", label = "nuzzle" });
 var flu = GenDefDatabase.Register(new HediffDef { defName = "Flu", label = "flu", makesSickThought = true });
+// A disease of Vanilla Genetics Expanded, in the database the mod's reader of genetic diseases asks by name (ASM-0150).
+var necrosisDef = new HediffDef { defName = "GR_MuscleNecrosis", label = "muscle necrosis", makesSickThought = true };
+DefDatabase<HediffDef>.AllDefsListForReading.Add(necrosisDef);
 var rescue = GenDefDatabase.Register(new TrainableDef { defName = "Rescue", label = "rescue" });
 
 // The kinds the scopes follow: a sexed kind and one without sexes — KindSexHelper.IsSexless — whose every animal the game
@@ -104,6 +108,8 @@ var sexlessKind = GenDefDatabase.Register(new ThingDef { defName = "Lumen", labe
 // stage, as the kind special-conditions-check gets its pregnancy entry for. The two stand kinds have no life stages, so the
 // pregnancy source brings them nothing — a source is asked for this kind.
 var reproductiveKind = GenDefDatabase.Register(new ThingDef { defName = "Heifer", label = "heifer", race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = true } }] } });
+// A hybrid of Vanilla Genetics Expanded too: the genetic disease condition is offered to this kind alone (ASM-0150).
+reproductiveKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
 
 var pregnancy = new PregnancyCondition();
 var notPregnant = new PregnancyCondition { has = false };
@@ -187,8 +193,8 @@ Check("classes | no type of the priority rules names a type of the special lists
 
 var conditionSources = ServiceRegistry.GetServices<IConditionOptionsSource>().Select(source => source.GetType().Name).ToArray();
 var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOptionsSource").ToArray();
-Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource");
-Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource", true);
+Check("menu | the add menu's conditions come as the priority lists' rules do: pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "PregnancyConditionOptionsSource, BondConditionOptionsSource, GeneticDiseaseConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource");
+Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "PregnancyConditionOptionsSource, BondConditionOptionsSource, GeneticDiseaseConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, UnconditionalConditionOptionsSource", true);
 // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
 // must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
 // get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
@@ -210,6 +216,7 @@ foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
 var samples = new (string Kind, SpecialListCondition Condition, string Text, string FileType)[]
 {
     ("bond", new BondCondition(), "bond:has", "BondCondition"),
+    ("genetic disease", new GeneticDiseaseCondition { has = false }, "geneticDisease:no", "GeneticDiseaseCondition"),
     ("bond", new BondCondition { has = false }, "bond:no", "BondCondition"),
     ("pregnancy", new PregnancyCondition { has = false }, "pregnancy:no", "PregnancyCondition"),
     ("disease", new DiseaseCondition { disease = flu }, "disease:has:Flu", "DiseaseCondition"),
@@ -320,6 +327,14 @@ void Cycle(string kind, SpecialListCondition condition, Pawn[] pawns, params (st
 }
 
 Cycle("bond", new BondCondition(), [], (T(ASMKeys.CondBondHas), ""), (T(ASMKeys.CondBondMissing), ""));
+// Hybrids of the mod with and without the disease: an adult male, a young female and an adult female — every age and both sexes.
+var hybridAnimals = new[]
+{
+    PawnOf(Gender.Male, true, TrainabilityDefOf.None, [], necrosisDef),
+    PawnOf(Gender.Female, false, TrainabilityDefOf.None, [], flu),
+    PawnOf(Gender.Female, true, TrainabilityDefOf.None, [], necrosisDef),
+};
+Cycle("genetic disease", new GeneticDiseaseCondition(), hybridAnimals, (T(ASMKeys.CondGeneticDiseaseHas), "0,2"), (T(ASMKeys.CondGeneticDiseaseMissing), "1"));
 Cycle("pregnancy", new PregnancyCondition(), animals, (T(ASMKeys.CondPregnantHas), ""), (T(ASMKeys.CondPregnantMissing), "0,1,2,3,4"));
 Cycle("disease", new DiseaseCondition { disease = flu }, animals, ($"{T(ASMKeys.CondHasDisease)}[Flu]", "3"), ($"{T(ASMKeys.CondNoDisease)}[Flu]", "0,1,2,4"));
 Cycle("any disease", new DiseaseAnyCondition(), animals, (T(ASMKeys.CondDiseaseAnyHas), "3"), (T(ASMKeys.CondDiseaseAnyMissing), "0,1,2,4"));
@@ -436,7 +451,7 @@ Check("rule label color | the trait's own color, the one the trait table names t
 Check("rule label color | the same in «missing»", $"{ShowColor(new TraitPriorityRule { trait = known[0], has = false }.LabelColor)} {ShowColor(new TraitPriorityRule { trait = known[1], has = false }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
 Check("rule label color | a trait whose def did not load is white", ShowColor(new TraitPriorityRule().LabelColor), "1,1,1,1");
 Check("rule label color | the general trait rule is white of every variant", string.Join(" ", generalVariants.Select(rule => ShowColor(rule.LabelColor))), string.Join(" ", Enumerable.Repeat("1,1,1,1", generalVariants.Count)));
-Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "10 kinds: TraitPriorityRule");
+Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "11 kinds: TraitPriorityRule");
 Check("rule label color | the color is the priority lists' own property: the base rule declares it, the trait rule alone overrides it, and no rule is a condition", $"{DeclaredBy(typeof(BasePriorityRule))} {DeclaredBy(typeof(TraitPriorityRule))} {DeclaredBy(typeof(TraitGeneralPriorityRule))} {DeclaredBy(typeof(BondPriorityRule))} {typeof(SpecialListCondition).IsAssignableFrom(typeof(BasePriorityRule))} {typeof(BasePriorityRule).IsAssignableFrom(typeof(SpecialListCondition))}", "BasePriorityRule TraitPriorityRule BasePriorityRule BasePriorityRule False False");
 
 // The rule is its condition narrowed to an age group and a sex. Of the animals 0 and 3 are adult males, 1 and 2 adult
@@ -631,6 +646,15 @@ sealed class NoScope : SpecialListCondition
     public override SpecialListConditionPreset ToPreset() => throw new NotSupportedException();
 
     public override void ExposeData()
+    {
+    }
+}
+
+// The component class of Vanilla Genetics Expanded that applies the genetic diseases — a stand-in inside the harness: the
+// mod's reader knows the class by its full name alone, so a kind's comps may name this one (ASM-0150).
+namespace GeneticRim
+{
+    public class CompApplyAgeDiseases : ThingComp
     {
     }
 }

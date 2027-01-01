@@ -392,10 +392,10 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, GeneticDisease, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, GeneticDiseaseCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -418,8 +418,8 @@ Rule: Файл main и вид без пола
   читать `[Obsolete]` как `[XmlIgnore]` и терять корень (в .NET 8 — так: файл main не читался с
   «was not expected», окно сообщало, что в пресете нет списка).
 - Форматы, существовавшие только в ветке (не выпущенные), переделываются без миграции.
-- Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`) и типы
-  условий — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
+- Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`), правило
+  `GeneticDisease` (атрибут `Has`, умолчание «есть») и условие `GeneticDiseaseCondition` (тот же атрибут) — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
   `TraitProtect`/`TraitCull` читаются их конвертерами из `Legacy/` интеграции.
 - Тип условия `UnconditionalCondition` — без элементов и атрибутов: в меню его берёт только список защиты, в файле он стоит
   внутри `ConditionProtect`; правило `ConditionCull` с ним при чтении файла в список обязательного забоя не попадает
@@ -442,6 +442,7 @@ Rule: Файл main и вид без пола
 - `genetic-trait-condition-check` — «Условие по генетической черте в пресете» (конвертер версии 2 туда и обратно, файловая форма
   списка); с генетической чертой — «Отсутствующие def'ы» и «Правило, которого виду не бывает» для особого правила (стат
   Animal Genetics без неё; GatherYield виду без собираемых компоновок): `SpecialRulesSet.FromPreset`.
+- `genetic-disease-rule-check` — файловые типы `GeneticDisease` и `GeneticDiseaseCondition` туда и обратно (конвертеры версии 2, имена `[XmlType]` и `[XmlRoot]`, регистрация); «Правило, которого виду не бывает»: `KindPrioritySettings.FromPreset` и вставка — правило приходит гибриду и списку без вида, не приходит виду без компонента мода.
 - `preset-browser-check` — «Чтение папок пресетов» (кроме открытия окна и подключения кнопок — они в игре);
   «Подтверждение загрузки пресета» (кроме вида вопроса и настоящих кнопок — они в игре).
 - `preset-browser-check` — «Скоупы окна», «Метки чужих скоупов», «SpecialList», «Перезапись», «Удаление», «Имя файла», «Раскладка на диске», «Вид без пола», «Нет среза»: настоящие окна, построенные конструкторами, на заменах `Window`/`WindowStack`; что остаётся игре, — в абзацах ниже.
