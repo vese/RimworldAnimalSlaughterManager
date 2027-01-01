@@ -233,6 +233,29 @@ Check("one problem for the rule: the sets lines are the message's own, not a pro
 
 Console.WriteLine("--- the wording of the sets lines: the language files of the tree");
 
+// «Спека 12: группа порога возраста» (ASM-0145): two half-lines of the age, «under N» and «not less than N»; an age exactly at N
+// is «not less than». The closers are the rules of the group that claimed — a rule of another group names no set.
+Console.WriteLine("age threshold");
+AgeThresholdPriorityRule Age(bool atLeast, int years) => new() { atLeast = atLeast, years = years };
+var ageUnder2 = Age(false, 2);
+var ageUnder3 = Age(false, 3);
+var ageAtLeast1 = Age(true, 1);
+var ageAtLeast2 = Age(true, 2);
+var ageAtLeast3 = Age(true, 3);
+var ageAtLeast4 = Age(true, 4);
+Check("[under 3, not less than 3]: the second exhausts — closed above is the first, it closes its own set", Of(2, ageUnder3, ageAtLeast3), Exhausts(ageAtLeast3, ageUnder3));
+Check("[not less than 3, under 3]: the same the other way round", Of(2, ageAtLeast3, ageUnder3), Exhausts(ageUnder3, ageAtLeast3));
+Check("[under 2, not less than 1]: no threshold stays open — the second exhausts", Of(2, ageUnder2, ageAtLeast1), Exhausts(ageAtLeast1, ageUnder2));
+Check("[under 3, not less than 4]: the ages from 3 to 4 stay open — no message", Of(2, ageUnder3, ageAtLeast4), "-");
+Check("[under 2, not less than 3]: no closure either", Of(2, ageUnder2, ageAtLeast3), "-");
+Check("[not less than 2, not less than 3]: the second is redundant — «not less than 2» is the set closed above, it closes nothing", Of(2, ageAtLeast2, ageAtLeast3), RedundantWith([ageAtLeast2], (ageAtLeast2, 1)));
+Check("[under 3, under 2]: the second is redundant — the same", Of(2, ageUnder3, Age(false, 2)), RedundantWith([ageUnder3], (ageUnder3, 1)));
+Check("[not less than 3, not less than 2]: the lower takes the animals of two and three years — no message", Of(2, ageAtLeast3, ageAtLeast2), "-");
+Check("[under 3, bond, not less than 2]: a rule of another group between them is no closer — the third exhausts, the sets name the first alone", Of(3, ageUnder3, new BondPriorityRule(), ageAtLeast2), Exhausts(ageAtLeast2, ageUnder3));
+Check("[under 3, not less than 2, not less than 1]: the third lies inside the closed list — redundant, both closers named and both closed sets", Of(3, ageUnder3, ageAtLeast2, ageAtLeast1), RedundantWith([ageUnder3, ageAtLeast2], (ageUnder3, 1), (ageAtLeast2, 2)));
+Check("[under 3, not less than 3, not less than 3]: a twin among the closers — the first of the pair closes the list and carries the duplicate message too", Of(2, ageUnder3, ageAtLeast3, ageAtLeast3), $"{Duplicate(ageAtLeast3, 3)} ; {Exhausts(ageAtLeast3, ageUnder3)}");
+Check("[not less than 2, not less than 2, not less than 3]: a twin above a redundant — the third is redundant still, the first of the pair its one closer and the one set closed above", Of(3, ageAtLeast2, ageAtLeast2, ageAtLeast3), RedundantWith([ageAtLeast2], (ageAtLeast2, 1)));
+
 // The stand-in gives keys; the texts are taken where the game takes them — Languages/<language>/Keyed/ASM.xml of the
 // tree whose assemblies are under test. The rule (Specs/validation-rules.md, «Множества в сообщении о закрытии»): a line
 // names what is closed — the sets, the first word of the line — and what closes them — the rules, by their role
@@ -419,6 +442,10 @@ World("injuries", 15, 6, () => Any(HediffAnyKind.Injury), () => Any(HediffAnyKin
 World("implants", 16, 6, () => Any(HediffAnyKind.Implant), () => Any(HediffAnyKind.Implant, false),
     () => Has(pegLeg), () => HasNot(pegLeg), () => Has(joywire), () => HasNot(joywire));
 World("traits", 17, 6, traitKinds);
+World("age threshold", 18, 6,
+    () => new AgeThresholdPriorityRule { atLeast = true, years = 1 }, () => new AgeThresholdPriorityRule { atLeast = false, years = 1 },
+    () => new AgeThresholdPriorityRule { atLeast = true, years = 2 }, () => new AgeThresholdPriorityRule { atLeast = false, years = 2 },
+    () => new AgeThresholdPriorityRule { atLeast = true, years = 3 }, () => new AgeThresholdPriorityRule { atLeast = false, years = 3 });
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
