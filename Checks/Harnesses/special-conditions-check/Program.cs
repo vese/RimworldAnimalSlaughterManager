@@ -179,6 +179,14 @@ Check("the condition without a trait is a type alone in the file", Tidy(withoutT
 var withoutTraitBack = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
 withoutTraitBack.FromPreset(converter.ToModel(withoutTraitFile)!);
 Check("and back: the rule with its fields", string.Join(", ", withoutTraitBack.rules.Select(ShowRule)), "protect[unconditional keep=1 Both/Male]");
+var anyList = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+anyList.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any }]);
+var anyFile = converter.ToFile(anyList.ToPreset(), PresetScope.SpecialList);
+Check("the condition without a trait keeps «Любой» in the file", Tidy(anyFile.Content),
+    "<SpecialList><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"1\" AgeScope=\"Both\" GenderScope=\"Any\"><Condition xsi:type=\"UnconditionalCondition\" /></Rule></Rules></SpecialList>");
+var anyBack = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+anyBack.FromPreset(converter.ToModel(anyFile)!);
+Check("and back: the rule keeps «Любой»", string.Join(", ", anyBack.rules.Select(ShowRule)), "protect[unconditional keep=1 Both/Any]");
 var withoutTraitSaved = new SpecialRulesSettings();
 withoutTraitSaved.protectRules.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
 var withoutTraitXml = Save(withoutTraitSaved);
@@ -187,6 +195,10 @@ withoutTraitDoc.LoadXml(withoutTraitXml);
 Console.WriteLine("  the save: " + withoutTraitXml);
 Check("in a save: an element of its class, without elements", $"{withoutTraitDoc.SelectNodes("//condition")!.Count}/{withoutTraitDoc.SelectNodes("//condition/*")!.Count}", "1/0");
 Check("and back from the save", ShowSettings(Load(withoutTraitXml["<save>".Length..^"</save>".Length])), "protect[unconditional keep=1 Both/Male] || ");
+var anySaved = new SpecialRulesSettings();
+anySaved.protectRules.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any }]);
+var anyXml = Save(anySaved);
+Check("and «Любой» back from the save", ShowSettings(Load(anyXml["<save>".Length..^"</save>".Length])), "protect[unconditional keep=1 Both/Any] || ");
 
 Console.WriteLine("the V2 file form of before: the trait rules");
 PresetFile OfContent(string content) => new() { Version = PresetFormat.CurrentVersion, Scope = PresetScope.SpecialList, Type = V2SpecialListPreset.FileTypeName, Content = content };
@@ -486,13 +498,36 @@ string UnconditionalEntry(ThingDef? animalDef, SpecialListKind list)
 
 Check("a kind with sexes: the entry in the protection list", UnconditionalEntry(cow, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
 Check("no kind: the entry", UnconditionalEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
-Check("a kind without a sex: no entry at all, gray or plain", UnconditionalEntry(lumen, SpecialListKind.Protect), "");
+Check("a kind without a sex: the entry", UnconditionalEntry(lumen, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
 Check("the force-cull list offers it not", UnconditionalEntry(cow, SpecialListKind.ForceCull), "");
+
+// The first entry of a list's add menu: what the menu offers before everything else.
+string FirstEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+    return options[0].Label;
+}
+Check("the entry is the first in the add menu of the protection list — a kind with sexes", FirstEntry(cow, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the add menu of the protection list — no kind", FirstEntry(null, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the add menu of the protection list — a kind without a sex", FirstEntry(lumen, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
+Check("the force-cull list's first entry is another", FirstEntry(cow, SpecialListKind.ForceCull), "ASM.CondGeneralPregnancy");
+
 var unconditionalOptions = new List<FloatMenuOption>();
 var addedUnconditional = new List<ISpecialRule>();
 new ConditionSpecialRulesSource().AddRuleOptions(unconditionalOptions, SpecialListKind.Protect, cow, addedUnconditional.AddRange);
 unconditionalOptions.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
-Check("the entry adds a protection rule: «Оставлять» 1, «Любой», «Самцы» — the first of the condition's sexes", string.Join(", ", addedUnconditional.Select(ShowRule)), "protect[unconditional keep=1 Both/Male]");
+Check("the entry adds a protection rule: «Оставлять» 1, «Любой» — the first of the condition's sexes", string.Join(", ", addedUnconditional.Select(ShowRule)), "protect[unconditional keep=1 Both/Any]");
+
+// «Любой»: the rule keeps the first N animals of the kind, whatever their sex.
+var anyPawns = new List<Pawn> { PawnOf(Gender.Male, true), PawnOf(Gender.Female, true), PawnOf(Gender.Male, true) };
+var anyKeeps = new ConditionProtectRule { condition = new UnconditionalCondition(), keepCount = 2 };
+Check("the condition without a trait with «Любой»: the first N, whatever their sex", anyKeeps.SelectProtected(anyPawns).Count, 2);
+anyKeeps.keepCount = 5;
+Check("the condition without a trait with «Любой»: fewer fit than N — all that fit", anyKeeps.SelectProtected(anyPawns).Count, 3);
+anyKeeps.keepCount = 2;
+anyKeeps.genderScope = GenderScope.Male;
+Check("the condition without a trait with «Самцами»: the males alone", anyKeeps.SelectProtected(anyPawns).Count, 2);
 
 // The replace menu of a rule's row (OpenReplaceMenu), as the row opens it: its entries, and the rules a chosen one brings.
 string OpenReplaceMenu(ConditionSpecialRule of, ThingDef? kind, List<ISpecialRule> replaced)
@@ -507,9 +542,11 @@ Check("the replace menu of a protection rule's row offers it", OpenReplaceMenu(t
 var replacedUnconditional = new List<ISpecialRule>();
 OpenReplaceMenu(toReplace, cow, replacedUnconditional);
 ((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
-Check("a chosen entry takes a copy of the rule — its count and its age — and «Любой» becomes «Самцы»", string.Join(", ", replacedUnconditional.Select(ShowRule)), "protect[unconditional keep=4 Adult/Male]");
+Check("a chosen entry takes a copy of the rule — its count, its age and its sex", string.Join(", ", replacedUnconditional.Select(ShowRule)), "protect[unconditional keep=4 Adult/Any]");
 Check("the rule itself is left as it was", ShowRule(toReplace), "protect[trait:has:Nuzzle keep=4 Adult/Any]");
 Check("the replace menu of a force-cull rule's row offers it not", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Contains("ASM.CondGeneralUnconditional"), false);
+Check("the entry is the first in the replace menu of a protection rule's row", OpenReplaceMenu(toReplace, cow, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the replace menu of a protection rule's row — a kind without a sex", OpenReplaceMenu(toReplace, lumen, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
 Find.WindowStack.Windows.Clear();
 
 // The label's tip (GetConditionTip): what the condition tells about itself, without the line about the click.
