@@ -1,6 +1,6 @@
 // Breaks one line of the weights of the measurements of the slaughter signal on purpose (ASM-0106; Specs/slaughter-list.md:
 // «Веса измерений в настройках мода», «Значение болезней»): the file of the settings (a weight is written and read, the file
-// without the fields, the default), the weighted mean of the helper (the ratio of the weights, a third-party dimension, all the
+// without the fields, the default), the weighted mean of the helper (the ratio of the weights, a third-party measurement, all the
 // weights 0, the step of the slider), the diseases as a measurement of the core (their value, their place among the
 // measurements), the window of the mod's settings (the change of a weight told to the change tracker, the row of a
 // measurement shown only while it is measured), the reset of a weight. A harness that stays green on a broken build is no

@@ -166,7 +166,7 @@ Same(weightsRule, "a source without a measurement — one the core does not know
 Same(weightsRule, "a source whose measurement fails on the read is a failed source — read in the same try as its value: 0 under the name of its type, without a measurement, no crash",
     Shown(With("healthy", 3f), [new MeasurementFails()]), "0 | MeasurementFails 0.00, diseases 0.00");
 
-Check(weightsRule, "the slider snaps to the step and the range of its measurement: 372 % → 370 %, 3.7 % → 5 %, 1234 % → 1000 %, −100 % → 0 %, 102 % → 100 %",
+Check(weightsRule, "the slider snaps to the step and the range of the weights: 372 % → 370 %, 3.7 % → 5 %, 1234 % → 1000 %, −100 % → 0 %, 102 % → 100 %",
     SlaughterSignalWeightsHelper.Snap(372f, third) == 370 && SlaughterSignalWeightsHelper.Snap(3.7f, third) == 5 && SlaughterSignalWeightsHelper.Snap(1234f, third) == 1000
     && SlaughterSignalWeightsHelper.Snap(-100f, third) == 0 && SlaughterSignalWeightsHelper.Snap(102f, third) == 100);
 Check(weightsRule, "the multiplier of the log line: nothing at 100 %; « ×0.05» at 5 %, « ×1.5» at 150 %, « ×3» at 300 %, « ×0» at 0 %",

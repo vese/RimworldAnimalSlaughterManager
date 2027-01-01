@@ -16,9 +16,11 @@ public interface IPawnSlaughterSignals
     string Name { get; }
 
     /// <summary>The measurement the source brings and measures: the core takes its weight from the mod's settings by it
-    /// and shows its slider in the settings window while a source names it. A source without one — <see langword="null"/> —
-    /// is at the default weight. A source built against the former contract — without this member — is read as a failed
-    /// one: no data, 0.</summary>
+    /// and shows its slider in the settings window while a source names it. The identifier of the measurement is by the
+    /// contract of <see cref="SlaughterMeasurement.Id"/>: not empty, latin letters, digits and dots only; a measurement
+    /// with an identifier off the contract is no measurement of the mod — the default weight, no slider. A source without
+    /// one — <see langword="null"/> — is at the default weight. A source built against the former contract — without this
+    /// member — is read as a failed one: no data, 0.</summary>
     SlaughterMeasurement? Measurement { get; }
 
     /// <summary>The animal's value of the source's measurement, from -1 to 1; 0 when the source has no data for it.</summary>
