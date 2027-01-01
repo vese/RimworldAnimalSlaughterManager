@@ -1544,6 +1544,28 @@ string LungNotice(ThingDef kind, HediffDef disease)
 Check("in the rules' and the conditions' submenus: the rot of the lungs and the scaria infection are white, without a notice, for the kind with a lung; the rot is gray, with the notice of the disease at the rule and the condition alike, for the kind without one", YesNo(
     LungNotice(wolfKind, lungRot) == "white/-/white/-", LungNotice(wolfKind, scaria) == "white/-/white/-", LungNotice(dogKind, lungRot) == "gray/!/gray/!",
     LungNotice(dogKind, scaria) == "white/-/white/-"), "True/True/True/True");
+// The fix of round 4 (the review of 01.01.2027): the race's immunity to infections. The game asks it of three ways
+// alike — the chance to contract a disease is 0 (ImmunityHandler.DiseaseContractChanceFactor): the infection of a wound
+// never comes (HediffComp_Infecter.CheckMakeInfection), the rot stink's gas is refused (GasUtility.PawnGasEffectsTickInterval),
+// the disease incidents never apply their disease (IncidentWorker_Disease.ApplyToPawns — the animal worker's own too);
+// and asks nothing of it of the toxic buildup (ToxicUtility.DoPawnToxicDamage) and of the givers of the kind's sets
+// (HediffGiver.TryApply). A kind of flesh — an animal with a lung, a giver's disease at its set —, the race marked immune.
+immuneKind.race.hediffGiverSets = [new HediffGiverSetDef { defName = "ImmuneGivers", hediffGivers = [new HediffGiver { hediff = legFlu }] }];
+Check("a kind of flesh whose race is immune to infections (the fix of round 4): the ways the game closes by the flag — the infection of a wound by both names, the rot of the lungs, the disease incidents — are closed, with no reason named, gray in both submenus with the notice of the disease; the ways that ask nothing of the flag — the toxic buildup and the givers of the kind's sets — are open, white without a notice", YesNo(
+    !Applies(anInfection, immuneKind), !Applies(scaria, immuneKind), !Applies(lungRot, immuneKind), !Applies(catFlu, immuneKind),
+    !Report(anInfection, immuneKind).Accepted, Report(anInfection, immuneKind).Reason is null or "",
+    Applies(toxicBuildup, immuneKind), Applies(legFlu, immuneKind),
+    LungNotice(immuneKind, anInfection) == "gray/!/gray/!", LungNotice(immuneKind, scaria) == "gray/!/gray/!", LungNotice(immuneKind, lungRot) == "gray/!/gray/!", LungNotice(immuneKind, catFlu) == "gray/!/gray/!",
+    LungNotice(immuneKind, toxicBuildup) == "white/-/white/-", LungNotice(immuneKind, legFlu) == "white/-/white/-"), "True/True/True/True/True/True/True/True/True/True/True/True/True/True");
+bool Unimmune()
+{
+    immuneKind.race.isImmuneToInfections = false;
+    return true;
+}
+Check("the same kind of flesh without the mark of immunity (the fix of round 4): the infection of a wound by both names, the rot of the lungs and the disease incidents are open — white, without a notice —, and the toxic buildup and the givers' way as before", YesNo(
+    Unimmune() && Applies(anInfection, immuneKind) && Applies(scaria, immuneKind) && Applies(lungRot, immuneKind) && Applies(catFlu, immuneKind),
+    LungNotice(immuneKind, anInfection) == "white/-/white/-", LungNotice(immuneKind, catFlu) == "white/-/white/-", LungNotice(immuneKind, lungRot) == "white/-/white/-",
+    Applies(toxicBuildup, immuneKind) && Applies(legFlu, immuneKind)), "True/True/True/True/True");
 bool Undryad()
 {
     dryadKind.race.Dryad = false;

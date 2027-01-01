@@ -16,8 +16,10 @@ namespace ASM;
 /// chooses animals alone, and asks, as <c>IncidentWorker_Disease</c> does, the kind's flesh, its dryad mark and the
 /// parts the disease falls on —, a hediff giver among the kind's sets (<c>RaceProperties.hediffGiverSets</c>), or the
 /// ways open to every flesh, whatever the kind: the infection of a wound (<c>HediffComp_Infecter</c> names the hediffs
-/// it adds itself), the toxic buildup, and the rot of the lungs — the rot stink's gas, where the body has a lung. A
-/// disease none of them brings
+/// it adds itself) and the rot of the lungs — the rot stink's gas, where the body has a lung. The ways but the toxic
+/// buildup and the givers ask the kind's immunity to infections (<c>RaceProperties.isImmuneToInfections</c>): the game
+/// gives a pawn of such a kind no chance to contract a disease, and the ways are closed to the kind. A disease none of
+/// them brings
 /// is not applicable to the kind. The answer is about the kind — its def and its body, not a pawn's. Injuries and
 /// effects have no rule of the kind in the game and are always applicable. The answer depends on the game's data
 /// alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask for it on
@@ -83,10 +85,11 @@ internal static class HediffApplicabilityHelper
         return false;
     }
 
-    // The disease's question, by the ways the game has for it: the ways open to every flesh — the infection of a wound,
-    // the toxic buildup —, the rot of the lungs where the body has a lung, the givers of the kind's sets, the incidents
-    // whose worker chooses animals alone. Without a race — a def that is not a pawn's — and without flesh there is no
-    // way at all: IncidentWorker_Disease takes a pawn of flesh only.
+    // The disease's question, by the ways the game has for it: the ways that ask nothing of the kind's immunity to infections
+    // — the toxic buildup and the givers of the kind's sets —; then the game's guard of the immunity, asked once for every
+    // other way; the ways open to every flesh — the infection of a wound, the rot of the lungs where the body has a lung —;
+    // and the incidents whose worker chooses animals alone. Without a race — a def that is not a pawn's — and without flesh
+    // there is no way at all: IncidentWorker_Disease takes a pawn of flesh only.
     private static AcceptanceReport GetDiseaseReport(HediffDef disease, ThingDef kind)
     {
         var race = kind.race;
@@ -96,20 +99,27 @@ internal static class HediffApplicabilityHelper
             return false;
         }
 
-        if (IsBroughtByCommonWay(disease, race))
+        // The ways that ask nothing of the kind's immunity to infections, open to a kind whose race is marked immune as to any
+        // other: the toxic buildup (ToxicUtility.DoPawnToxicDamage adjusts the severity itself) and the givers of the kind's
+        // sets (HediffGiver.TryApply adds the hediff itself).
+        if (IsGivenByKindGivers(disease, race) || disease == RimWorld.HediffDefOf.ToxicBuildup)
         {
             return true;
         }
 
-        if (race.hediffGiverSets != null)
+        // The game's guard of every other way, asked once: the chance to contract a disease
+        // (ImmunityHandler.DiseaseContractChanceFactor) is 0 to a pawn whose race is immune to infections
+        // (RaceProperties.isImmuneToInfections) — the infection of a wound never comes (HediffComp_Infecter.CheckMakeInfection),
+        // the disease incident never applies its disease (IncidentWorker_Disease.ApplyToPawns), and the rot of the lungs is
+        // refused in GasUtility.PawnGasEffectsTickInterval alike.
+        if (race.isImmuneToInfections)
         {
-            foreach (var set in race.hediffGiverSets)
-            {
-                if (set.hediffGivers != null && set.hediffGivers.Any(giver => giver.hediff == disease))
-                {
-                    return true;
-                }
-            }
+            return false;
+        }
+
+        if (IsBroughtByCommonWay(disease, race))
+        {
+            return true;
         }
 
         var parts = race.body?.AllParts;
@@ -136,22 +146,39 @@ internal static class HediffApplicabilityHelper
         return false;
     }
 
-    // The ways open to a pawn of flesh whatever the kind — named by the game's code, not its data: the infection of
-    // a wound (HediffComp_Infecter adds HediffDefOf.WoundInfection, or ScariaInfection of a scaria), the toxic
-    // buildup (ToxicUtility.DoPawnToxicDamage: the toxic fallout's weather, the tox gas, the polluted terrain) and
-    // the rot of the lungs (the rot stink's gas gives HediffDefOf.LungRotExposure to a pawn with a lung —
+    // The ways open to a pawn of flesh whatever the kind, behind the game's guard of the immunity — named by the game's
+    // code, not its data: the infection of a wound (HediffComp_Infecter adds HediffDefOf.WoundInfection, or ScariaInfection
+    // of a scaria) and the rot of the lungs (the rot stink's gas gives HediffDefOf.LungRotExposure to a pawn with a lung —
     // GasUtility.PawnGasEffectsTickInterval —, and the exposure's HediffComp_GiveHediffLungRot adds HediffDefOf.LungRot
-    // to the lungs): the first two to every kind of flesh, the last where the body has a lung to rot.
+    // to the lungs): the first to every kind of flesh, the last where the body has a lung to rot.
     private static bool IsBroughtByCommonWay(HediffDef disease, RaceProperties race) =>
         disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection
-        || disease == RimWorld.HediffDefOf.ToxicBuildup
         || (disease == RimWorld.HediffDefOf.LungRot && HasLungToRot(race));
 
+    // Whether a giver of the kind's sets gives the disease (RaceProperties.hediffGiverSets): HediffGiver.TryApply adds its
+    // hediff to the pawn itself, asking nothing of the kind's immunity to infections.
+    private static bool IsGivenByKindGivers(HediffDef disease, RaceProperties race)
+    {
+        if (race.hediffGiverSets != null)
+        {
+            foreach (var set in race.hediffGiverSets)
+            {
+                if (set.hediffGivers != null && set.hediffGivers.Any(giver => giver.hediff == disease))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // Whether the rot stink's way leads to the kind, as GasUtility.PawnGasEffectsTickInterval asks of a pawn: an animal
-    // or a humanlike, not immune to infections by its race, with a lung among the parts of its body — the only part
-    // the rot falls on (GasUtility.GetLungRotAffectedBodyParts: BodyPartDefOf.Lung).
+    // or a humanlike with a lung among the parts of its body — the only part the rot falls on
+    // (GasUtility.GetLungRotAffectedBodyParts: BodyPartDefOf.Lung); the race's immunity to infections is asked of every
+    // way alike, above.
     private static bool HasLungToRot(RaceProperties race) =>
-        (race.Animal || race.Humanlike) && !race.isImmuneToInfections
+        (race.Animal || race.Humanlike)
         && race.body?.AllParts.Any(part => part.def == BodyPartDefOf.Lung) == true;
 
     // Whether the body has one of the parts the disease falls on, as CanAddHediffToAnyPartOfDef looks through
