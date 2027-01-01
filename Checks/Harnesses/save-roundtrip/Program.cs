@@ -3,6 +3,7 @@
 // stand-in has it, a deep object by its class — and a fresh one reads that tree back; every field must return.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
+using System.Xml;
 using ASM;
 using Verse;
 
@@ -162,6 +163,39 @@ foreach (var type in ruleTypes)
         Console.WriteLine($"{(same ? "ok  " : "FAIL")} {type.Name}.{field.Name}: saved {Show(before)}, loaded {Show(after)}{(!same && neverWritten ? " (never written to the save tree)" : "")}");
     }
 }
+
+Console.WriteLine("the attribute has of the genetic disease rule and condition (ASM-0150)");
+// A save without the element is read into a fresh rule and condition: the stand-in's reader leaves a value whose label is absent to
+// the field's own start - «has», the same default the game's Scribe hands over (Scribe_Values.Look(ref has, "has", true)); with the
+// element - as written.
+var gdNoRule = new XmlDocument();
+gdNoRule.LoadXml("<li Class=\"ASM.GeneticDiseasePriorityRule\" />");
+var gdRule = new GeneticDiseasePriorityRule();
+ScribeTree.Load(gdNoRule.DocumentElement!, () => gdRule.ExposeData());
+checks++;
+Console.WriteLine($"{(gdRule.has ? "ok  " : "FAIL")} GeneticDiseasePriorityRule.has: a fresh rule of a save without the element - has {gdRule.has}, expected True");
+if (!gdRule.has) failures++;
+var gdYesRule = new XmlDocument();
+gdYesRule.LoadXml("<li Class=\"ASM.GeneticDiseasePriorityRule\"><has>False</has></li>");
+var gdRule2 = new GeneticDiseasePriorityRule();
+ScribeTree.Load(gdYesRule.DocumentElement!, () => gdRule2.ExposeData());
+checks++;
+Console.WriteLine($"{(!gdRule2.has ? "ok  " : "FAIL")} GeneticDiseasePriorityRule.has: a save with the element - has {gdRule2.has}, expected False");
+if (gdRule2.has) failures++;
+var gdNoCondition = new XmlDocument();
+gdNoCondition.LoadXml("<condition Class=\"ASM.GeneticDiseaseCondition\" />");
+var gdCondition = new GeneticDiseaseCondition();
+ScribeTree.Load(gdNoCondition.DocumentElement!, () => gdCondition.ExposeData());
+checks++;
+Console.WriteLine($"{(gdCondition.has ? "ok  " : "FAIL")} GeneticDiseaseCondition.has: a fresh condition of a save without the element - has {gdCondition.has}, expected True");
+if (!gdCondition.has) failures++;
+var gdYesCondition = new XmlDocument();
+gdYesCondition.LoadXml("<condition Class=\"ASM.GeneticDiseaseCondition\"><has>False</has></condition>");
+var gdCondition2 = new GeneticDiseaseCondition();
+ScribeTree.Load(gdYesCondition.DocumentElement!, () => gdCondition2.ExposeData());
+checks++;
+Console.WriteLine($"{(!gdCondition2.has ? "ok  " : "FAIL")} GeneticDiseaseCondition.has: a save with the element - has {gdCondition2.has}, expected False");
+if (gdCondition2.has) failures++;
 
 Console.WriteLine($"{checks} fields, {failures} lost");
 return failures;

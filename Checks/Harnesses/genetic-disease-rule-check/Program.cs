@@ -265,6 +265,25 @@ Check(save, "the condition is written with its one attribute «has»", Equals(co
 var conditionBack = new GeneticDiseaseCondition { has = false };
 Scribe_Values.Load(new Dictionary<string, object?> { ["has"] = true }, () => conditionBack.ExposeData());
 Check(save, "a condition of a save with the attribute «has» is «has»", conditionBack.has);
+// A save tree without the element, read into a fresh rule and condition: the stand-in's reader leaves a value whose label is absent to
+// the field's own start - «has», the default the game's Scribe hands over too.
+var gdTree = new System.Xml.XmlDocument();
+gdTree.LoadXml("<li Class=\"ASM.GeneticDiseasePriorityRule\" />");
+var gdTreeRule = new GeneticDiseasePriorityRule();
+ScribeTree.Load(gdTree.DocumentElement!, () => gdTreeRule.ExposeData());
+Check(save, "a fresh rule read from a save tree without the attribute is «has» — the field's own start, the Scribe default too", gdTreeRule.has);
+gdTree.LoadXml("<li Class=\"ASM.GeneticDiseasePriorityRule\"><has>False</has></li>");
+var gdTreeRule2 = new GeneticDiseasePriorityRule();
+ScribeTree.Load(gdTree.DocumentElement!, () => gdTreeRule2.ExposeData());
+Check(save, "a rule read from a save tree with the attribute «has not» is «has not»", !gdTreeRule2.has);
+gdTree.LoadXml("<condition Class=\"ASM.GeneticDiseaseCondition\" />");
+var gdTreeCondition = new GeneticDiseaseCondition();
+ScribeTree.Load(gdTree.DocumentElement!, () => gdTreeCondition.ExposeData());
+Check(save, "a fresh condition read from a save tree without the attribute is «has»", gdTreeCondition.has);
+gdTree.LoadXml("<condition Class=\"ASM.GeneticDiseaseCondition\"><has>False</has></condition>");
+var gdTreeCondition2 = new GeneticDiseaseCondition();
+ScribeTree.Load(gdTree.DocumentElement!, () => gdTreeCondition2.ExposeData());
+Check(save, "a condition read from a save tree with the attribute «has not» is «has not»", !gdTreeCondition2.has);
 conditionBack = new GeneticDiseaseCondition();
 Scribe_Values.Load(conditionSaved, () => conditionBack.ExposeData());
 Check(save, "a condition of a save with the attribute «has not» is «has not»", !conditionBack.has);

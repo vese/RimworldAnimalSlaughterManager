@@ -1,101 +1,113 @@
 -- genetic-disease-slaughter.lua - the genetic disease rule of Vanilla Genetics Expanded in the slaughter list and its condition in
 -- the special lists (ASM-0150): the item of the add-rule menu (Specs/kind-settings.md, the rule of the item of the add-rule menu),
--- the rule's line - the infected animal at the top of the list, a click on the label (Specs/kind-settings.md, the rule line by a
--- genetic disease), the condition of the protection and the force-cull lists (Specs/special-rules.md, the condition by a genetic
--- disease), the item of the menus at the mod's setting on. A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner:
--- it needs Vanilla Genetics Expanded and Vanilla Expanded Framework.
+-- the rule's line - the infected animal at the top of the list, the label's click (Specs/kind-settings.md, the rule line by a genetic
+-- disease), the condition of the protection and the force-cull lists (Specs/special-rules.md, the condition by a genetic disease), the
+-- item of the menus at the mod's setting on. A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner: it needs Vanilla
+-- Genetics Expanded and Vanilla Expanded Framework.
 --   node Checks/run-game-check.mjs --version 1.6 --extra-mods OskarPotocki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE --scenario genetic-disease-slaughter.lua
--- (--version 1.7 for the 1.7 assemblies). 9 phases, self-contained: no parameters of the caller.
+-- (--version 1.7 for the 1.7 assemblies). 9 phases, self-contained: no parameters of the caller. No explicit scope block (do ... end):
+-- the bridge's run_lua v1 refuses it; no function definition, no assignment to a field of a table, no dynamic index.
 -- The kinds are the mod's own: a hybrid (GR_Chickenbear - a kind with the mod's hybrid extension, so the mod's code adds the component
 -- that applies the diseases to its race at load), an animal of the game (Cow) and a mechanoid hybrid (GR_ArchotechCentipede: the trade
 -- tag AnimalGeneticMechanoid gives it the hybrid component alone, never the one that applies the diseases).
--- Three animals of the player's are spawned by the bridge and tamed: asmgd sick and asmgd well (hybrids), asmga cow; the mechanoid
--- hybrid is spawned for the menu phase. The sick one is infected by the mod's own developer gizmo on the pawn - "DEBUG: Give age
--- related diseases" (god mode and the developer gizmos on): it puts the component's counter 10 ticks before its term, so the disease
--- comes within a few ticks; the scenario steps the game and reads the hediffs of the pawn back (one of the four: GR_MuscleNecrosis,
--- GR_AnimalTuberculosis, GR_AnimalAbasia, GR_SargSyndrome).
+-- Four animals are spawned by the bridge near the center: asmgd sick and asmgd well (hybrids) and asmga cow, tamed - animals of the
+-- player's - and asmgd mech. The sick one is infected by the mod's own developer gizmo on the pawn - "DEBUG: Give age related diseases"
+-- (god mode and the developer gizmos on): it puts the component's counter 10 ticks before its term, so the disease comes within a few
+-- ticks; the scenario steps the game and reads the hediffs of the pawn back (one of the four: GR_MuscleNecrosis, GR_AnimalTuberculosis,
+-- GR_AnimalAbasia, GR_SargSyndrome).
+-- The bridge has no call to open the window of a kind's settings: the phases that read or click the rule's row (rules, toggle) and the
+-- phases that read the add-rule menu (menu, setting) need it open by hand - the kind's window, the tab "Priorities", the list "Adult
+-- males" first on the screen (the first surface of the layout); a phase that finds no row or no "Add rule" button says so in its FAIL
+-- line. The row is read as the probes read it (row-labels.lua): the first row's label button is element 41 and its label text element 42;
+-- the click is the probe's step (click-cycle-*.lua): a fresh layout, then click_ui_target with timeoutMs = 12000.
 -- Every phase is one run_lua; a phase that fails prints "FAIL <what>: <fact>" and the phases after it go on with what the game holds.
 -- The names the scenario looks for are the game's English keys (the bridge does not pass Cyrillic). A phase keeps nothing of the one
 -- before it: the animals are found again by name.
---   start      the debug game playable and paused, god mode on; four animals spawned near the center, the three of the player's tamed
+--   start      the debug game playable and paused, god mode on; four animals spawned, the three of the player's tamed
 --   infect     the gizmo on asmgd sick, the game stepped; the pawn carries one of the four; asmgd well carries none
---   rules      the rule "has" first in the hybrid's adult males list: asmgd sick at the top of the slaughter list, rank 0 by rule 1
---   toggle     a click on the label: "has not"; asmgd well at the top now
+--   rules      the rule "has" first in the hybrid's adult males list (the list set through the bridge): the row's label "Genetic disease",
+--              asmgd sick at the top of the slaughter list (rank 0 by rule 1), the counters of the manager's table (the summary line:
+--              animals in the list, protected by the rules and individually)
+--   toggle     a click on the label button of the row: the label turns to "No genetic disease"; asmgd well at the top now
 --   protect    the protection list holds the condition "has" with Keep 1: asmgd sick is protected (protected: 1 by rules)
 --   cull       the force-cull list holds the condition "has": force-cull rules: asmgd sick
---   menu       the add-rule menu of the hybrid's lists holds "Genetic disease"; the cow's and the mechanoid hybrid's do not
---   setting    the mod's setting "Disable all genetic diseases" on: the item is still in the hybrid's menu
+--   menu       the add-rule menu of the hybrid's list holds "Genetic disease"; the cow's and the mechanoid hybrid's do not
+--   setting    the mod's setting "Disable all genetic diseases" on (the bridge's contract of mod-settings.lua: values, write, maxDepth),
+--              read back; the item still in the hybrid's menu; the setting returned to what it was, read back again
 --   restore    the rule and the conditions taken out, the animals of the scenario gone, god mode off
--- The bridge gives no frame on this machine (1.7 for sure): the menu items, the icon of a rule of a save and the label's click itself
--- are looked at by hand; here the menu is read as a list of option labels and the click as the variant after it.
+-- What the bridge does not give on this machine (no frame in 1.7 for sure): the menu items as they look, the icon of a rule of a save
+-- after the mod is off, the label's tip - by hand. The list and its counters are whatever the bridge's get_slaughter_list returns: the
+-- scenario names the fields it reads (pawns with labelShort, rank and rule; summary) and fails with the bridge's own message when it
+-- does not know a call.
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
 
 local HYBRID = "GR_Chickenbear"
 local COW = "Cow"
 local MECH = "GR_ArchotechCentipede"
 local ITEM = "Genetic disease"
+local ITEM_OFF = "No genetic disease"
+local ADD_RULE = "Add rule"
 local checks = 0
 local failures = 0
 
 -- @phase start
 -- 1. the debug game starts playable and is paused at once; god mode on; four animals near the center, the three of the player's tamed.
-do
-    local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
-    checks = checks + 1
-    if start.result.success == true and start.result.state.playable == true then
-        rb.print("ok start: the debug game playable")
-    else
-        failures = failures + 1
-        rb.print("FAIL start: the debug game playable: " .. (start.result.message or "-"))
-    end
-    local pause = rb.call("rimworld/pause_game", {})
-    checks = checks + 1
-    if pause.result.paused == true then
-        rb.print("ok start: paused")
-    else
-        failures = failures + 1
-        rb.print("FAIL start: paused: " .. (pause.result.message or "not paused"))
-    end
-    local gm = rb.call("rimworld/set_god_mode", { enabled = true })
-    checks = checks + 1
-    if gm.result.success == true then
-        rb.print("ok start: god mode on")
-    else
-        failures = failures + 1
-        rb.print("FAIL start: god mode on: " .. (gm.result.message or "-"))
-    end
-    for _, entry in ipairs({ { def = HYBRID, name = "asmgd sick", tame = true }, { def = HYBRID, name = "asmgd well", tame = true }, { def = COW, name = "asmga cow", tame = true }, { def = MECH, name = "asmgd mech", tame = false } }) do
-        local near = rb.call("rimworld/find_random_cell_near", { x = 25, z = 25, startingSearchRadius = 1, maxSearchRadius = 5, requireWalkable = true, requireStandable = true, requireNoImpassableThings = true })
-        local sp = rb.call("rimworld/spawn_thing", { defName = entry.def, x = near.result.x, z = near.result.z, name = entry.name })
-        checks = checks + 1
-        if sp.result.success == true then
-            rb.print("ok start: " .. entry.name .. " spawned")
-            if i < 4 then
-                local tame = rb.call("rimworld/execute_debug_action", { path = "Actions\\T: Tame Animal", pawnId = sp.result.thingId })
-                checks = checks + 1
-                if tame.result.success == true then
-                    rb.print("ok start: " .. entry.name .. " tamed")
-                else
-                    failures = failures + 1
-                    rb.print("FAIL start: " .. entry.name .. " tamed: " .. (tame.result.message or "-"))
-                end
-            end
-        else
-            failures = failures + 1
-            rb.print("FAIL start: " .. entry.name .. " spawned: " .. (sp.result.message or "-"))
-        end
-    end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
+checks = checks + 1
+if start.result.success == true and start.result.state.playable == true then
+    rb.print("ok start: the debug game playable")
+else
+    failures = failures + 1
+    rb.print("FAIL start: the debug game playable: " .. (start.result.message or "-"))
 end
+local pause = rb.call("rimworld/pause_game", {})
+checks = checks + 1
+if pause.result.paused == true then
+    rb.print("ok start: paused")
+else
+    failures = failures + 1
+    rb.print("FAIL start: paused: " .. (pause.result.message or "not paused"))
+end
+local gm = rb.call("rimworld/set_god_mode", { enabled = true })
+checks = checks + 1
+if gm.result.success == true then
+    rb.print("ok start: god mode on")
+else
+    failures = failures + 1
+    rb.print("FAIL start: god mode on: " .. (gm.result.message or "-"))
+end
+local spawned = { { def = HYBRID, name = "asmgd sick", tame = true }, { def = HYBRID, name = "asmgd well", tame = true }, { def = COW, name = "asmga cow", tame = true }, { def = MECH, name = "asmgd mech", tame = false } }
+for _, entry in ipairs(spawned) do
+    local near = rb.call("rimworld/find_random_cell_near", { x = 25, z = 25, startingSearchRadius = 1, maxSearchRadius = 5, requireWalkable = true, requireStandable = true, requireNoImpassableThings = true })
+    local sp = rb.call("rimworld/spawn_thing", { defName = entry.def, x = near.result.x, z = near.result.z, name = entry.name })
+    checks = checks + 1
+    if sp.result.success == true then
+        rb.print("ok start: " .. entry.name .. " spawned")
+        if entry.tame then
+            local tame = rb.call("rimworld/execute_debug_action", { path = "Actions\\T: Tame Animal", pawnId = sp.result.thingId })
+            checks = checks + 1
+            if tame.result.success == true then
+                rb.print("ok start: " .. entry.name .. " tamed")
+            else
+                failures = failures + 1
+                rb.print("FAIL start: " .. entry.name .. " tamed: " .. (tame.result.message or "-"))
+            end
+        end
+    else
+        failures = failures + 1
+        rb.print("FAIL start: " .. entry.name .. " spawned: " .. (sp.result.message or "-"))
+    end
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase infect
--- 2. the developer gizmo on asmgd sick, the game stepped: the pawn carries one of the four; asmgd well carries none. The pawn is
--- found by its name in the bridge's list of pawns.
-do
-    local list = rb.call("rimworld/list_pawns", {})
-    local sick = nil
-    local well = nil
-    for _, p in ipairs(list.result.pawns or list.result.items or {}) do
+-- 2. the developer gizmo on asmgd sick, the game stepped: the pawn carries one of the four; asmgd well carries none. The pawns are
+-- found by their names in the bridge's list of pawns.
+local pawns = rb.call("rimworld/list_pawns", {})
+local sick = nil
+local well = nil
+if pawns.result.success == true then
+    for _, p in ipairs(pawns.result.pawns or pawns.result.items or {}) do
         local label = p.labelShort or p.name or p.label or ""
         if string.find(label, "asmgd sick", 1, true) then
             sick = p.pawnId or p.thingId or p.id
@@ -104,243 +116,231 @@ do
             well = p.pawnId or p.thingId or p.id
         end
     end
-    checks = checks + 1
-    if sick ~= nil and well ~= nil then
-        rb.print("ok infect: the two hybrids are on the map")
-        local sel = rb.call("rimworld/select_pawn", { pawnId = sick })
-        local gz = rb.call("rimworld/list_selected_gizmos", {})
-        local wanted = nil
+end
+checks = checks + 1
+if sick ~= nil and well ~= nil then
+    rb.print("ok infect: the two hybrids are on the map")
+    local sel = rb.call("rimworld/select_pawn", { pawnId = sick })
+    local gz = rb.call("rimworld/list_selected_gizmos", {})
+    local wanted = nil
+    if sel.result.success == true then
         for _, g in ipairs(gz.result.gizmos or {}) do
             if g.label == "DEBUG: Give age related diseases" then
                 wanted = g.gizmoId
             end
         end
+    end
+    checks = checks + 1
+    if wanted ~= nil then
+        rb.print("ok infect: the mod's developer gizmo is on the pawn")
+        local click = rb.call("rimworld/execute_gizmo", { gizmoId = wanted })
+        local step = rb.call("rimworld/step_game_ticks", { ticks = 60 })
+        local det = rb.call("rimworld/get_pawn_details", { pawnId = sick })
+        local detwell = rb.call("rimworld/get_pawn_details", { pawnId = well })
+        local hediffs = ""
+        local hediffswell = ""
+        for _, h in ipairs(det.result.health.hediffs or det.result.hediffs or {}) do
+            hediffs = hediffs .. (h.defName or h.def or "?") .. ","
+        end
+        for _, h in ipairs(detwell.result.health.hediffs or detwell.result.hediffs or {}) do
+            hediffswell = hediffswell .. (h.defName or h.def or "?") .. ","
+        end
         checks = checks + 1
-        if wanted ~= nil then
-            rb.print("ok infect: the mod's developer gizmo is on the pawn")
-            local click = rb.call("rimworld/execute_gizmo", { gizmoId = wanted })
-            local step = rb.call("rimworld/step_game_ticks", { ticks = 60 })
-            local det = rb.call("rimworld/get_pawn_details", { pawnId = sick })
-            local detwell = rb.call("rimworld/get_pawn_details", { pawnId = well })
-            local hediffs = ""
-            local hediffswell = ""
-            for _, h in ipairs(det.result.health.hediffs or det.result.hediffs or {}) do
-                hediffs = hediffs .. (h.defName or h.def or "?") .. ","
-            end
-            for _, h in ipairs(detwell.result.health.hediffs or detwell.result.hediffs or {}) do
-                hediffswell = hediffswell .. (h.defName or h.def or "?") .. ","
-            end
-            checks = checks + 1
-            if click.result.success == true and step.result.success == true then
-                rb.print("ok infect: the gizmo executed and the game stepped")
-            else
-                failures = failures + 1
-                rb.print("FAIL infect: the gizmo executed and the game stepped: " .. (click.result.message or "-") .. " / " .. (step.result.message or "-"))
-            end
-            checks = checks + 1
-            if string.find(hediffs, "GR_MuscleNecrosis", 1, true) or string.find(hediffs, "GR_AnimalTuberculosis", 1, true) or string.find(hediffs, "GR_AnimalAbasia", 1, true) or string.find(hediffs, "GR_SargSyndrome", 1, true) then
-                rb.print("ok infect: asmgd sick carries one of the four")
-            else
-                failures = failures + 1
-                rb.print("FAIL infect: asmgd sick carries one of the four: hediffs " .. hediffs)
-            end
-            checks = checks + 1
-            if string.find(hediffswell, "GR_MuscleNecrosis", 1, true) or string.find(hediffswell, "GR_AnimalTuberculosis", 1, true) or string.find(hediffswell, "GR_AnimalAbasia", 1, true) or string.find(hediffswell, "GR_SargSyndrome", 1, true) then
-                failures = failures + 1
-                rb.print("FAIL infect: asmgd well carries none: hediffs " .. hediffswell)
-            else
-                rb.print("ok infect: asmgd well carries none")
-            end
+        if click.result.success == true and step.result.success == true then
+            rb.print("ok infect: the gizmo executed and the game stepped")
         else
             failures = failures + 1
-            rb.print("FAIL infect: the mod's developer gizmo is on the pawn: god mode and the developer gizmos must be on")
+            rb.print("FAIL infect: the gizmo executed and the game stepped: " .. (click.result.message or "-") .. " / " .. (step.result.message or "-"))
+        end
+        checks = checks + 1
+        if string.find(hediffs, "GR_MuscleNecrosis", 1, true) or string.find(hediffs, "GR_AnimalTuberculosis", 1, true) or string.find(hediffs, "GR_AnimalAbasia", 1, true) or string.find(hediffs, "GR_SargSyndrome", 1, true) then
+            rb.print("ok infect: asmgd sick carries one of the four")
+        else
+            failures = failures + 1
+            rb.print("FAIL infect: asmgd sick carries one of the four: hediffs " .. hediffs)
+        end
+        checks = checks + 1
+        if string.find(hediffswell, "GR_MuscleNecrosis", 1, true) or string.find(hediffswell, "GR_AnimalTuberculosis", 1, true) or string.find(hediffswell, "GR_AnimalAbasia", 1, true) or string.find(hediffswell, "GR_SargSyndrome", 1, true) then
+            failures = failures + 1
+            rb.print("FAIL infect: asmgd well carries none: hediffs " .. hediffswell)
+        else
+            rb.print("ok infect: asmgd well carries none")
         end
     else
         failures = failures + 1
-        rb.print("FAIL infect: the two hybrids are on the map: asmgd sick " .. (sick or "not found") .. ", asmgd well " .. (well or "not found"))
+        rb.print("FAIL infect: the mod's developer gizmo is on the pawn: god mode and the developer gizmos must be on; selected: " .. (sel.result.message or "-"))
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+else
+    failures = failures + 1
+    rb.print("FAIL infect: the two hybrids are on the map: asmgd sick " .. (sick or "not found") .. ", asmgd well " .. (well or "not found") .. "; list_pawns: " .. (pawns.result.message or "-"))
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase rules
--- 3. the rule "has" first in the hybrid's adult males list: the slaughter list of the map holds asmgd sick at the top, by rank 0 of
--- rule 1. The list and the rule are the game's own, through the bridge.
-do
-    local set = rb.call("rimworld/set_kind_rule", { defName = HYBRID, bucket = "AdultMale", rule = "GeneticDisease", has = true, index = 0 })
-    local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
-    checks = checks + 1
-    if set.result.success == true and list.result.success == true then
-        local first = (list.result.pawns or list.result.list or {})[1]
-        local label = ""
-        local rank = ""
-        local rule = ""
-        if first ~= nil then
-            label = first.labelShort or first.name or ""
-            rank = first.rank or ""
-            rule = first.rule or ""
-        end
-        if label == "asmgd sick" then
-            rb.print("ok rules: asmgd sick is first")
-        else
-            failures = failures + 1
-            rb.print("FAIL rules: asmgd sick is first: " .. label)
-        end
-        checks = checks + 1
-        if rank == "0" and rule == "1" then
-            rb.print("ok rules: its rank is 0 by rule 1")
-        else
-            failures = failures + 1
-            rb.print("FAIL rules: its rank is 0 by rule 1: rank " .. rank .. " by rule " .. rule)
-        end
+-- 3. the rule "has" first in the hybrid's adult males list: the row's label "Genetic disease" (the window open by hand), asmgd sick at
+-- the top of the slaughter list (rank 0 by rule 1), the counters of the manager's table in the summary line.
+local set = rb.call("rimworld/set_kind_rule", { defName = HYBRID, bucket = "AdultMale", rule = "GeneticDisease", has = true, index = 0 })
+local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
+local layout = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local rowlabel = ""
+if layout.result.success == true then
+    local rowtext = layout.result.surfaces[1].elements[42]
+    if rowtext ~= nil then
+        rowlabel = rowtext.label or ""
+    end
+end
+checks = checks + 1
+if rowlabel == ITEM then
+    rb.print("ok rules: the first row's label is " .. ITEM)
+else
+    failures = failures + 1
+    rb.print("FAIL rules: the first row's label is " .. ITEM .. ": " .. (rowlabel ~= "" and rowlabel or ("no row in the layout: " .. (layout.result.message or "the kind settings window of the hybrid is not open"))))
+end
+checks = checks + 1
+if set.result.success == true and list.result.success == true then
+    local first = (list.result.pawns or list.result.list or {})[1]
+    local label = ""
+    local rank = ""
+    local rule = ""
+    if first ~= nil then
+        label = first.labelShort or first.name or ""
+        rank = first.rank or ""
+        rule = first.rule or ""
+    end
+    if label == "asmgd sick" then
+        rb.print("ok rules: asmgd sick is first")
     else
         failures = failures + 1
-        rb.print("FAIL rules: the rule set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
+        rb.print("FAIL rules: asmgd sick is first: " .. label)
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+    checks = checks + 1
+    if rank == "0" and rule == "1" then
+        rb.print("ok rules: its rank is 0 by rule 1")
+    else
+        failures = failures + 1
+        rb.print("FAIL rules: its rank is 0 by rule 1: rank " .. rank .. " by rule " .. rule)
+    end
+    checks = checks + 1
+    local summary = list.result.summary or ""
+    if string.find(summary, "Slaughter list:", 1, true) and string.find(summary, "protected:", 1, true) then
+        rb.print("ok rules: the manager's counters: " .. summary)
+    else
+        failures = failures + 1
+        rb.print("FAIL rules: the manager's counters (animals in the list, protected by the rules and individually): " .. (summary ~= "" and summary or "no summary in the bridge's answer"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL rules: the rule set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase toggle
--- 4. a click on the label of the rule: the variant turns to "has not"; asmgd well at the top of the list now.
-do
-    local tog = rb.call("rimworld/set_kind_rule", { defName = HYBRID, bucket = "AdultMale", rule = "GeneticDisease", has = false, index = 0 })
-    local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
-    checks = checks + 1
-    if tog.result.success == true and list.result.success == true then
-        local first = (list.result.pawns or list.result.list or {})[1]
-        local label = ""
-        if first ~= nil then
-            label = first.labelShort or first.name or ""
+-- 4. a click on the label button of the first row (the window open by hand): a fresh layout, the click, a fresh layout again - the label
+-- is "No genetic disease"; asmgd well at the top of the slaughter list now.
+local layout0 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local target = nil
+local before = ""
+if layout0.result.success == true then
+    local surface0 = layout0.result.surfaces[1]
+    local button0 = surface0.elements[41]
+    local text0 = surface0.elements[42]
+    if button0 ~= nil then
+        target = button0.targetId
+    end
+    if text0 ~= nil then
+        before = text0.label or ""
+    end
+end
+local after = ""
+if target ~= nil then
+    rb.call("rimworld/click_ui_target", { targetId = target, timeoutMs = 12000 })
+    local layout1 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+    if layout1.result.success == true then
+        local text1 = layout1.result.surfaces[1].elements[42]
+        if text1 ~= nil then
+            after = text1.label or ""
         end
-        if label == "asmgd well" then
-            rb.print("ok toggle: the variant is has not and asmgd well is first")
-        else
-            failures = failures + 1
-            rb.print("FAIL toggle: the variant is has not and asmgd well is first: " .. label)
-        end
+    end
+end
+checks = checks + 1
+if before == ITEM and after == ITEM_OFF then
+    rb.print("ok toggle: the click turned the label from " .. ITEM .. " to " .. ITEM_OFF)
+else
+    failures = failures + 1
+    rb.print("FAIL toggle: the click turned the label from " .. ITEM .. " to " .. ITEM_OFF .. ": before " .. (before ~= "" and before or "no row") .. ", after " .. (after ~= "" and after or "no row") .. (target == nil and ("; layout: " .. (layout0.result.message or "the kind settings window of the hybrid is not open")) or ""))
+end
+local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
+checks = checks + 1
+if list.result.success == true then
+    local first = (list.result.pawns or list.result.list or {})[1]
+    local label = ""
+    if first ~= nil then
+        label = first.labelShort or first.name or ""
+    end
+    if label == "asmgd well" then
+        rb.print("ok toggle: asmgd well is first")
     else
         failures = failures + 1
-        rb.print("FAIL toggle: the variant set and the list read: " .. (tog.result.message or "-") .. " / " .. (list.result.message or "-"))
+        rb.print("FAIL toggle: asmgd well is first: " .. label)
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+else
+    failures = failures + 1
+    rb.print("FAIL toggle: the list read: " .. (list.result.message or "-"))
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase protect
 -- 5. the protection list holds the condition "has" with Keep 1: asmgd sick is protected - the summary counts it by the rules.
-do
-    local set = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Protect", condition = "GeneticDisease", has = true, keepCount = 1 })
-    local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
-    checks = checks + 1
-    if set.result.success == true and list.result.success == true then
-        if string.find(list.result.summary or "", "protected: 1 by rules", 1, true) then
-            rb.print("ok protect: asmgd sick is protected by the rules")
-        else
-            failures = failures + 1
-            rb.print("FAIL protect: asmgd sick is protected by the rules: " .. (list.result.summary or "no summary"))
-        end
+local set = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Protect", condition = "GeneticDisease", has = true, keepCount = 1 })
+local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
+checks = checks + 1
+if set.result.success == true and list.result.success == true then
+    local summary = list.result.summary or ""
+    if string.find(summary, "protected: 1 by rules", 1, true) then
+        rb.print("ok protect: asmgd sick is protected by the rules")
     else
         failures = failures + 1
-        rb.print("FAIL protect: the condition set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
+        rb.print("FAIL protect: asmgd sick is protected by the rules: " .. (summary ~= "" and summary or "no summary in the bridge's answer"))
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+else
+    failures = failures + 1
+    rb.print("FAIL protect: the condition set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase cull
 -- 6. the force-cull list holds the condition "has": the journal names asmgd sick under the force-cull rules.
-do
-    local set = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Cull", condition = "GeneticDisease", has = true })
-    local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
-    checks = checks + 1
-    if set.result.success == true and list.result.success == true then
-        if string.find(list.result.summary or "", "force-cull rules: asmgd sick", 1, true) then
-            rb.print("ok cull: the force-cull rules name asmgd sick")
-        else
-            failures = failures + 1
-            rb.print("FAIL cull: the force-cull rules name asmgd sick: " .. (list.result.summary or "no summary"))
-        end
+local set = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Cull", condition = "GeneticDisease", has = true })
+local list = rb.call("rimworld/get_slaughter_list", { defName = HYBRID })
+checks = checks + 1
+if set.result.success == true and list.result.success == true then
+    local summary = list.result.summary or ""
+    if string.find(summary, "force-cull rules: asmgd sick", 1, true) then
+        rb.print("ok cull: the force-cull rules name asmgd sick")
     else
         failures = failures + 1
-        rb.print("FAIL cull: the condition set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
+        rb.print("FAIL cull: the force-cull rules name asmgd sick: " .. (summary ~= "" and summary or "no summary in the bridge's answer"))
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+else
+    failures = failures + 1
+    rb.print("FAIL cull: the condition set and the list read: " .. (set.result.message or "-") .. " / " .. (list.result.message or "-"))
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase menu
--- 7. the add-rule menu of the hybrid's lists holds "Genetic disease"; the cow's and the mechanoid hybrid's do not - not gray, not at all.
--- The kind settings window is opened by the bridge for a kind; the menu opens by the window's "Add rule" button (a fresh layout and
--- a hover before the click) and is read as a list of option labels.
-do
-    for _, menu in ipairs({ { def = HYBRID, held = true }, { def = COW, held = false }, { def = MECH, held = false } }) do
-        local open = rb.call("rimworld/open_kind_settings", { defName = menu.def, timeoutMs = 12000 })
-        checks = checks + 1
-        if open.result.success == true then
-            local layout = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
-            local surface = layout.result.surfaces[1]
-            local button = nil
-            for _, e in ipairs(surface.elements or {}) do
-                if e.kind == "Button" and e.label == "Add rule" then
-                    button = e.targetId
-                end
-            end
-            if button ~= nil then
-                rb.call("rimworld/set_hover_target", { screenX = surface.width / 2, screenY = surface.height / 2, settleMs = 300, durationMs = 60000 })
-                rb.call("rimworld/click_ui_target", { targetId = button, timeoutMs = 12000 })
-                local options = rb.call("rimworld/get_context_menu_options", { timeoutMs = 12000 })
-                local labels = ""
-                for _, o in ipairs(options.result.options or options.result or {}) do
-                    labels = labels .. (o.label or "?") .. ","
-                end
-                local held = string.find(labels, ITEM, 1, true) ~= nil
-                if held == menu.held then
-                    rb.print("ok menu: " .. menu.def .. " holds Genetic disease " .. (menu.held and "true" or "false"))
-                else
-                    failures = failures + 1
-                    rb.print("FAIL menu: " .. menu.def .. " holds Genetic disease " .. (menu.held and "true" or "false") .. ": " .. labels)
-                end
-            else
-                failures = failures + 1
-                rb.print("FAIL menu: the Add rule button of " .. menu.def .. ": not in the layout")
-            end
-            rb.call("rimworld/close_window", { windowType = "Dialog_KindSlaughterSettings" })
-        else
-            failures = failures + 1
-            rb.print("FAIL menu: the kind settings of " .. menu.def .. " opened: " .. (open.result.message or "-"))
-        end
-    end
-    rb.print(checks .. " checks, " .. failures .. " failures")
-end
-
--- @phase setting
--- 8. the mod's setting "Disable all genetic diseases" on: the item is still in the hybrid's menu - the item asks the kind's component,
--- not the setting. The setting is the mod's own (its key GR_DisableOldAgeDiseases), set through the bridge's mod settings.
-do
-    local mods = rb.call("rimworld/list_mods", {})
-    local vge = nil
-    for _, m in ipairs(mods.result.mods or mods.result or {}) do
-        if m.packageId == "vanillaexpanded.vgeneticse" or m.packageId == "VanillaExpanded.VGeneticsE" then
-            vge = m.id or m.packageId
-        end
-    end
-    checks = checks + 1
-    if vge ~= nil then
-        local set = rb.call("rimworld/update_mod_settings", { modId = vge, settings = { GR_DisableOldAgeDiseases = true } })
-        if set.result.success == true then
-            rb.print("ok setting: the mod's setting on")
-        else
-            failures = failures + 1
-            rb.print("FAIL setting: the mod's setting on: " .. (set.result.message or "-"))
-        end
-    else
-        failures = failures + 1
-        rb.print("FAIL setting: the mod's setting on: the mod is not in the bridge's list of mods")
-    end
-    local open = rb.call("rimworld/open_kind_settings", { defName = HYBRID, timeoutMs = 12000 })
-    checks = checks + 1
-    if open.result.success == true then
-        local layout = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+-- 7. the add-rule menu of the hybrid's list holds "Genetic disease"; the cow's and the mechanoid hybrid's do not - not gray, not at all.
+-- The window of each kind is opened by hand; the menu opens by the window's "Add rule" button (a fresh layout and a hover before the
+-- click) and is read as a list of option labels.
+local menus = { { def = HYBRID, held = true }, { def = COW, held = false }, { def = MECH, held = false } }
+for _, menu in ipairs(menus) do
+    local layout = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+    local button = nil
+    local labels = ""
+    local why = ""
+    if layout.result.success == true then
         local surface = layout.result.surfaces[1]
-        local button = nil
         for _, e in ipairs(surface.elements or {}) do
-            if e.kind == "Button" and e.label == "Add rule" then
+            if e.kind == "Button" and e.label == ADD_RULE then
                 button = e.targetId
             end
         end
@@ -348,48 +348,148 @@ do
             rb.call("rimworld/set_hover_target", { screenX = surface.width / 2, screenY = surface.height / 2, settleMs = 300, durationMs = 60000 })
             rb.call("rimworld/click_ui_target", { targetId = button, timeoutMs = 12000 })
             local options = rb.call("rimworld/get_context_menu_options", { timeoutMs = 12000 })
-            local labels = ""
             for _, o in ipairs(options.result.options or options.result or {}) do
                 labels = labels .. (o.label or "?") .. ","
             end
-            if string.find(labels, ITEM, 1, true) then
-                rb.print("ok setting: the hybrid's menu holds Genetic disease with the setting on")
-            else
-                failures = failures + 1
-                rb.print("FAIL setting: the hybrid's menu holds Genetic disease with the setting on: " .. labels)
-            end
+        else
+            why = "no " .. ADD_RULE .. " button in the layout"
+        end
+    else
+        why = layout.result.message or "no layout"
+    end
+    checks = checks + 1
+    local held = string.find(labels, ITEM, 1, true) ~= nil
+    if button ~= nil then
+        if held == menu.held then
+            rb.print("ok menu: " .. menu.def .. " holds " .. ITEM .. " " .. (menu.held and "true" or "false"))
         else
             failures = failures + 1
-            rb.print("FAIL setting: the Add rule button of the hybrid: not in the layout")
+            rb.print("FAIL menu: " .. menu.def .. " holds " .. ITEM .. " " .. (menu.held and "true" or "false") .. ": " .. labels)
         end
-        rb.call("rimworld/close_window", { windowType = "Dialog_KindSlaughterSettings" })
     else
         failures = failures + 1
-        rb.print("FAIL setting: the kind settings of the hybrid opened: " .. (open.result.message or "-"))
+        rb.print("FAIL menu: the window of " .. menu.def .. " is open with its " .. ADD_RULE .. " button: " .. why)
     end
-    rb.print(checks .. " checks, " .. failures .. " failures")
+    rb.call("rimworld/close_window", { windowType = "Dialog_KindSlaughterSettings" })
 end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase setting
+-- 8. the mod's setting "Disable all genetic diseases" on - the bridge's contract of mod-settings.lua (values, write, maxDepth) - and read
+-- back; the item is still in the hybrid's add-rule menu (the window open by hand): the item asks the kind's component, not the setting.
+-- The setting is returned to what it was, read back again.
+local mods = rb.call("rimworld/list_mods", {})
+local vge = nil
+if mods.result.success == true then
+    for _, m in ipairs(mods.result.mods or mods.result or {}) do
+        local pid = m.packageId or ""
+        if string.lower(pid) == "vanillaexpanded.vgeneticse" then
+            vge = m.id or m.packageId
+        end
+    end
+end
+local before = nil
+local read1 = rb.call("rimworld/get_mod_settings", { modId = vge or "VanillaExpanded.VGeneticsE", maxDepth = 2 })
+if read1.result.success == true then
+    for _, f in ipairs(read1.result.root.children or {}) do
+        if (f.name or "?") == "GR_DisableOldAgeDiseases" then
+            before = f.value
+        end
+    end
+end
+checks = checks + 1
+if vge ~= nil and before ~= nil then
+    local on = rb.call("rimworld/update_mod_settings", { modId = vge, values = { GR_DisableOldAgeDiseases = true }, write = true, maxDepth = 2 })
+    local read2 = rb.call("rimworld/get_mod_settings", { modId = vge, maxDepth = 2 })
+    local now = nil
+    if read2.result.success == true then
+        for _, f in ipairs(read2.result.root.children or {}) do
+            if (f.name or "?") == "GR_DisableOldAgeDiseases" then
+                now = f.value
+            end
+        end
+    end
+    if on.result.success == true and now == true then
+        rb.print("ok setting: the mod's setting on, read back true")
+    else
+        failures = failures + 1
+        rb.print("FAIL setting: the mod's setting on, read back true: " .. (on.result.message or "-") .. "; read back " .. (now == true and "true" or (now == false and "false" or "nothing")))
+    end
+    local layout = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+    local button = nil
+    local labels = ""
+    if layout.result.success == true then
+        local surface = layout.result.surfaces[1]
+        for _, e in ipairs(surface.elements or {}) do
+            if e.kind == "Button" and e.label == ADD_RULE then
+                button = e.targetId
+            end
+        end
+        if button ~= nil then
+            rb.call("rimworld/set_hover_target", { screenX = surface.width / 2, screenY = surface.height / 2, settleMs = 300, durationMs = 60000 })
+            rb.call("rimworld/click_ui_target", { targetId = button, timeoutMs = 12000 })
+            local options = rb.call("rimworld/get_context_menu_options", { timeoutMs = 12000 })
+            for _, o in ipairs(options.result.options or options.result or {}) do
+                labels = labels .. (o.label or "?") .. ","
+            end
+        end
+    end
+    checks = checks + 1
+    if button ~= nil then
+        if string.find(labels, ITEM, 1, true) then
+            rb.print("ok setting: the hybrid's menu holds " .. ITEM .. " with the setting on")
+        else
+            failures = failures + 1
+            rb.print("FAIL setting: the hybrid's menu holds " .. ITEM .. " with the setting on: " .. labels)
+        end
+    else
+        failures = failures + 1
+        rb.print("FAIL setting: the window of the hybrid is open with its " .. ADD_RULE .. " button: " .. (layout.result.message or "no layout"))
+    end
+    rb.call("rimworld/close_window", { windowType = "Dialog_KindSlaughterSettings" })
+    local back = rb.call("rimworld/update_mod_settings", { modId = vge, values = { GR_DisableOldAgeDiseases = before }, write = true, maxDepth = 2 })
+    local read3 = rb.call("rimworld/get_mod_settings", { modId = vge, maxDepth = 2 })
+    local again = nil
+    if read3.result.success == true then
+        for _, f in ipairs(read3.result.root.children or {}) do
+            if (f.name or "?") == "GR_DisableOldAgeDiseases" then
+                again = f.value
+            end
+        end
+    end
+    checks = checks + 1
+    if back.result.success == true and again == before then
+        rb.print("ok setting: the setting returned to what it was")
+    else
+        failures = failures + 1
+        rb.print("FAIL setting: the setting returned to what it was: " .. (back.result.message or "-"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL setting: the mod's setting on: the mod " .. (vge or "is not in the bridge's list of mods") .. ", the setting " .. (before == nil and "is not read" or "is read"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase restore
 -- 9. the rule and the conditions taken out, the animals of the scenario gone, god mode off: the map as it was before the scenario.
-do
-    local r1 = rb.call("rimworld/set_kind_rule", { defName = HYBRID, bucket = "AdultMale", rule = "GeneticDisease", remove = true })
-    local r2 = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Protect", condition = "GeneticDisease", remove = true })
-    local r3 = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Cull", condition = "GeneticDisease", remove = true })
-    local list = rb.call("rimworld/list_pawns", {})
+local r1 = rb.call("rimworld/set_kind_rule", { defName = HYBRID, bucket = "AdultMale", rule = "GeneticDisease", remove = true })
+local r2 = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Protect", condition = "GeneticDisease", remove = true })
+local r3 = rb.call("rimworld/set_special_rule", { defName = HYBRID, list = "Cull", condition = "GeneticDisease", remove = true })
+local list = rb.call("rimworld/list_pawns", {})
+if list.result.success == true then
     for _, p in ipairs(list.result.pawns or list.result.items or {}) do
         local label = p.labelShort or p.name or p.label or ""
         if string.find(label, "asmgd", 1, true) or string.find(label, "asmga", 1, true) then
             rb.call("rimworld/execute_debug_action", { path = "Actions\\T: Damage To Death", pawnId = p.pawnId or p.thingId or p.id })
         end
     end
-    rb.call("rimworld/set_god_mode", { enabled = false })
-    checks = checks + 1
-    if r1.result.success == true and r2.result.success == true and r3.result.success == true then
-        rb.print("ok restore: the rule and the conditions taken out")
-    else
-        failures = failures + 1
-        rb.print("FAIL restore: the rule and the conditions taken out: " .. (r1.result.message or "-") .. " / " .. (r2.result.message or "-") .. " / " .. (r3.result.message or "-"))
-    end
-    rb.print(checks .. " checks, " .. failures .. " failures")
 end
+rb.call("rimworld/set_god_mode", { enabled = false })
+checks = checks + 1
+if r1.result.success == true and r2.result.success == true and r3.result.success == true then
+    rb.print("ok restore: the rule and the conditions taken out")
+else
+    failures = failures + 1
+    rb.print("FAIL restore: the rule and the conditions taken out: " .. (r1.result.message or "-") .. " / " .. (r2.result.message or "-") .. " / " .. (r3.result.message or "-"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
