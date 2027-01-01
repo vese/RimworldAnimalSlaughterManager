@@ -19,7 +19,7 @@
 //   --tree defaults to the repository holding this script, --version to 1.7 (the assemblies counted as the tested ones).
 //   --ats adds Animal Traits System to the test mods and gives every scenario the parameter ats=true (false without the flag).
 //   --ag adds Animal Genetics (Mlie.AnimalGenetics) to the test mods after the mod and gives every scenario the parameter ag=true (false without the flag).
-//   Without --scenario the run is mod-settings.lua, then smoke.lua (Checks/README.md lists the scenarios and what they check).
+//   Without --scenario the run is mod-settings.lua, then smoke.lua, then no-condition-entry.lua (Checks/README.md lists the scenarios and what they check).
 //   --settings installs a prepared settings file of the mod for the run (the game's own file is backed up with the configs).
 //   --game-id (rimworld), --run-tag (names the copies of the configs; asm by default), --call-timeout (seconds per bridge
 //   call, 30), --scenario-timeout (seconds per scenario call, 240: a scenario that starts a debug game generates the map
