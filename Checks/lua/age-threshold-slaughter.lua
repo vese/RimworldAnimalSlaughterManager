@@ -1,184 +1,324 @@
--- age-threshold-slaughter.lua - the age threshold in the windows of the kind's settings (ASM-0145): the item «Порог возраста» of the
--- add menu of a priority list and of the add menu of the special lists, the rule row by it - its label, the switch of the
--- direction by a click on the label, the number in the field of the row (Specs/kind-settings.md, «Строка правила по порогу
--- возраста», «Пункт «Порог возраста» меню добавления»; Specs/special-rules.md, «Условие по порогу возраста»).
--- A manual scenario (Checks/README.md, the probes): the window of a kind's settings is open on the «Приоритеты» tab when
--- the phase menu starts, and its first list is empty - the rule the phase adds becomes its first row. The bridge draws no
--- frames on every machine, and the tools of the window wait for a frame: where they time out the phase prints FAIL with
--- the answer of the bridge, and what the window shows is looked at by hand (the field, the cursor, the tips).
---   node Checks/run-game-check.mjs --manual --scenario age-threshold-slaughter.lua --param surfaceId=<id> [--param lang=en]
---        [--param addButton=<targetId>] [--param protectButton=<targetId>] [--param cullButton=<targetId>]
--- --param lang=en reads the English texts (the default is Russian); addButton is the target of the «Добавить правило» button
--- of the first list (the default is the id the probe add-rule.lua takes); protectButton and cullButton are the targets of the
--- «Добавить условие» buttons of the two special lists (the tab «Особые правила», the window of the same kind): with them the
--- phase special reads the item in both menus and the row of the protection list.
--- The phases go in order and each is one call of the bridge: menu (the item, the row it adds), row (two clicks on the label),
--- field (the text of the field in the layout), special (the two special lists). The rows the phases add stay in the window:
--- the hand closes the window without saving. The table of the slaughter manager with the rule's row is looked at by hand.
+-- age-threshold-slaughter.lua - the age threshold in the window of a kind's settings (ASM-0145): the item "Age threshold" of the
+-- add menu of the first priority list, the rule row it adds - its label, the switch of the direction by a click on the label and
+-- back, the text of its field; the item in the add-condition menus of the two special lists and the protection row it adds
+-- (Specs/kind-settings.md: the rule row of the age threshold and the menu item of the age threshold; Specs/special-rules.md:
+-- the condition of the age threshold). ASCII only, comments included: the bridge takes no Cyrillic.
+-- Self-contained: the window is opened by navigation - the debug map, the Animals tab, "Slaughter manager", "Configure" of the first
+-- kind row, the "Priorities" tab - and every button is looked up by its label in a fresh layout; no parameters are taken.
+-- Needs the English game language: the labels are looked up by their English text (Cyrillic literals do not pass the bridge).
+-- The bridge stops one script after 60 s and every click waits for a frame: one navigation per phase, the layout taken anew before
+-- every click (it goes stale between frames), timeoutMs = 12000 on every click and layout, and a click on a menu button is preceded
+-- by its own hover (a FloatMenu lives only while the virtual hover lives). Menu options are numbered from 1. The kind dialog's
+-- surface is told by its window type. Where the bridge gives no frame the phase prints FAIL with the bridge's answer.
+-- Not checked here, seen by hand: the item for a kind without a sex (another window), typing into the field (3, an emptied field,
+-- "99999"), the drawing of the field, the cursor and the tips, the replace-condition menu, the count "Keep" 1 and the lists' counters,
+-- the row of the slaughter manager's table.
+-- Phases: map, tab, manager, configure, priorities, menu, row, back, field, special, protect, cull.
+--   node Checks/run-game-check.mjs --version 1.6|1.7 --scenario age-threshold-slaughter.lua
+-- A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner. The rows the phases add stay in the window: the hand
+-- closes it without saving.
 -- Prints `FAIL <what>: <fact>` and, last, `N checks, M failures`.
 
 local checks = 0
 local failures = 0
-local lang = params.lang or "ru"
-local item = "Порог возраста"
-local notLess = "Возраст не меньше 1 г."
-local under = "Возраст меньше 1 г."
-if lang == "en" then
-    item = "Age threshold"
-    notLess = "Age 1 years or more"
-    under = "Age under 1 years"
-end
+local item = "Age threshold"
+local notLess = "Age 1 years or more"
+local under = "Age under 1 years"
 
--- @phase menu
--- 1. the add menu of the first list holds the item «Порог возраста» once; chosen, it adds the rule «Возраст не меньше 1 г.»
--- as the first row of the list.
-local addButton = params.addButton or "ui-element:1:1:36"
-local hover = rb.call("rimworld/set_hover_target", { screenX = 538, screenY = 410, settleMs = 300, durationMs = 60000 })
-local click = rb.call("rimworld/click_ui_target", { targetId = addButton })
-local options = rb.call("rimworld/get_context_menu_options", {})
-local found = 0
-local index = -1
-local labels = ""
-for i, o in ipairs(options.result.options or {}) do
-    local text = o.label or "?"
-    if text == item then
-        found = found + 1
-        index = i
-    end
-    labels = labels .. "[" .. i .. "] " .. text .. " "
-end
+-- @phase map
+local start = rb.call("rimworld/start_debug_game_ready", { readiness = "playable", pauseIfNeeded = true })
+local started = start.result.success or false
+local pause = rb.call("rimworld/pause_game", {})
+local paused = pause.result.paused or false
 checks = checks + 1
-if found == 1 then
-    rb.print("ok menu: the item «" .. item .. "» once among " .. (options.result.optionCount or 0) .. ": " .. labels)
+if started == true and paused == true then
+    rb.print("ok map: started and paused")
 else
     failures = failures + 1
-    rb.print("FAIL menu: the item «" .. item .. "» " .. found .. " times among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | click: " .. (click.result.message or (click.message or "no message")))
+    rb.print("FAIL map: started " .. (started and "true" or "false") .. ", paused " .. (paused and "true" or "false"))
 end
-if found == 1 then
-    local done = rb.call("rimworld/execute_context_menu_option", { optionIndex = index })
-    local layout = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-    local surface = layout.result.surfaces[1]
-    local seen = 0
-    for i, e in ipairs(surface.elements or {}) do
-        if (e.label or "") == notLess then
-            seen = seen + 1
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase tab
+local opened = rb.call("rimworld/open_main_tab", { mainTabId = "Animals" })
+checks = checks + 1
+if opened.result.success == true then
+    rb.print("ok tab: Animals open")
+else
+    failures = failures + 1
+    rb.print("FAIL tab: open_main_tab " .. (opened.result.message or opened.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase manager
+local lay = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local target = nil
+for si, sv in ipairs(lay.result.surfaces or {}) do
+    for i, el in ipairs(sv.elements or {}) do
+        if target == nil and el.label == "Slaughter manager" and el.actionable == true then
+            target = el.targetId
         end
     end
-    checks = checks + 1
-    if seen >= 1 then
-        rb.print("ok menu: the item adds the rule «" .. notLess .. "»")
+end
+checks = checks + 1
+if target ~= nil then
+    local click = rb.call("rimworld/click_ui_target", { targetId = target, timeoutMs = 12000 })
+    if click.result.success == true then
+        rb.print("ok manager: Slaughter manager clicked " .. target)
     else
         failures = failures + 1
-        rb.print("FAIL menu: no row «" .. notLess .. "» after the item was chosen: " .. (layout.result.message or (layout.message or "no message")))
+        rb.print("FAIL manager: click " .. (click.result.message or click.message or "no message"))
     end
+else
+    failures = failures + 1
+    rb.print("FAIL manager: no Slaughter manager button in the layout: " .. (lay.result.message or lay.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase configure
+local lay2 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local confTarget = nil
+for si, sv in ipairs(lay2.result.surfaces or {}) do
+    for i, el in ipairs(sv.elements or {}) do
+        if confTarget == nil and el.label == "Configure" and el.actionable == true then
+            confTarget = el.targetId
+        end
+    end
+end
+checks = checks + 1
+if confTarget ~= nil then
+    local click2 = rb.call("rimworld/click_ui_target", { targetId = confTarget, timeoutMs = 12000 })
+    if click2.result.success == true then
+        rb.print("ok configure: the kind of the first row clicked " .. confTarget)
+    else
+        failures = failures + 1
+        rb.print("FAIL configure: click " .. (click2.result.message or click2.message or "no message"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL configure: no Configure button in the layout: " .. (lay2.result.message or lay2.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase priorities
+local lay1 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local tabTarget = nil
+for si, sv in ipairs(lay1.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        for i, el in ipairs(sv.elements or {}) do
+            if tabTarget == nil and el.label == "Priorities" and el.actionable == true then
+                tabTarget = el.targetId
+            end
+        end
+    end
+end
+checks = checks + 1
+if tabTarget ~= nil then
+    local click3 = rb.call("rimworld/click_ui_target", { targetId = tabTarget, timeoutMs = 12000 })
+    if click3.result.success == true then
+        rb.print("ok priorities: the tab open")
+    else
+        failures = failures + 1
+        rb.print("FAIL priorities: click " .. (click3.result.message or click3.message or "no message"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL priorities: no Priorities tab of the kind dialog in the layout: " .. (lay1.result.message or lay1.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase menu
+-- The add button of the priorities tab is labelled "Add condition"; the button is taken by its label in the dialog open now.
+local lay0 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local addButton = nil
+for si, sv in ipairs(lay0.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        for i, el in ipairs(sv.elements or {}) do
+            if addButton == nil and (el.label == "Add condition" or el.label == "Add rule") and el.actionable == true then
+                addButton = el.targetId
+            end
+        end
+    end
+end
+checks = checks + 1
+if addButton ~= nil then
+    rb.call("rimworld/set_hover_target", { targetId = addButton, settleMs = 300, durationMs = 60000 })
+    local click = rb.call("rimworld/click_ui_target", { targetId = addButton, timeoutMs = 12000 })
+    local options = rb.call("rimworld/get_context_menu_options", {})
+    local found = 0
+    local index = -1
+    local labels = ""
+    for i, o in ipairs(options.result.options or {}) do
+        local text = o.label or "?"
+        if text == item then
+            found = found + 1
+            index = i
+        end
+        labels = labels .. "[" .. i .. "] " .. text .. " "
+    end
+    if found == 1 then
+        local done = rb.call("rimworld/execute_context_menu_option", { optionIndex = index })
+        rb.print("ok menu: the item once among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | chosen: " .. (done.result.success and "ok" or "FAIL"))
+    else
+        failures = failures + 1
+        rb.print("FAIL menu: the item " .. found .. " times among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | click: " .. (click.result.message or click.message or "no message"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL menu: no add button (Add condition) of the priorities tab in the kind dialog: " .. (lay0.result.message or lay0.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase row
--- 2. the row of the rule: a click on its label switches the direction and keeps the number; the second click returns it.
-local layout0 = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-local surface0 = layout0.result.surfaces[1]
-local target0 = ""
-local seen0 = 0
-local prev0 = nil
-for i, e in ipairs(surface0.elements or {}) do
-    if (e.label or "") == notLess then
-        seen0 = seen0 + 1
-        target0 = prev0.targetId
+local layR = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local surface = nil
+for si, sv in ipairs(layR.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        surface = sv
     end
-    prev0 = e
+end
+local targetR = ""
+local seenR = 0
+local prevR = nil
+if surface ~= nil then
+    for i, e in ipairs(surface.elements or {}) do
+        if (e.label or "") == notLess then
+            seenR = seenR + 1
+            if e.actionable == true then
+                targetR = e.targetId
+            elseif prevR ~= nil then
+                targetR = prevR.targetId
+            end
+        end
+        prevR = e
+    end
 end
 checks = checks + 1
-if seen0 == 1 then
-    rb.call("rimworld/click_ui_target", { targetId = target0 })
-    local layout1 = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-    local surface1 = layout1.result.surfaces[1]
-    local seen1 = 0
-    for i, e in ipairs(surface1.elements or {}) do
-        if (e.label or "") == under then
-            seen1 = seen1 + 1
-        end
-    end
-    if seen1 == 1 then
-        rb.print("ok row: a click on the label makes it «" .. under .. "»")
+if seenR == 1 then
+    local click = rb.call("rimworld/click_ui_target", { targetId = targetR, timeoutMs = 12000 })
+    if click.result.success == true then
+        rb.print("ok row: the label button of the rule clicked " .. targetR)
     else
         failures = failures + 1
-        rb.print("FAIL row: after the click the label «" .. under .. "» " .. seen1 .. " times")
+        rb.print("FAIL row: the click on the label " .. (click.result.message or click.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL row: the label «" .. notLess .. "» " .. seen0 .. " times: " .. (layout0.result.message or (layout0.message or "no message")))
+    rb.print("FAIL row: the label " .. seenR .. " times in the layout: " .. (layR.result.message or layR.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase back
--- 3. the second click on the label returns «Возраст не меньше 1 г.» - the direction is a switch of two, the number stays.
-local layout2 = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-local surface2 = layout2.result.surfaces[1]
-local target2 = ""
-local seen2 = 0
-local prev2 = nil
-for i, e in ipairs(surface2.elements or {}) do
-    if (e.label or "") == under then
-        seen2 = seen2 + 1
-        target2 = prev2.targetId
+local layB = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local surfaceB = nil
+for si, sv in ipairs(layB.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        surfaceB = sv
     end
-    prev2 = e
+end
+local seenSwitched = 0
+local targetB = ""
+local prevB = nil
+if surfaceB ~= nil then
+    for i, e in ipairs(surfaceB.elements or {}) do
+        if (e.label or "") == under then
+            seenSwitched = seenSwitched + 1
+            if e.actionable == true then
+                targetB = e.targetId
+            elseif prevB ~= nil then
+                targetB = prevB.targetId
+            end
+        end
+        prevB = e
+    end
 end
 checks = checks + 1
-if seen2 == 1 then
-    rb.call("rimworld/click_ui_target", { targetId = target2 })
-    local layout3 = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-    local surface3 = layout3.result.surfaces[1]
-    local seen3 = 0
-    for i, e in ipairs(surface3.elements or {}) do
-        if (e.label or "") == notLess then
-            seen3 = seen3 + 1
-        end
-    end
-    if seen3 == 1 then
-        rb.print("ok row: the second click returns «" .. notLess .. "»")
+if seenSwitched == 1 then
+    local click = rb.call("rimworld/click_ui_target", { targetId = targetB, timeoutMs = 12000 })
+    if click.result.success == true then
+        rb.print("ok row: a click on the label made it " .. under .. "; the second click on it done")
     else
         failures = failures + 1
-        rb.print("FAIL row: after the second click the label «" .. notLess .. "» " .. seen3 .. " times")
+        rb.print("FAIL row: the label switched, the second click " .. (click.result.message or click.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL row: before the second click the label «" .. under .. "» " .. seen2 .. " times - the phase row did not switch it")
+    rb.print("FAIL row: after the click the label " .. under .. " " .. seenSwitched .. " times")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase field
--- 4. the field of the row shows the threshold of the rule - «1». What the player types into the field (3, an emptied field,
--- «99999») is looked at by hand: the bridge gives no field to type into.
-local layout = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-local surface = layout.result.surfaces[1]
-local seen = 0
-local near = ""
-for i, e in ipairs(surface.elements or {}) do
-    if (e.label or "") == "1" then
-        seen = seen + 1
-        near = near .. "[" .. i .. "] " .. (e.targetId or "?") .. " "
+local layF = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local surfaceF = nil
+for si, sv in ipairs(layF.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        surfaceF = sv
+    end
+end
+local seenBack = 0
+local seenField = 0
+if surfaceF ~= nil then
+    for i, e in ipairs(surfaceF.elements or {}) do
+        if (e.label or "") == notLess then
+            seenBack = seenBack + 1
+        end
+        if (e.label or "") == "1" then
+            seenField = seenField + 1
+        end
     end
 end
 checks = checks + 1
-if seen >= 1 then
-    rb.print("ok field: the text «1» in the layout " .. seen .. " times: " .. near)
+if seenBack == 1 and seenField >= 1 then
+    rb.print("ok field: the label is back to " .. notLess .. "; the text 1 in the layout " .. seenField .. " times")
 else
     failures = failures + 1
-    rb.print("FAIL field: no text «1» in the layout of the window: " .. (layout.result.message or (layout.message or "no message")))
+    rb.print("FAIL field: the label " .. notLess .. " " .. seenBack .. " times, the text 1 " .. seenField .. " times: " .. (layF.result.message or layF.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase special
--- 5. the special lists (the tab «Особые правила»): the item is in the add menu of the protection list and of the force-cull
--- list; chosen in the protection list, it brings the row «Возраст не меньше 1 г.».
-local protectButton = params.protectButton or ""
-local cullButton = params.cullButton or ""
+local layS = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local tabS = nil
+for si, sv in ipairs(layS.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        for i, el in ipairs(sv.elements or {}) do
+            if tabS == nil and el.label == "Special rules" and el.actionable == true then
+                tabS = el.targetId
+            end
+        end
+    end
+end
 checks = checks + 1
-if protectButton ~= "" then
-    local hover = rb.call("rimworld/set_hover_target", { screenX = 538, screenY = 410, settleMs = 300, durationMs = 60000 })
-    local click = rb.call("rimworld/click_ui_target", { targetId = protectButton })
+if tabS ~= nil then
+    local click = rb.call("rimworld/click_ui_target", { targetId = tabS, timeoutMs = 12000 })
+    if click.result.success == true then
+        rb.print("ok special: the tab open")
+    else
+        failures = failures + 1
+        rb.print("FAIL special: the tab click " .. (click.result.message or click.message or "no message"))
+    end
+else
+    failures = failures + 1
+    rb.print("FAIL special: no Special rules tab of the kind dialog: " .. (layS.result.message or layS.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase protect
+local layP = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local addP = nil
+for si, sv in ipairs(layP.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        for i, el in ipairs(sv.elements or {}) do
+            if addP == nil and (el.label == "Add condition" or el.label == "Add rule") and el.actionable == true then
+                addP = el.targetId
+            end
+        end
+    end
+end
+checks = checks + 1
+if addP ~= nil then
+    rb.call("rimworld/set_hover_target", { targetId = addP, settleMs = 300, durationMs = 60000 })
+    local click = rb.call("rimworld/click_ui_target", { targetId = addP, timeoutMs = 12000 })
     local options = rb.call("rimworld/get_context_menu_options", {})
     local found = 0
     local index = -1
@@ -189,33 +329,54 @@ if protectButton ~= "" then
         end
     end
     if found == 1 then
-        local done = rb.call("rimworld/execute_context_menu_option", { optionIndex = index })
-        local layout = rb.call("rimworld/get_ui_layout", { surfaceId = params.surfaceId })
-        local surface = layout.result.surfaces[1]
+        rb.call("rimworld/execute_context_menu_option", { optionIndex = index })
+        local layPR = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
         local seen = 0
-        for i, e in ipairs(surface.elements or {}) do
-            if (e.label or "") == notLess then
-                seen = seen + 1
+        for si, sv in ipairs(layPR.result.surfaces or {}) do
+            if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+                for i, e in ipairs(sv.elements or {}) do
+                    if (e.label or "") == notLess then
+                        seen = seen + 1
+                    end
+                end
             end
         end
         if seen >= 1 then
-            rb.print("ok special: the item in the add menu of the protection list adds the rule «" .. notLess .. "»")
+            rb.print("ok protect: the item once in the add menu of the protection list; it adds the rule " .. notLess)
         else
             failures = failures + 1
-            rb.print("FAIL special: the item chosen, no row «" .. notLess .. "»: " .. (layout.result.message or (layout.message or "no message")))
+            rb.print("FAIL protect: the item chosen, no row " .. notLess .. ": " .. (layPR.result.message or layPR.message or "no message"))
         end
     else
         failures = failures + 1
-        rb.print("FAIL special: the item «" .. item .. "» " .. found .. " times in the add menu of the protection list | click: " .. (click.result.message or (click.message or "no message")))
+        rb.print("FAIL protect: the item " .. found .. " times in the add menu of the protection list: " .. (options.result.message or options.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL special: no protectButton given (--param protectButton=<target of «Добавить условие» of the protection list>)")
+    rb.print("FAIL protect: no add button of the protection list in the kind dialog: " .. (layP.result.message or layP.message or "no message"))
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+
+-- @phase cull
+local layC = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local addC = nil
+local seenButtons = 0
+for si, sv in ipairs(layC.result.surfaces or {}) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        for i, el in ipairs(sv.elements or {}) do
+            if (el.label == "Add condition" or el.label == "Add rule") and el.actionable == true then
+                seenButtons = seenButtons + 1
+                if seenButtons == 2 then
+                    addC = el.targetId
+                end
+            end
+        end
+    end
 end
 checks = checks + 1
-if cullButton ~= "" then
-    local hover = rb.call("rimworld/set_hover_target", { screenX = 538, screenY = 410, settleMs = 300, durationMs = 60000 })
-    local click = rb.call("rimworld/click_ui_target", { targetId = cullButton })
+if addC ~= nil then
+    rb.call("rimworld/set_hover_target", { targetId = addC, settleMs = 300, durationMs = 60000 })
+    local click = rb.call("rimworld/click_ui_target", { targetId = addC, timeoutMs = 12000 })
     local options = rb.call("rimworld/get_context_menu_options", {})
     local found = 0
     for i, o in ipairs(options.result.options or {}) do
@@ -224,13 +385,13 @@ if cullButton ~= "" then
         end
     end
     if found == 1 then
-        rb.print("ok special: the item once in the add menu of the force-cull list")
+        rb.print("ok cull: the item once in the add menu of the force-cull list (the menu is left open)")
     else
         failures = failures + 1
-        rb.print("FAIL special: the item «" .. item .. "» " .. found .. " times in the add menu of the force-cull list | click: " .. (click.result.message or (click.message or "no message")))
+        rb.print("FAIL cull: the item " .. found .. " times in the add menu of the force-cull list: " .. (options.result.message or options.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL special: no cullButton given (--param cullButton=<target of «Добавить условие» of the force-cull list>)")
+    rb.print("FAIL cull: no second add button (the force-cull list) in the kind dialog: " .. seenButtons .. " buttons: " .. (layC.result.message or layC.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
