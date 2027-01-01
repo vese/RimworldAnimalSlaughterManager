@@ -92,6 +92,13 @@ namespace Verse
         public List<RimWorld.HediffGiverSetDef>? hediffGiverSets;
 
         public bool IsFlesh { get; set; } = true;
+
+        // What the rot stink's way reads besides: an animal or a humanlike — the gas is given to the two alone — and
+        // the kind's own immunity to infections. Vanilla's Animal is computed of the animal type; the stand-in's is a
+        // property, false unless a table says otherwise.
+        public bool Animal { get; set; }
+
+        public bool isImmuneToInfections;
     }
 
     // What the disease rule reaches outside the game (HediffApplicabilityHelper): a hediff giver with the hediff it

@@ -4,14 +4,14 @@ namespace ASM;
 
 /// <summary>
 /// Whether the mod offers the player an item the kind can't use: a skill the game doesn't train the kind's animals
-/// in, an implant the game doesn't let be given to them, or a trait Animal Traits System doesn't give them. What is
-/// impossible is told by the game or by ATS — the same answer that marks a rule's row
-/// (<see cref="TrainingApplicabilityHelper"/>, <see cref="HediffApplicabilityHelper"/>,
+/// in, an implant the game doesn't let be given to them, a disease the game brings to none of them, or a trait
+/// Animal Traits System doesn't give them. What is impossible is told by the game or by ATS — the same answer that
+/// marks a rule's row (<see cref="TrainingApplicabilityHelper"/>, <see cref="HediffApplicabilityHelper"/>,
 /// <c>AtsApi.IsTraitApplicableToKind</c>); whether the player wants such items offered is the mod's setting
 /// (<c>ASMMod.Settings.showImpossibleItems</c>, on by default). The setting is about what is offered for choice
-/// only — the skills and implants submenus of both families' menus and the trait table; a rule or a condition already
-/// in a list keeps the notice in its row either way: it is the player's own, and the notice is what says it does not
-/// work for the kind.
+/// only — the skills, implants and diseases submenus of both families' menus and the trait table; a rule or a
+/// condition already in a list keeps the notice in its row either way: it is the player's own, and the notice is what
+/// says it does not work for the kind.
 /// </summary>
 public static class ImpossibleItemsHelper
 {

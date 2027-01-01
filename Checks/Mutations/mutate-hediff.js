@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M125> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M125> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M131> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M131> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -143,8 +143,9 @@ const mutations = {
     // humanlike half dropped), the givers of the kind, the infection of a wound, the parts the incident names, the flesh;
     // M112: the disease's question not asked at all. M113: the disease submenu of the rules offered as an injury's one —
     // no order, no gray. M114, M115: the rule's, the condition's notice never shown; M116, M117: shown with the implant's
-    // text. M118, M119: the order and the setting's filter of the conditions' disease submenu. M120, M121: the guard of
-    // the notice by one hediff — a disease named by it gets the implant's notice.
+    // text. M118, M119: the order and the setting's filter of the conditions' disease submenu. M120, M121 (re-issued in
+    // round 4): the guard of the notice by one hediff — a disease named by it, the old form a save keeps, gets the
+    // disease's own notice.
     M104: [core + 'System/HediffApplicabilityHelper.cs', ['// An implant no recipe adds is given to no kind: the game offers no way to it.', 'if (DefDatabase<RecipeDef>.AllDefsListForReading.Count > 0) return true;']],
     M105: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '']],
     M106: [core + 'System/HediffApplicabilityHelper.cs', ['|| !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike', '|| race.Humanlike']],
@@ -161,14 +162,23 @@ const mutations = {
     M117: [conditions + 'Disease/DiseaseCondition.cs', ['ASMKeys.DiseaseNotApplicableTip.Translate().Resolve()', 'ASMKeys.ImplantNotApplicableTip.Translate().Resolve()']],
     M118: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['.OrderByDescending(entry => entry.available)\n', '']],
     M119: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['Where(entry => ImpossibleItemsHelper.IsShown(entry.available))', 'Where(entry => true)']],
-    M120: [rules + 'HediffPriorityRule.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
-    M121: [conditions + 'Hediff/HediffCondition.cs', ['if (hediff?.GetKind() != HediffKind.Implant)', 'if (false)']],
+    M120: [rules + 'HediffPriorityRule.cs', ['if (kind == HediffKind.Disease)', 'if (false)']],
+    M121: [conditions + 'Hediff/HediffCondition.cs', ['if (kind == HediffKind.Disease)', 'if (false)']],
     // The second half of the round 3 (the coordinator's decisions of 31.12.2026): M122: the toxic buildup no longer a way
     // open to every flesh. M123-M125: the «Disease...» item never left out — the helper's own condition, and the two menus'.
     M122: [core + 'System/HediffApplicabilityHelper.cs', ['|| disease == RimWorld.HediffDefOf.ToxicBuildup', '']],
     M123: [core + 'System/ImpossibleItemsHelper.cs', ['IsSettingOn() || HediffApplicabilityHelper.IsReachableByDiseaseKind(kind)', 'true']],
     M124: [rules + 'HediffRuleOptionsSource.cs', ['if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))', 'if (true)']],
     M125: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))', 'if (true)']],
+    // Round 4 (the review of 01.01.2027): M126: the rot of the lungs no longer a common way. M127: asked of no lung — open
+    // to every flesh. M128: the dryad not asked — a victim of the disease incidents. M129: the second name of the wound's
+    // infection dropped. M130, M131: the rot stink's way without the question of an animal or a humanlike, of immunity.
+    M126: [core + 'System/HediffApplicabilityHelper.cs', ['&& HasLungToRot(race));', '&& false);']],
+    M127: [core + 'System/HediffApplicabilityHelper.cs', ['&& HasLungToRot(race));', '&& true);']],
+    M128: [core + 'System/HediffApplicabilityHelper.cs', ['|| race.Humanlike || race.Dryad)', '|| race.Humanlike)']],
+    M129: [core + 'System/HediffApplicabilityHelper.cs', ['disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection', 'disease == RimWorld.HediffDefOf.WoundInfection']],
+    M130: [core + 'System/HediffApplicabilityHelper.cs', ['(race.Animal || race.Humanlike) && !race.isImmuneToInfections', 'true && !race.isImmuneToInfections']],
+    M131: [core + 'System/HediffApplicabilityHelper.cs', ['(race.Animal || race.Humanlike) && !race.isImmuneToInfections', '(race.Animal || race.Humanlike) && true']]
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -177,7 +187,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M125> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M131> [--file] | --ids');
     process.exit(2);
 }
 

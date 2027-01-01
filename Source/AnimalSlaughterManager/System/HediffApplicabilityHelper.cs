@@ -13,9 +13,11 @@ namespace ASM;
 /// kind has a part the recipe is applied on (<c>RecipeDef.appliedOnFixedBodyParts</c>,
 /// <c>appliedOnFixedBodyPartGroups</c>); an implant no recipe adds is given to nobody. A disease comes to a pawn of
 /// the kind by one of the ways the game has for it: an incident of the animal diseases — the worker of the incident
-/// chooses animals alone, and asks, as <c>IncidentWorker_Disease</c> does, the kind's flesh and the parts the disease
-/// falls on —, a hediff giver among the kind's sets (<c>RaceProperties.hediffGiverSets</c>), or the way open to every
-/// wound, the infection (<c>HediffComp_Infecter</c> names the hediffs it adds itself). A disease none of them brings
+/// chooses animals alone, and asks, as <c>IncidentWorker_Disease</c> does, the kind's flesh, its dryad mark and the
+/// parts the disease falls on —, a hediff giver among the kind's sets (<c>RaceProperties.hediffGiverSets</c>), or the
+/// ways open to every flesh, whatever the kind: the infection of a wound (<c>HediffComp_Infecter</c> names the hediffs
+/// it adds itself), the toxic buildup, and the rot of the lungs — the rot stink's gas, where the body has a lung. A
+/// disease none of them brings
 /// is not applicable to the kind. The answer is about the kind — its def and its body, not a pawn's. Injuries and
 /// effects have no rule of the kind in the game and are always applicable. The answer depends on the game's data
 /// alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask for it on
@@ -81,9 +83,10 @@ internal static class HediffApplicabilityHelper
         return false;
     }
 
-    // The disease's question, by the ways the game has for it: the infection of a wound, the givers of the kind's
-    // sets, the incidents whose worker chooses animals alone. Without a race — a def that is not a pawn's — and
-    // without flesh there is no way at all: IncidentWorker_Disease takes a pawn of flesh only.
+    // The disease's question, by the ways the game has for it: the ways open to every flesh — the infection of a wound,
+    // the toxic buildup —, the rot of the lungs where the body has a lung, the givers of the kind's sets, the incidents
+    // whose worker chooses animals alone. Without a race — a def that is not a pawn's — and without flesh there is no
+    // way at all: IncidentWorker_Disease takes a pawn of flesh only.
     private static AcceptanceReport GetDiseaseReport(HediffDef disease, ThingDef kind)
     {
         var race = kind.race;
@@ -93,7 +96,7 @@ internal static class HediffApplicabilityHelper
             return false;
         }
 
-        if (IsBroughtByCommonWay(disease))
+        if (IsBroughtByCommonWay(disease, race))
         {
             return true;
         }
@@ -112,12 +115,12 @@ internal static class HediffApplicabilityHelper
         var parts = race.body?.AllParts;
 
         // The incidents whose worker chooses animals alone — IncidentWorker_DiseaseAnimal; a humanlike kind is never
-        // their victim. As IncidentWorker_Disease asks of the body: the disease falls on the parts the incident names,
-        // and on any part when it names none.
+        // their victim, nor is a dryad: IncidentWorker_Disease asks of the race's mark (RaceProperties.Dryad) as it asks
+        // of the body — the disease falls on the parts the incident names, and on any part when it names none.
         foreach (var incident in DefDatabase<IncidentDef>.AllDefs)
         {
             if (incident.diseaseIncident != disease || incident.workerClass is not Type worker
-                || !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike)
+                || !typeof(IncidentWorker_DiseaseAnimal).IsAssignableFrom(worker) || race.Humanlike || race.Dryad)
             {
                 continue;
             }
@@ -133,12 +136,23 @@ internal static class HediffApplicabilityHelper
         return false;
     }
 
-    // The ways open to every pawn of flesh, whatever the kind — named by the game's code, not its data: the infection of
-    // a wound (HediffComp_Infecter adds HediffDefOf.WoundInfection, or ScariaInfection of a scaria) and the toxic
-    // buildup (ToxicUtility.DoPawnToxicDamage: the toxic fallout's weather, the tox gas, the polluted terrain).
-    private static bool IsBroughtByCommonWay(HediffDef disease) =>
+    // The ways open to a pawn of flesh whatever the kind — named by the game's code, not its data: the infection of
+    // a wound (HediffComp_Infecter adds HediffDefOf.WoundInfection, or ScariaInfection of a scaria), the toxic
+    // buildup (ToxicUtility.DoPawnToxicDamage: the toxic fallout's weather, the tox gas, the polluted terrain) and
+    // the rot of the lungs (the rot stink's gas gives HediffDefOf.LungRotExposure to a pawn with a lung —
+    // GasUtility.PawnGasEffectsTickInterval —, and the exposure's HediffComp_GiveHediffLungRot adds HediffDefOf.LungRot
+    // to the lungs): the first two to every kind of flesh, the last where the body has a lung to rot.
+    private static bool IsBroughtByCommonWay(HediffDef disease, RaceProperties race) =>
         disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection
-        || disease == RimWorld.HediffDefOf.ToxicBuildup;
+        || disease == RimWorld.HediffDefOf.ToxicBuildup
+        || (disease == RimWorld.HediffDefOf.LungRot && HasLungToRot(race));
+
+    // Whether the rot stink's way leads to the kind, as GasUtility.PawnGasEffectsTickInterval asks of a pawn: an animal
+    // or a humanlike, not immune to infections by its race, with a lung among the parts of its body — the only part
+    // the rot falls on (GasUtility.GetLungRotAffectedBodyParts: BodyPartDefOf.Lung).
+    private static bool HasLungToRot(RaceProperties race) =>
+        (race.Animal || race.Humanlike) && !race.isImmuneToInfections
+        && race.body?.AllParts.Any(part => part.def == BodyPartDefOf.Lung) == true;
 
     // Whether the body has one of the parts the disease falls on, as CanAddHediffToAnyPartOfDef looks through
     // pawn.def.race.body.AllParts.

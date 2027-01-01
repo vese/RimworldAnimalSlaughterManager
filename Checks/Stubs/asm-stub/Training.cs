@@ -115,6 +115,17 @@ namespace RimWorld
         // What the toxic fallout, the tox gas and the polluted terrain bring (ToxicUtility.DoPawnToxicDamage): the other
         // way open to every flesh.
         public static HediffDef? ToxicBuildup;
+
+        // What the rot stink's exposure brings (HediffComp_GiveHediffLungRot adds it to the lungs): the way open to an
+        // animal or a humanlike not immune to infections, with a lung.
+        public static HediffDef? LungRot;
+    }
+
+    // The part the rot of the lungs falls on (GasUtility.GetLungRotAffectedBodyParts): the body's part of this
+    // def, not missing and not covered against the rot.
+    public static class BodyPartDefOf
+    {
+        public static BodyPartDef? Lung;
     }
 
     public static class TrainableUtility

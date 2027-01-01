@@ -1451,12 +1451,11 @@ Check("the condition's notice stands in the same places, «has» and «has not»
 Check("the notice is the disease's own text, whole: the game names no reason", YesNo(
     new DiseasePriorityRule { disease = rot }.GetKindWarning(dogKind) == diseaseTip, new DiseaseCondition { disease = rot }.GetKindWarning(dogKind) == diseaseTip,
     new DiseasePriorityRule { disease = rot }.GetKindWarning(dogKind) != implantTip), "True/True/True");
-Check("no notice: a disease a way brings, without a kind, without a hediff, at the general «any disease» rule and condition, at a rule by an injury or an implant", YesNo(
+Check("no notice: a disease a way brings, without a kind, without a hediff, at the general «any disease» rule and condition, at a rule or a condition by an injury", YesNo(
     new DiseasePriorityRule { disease = catFlu }.GetKindWarning(dogKind) is null, new DiseasePriorityRule { disease = rot }.GetKindWarning(null!) is null,
     new DiseasePriorityRule().GetKindWarning(dogKind) is null, new DiseaseAnyPriorityRule().GetKindWarning(dogKind) is null,
     new DiseaseCondition { disease = rot }.GetKindWarning(null!) is null, new DiseaseAnyCondition().GetKindWarning(dogKind) is null,
-    new HediffPriorityRule { hediff = cut }.GetKindWarning(dogKind) is null, new HediffPriorityRule { hediff = rot }.GetKindWarning(dogKind) is null,
-    new HediffCondition { hediff = rot }.GetKindWarning(dogKind) is null), "True/True/True/True/True/True/True/True/True");
+    new HediffPriorityRule { hediff = cut }.GetKindWarning(dogKind) is null, new HediffCondition { hediff = cut }.GetKindWarning(dogKind) is null), "True/True/True/True/True/True/True/True");
 Check("the rule and the condition by a disease no way brings work for the kind — the notice is not a reason to sort them out", YesNo(
     new DiseasePriorityRule { disease = rot }.WorksForKind(dogKind), new DiseaseCondition { disease = rot }.WorksForKind(dogKind)), "True/True");
 var byRotPreset = new KindPrioritySettings();
@@ -1496,6 +1495,91 @@ if (showImpossibleItemsField is not null)
         ImpossibleItemsHelper.IsDiseaseSubmenuOffered(mechKind), Sequence(DiseaseRulesSubmenu(mechKind)) == "(Cat flu) (Giver plague) (Human flu) (Infection) (Leg flu) (Rot) (Toxic buildup)"), "True/True");
 }
 
+// Round 4 (the review of 01.01.2027): the rot stink's way to the rot of the lungs — open to a kind with a lung, as the
+// game asks of the parts; a dryad — never a victim of the disease incidents; the second name of the wound's infection;
+// the notice at the old form of a rule and a condition by a disease — the form a save of the earlier versions keeps.
+var lung = new BodyPartDef { defName = "Lung", label = "lung" };
+var lungRot = Def("LungRot", "lung rot", sick: true);
+var scaria = Def("ScariaInfection", "scaria infection", sick: true);
+// The menu keeps its list of defs until the first of them is gone from the database: an emptied database drops it, the
+// next ask of either menu builds it anew — with the two defs among the former ones.
+var diseasesBefore = DefDatabase<HediffDef>.AllDefsListForReading.ToArray();
+ListDefs();
+Sequence(DiseaseRulesSubmenu(rockKind));
+Sequence(DiseaseConditionsSubmenu(rockKind));
+ListDefs([.. diseasesBefore, lungRot, scaria]);
+var lungDefOf = typeof(HediffDef).Assembly.GetType("RimWorld.BodyPartDefOf")!;
+lungDefOf.GetField("Lung")!.SetValue(null, lung);
+var wolfKind = Kind("Wolf", Part(leg), Part(lung));
+wolfKind.race.Animal = true;
+var lungHumanKind = Kind("LungHuman", Part(lung));
+lungHumanKind.race.Humanlike = true;
+var dryadKind = Kind("Dryad", Part(leg), Part(lung));
+dryadKind.race.Animal = true;
+dryadKind.race.Dryad = true;
+dryadKind.race.hediffGiverSets = [new HediffGiverSetDef { defName = "DryadGivers", hediffGivers = [new HediffGiver { hediff = legFlu }] }];
+var fishKind = Kind("Fish", Part(lung));
+var immuneKind = Kind("Immune", Part(lung));
+immuneKind.race.Animal = true;
+immuneKind.race.isImmuneToInfections = true;
+var mechLungKind = Kind("MechLung", Part(lung));
+mechLungKind.race.Animal = true;
+mechLungKind.race.IsFlesh = false;
+DefDatabase<ThingDef>.AllDefsListForReading.AddRange([wolfKind, lungHumanKind, dryadKind, fishKind, immuneKind, mechLungKind]);
+hediffDefOf.GetField("ScariaInfection")!.SetValue(null, scaria);
+hediffDefOf.GetField("LungRot")!.SetValue(null, lungRot);
+
+Check("the rot stink's way to the rot of the lungs (round 4): brought to a kind of flesh with a lung — an animal or a humanlike, a dryad alike; refused, with no reason, to a kind without a lung, neither animal nor humanlike, immune to infections, or without flesh", YesNo(
+    Applies(lungRot, wolfKind), Applies(lungRot, lungHumanKind), Applies(lungRot, dryadKind),
+    !Applies(lungRot, dogKind), !Applies(lungRot, fishKind), !Applies(lungRot, immuneKind), !Applies(lungRot, mechLungKind),
+    !Report(lungRot, dogKind).Accepted, Report(lungRot, dogKind).Reason is null or ""), "True/True/True/True/True/True/True/True/True");
+string LungNotice(ThingDef kind, HediffDef disease)
+{
+    var rules = DiseaseRulesSubmenu(kind);
+    var conditions = DiseaseConditionsSubmenu(kind);
+    var i = rules.Item2.IndexOf(disease);
+    var j = conditions.Item2.IndexOf(disease);
+    return $"{(rules.Item1[i] is GrayFloatMenuOption ? "gray" : "white")}/{(rules.Item3[i](kind) is null ? "-" : "!")}/{(conditions.Item1[j] is GrayFloatMenuOption ? "gray" : "white")}/{(conditions.Item3[j](kind) is null ? "-" : "!")}";
+}
+Check("in the rules' and the conditions' submenus: the rot of the lungs and the scaria infection are white, without a notice, for the kind with a lung; the rot is gray, with the notice of the disease at the rule and the condition alike, for the kind without one", YesNo(
+    LungNotice(wolfKind, lungRot) == "white/-/white/-", LungNotice(wolfKind, scaria) == "white/-/white/-", LungNotice(dogKind, lungRot) == "gray/!/gray/!",
+    LungNotice(dogKind, scaria) == "white/-/white/-"), "True/True/True/True");
+bool Undryad()
+{
+    dryadKind.race.Dryad = false;
+    return true;
+}
+Check("a dryad (round 4): an animal kind the game marks as a dryad is never a victim of the disease incidents — the incident's way is closed to it while the giver's way and the common ways stay open, and the notice of the disease stands at its rule and condition; the same kind without the mark is a victim", YesNo(
+    !Applies(catFlu, dryadKind), Applies(legFlu, dryadKind), Applies(lungRot, dryadKind),
+    new DiseasePriorityRule { disease = catFlu }.GetKindWarning(dryadKind) == diseaseTip, new DiseaseCondition { disease = catFlu }.GetKindWarning(dryadKind) == diseaseTip,
+    Sequence(DiseaseRulesSubmenu(dryadKind)).Contains("(Cat flu)"), Undryad() && Applies(catFlu, dryadKind) && !Applies(humanFlu, dryadKind)
+    && new DiseasePriorityRule { disease = catFlu }.GetKindWarning(dryadKind) is null), "True/True/True/True/True/True/True");
+Check("the second name of the wound's infection (round 4): with the stand-in's ScariaInfection given, the disease of that name is brought to every kind of flesh — an animal, a humanlike, a kind without a lung — and to none without flesh", YesNo(
+    Applies(scaria, dogKind), Applies(scaria, humanKind), Applies(scaria, birdKind), !Applies(scaria, mechKind)), "True/True/True/True");
+Check("the old form of a rule and a condition — by one hediff that is a disease; the menus and the presets no longer bring it, a save of the earlier versions keeps it (round 4): the notice of the disease where no way brings the disease to the kind, for «has» and «has not» alike — the very notice of the disease's own rule and condition; none where a way brings it, without a kind, without a hediff, or at an injury", YesNo(
+    new HediffPriorityRule { hediff = rot }.GetKindWarning(dogKind) == diseaseTip, new HediffPriorityRule { has = false, hediff = rot }.GetKindWarning(dogKind) == diseaseTip,
+    new HediffCondition { hediff = rot }.GetKindWarning(dogKind) == diseaseTip, new HediffCondition { has = false, hediff = rot }.GetKindWarning(dogKind) == diseaseTip,
+    new HediffPriorityRule { hediff = rot }.GetKindWarning(dogKind) == new DiseasePriorityRule { disease = rot }.GetKindWarning(dogKind),
+    new HediffCondition { hediff = rot }.GetKindWarning(dogKind) == new DiseaseCondition { disease = rot }.GetKindWarning(dogKind),
+    new HediffPriorityRule { hediff = rot }.GetKindWarning(dogKind) != implantTip,
+    new HediffPriorityRule { hediff = catFlu }.GetKindWarning(dogKind) is null, new HediffCondition { hediff = catFlu }.GetKindWarning(dogKind) is null,
+    new HediffPriorityRule { hediff = rot }.GetKindWarning(null!) is null, new HediffCondition { hediff = rot }.GetKindWarning(null!) is null,
+    new HediffPriorityRule().GetKindWarning(dogKind) is null, new HediffCondition().GetKindWarning(dogKind) is null,
+    new HediffPriorityRule { hediff = cut }.GetKindWarning(dogKind) is null, new HediffCondition { hediff = cut }.GetKindWarning(dogKind) is null), "True/True/True/True/True/True/True/True/True/True/True/True/True/True/True");
+DefDatabase<ThingDef>.AllDefsListForReading.RemoveAll(kind => kind == wolfKind || kind == lungHumanKind || kind == dryadKind || kind == fishKind || kind == immuneKind || kind == mechLungKind);
+ListDefs();
+Sequence(DiseaseRulesSubmenu(rockKind));
+Sequence(DiseaseConditionsSubmenu(rockKind));
+// The paste of the rule by a disease the game brings to no animal of the kind — as the paste of the implant rule.
+var byRotRule = new DiseasePriorityRule { disease = rot };
+byRotPreset.Paste(RuleBucket.AdultMale, [byRotRule], dogKind);
+Check("a paste of the rule by a disease no way brings into the kind's list does, and the pasted rule carries the notice of the disease", YesNo(
+    string.Join(", ", byRotPreset.Get(RuleBucket.AdultMale).Select(Show)) == "disease:has:Rot", byRotRule.GetKindWarning(dogKind) == diseaseTip), "True/True");
+ListDefs(diseasesBefore);
+lungDefOf.GetField("Lung")!.SetValue(null, null);
+hediffDefOf.GetField("LungRot")!.SetValue(null, null);
+hediffDefOf.GetField("ScariaInfection")!.SetValue(null, null);
+Find.WindowStack.Windows.Clear();
 DefDatabase<IncidentDef>.AllDefsListForReading.Clear();
 dogKind.race.hediffGiverSets = null;
 DefDatabase<ThingDef>.AllDefsListForReading.RemoveAll(kind => kind == mechKind || kind == bugKind);
