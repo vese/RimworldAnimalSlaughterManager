@@ -18,7 +18,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
             return;
         }
 
-        options.Add(new FloatMenuOption(ASMKeys.CondAddTrait.Translate(),
+        options.Add(new FloatMenuOption(ATSKeys.CondAddTrait.Translate(),
             () => Find.WindowStack.Add(new Dialog_TraitPicker(animalDef, picked =>
             {
                 foreach (var def in picked)
@@ -27,7 +27,7 @@ public sealed class TraitRuleOptionsSource : IRuleOptionsSource
                 }
             }))));
 
-        options.Add(new FloatMenuOption(ASMKeys.CondGeneralAnyTrait.Translate(),
+        options.Add(new FloatMenuOption(ATSKeys.CondGeneralAnyTrait.Translate(),
             () => addRule(new TraitGeneralPriorityRule { has = true, type = TraitType.Both })));
     }
 }

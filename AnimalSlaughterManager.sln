@@ -32,11 +32,15 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Keyed", "Keyed", "{7C67F61B-F834-47A6-A8AF-94010730BF23}"
 	ProjectSection(SolutionItems) = preProject
 		Languages\English\Keyed\ASM.xml = Languages\English\Keyed\ASM.xml
+		Languages\English\Keyed\ASM.AnimalTraitsSystem.xml = Languages\English\Keyed\ASM.AnimalTraitsSystem.xml
+		Languages\English\Keyed\ASM.AnimalGenetics.xml = Languages\English\Keyed\ASM.AnimalGenetics.xml
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Keyed", "Keyed", "{010CBD62-306F-4849-A3DC-AE4E5E4D27A8}"
 	ProjectSection(SolutionItems) = preProject
 		Languages\Russian\Keyed\ASM.xml = Languages\Russian\Keyed\ASM.xml
+		Languages\Russian\Keyed\ASM.AnimalTraitsSystem.xml = Languages\Russian\Keyed\ASM.AnimalTraitsSystem.xml
+		Languages\Russian\Keyed\ASM.AnimalGenetics.xml = Languages\Russian\Keyed\ASM.AnimalGenetics.xml
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "UI", "UI", "{39AC4C13-A498-425E-96C1-9579990026ED}"

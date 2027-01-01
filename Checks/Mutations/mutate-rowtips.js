@@ -22,7 +22,7 @@ const beforeIcon = 'new Rect(row.x, row.y, icon.x - row.x, row.height)';
 const afterIcon = 'new Rect(icon.xMax, row.y, row.xMax - icon.xMax, row.height)';
 const withInfo = 'return info is { Length: > 0 } ? click + "\\n\\n" + info : click;';
 const traitTells = 'public override string? GetInfoTip() => trait == null ? null : TraitDisplay.GetTip(trait);';
-const traitNames = '(has ? ASMKeys.CondHasTrait : ASMKeys.CondNoTrait)';
+const traitNames = '(has ? ATSKeys.CondHasTrait : ATSKeys.CondNoTrait)';
 const diseaseNames = '(has ? ASMKeys.CondHasDisease : ASMKeys.CondNoDisease)';
 const asBefore = '(has ? ASMKeys.CondHas : ASMKeys.CondMissing)';
 

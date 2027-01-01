@@ -40,7 +40,7 @@ const mutations = {
   // The direction switch sticks.
   G6: [rule, 'protected override void ChangeVariantInternal() => above = !above;', 'protected override void ChangeVariantInternal() => above = true;'],
   // The label names the other direction.
-  G7: [rule, '(above ? ASMKeys.CondGeneticTraitAbove : ASMKeys.CondGeneticTraitBelow)', '(above ? ASMKeys.CondGeneticTraitBelow : ASMKeys.CondGeneticTraitAbove)'],
+  G7: [rule, '(above ? AGKeys.CondGeneticTraitAbove : AGKeys.CondGeneticTraitBelow)', '(above ? AGKeys.CondGeneticTraitBelow : AGKeys.CondGeneticTraitAbove)'],
   // A duplicate is not asked about the threshold.
   G8: [rule, 'threshold == rule.threshold;', 'true;'],
   // The rule works for every kind; a genetic trait without data gives no notice.

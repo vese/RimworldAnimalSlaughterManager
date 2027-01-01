@@ -256,7 +256,7 @@ Find.WindowStack.Windows.Clear();
 source.AddRuleOptions(options, SpecialListKind.ForceCull, animalDef, added.Add);
 Console.WriteLine("  " + string.Join(" | ", options.Select(option => option.Label)));
 // The options of the general conditions are named by the common name of what the condition checks since ASM-0027, as the add menus' are.
-Check("the add menu ends with the composite entry, after the conditions", $"{options.Count}: {options[0].Label} … {options[^2].Label}, {options[^1].Label}", $"15: {ASMKeys.CondGeneralPregnancy} … {ASMKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
+Check("the add menu ends with the composite entry, after the conditions", $"{options.Count}: {options[0].Label} … {options[^2].Label}, {options[^1].Label}", $"15: {ASMKeys.CondGeneralPregnancy} … {ATSKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
 Check("the conditions stand in the order their sources registered, «injured» and «maimed» among them", string.Join(" | ", options.Take(10).Select(option => option.Label)),
     $"{ASMKeys.CondGeneralPregnancy} | {ASMKeys.CondGeneralBond} | {ASMKeys.CondAddDisease} | {ASMKeys.CondGeneralAnyDisease} | {ASMKeys.CondAddInjury} | {ASMKeys.CondGeneralAnyInjury} | {ASMKeys.CondGeneralAnyLastingInjury} | {ASMKeys.CondAddImplant} | {ASMKeys.CondGeneralAnyImplant} | {ASMKeys.CondAddEffect}");
 options[^1].action();
@@ -358,7 +358,7 @@ Console.WriteLine("the replace button's menu");
 var rule = new ConditionProtectRule { condition = Has(cut), keepCount = 2 };
 var replaced = new List<IEnumerable<ISpecialRule>>();
 typeof(ConditionSpecialRulesSource).GetMethod("OpenReplaceMenu", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [rule, animalDef, (Action<IEnumerable<ISpecialRule>>)replaced.Add]);
-Check("it ends with the composite entry too", $"{LastMenu().Options.Count}: {LastMenu().Options[^2].Label}, {LastMenu().Options[^1].Label}", $"15: {ASMKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
+Check("it ends with the composite entry too", $"{LastMenu().Options.Count}: {LastMenu().Options[^2].Label}, {LastMenu().Options[^1].Label}", $"15: {ATSKeys.CondGeneralAnyTrait}, ASM.CompositeAdd");
 LastMenu().Options[^1].action();
 var replacing = Find.WindowStack.Windows.OfType<Dialog_CompositeCondition>().Last();
 var replacingRoot = RootOf(replacing);

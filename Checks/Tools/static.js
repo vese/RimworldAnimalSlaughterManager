@@ -40,12 +40,17 @@ function walk(dir, out = []) {
 }
 
 // --- keys: the constants and the language files
-const keysDir = path.join(root, 'Source', 'AnimalSlaughterManager', 'Translations');
+// the key classes of the three projects: the mod and the two integrations (a key read by an integration alone lives in its class)
+const keysDirs = [
+    'Source/AnimalSlaughterManager/Translations',
+    'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Translations',
+    'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/Translations',
+].map((dir) => path.join(root, dir));
 const constants = new Map();
 const classes = new Set();
 const duplicated = [];
 
-for (const file of fs.readdirSync(keysDir).filter((name) => name.endsWith('Keys.cs'))) {
+for (const keysDir of keysDirs) for (const file of fs.readdirSync(keysDir).filter((name) => name.endsWith('Keys.cs'))) {
     const text = fs.readFileSync(path.join(keysDir, file), 'utf8');
     const owner = file.replace(/\.cs$/, '');
     classes.add(owner);
@@ -81,7 +86,7 @@ const used = new Map([...constants].map(([name]) => [name, 0]));
 const problems = [];
 
 for (const file of walk(path.join(root, 'Source'))) {
-    if (!file.endsWith('.cs') || path.resolve(file).startsWith(path.resolve(keysDir) + path.sep)) continue;
+    if (!file.endsWith('.cs') || keysDirs.some((dir) => path.resolve(file).startsWith(path.resolve(dir) + path.sep))) continue;
     const where = path.relative(root, file);
 
     for (const m of fs.readFileSync(file, 'utf8').matchAll(/\b([A-Z][A-Za-z]*Keys)\.(\w+)/g)) {
