@@ -41,10 +41,12 @@ FILES=(
   "$R/Hediff/HediffRuleOptionsSource.cs"
   "$R/Pregnancy/PregnancyRuleOptionsSource.cs"
   "$R/Training/TrainingRuleOptionsSource.cs"
+  "$R/AgeThreshold/AgeThresholdRuleOptionsSource.cs"
   "$D/Bond/BondConditionOptionsSource.cs"
   "$D/Hediff/HediffConditionOptionsSource.cs"
   "$D/Pregnancy/PregnancyConditionOptionsSource.cs"
   "$D/Training/TrainingConditionOptionsSource.cs"
+  "$D/AgeThreshold/AgeThresholdConditionOptionsSource.cs"
   "$I/KindPrioritySettings/Rules/Trait/TraitRuleOptionsSource.cs"
   "$I/SpecialSettings/Conditions/Trait/TraitConditionOptionsSource.cs"
 )

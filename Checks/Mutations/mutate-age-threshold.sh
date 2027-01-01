@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs every mutation of mutate-age-threshold.js (the age threshold — the rule of the priority lists and the condition of the special lists, ASM-0145) against
-# the harness each mutation is caught by: hediff-groups-check (the default), sexless-animals-check, special-conditions-check, preset-check. Each must turn it red.
+# the harness each mutation is caught by: hediff-groups-check (the default), sexless-animals-check, special-conditions-check, preset-check;
+# the group's mutations run against closed-sets-check too. Each must turn it red.
 # MUTATIONS="G1 G2" runs those mutations only. The stand-ins of the version are built first. The worktree's files are
 # backed up and restored (on an interrupt too); its assemblies are rebuilt from the files at the end.
 # The last line is `mutate-age-threshold <version>: caught N, not caught M`; exit code 0 only when every mutation is caught, the tree is as it was before the run and its assemblies are rebuilt from its files. A stop is a non-zero code too: 2 - the table or
@@ -12,10 +13,19 @@ T="$(cd "$(dirname "$0")/.." && pwd)"
 . "$T/env.sh"
 solo "$0" "$@" || exit 2; H="${3:-hediff-groups-check}"
 # The mutation of the rule's matching is caught by sexless-animals-check (rank-log-check of the kit crashes on this build before its section),
-# of the rule's threshold of a file — by preset-check, of the condition — by special-conditions-check, the rest by hediff-groups-check; a harness named by the caller takes the whole table.
+# of the rule's threshold of a file — by preset-check, of the condition — by special-conditions-check, the rest by hediff-groups-check;
+# the group's ones by closed-sets-check too, the file conversion by preset-check, the field's reception by the rule's and the condition's
+# own harnesses, the post-load pass by the harness of the save round; a harness named by the caller takes the whole table.
 harness_of() {
   if [ "$named" -eq 0 ]; then
-    case "$1" in M1) echo sexless-animals-check; return ;; M3) echo preset-check; return ;; M6|M7|M8) echo special-conditions-check; return ;; esac
+    case "$1" in
+      M1) echo sexless-animals-check; return ;;
+      M3) echo preset-check; return ;;
+      M6|M7|M8|M20) echo special-conditions-check; return ;;
+      M13|M14|M15|M16) echo preset-check; return ;;
+      M17|M21) echo sexless-animals-check; return ;;
+      M10|M11|M12|M19) echo "hediff-groups-check closed-sets-check"; return ;;
+    esac
   fi
   echo "$H"
 }
@@ -23,7 +33,7 @@ named=$(( $# >= 3 ? 1 : 0 ))
 if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 C="$W/Source/AnimalSlaughterManager"
-FILES=("$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/AgeThresholdPriorityRule.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/AgeThresholdRuleOptionsSource.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/Validation/AgeThresholdRuleGroup.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/AgeThreshold/AgeThresholdCondition.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/AgeThreshold/AgeThresholdConditionOptionsSource.cs")
+FILES=("$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/AgeThresholdPriorityRule.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/AgeThresholdRuleOptionsSource.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/Validation/AgeThresholdRuleGroup.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/AgeThreshold/Presets/V2AgeThresholdRuleConverter.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/AgeThreshold/AgeThresholdCondition.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/AgeThreshold/AgeThresholdConditionOptionsSource.cs" "$W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/AgeThreshold/Presets/V2AgeThresholdConditionConverter.cs")
 caught=0
 survived=0
 
@@ -62,7 +72,7 @@ run_harness() { # the harness against the assemblies of version $A: on 1.7 throu
 
 # The harness without a mutation must be green: a red one "catches" every mutation (baseline.sh).
 used=""
-for id in ${MUTATIONS:-$ids}; do h="$(harness_of "$id")"; case " $used " in *" $h "*) ;; *) used="$used $h" ;; esac; done
+for id in ${MUTATIONS:-$ids}; do for h in $(harness_of "$id"); do case " $used " in *" $h "*) ;; *) used="$used $h" ;; esac; done; done
 for h in $used; do
   run_harness "$h" > "$B/baseline.txt" 2>&1; code=$?
   bash "$T/Tools/baseline.sh" age-threshold "$A" "$code" "$B/baseline.txt" || exit 1
@@ -77,10 +87,15 @@ for id in ${MUTATIONS:-$ids}; do
     echo "$id: BUILD FAILED | $(grep -E ' error ' "$B/build.log" | head -1 | sed 's/.*error /error /' | cut -c1-170)"
     survived=$((survived + 1))
   else
-    run_harness "$(harness_of "$id")" "$@" > "$B/run.txt" 2>&1
-    code=$?
+    : > "$B/run.txt"
+    red=0
+    code=0
+    for h in $(harness_of "$id"); do
+      run_harness "$h" "$@" >> "$B/run.txt" 2>&1 || code=$?
+      grep -qE '^FAIL|Unhandled' "$B/run.txt" && red=1
+    done
     # Caught is a harness that turned red; one that did not run at all (a failed restore, a busy file) proves nothing.
-    if grep -qE '^FAIL|Unhandled' "$B/run.txt"; then
+    if [ "$red" -eq 1 ]; then
       caught=$((caught + 1))
       echo "$id: caught | $(grep -E '^[0-9]+ checks' "$B/run.txt" | tail -1) | $(grep -E '^FAIL|Unhandled' "$B/run.txt" | head -1 | cut -c1-170)"
     elif [ $code -ne 0 ]; then
