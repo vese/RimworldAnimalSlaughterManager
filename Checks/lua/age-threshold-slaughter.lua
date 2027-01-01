@@ -46,7 +46,7 @@ if opened.result.success == true then
     rb.print("ok tab: Animals open")
 else
     failures = failures + 1
-    rb.print("FAIL tab: open_main_tab " .. (opened.result.message or opened.message or "no message"))
+    rb.print("FAIL tab: open_main_tab " .. (opened.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -67,11 +67,11 @@ if target ~= nil then
         rb.print("ok manager: Slaughter manager clicked " .. target)
     else
         failures = failures + 1
-        rb.print("FAIL manager: click " .. (click.result.message or click.message or "no message"))
+        rb.print("FAIL manager: click " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL manager: no Slaughter manager button in the layout: " .. (lay.result.message or lay.message or "no message"))
+    rb.print("FAIL manager: no Slaughter manager button in the layout: " .. (lay.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -92,11 +92,11 @@ if confTarget ~= nil then
         rb.print("ok configure: the kind of the first row clicked " .. confTarget)
     else
         failures = failures + 1
-        rb.print("FAIL configure: click " .. (click2.result.message or click2.message or "no message"))
+        rb.print("FAIL configure: click " .. (click2.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL configure: no Configure button in the layout: " .. (lay2.result.message or lay2.message or "no message"))
+    rb.print("FAIL configure: no Configure button in the layout: " .. (lay2.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -119,11 +119,11 @@ if tabTarget ~= nil then
         rb.print("ok priorities: the tab open")
     else
         failures = failures + 1
-        rb.print("FAIL priorities: click " .. (click3.result.message or click3.message or "no message"))
+        rb.print("FAIL priorities: click " .. (click3.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL priorities: no Priorities tab of the kind dialog in the layout: " .. (lay1.result.message or lay1.message or "no message"))
+    rb.print("FAIL priorities: no Priorities tab of the kind dialog in the layout: " .. (lay1.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -158,14 +158,20 @@ if addButton ~= nil then
     end
     if found == 1 then
         local done = rb.call("rimworld/execute_context_menu_option", { optionIndex = index })
-        rb.print("ok menu: the item once among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | chosen: " .. (done.result.success and "ok" or "FAIL"))
+        checks = checks + 1
+        if done.result.success == true then
+            rb.print("ok menu: the item once among " .. (options.result.optionCount or 0) .. " and chosen: " .. labels)
+        else
+            failures = failures + 1
+            rb.print("FAIL menu: the item once among " .. (options.result.optionCount or 0) .. ", the choice failed: " .. labels)
+        end
     else
         failures = failures + 1
-        rb.print("FAIL menu: the item " .. found .. " times among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | click: " .. (click.result.message or click.message or "no message"))
+        rb.print("FAIL menu: the item " .. found .. " times among " .. (options.result.optionCount or 0) .. ": " .. labels .. " | click: " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL menu: no add button (Add condition) of the priorities tab in the kind dialog: " .. (lay0.result.message or lay0.message or "no message"))
+    rb.print("FAIL menu: no add button (Add condition) of the priorities tab in the kind dialog: " .. (lay0.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -200,11 +206,11 @@ if seenR == 1 then
         rb.print("ok row: the label button of the rule clicked " .. targetR)
     else
         failures = failures + 1
-        rb.print("FAIL row: the click on the label " .. (click.result.message or click.message or "no message"))
+        rb.print("FAIL row: the click on the label " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL row: the label " .. seenR .. " times in the layout: " .. (layR.result.message or layR.message or "no message"))
+    rb.print("FAIL row: the label " .. seenR .. " times in the layout: " .. (layR.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -239,7 +245,7 @@ if seenSwitched == 1 then
         rb.print("ok row: a click on the label made it " .. under .. "; the second click on it done")
     else
         failures = failures + 1
-        rb.print("FAIL row: the label switched, the second click " .. (click.result.message or click.message or "no message"))
+        rb.print("FAIL row: the label switched, the second click " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
@@ -256,23 +262,32 @@ for si, sv in ipairs(layF.result.surfaces or {}) do
     end
 end
 local seenBack = 0
-local seenField = 0
+local backRect = nil
 if surfaceF ~= nil then
     for i, e in ipairs(surfaceF.elements or {}) do
         if (e.label or "") == notLess then
             seenBack = seenBack + 1
+            backRect = e.screenRect
         end
-        if (e.label or "") == "1" then
-            seenField = seenField + 1
+    end
+end
+-- The threshold field of the rule's row: an element with the text 1 on the label's line, to the right of it - not the
+-- "1" of some other window's row. If the bridge gives no field of its own there, the phase fails and stays for the hand.
+local fieldOnRow = 0
+if backRect ~= nil then
+    for i, e in ipairs(surfaceF.elements or {}) do
+        local r = e.screenRect
+        if r ~= nil and (e.label or "") == "1" and r.x > backRect.x and r.y + r.height > backRect.y and r.y < backRect.y + backRect.height then
+            fieldOnRow = fieldOnRow + 1
         end
     end
 end
 checks = checks + 1
-if seenBack == 1 and seenField >= 1 then
-    rb.print("ok field: the label is back to " .. notLess .. "; the text 1 in the layout " .. seenField .. " times")
+if seenBack == 1 and fieldOnRow == 1 then
+    rb.print("ok field: the label is back to " .. notLess .. "; the field of its row holds the text 1")
 else
     failures = failures + 1
-    rb.print("FAIL field: the label " .. notLess .. " " .. seenBack .. " times, the text 1 " .. seenField .. " times: " .. (layF.result.message or layF.message or "no message"))
+    rb.print("FAIL field: the label " .. notLess .. " " .. seenBack .. " times, the field of its row with the text 1 " .. fieldOnRow .. " times")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -295,11 +310,11 @@ if tabS ~= nil then
         rb.print("ok special: the tab open")
     else
         failures = failures + 1
-        rb.print("FAIL special: the tab click " .. (click.result.message or click.message or "no message"))
+        rb.print("FAIL special: the tab click " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL special: no Special rules tab of the kind dialog: " .. (layS.result.message or layS.message or "no message"))
+    rb.print("FAIL special: no Special rules tab of the kind dialog: " .. (layS.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -345,15 +360,15 @@ if addP ~= nil then
             rb.print("ok protect: the item once in the add menu of the protection list; it adds the rule " .. notLess)
         else
             failures = failures + 1
-            rb.print("FAIL protect: the item chosen, no row " .. notLess .. ": " .. (layPR.result.message or layPR.message or "no message"))
+            rb.print("FAIL protect: the item chosen, no row " .. notLess .. ": " .. (layPR.result.message or "no message"))
         end
     else
         failures = failures + 1
-        rb.print("FAIL protect: the item " .. found .. " times in the add menu of the protection list: " .. (options.result.message or options.message or "no message"))
+        rb.print("FAIL protect: the item " .. found .. " times in the add menu of the protection list: " .. (options.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL protect: no add button of the protection list in the kind dialog: " .. (layP.result.message or layP.message or "no message"))
+    rb.print("FAIL protect: no add button of the protection list in the kind dialog: " .. (layP.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
@@ -388,10 +403,10 @@ if addC ~= nil then
         rb.print("ok cull: the item once in the add menu of the force-cull list (the menu is left open)")
     else
         failures = failures + 1
-        rb.print("FAIL cull: the item " .. found .. " times in the add menu of the force-cull list: " .. (options.result.message or options.message or "no message"))
+        rb.print("FAIL cull: the item " .. found .. " times in the add menu of the force-cull list: " .. (options.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL cull: no second add button (the force-cull list) in the kind dialog: " .. seenButtons .. " buttons: " .. (layC.result.message or layC.message or "no message"))
+    rb.print("FAIL cull: no second add button (the force-cull list) in the kind dialog: " .. seenButtons .. " buttons: " .. (layC.result.message or "no message"))
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
