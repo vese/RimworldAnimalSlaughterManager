@@ -15,7 +15,7 @@ if [ $# -lt 3 ]; then shift $#; else shift 3; fi
 unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 I="$W/Source/AnimalSlaughterManager.Integrations.AnimalGenetics"
 G="$I/Settings/KindSettings/KindPrioritySettings/Rules/GeneticTrait"
-FILES=("$G/GeneticTraitPriorityRule.cs" "$G/Validation/GeneticTraitRuleGroup.cs" "$G/GeneticTraitRuleOptionsSource.cs" "$I/AgApi/AgApi.cs")
+FILES=("$G/GeneticTraitPriorityRule.cs" "$G/Validation/GeneticTraitRuleGroup.cs" "$G/GeneticTraitRuleOptionsSource.cs" "$I/AgApi/AgApi.cs" "$W/Source/AnimalSlaughterManager/Ui/NumericFieldHelper.cs")
 caught=0
 survived=0
 

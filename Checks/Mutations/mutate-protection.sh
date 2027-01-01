@@ -21,7 +21,7 @@ C="$W/Source/AnimalSlaughterManager"
 FILES=(
   "$C/Settings/IndividualProtection/IndividualProtectionStore.cs"
   "$C/Settings/IndividualProtection/IndividualProtectionHelper.cs"
-  "$C/Settings/IndividualProtection/ASM_GameComp.cs"
+  "$C/Settings/ASM_GameComp.cs"
   "$C/Slaughter/ASM_MapComp.cs"
   "$C/Legacy/IndividualProtection/LegacySavedProtection.cs"
   "$C/Slaughter/SlaughterListBuilder.cs"
