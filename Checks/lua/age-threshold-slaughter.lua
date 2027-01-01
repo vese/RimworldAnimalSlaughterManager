@@ -10,6 +10,9 @@
 -- every click (it goes stale between frames), timeoutMs = 12000 on every click and layout, and a click on a menu button is preceded
 -- by its own hover (a FloatMenu lives only while the virtual hover lives). Menu options are numbered from 1. The kind dialog's
 -- surface is told by its window type. Where the bridge gives no frame the phase prints FAIL with the bridge's answer.
+-- The live layout holds the rule's label on more than one line of the window: the rule's own line is the one with its threshold
+-- field (an element with the text 1 to the right of the label on the same line), and the click goes to the actionable element
+-- right before the label - the invisible label button of the row.
 -- Not checked here, seen by hand: the item for a kind without a sex (another window), typing into the field (3, an emptied field,
 -- "99999"), the drawing of the field, the cursor and the tips, the replace-condition menu, the count "Keep" 1 and the lists' counters,
 -- the row of the slaughter manager's table.
@@ -176,6 +179,10 @@ end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase row
+-- The rule row of the first list. The live layout holds the label more than once (the row is not the only one of the
+-- window with this text), so the row is told the way the field phase tells it: the rule's row is the label's line that
+-- holds the threshold field - an element with the text 1 to the right of the label on the same line. The click goes to
+-- the actionable element of that line - the invisible label button, the actionable element right before the label.
 local layR = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surface = nil
 for si, sv in ipairs(layR.result.surfaces or {}) do
@@ -183,38 +190,100 @@ for si, sv in ipairs(layR.result.surfaces or {}) do
         surface = sv
     end
 end
-local targetR = ""
 local seenR = 0
-local prevR = nil
+local fRectR = nil
+local sRectR = nil
+local candF = nil
+local candS = nil
+local cand = nil
+local prevTargetR = nil
 if surface ~= nil then
     for i, e in ipairs(surface.elements or {}) do
         if (e.label or "") == notLess then
             seenR = seenR + 1
+            if seenR == 1 then
+                fRectR = e.screenRect
+            end
+            if seenR == 2 then
+                sRectR = e.screenRect
+            end
+            cand = nil
             if e.actionable == true then
-                targetR = e.targetId
-            elseif prevR ~= nil then
-                targetR = prevR.targetId
+                cand = e.targetId
+            elseif prevTargetR ~= nil then
+                cand = prevTargetR
+            end
+            if cand ~= nil then
+                if seenR == 1 and candF == nil then
+                    candF = cand
+                end
+                if seenR == 2 and candS == nil then
+                    candS = cand
+                end
             end
         end
-        prevR = e
+        if e.actionable == true then
+            prevTargetR = e.targetId
+        end
     end
 end
+-- which of the label lines holds the threshold field: an element with the text 1 to the right of the label on its line
+local onesFirst = 0
+local onesSecond = 0
+if surface ~= nil then
+    for i, e in ipairs(surface.elements or {}) do
+        local r = e.screenRect
+        if r ~= nil and (e.label or "") == "1" then
+            if fRectR ~= nil and r.x > fRectR.x and r.y + r.height > fRectR.y and r.y < fRectR.y + fRectR.height then
+                onesFirst = onesFirst + 1
+            end
+            if sRectR ~= nil and r.x > sRectR.x and r.y + r.height > sRectR.y and r.y < sRectR.y + sRectR.height then
+                onesSecond = onesSecond + 1
+            end
+        end
+    end
+end
+local sameLineR = false
+if fRectR ~= nil and sRectR ~= nil then
+    sameLineR = sRectR.y + sRectR.height > fRectR.y and sRectR.y < fRectR.y + fRectR.height
+end
+local targetR = nil
+local howR = ""
 checks = checks + 1
-if seenR == 1 then
+if onesFirst > 0 and onesSecond == 0 and candF ~= nil then
+    targetR = candF
+    howR = "the label line with the field"
+elseif onesSecond > 0 and onesFirst == 0 and candS ~= nil then
+    targetR = candS
+    howR = "the second label line with the field"
+elseif seenR == 1 and candF ~= nil then
+    targetR = candF
+    howR = "the only label line"
+elseif seenR > 1 and sameLineR and candF ~= nil then
+    targetR = candF
+    howR = "the one label line of " .. seenR
+elseif seenR > 1 and candF ~= nil then
+    targetR = candF
+    howR = "the first of " .. seenR .. " label lines, no field in the layout"
+end
+if targetR ~= nil then
     local click = rb.call("rimworld/click_ui_target", { targetId = targetR, timeoutMs = 12000 })
     if click.result.success == true then
-        rb.print("ok row: the label button of the rule clicked " .. targetR)
+        rb.print("ok row: clicked " .. howR .. " (the label " .. seenR .. " times, the text 1 on its line " .. onesFirst .. ")")
     else
         failures = failures + 1
         rb.print("FAIL row: the click on the label " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL row: the label " .. seenR .. " times in the layout: " .. (layR.result.message or "no message"))
+    rb.print("FAIL row: the label " .. seenR .. " times, no clickable element of the line (the text 1: first line " .. onesFirst .. ", second " .. onesSecond .. ")")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase back
+-- The switched label: after the first click the row's label is "Age under 1 years". Only the rule's own row says it -
+-- the other lines of the window kept their labels - so the line is found and clicked the same way: the actionable
+-- element right before the label.
 local layB = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surfaceB = nil
 for si, sv in ipairs(layB.result.surfaces or {}) do
@@ -223,37 +292,44 @@ for si, sv in ipairs(layB.result.surfaces or {}) do
     end
 end
 local seenSwitched = 0
-local targetB = ""
-local prevB = nil
+local candB = nil
+local prevTargetB = nil
 if surfaceB ~= nil then
     for i, e in ipairs(surfaceB.elements or {}) do
         if (e.label or "") == under then
             seenSwitched = seenSwitched + 1
-            if e.actionable == true then
-                targetB = e.targetId
-            elseif prevB ~= nil then
-                targetB = prevB.targetId
+            if seenSwitched == 1 and candB == nil then
+                if e.actionable == true then
+                    candB = e.targetId
+                elseif prevTargetB ~= nil then
+                    candB = prevTargetB
+                end
             end
         end
-        prevB = e
+        if e.actionable == true then
+            prevTargetB = e.targetId
+        end
     end
 end
 checks = checks + 1
-if seenSwitched == 1 then
-    local click = rb.call("rimworld/click_ui_target", { targetId = targetB, timeoutMs = 12000 })
+if seenSwitched >= 1 and candB ~= nil then
+    local click = rb.call("rimworld/click_ui_target", { targetId = candB, timeoutMs = 12000 })
     if click.result.success == true then
-        rb.print("ok row: a click on the label made it " .. under .. "; the second click on it done")
+        rb.print("ok row: the label switched to " .. under .. "; the second click on it done")
     else
         failures = failures + 1
         rb.print("FAIL row: the label switched, the second click " .. (click.result.message or "no message"))
     end
 else
     failures = failures + 1
-    rb.print("FAIL row: after the click the label " .. under .. " " .. seenSwitched .. " times")
+    rb.print("FAIL row: after the click the label " .. under .. " " .. seenSwitched .. " times, no clickable element of its line")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase field
+-- After the two clicks the direction is back. The rule's row is told by its threshold field again: of the label lines of
+-- the window, exactly one holds the text 1 on the label's line. If the layout names the text in both lines or in none,
+-- the phase fails and prints the counts for the hand.
 local layF = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surfaceF = nil
 for si, sv in ipairs(layF.result.surfaces or {}) do
@@ -262,32 +338,48 @@ for si, sv in ipairs(layF.result.surfaces or {}) do
     end
 end
 local seenBack = 0
-local backRect = nil
+local fRectF = nil
+local sRectF = nil
 if surfaceF ~= nil then
     for i, e in ipairs(surfaceF.elements or {}) do
         if (e.label or "") == notLess then
             seenBack = seenBack + 1
-            backRect = e.screenRect
+            if seenBack == 1 then
+                fRectF = e.screenRect
+            end
+            if seenBack == 2 then
+                sRectF = e.screenRect
+            end
         end
     end
 end
--- The threshold field of the rule's row: an element with the text 1 on the label's line, to the right of it - not the
--- "1" of some other window's row. If the bridge gives no field of its own there, the phase fails and stays for the hand.
-local fieldOnRow = 0
-if backRect ~= nil then
+local onesTotal = 0
+local onesFirst = 0
+local onesSecond = 0
+if surfaceF ~= nil then
     for i, e in ipairs(surfaceF.elements or {}) do
         local r = e.screenRect
-        if r ~= nil and (e.label or "") == "1" and r.x > backRect.x and r.y + r.height > backRect.y and r.y < backRect.y + backRect.height then
-            fieldOnRow = fieldOnRow + 1
+        if r ~= nil and (e.label or "") == "1" then
+            onesTotal = onesTotal + 1
+            if fRectF ~= nil and r.x > fRectF.x and r.y + r.height > fRectF.y and r.y < fRectF.y + fRectF.height then
+                onesFirst = onesFirst + 1
+            end
+            if sRectF ~= nil and r.x > sRectF.x and r.y + r.height > sRectF.y and r.y < sRectF.y + sRectF.height then
+                onesSecond = onesSecond + 1
+            end
         end
     end
 end
+local sameLineF = false
+if fRectF ~= nil and sRectF ~= nil then
+    sameLineF = sRectF.y + sRectF.height > fRectF.y and sRectF.y < fRectF.y + fRectF.height
+end
 checks = checks + 1
-if seenBack == 1 and fieldOnRow == 1 then
-    rb.print("ok field: the label is back to " .. notLess .. "; the field of its row holds the text 1")
+if seenBack >= 1 and onesFirst > 0 and (onesSecond == 0 or sameLineF) then
+    rb.print("ok field: the label is back to " .. notLess .. " (" .. seenBack .. " lines); the field of the rule's line holds the text 1")
 else
     failures = failures + 1
-    rb.print("FAIL field: the label " .. notLess .. " " .. seenBack .. " times, the field of its row with the text 1 " .. fieldOnRow .. " times")
+    rb.print("FAIL field: the label " .. notLess .. " on " .. seenBack .. " lines, the text 1 " .. onesTotal .. " times on the surface (first line " .. onesFirst .. ", second " .. onesSecond .. ")")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
