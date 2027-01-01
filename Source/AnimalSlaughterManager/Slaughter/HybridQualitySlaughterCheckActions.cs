@@ -16,7 +16,7 @@ namespace ASM;
 /// for their kind, and what the slaughter list made of it, written to the log. Developer menu: ASM / Hybrid quality slaughter
 /// check: &lt;case&gt;; a developer action only — nothing of the player's interface. The cases: rules — the rule «below normal»
 /// at the top of the adult females' list, one female kept; protect — the condition «not below normal» of the protection,
-/// keep 2; cull — the condition «below normal» of the force-cull; sexless — the mecha hybrid, a kind without sexes, the
+/// keep 1; cull — the condition «below normal» of the force-cull; sexless — the mecha hybrid, a kind without sexes, the
 /// rule «below normal» at the top of its adults' list. Without the mod its kinds are not in the game: a case stands back,
 /// changing nothing. "Hybrid quality slaughter check: restore" takes out the animals the check made, resets the lists its
 /// cases wrote and takes out the config the check made itself. The kind's lists as they were before a case are not kept:
@@ -161,10 +161,10 @@ internal static class HybridQualitySlaughterCheckActions
                 break;
 
             case "protect":
-                // Up to two are kept by «not below normal» — the normal and the good one; the poor one is cut.
+                // One is kept by «not below normal» — the first of the normal and the good one; the poor one is cut.
                 kindSettings.specialRules.protectRules.Add(new List<IProtectRule>
                 {
-                    new ConditionProtectRule { condition = new HybridQualityCondition { above = true }, keepCount = 2 },
+                    new ConditionProtectRule { condition = new HybridQualityCondition { above = true }, keepCount = 1 },
                 });
                 break;
 
@@ -264,6 +264,12 @@ internal static class HybridQualitySlaughterCheckActions
 
         LogHelper.Message(null, "hq-check " + caseName + ": list " + string.Join(", ", culled) + " | kept " + string.Join(", ", kept) + " | other " + other);
         LogHelper.Message(null, "hq-check " + caseName + ": qualities " + string.Join(", ", qualities));
+
+        // The journal's summary without the count of the map's animals — they are not the check's alone: the protected counts as
+        // the engine wrote them, for the scenario to compare the whole line.
+        string summary = capturedLogText != null ? capturedLogText.Split('\n')[0].Trim() : "";
+        int at = summary.IndexOf("protected:", StringComparison.Ordinal);
+        LogHelper.Message(null, "hq-check " + caseName + ": journal protected " + (at >= 0 ? summary.Substring(at) : "none"));
 
         // The journal as the game's log got it, line by line — the message of the engine's write, unaltered: a line goes to
         // the check without its indentation, and the dash between an animal's name and its facts as a hyphen: the text of

@@ -156,6 +156,15 @@ Count("…ATS is not asked", herdLeader.Asks - asked, 0);
 Check("the rule's notice is gone too", negative.GetKindWarning(cow) != null, false);
 Check("one line in the log", log.Errors == 1, true);
 
+
+// Specs/kind-settings.md, «Строка правила — вид без качества гибрида» (ASM-0149): the notice of the rule by the hybrid quality — a
+// kind without the mod's comp carries it in both directions, a hybrid of the mod does not. A row draws its icon for any notice;
+// the notice is asked of the rule. The local class at the end of the file stands in for the mod's comp.
+var hybridKind = new ThingDef { defName = "GR_Wolfbear", label = "wolfbear", comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+Check("Строка правила — вид без качества гибрида: the notice of a kind without the comp — the cow — «not below»", new HybridQualityPriorityRule().GetKindWarning(cow) == "ASM.HybridQualityImpossibleTip", true);
+Check("Строка правила — вид без качества гибрида: the notice of a kind without the comp — «below»", new HybridQualityPriorityRule { above = false }.GetKindWarning(cow) == "ASM.HybridQualityImpossibleTip", true);
+Check("Строка правила — вид без качества гибрида: no notice for a hybrid of the mod, in both directions", new HybridQualityPriorityRule().GetKindWarning(hybridKind) == null && new HybridQualityPriorityRule { above = false }.GetKindWarning(hybridKind) == null, true);
+Check("Строка правила — вид без качества гибрида: no notice without a kind", new HybridQualityPriorityRule().GetKindWarning(null) == null, true);
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
@@ -205,4 +214,14 @@ class ErrorCounter(TextWriter inner) : TextWriter
     public override void Write(char value) => inner.Write(value);
 
     public override void Write(char[]? buffer) => inner.Write(buffer);
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class of
+// the harness stands in for the mod's one on a kind and on an animal of the harness (the quality is the comp's field).
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+        public RimWorld.QualityCategory quality;
+    }
 }

@@ -292,6 +292,7 @@ RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffAnyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2HybridQualityRuleConverter());
 ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
 // The ATS integration's registration adds this one unconditionally: a preset's trait rules convert whatever ATS's state.
 ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
@@ -853,5 +854,43 @@ catch
     // The tables' own files under the temp folder: nothing to do when one stays.
 }
 
+
+// Specs/presets.md, «Правило по качеству гибрида в пресете» (ASM-0149): the file types of the rule and of its condition, the nested
+// condition inside ConditionProtect and ConditionCull, there and back; a file without the level; Awful; a name that is not a grade.
+var hqConverter = new V2HybridQualityRuleConverter();
+var hqFile = (V2PriorityHybridQualityRulePreset)hqConverter.ToFile(new HybridQualityRulePreset { Above = false, Quality = QualityCategory.Good });
+var hqText = PresetSerializer.SerializeContent(new V2PriorityListPreset { Rules = [hqFile] });
+Check("Правило по качеству гибрида в пресете: the rule is written as xsi:type «HybridQuality» with Above and Quality — the grade by name", hqText.Contains("xsi:type=\"HybridQuality\"") && hqText.Contains("<Above>false</Above>") && hqText.Contains("<Quality>Good</Quality>") ? "named" : hqText, "named");
+var hqBack = (HybridQualityRulePreset)hqConverter.ToModel(hqFile);
+Check("Правило по качеству гибрида в пресете: there and back — the direction and the level", $"{hqBack.Above}:{hqBack.Quality}", "False:Good");
+var hqDefault = new HybridQualityPriorityRule((HybridQualityRulePreset)hqConverter.ToModel(new V2PriorityHybridQualityRulePreset()));
+Check("Правило по качеству гибрида в пресете: a file without the level gives «not below normal»; Awful comes to Poor", $"{hqDefault.above}:{hqDefault.quality}:{new HybridQualityPriorityRule(new HybridQualityRulePreset { Quality = QualityCategory.Awful }).quality}", "True:Normal:Poor");
+
+bool HqThrows(Action action)
+{
+    try
+    {
+        action();
+        return false;
+    }
+    catch (Exception)
+    {
+        return true;
+    }
+}
+
+var hqTypes = RuleConverters.FileTypes();
+Check("Правило по качеству гибрида в пресете: a grade that is not a name of the enumeration — the record does not read, an error as with the other converters", HqThrows(() => new System.Xml.Serialization.XmlSerializer(typeof(V2PriorityListPreset), hqTypes).Deserialize(new System.IO.StringReader(hqText.Replace("<Quality>Good</Quality>", "<Quality>Superb</Quality>")))) ? "does not read" : "read", "does not read");
+Check("Правило по качеству гибрида в пресете: a file without the new types reads as before — the bond rule alone", new System.Xml.Serialization.XmlSerializer(typeof(V2PriorityListPreset), hqTypes).Deserialize(new System.IO.StringReader(PresetSerializer.SerializeContent(new V2PriorityListPreset { Rules = [new V2BondRulePreset { Has = true }] }))) is V2PriorityListPreset { Rules.Count: 1 } ? "as before" : "other", "as before");
+
+// The condition inside a rule of a special list: nested, with its own file type.
+var hqConditionFile = new V2HybridQualityConditionPreset { Above = false, Quality = QualityCategory.Masterwork };
+var hqProtectText = PresetSerializer.SerializeContent(new V2SpecialListPreset { List = SpecialListKind.Protect, Rules = [new V2ConditionProtectRulePreset { Condition = hqConditionFile, KeepCount = 1 }] });
+Check("Правило по качеству гибрида в пресете: inside ConditionProtect the condition is nested as xsi:type «HybridQualityCondition» with its level", hqProtectText.Contains("ConditionProtect") && hqProtectText.Contains("xsi:type=\"HybridQualityCondition\"") && hqProtectText.Contains("<Quality>Masterwork</Quality>") ? "nested" : hqProtectText, "nested");
+var hqCullText = PresetSerializer.SerializeContent(new V2SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [new V2ConditionCullRulePreset { Condition = hqConditionFile }] });
+Check("Правило по качеству гибрида в пресете: inside ConditionCull the same", hqCullText.Contains("ConditionCull") && hqCullText.Contains("xsi:type=\"HybridQualityCondition\"") ? "nested" : hqCullText, "nested");
+var hqSpecialBack = (V2SpecialListPreset)new System.Xml.Serialization.XmlSerializer(typeof(V2SpecialListPreset), hqTypes).Deserialize(new System.IO.StringReader(hqProtectText))!;
+var hqNested = (V2HybridQualityConditionPreset)((V2ConditionProtectRulePreset)hqSpecialBack.Rules[0]).Condition!;
+Check("Правило по качеству гибрида в пресете: the nested condition reads back with its direction and level; the file gives «not below normal» without them", $"{hqNested.Above}:{hqNested.Quality}:{((HybridQualityCondition)new HybridQualityConditionPreset().ToCondition()).quality}", "False:Masterwork:Normal");
 Console.WriteLine($"{checks} checks, {failures} mismatch(es)");
 return failures;

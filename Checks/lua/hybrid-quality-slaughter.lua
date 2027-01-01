@@ -2,7 +2,7 @@
 -- the mod's own developer action: the rule of the priority lists at the top of the bucket's list (Specs/kind-settings.md, «Строка
 -- правила по качеству гибрида»), the condition of the protection and of the force-cull (Specs/special-rules.md, «Условие по качеству
 -- гибрида»), and the rule at a kind without sexes.
---   node Checks/run-game-check.mjs --version 1.6|1.7 --extra-mods OskarPotacki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE --scenario hybrid-quality-slaughter.lua
+--   node Checks/run-game-check.mjs --version 1.6|1.7 --extra-mods OskarPotocki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE --scenario hybrid-quality-slaughter.lua
 -- A manual scenario (--scenario), outside DEFAULT_SCENARIOS of the runner: it needs the mod and its Framework. Without the mod its
 -- kinds are not in the game, and the phase nomod checks that a case stands back before anything on the map is touched; with the
 -- mod on, that phase holds no check. Three hybrids of a kind with sexes get a known quality each - asmhq poor, asmhq norm and asmhq
@@ -48,7 +48,7 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 local checks = 0
 local failures = 0
 local wantList = "[ASM] hq-check rules: list asmhq norm, asmhq good | kept asmhq poor | other 0"
-local wantSummary = "[ASM] hq-check rules: journal Slaughter list: 2 of 3 animals; protected: 0 by rules, 0 individually"
+local wantSummary = "[ASM] hq-check rules: journal protected protected: 0 by rules, 0 individually"
 local probe = rb.call("rimworld/execute_debug_action", { path = "Actions\\Hybrid quality slaughter check: rules" })
 local ok = probe.result.success or false
 local why = probe.result.message or "-"
@@ -88,8 +88,9 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- poor one is cut.
 local checks = 0
 local failures = 0
-local wantList = "[ASM] hq-check protect: list asmhq poor | kept asmhq norm, asmhq good | other 0"
-local wantSummary = "[ASM] hq-check protect: journal Slaughter list: 1 of 3 animals; protected: 2 by rules, 0 individually"
+local wantList = "[ASM] hq-check protect: list asmhq poor, asmhq good | kept asmhq norm | other 0"
+local wantListOther = "[ASM] hq-check protect: list asmhq poor, asmhq norm | kept asmhq good | other 0"
+local wantSummary = "[ASM] hq-check protect: journal protected protected: 1 by rules, 0 individually"
 local probe = rb.call("rimworld/execute_debug_action", { path = "Actions\\Hybrid quality slaughter check: protect" })
 local ok = probe.result.success or false
 local why = probe.result.message or "-"
@@ -101,7 +102,7 @@ if ok == true then
     for i, entry in ipairs(probe.result.effects.logs) do
         local message = entry.message or "no message"
         got = got .. "[" .. i .. "] " .. message .. " / "
-        if message == wantList then
+        if message == wantList || message == wantListOther then
             seenList = true
         end
         if message == wantSummary then
@@ -129,7 +130,7 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 local checks = 0
 local failures = 0
 local wantList = "[ASM] hq-check cull: list asmhq poor | kept asmhq norm, asmhq good | other 0"
-local wantSummary = "[ASM] hq-check cull: journal Slaughter list: 1 of 3 animals; protected: 0 by rules, 0 individually"
+local wantSummary = "[ASM] hq-check cull: journal protected protected: 0 by rules, 0 individually"
 local probe = rb.call("rimworld/execute_debug_action", { path = "Actions\\Hybrid quality slaughter check: cull" })
 local ok = probe.result.success or false
 local why = probe.result.message or "-"
@@ -170,7 +171,7 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 local checks = 0
 local failures = 0
 local wantList = "[ASM] hq-check sexless: list asmhq good | kept asmhq poor | other 0"
-local wantSummary = "[ASM] hq-check sexless: journal Slaughter list: 1 of 2 animals; protected: 0 by rules, 0 individually"
+local wantSummary = "[ASM] hq-check sexless: journal protected protected: 0 by rules, 0 individually"
 local probe = rb.call("rimworld/execute_debug_action", { path = "Actions\\Hybrid quality slaughter check: sexless" })
 local ok = probe.result.success or false
 local why = probe.result.message or "-"

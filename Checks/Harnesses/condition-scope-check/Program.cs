@@ -472,6 +472,15 @@ Check("scopes | the condition without a trait: every age group", ShowAgeGroups(n
 Check("scopes | the condition without a trait: males and females, no Any", ShowSexes(new UnconditionalCondition().GenderScopes), "Male,Female");
 Check("scopes | the rule follows the condition without a trait", $"{ShowAgeGroups(new ConditionProtectRule { condition = new UnconditionalCondition() }.AgeScopes)} | {ShowSexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopes)}", "Both,Adult,Young | Male,Female");
 
+// Specs/special-rules.md, «Условие по качеству гибрида» (ASM-0149): the hybrid quality does not depend on the animal's age or sex —
+// the condition takes every age group and both sexes, and the rules of both lists follow it.
+Check("scopes | the hybrid quality condition: every age group", ShowAgeGroups(new HybridQualityCondition().AgeScopes), "Both,Adult,Young");
+Check("scopes | the hybrid quality condition: every sex", ShowSexes(new HybridQualityCondition().GenderScopes), "Any,Male,Female");
+Check("scopes | the rule follows the hybrid quality condition: age", ShowAgeGroups(new ConditionProtectRule { condition = new HybridQualityCondition() }.AgeScopes), "Both,Adult,Young");
+Check("scopes | the rule follows the hybrid quality condition: sex", ShowSexes(new ConditionProtectRule { condition = new HybridQualityCondition() }.GenderScopes), "Any,Male,Female");
+Check("scopes | the force-cull rule follows it too: age and sex", $"{ShowAgeGroups(new ConditionCullRule { condition = new HybridQualityCondition() }.AgeScopes)} | {ShowSexes(new ConditionCullRule { condition = new HybridQualityCondition() }.GenderScopes)}", "Both,Adult,Young | Any,Male,Female");
+Check("scopes | the rule of the priority lists takes every bucket: the question of the bucket is not narrowed", new HybridQualityPriorityRule().IsSuitableFor(RuleBucket.AdultSexless) && new HybridQualityPriorityRule().IsSuitableFor(RuleBucket.YoungFemale) ? "every bucket" : "narrowed", "every bucket");
+
 // A condition that takes no age group and no sex at all is as one that takes every: the menus are not empty and
 // nothing is out of range.
 Console.WriteLine("a condition that takes no age group and no sex");
@@ -643,5 +652,6 @@ namespace GeneticRim
 {
     public class CompHybrid : Verse.ThingComp
     {
+        public RimWorld.QualityCategory quality;
     }
 }
