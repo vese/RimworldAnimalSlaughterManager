@@ -218,6 +218,7 @@ flowchart TB
     RH -->|"пункты подменю имплантов и болезней:<br/>показывать ли серые"| IIH
     SRCN -->|"TrainingConditionOptionsSource:<br/>пункты подменю умений"| IIH
     SRCN -->|"HediffConditionOptionsSource:<br/>пункты подменю имплантов"| IIH
+    SRCN -->|"DiseaseConditionOptionsSource:<br/>пункты подменю болезней:<br/>показывать ли серые"| IIH
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
     RP -->|"пометка условия; пункта меню нет, пресет и вставка буфера отсеивают,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS

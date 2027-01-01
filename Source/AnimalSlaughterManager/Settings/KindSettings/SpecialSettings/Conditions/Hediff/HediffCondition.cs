@@ -39,11 +39,20 @@ public sealed class HediffCondition : SpecialListCondition
     public override bool Matches(Pawn? pawn) => hediff != null && (pawn?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
     // An implant the game does not let be given to the kind's animals — the notice of the row, as for a skill the
-    // kind can't be trained in and as the rule by the same implant; a condition by a hediff of another kind has
-    // nothing to notice: a disease is noticed by its own condition.
+    // kind can't be trained in and as the rule by the same implant; a disease — the notice of its own condition,
+    // whatever form brought it: the old form by one hediff, which the menus and the presets no longer bring and a
+    // save of the earlier versions keeps, carries it as the implant carries its own; a condition by an injury or an
+    // effect has nothing to notice.
     public override string? GetKindWarning(ThingDef animalDef)
     {
-        if (hediff?.GetKind() != HediffKind.Implant)
+        var kind = hediff?.GetKind();
+
+        if (kind == HediffKind.Disease)
+        {
+            return HediffApplicabilityHelper.GetReport(hediff, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve();
+        }
+
+        if (kind != HediffKind.Implant)
         {
             return null;
         }

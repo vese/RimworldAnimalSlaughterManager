@@ -44,11 +44,19 @@ public class HediffPriorityRule : BasePriorityRule
     public override bool Matches(Pawn? p) => hediff != null && (p?.health?.hediffSet?.HasHediff(hediff) ?? false) == has;
 
     // An implant the game does not let be given to the kind's animals — the notice of the row, as for a skill the
-    // kind can't be trained in; a rule by a hediff of another kind has nothing to notice: a disease is noticed by its
-    // own rule.
+    // kind can't be trained in; a disease — the notice of its own rule, whatever form brought it: the old form by one
+    // hediff, which the menus and the presets no longer bring and a save of the earlier versions keeps, carries it as
+    // the implant carries its own; a rule by an injury or an effect has nothing to notice.
     public override string? GetKindWarning(ThingDef animalDef)
     {
-        if (hediff?.GetKind() != HediffKind.Implant)
+        var kind = hediff?.GetKind();
+
+        if (kind == HediffKind.Disease)
+        {
+            return HediffApplicabilityHelper.GetReport(hediff, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve();
+        }
+
+        if (kind != HediffKind.Implant)
         {
             return null;
         }
