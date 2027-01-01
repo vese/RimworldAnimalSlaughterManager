@@ -287,6 +287,32 @@ BasePriorityRule ClickedAge()
 Check("the age threshold rule: a click on the label switches the direction and keeps the threshold; a copy keeps both; a duplicate is the same side and threshold",
     $"{AgeRuleState(ClickedAge())} {AgeRuleState(new AgeThresholdPriorityRule { atLeast = false, years = 3 }.Clone())} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { years = 2 })} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { atLeast = false, years = 2 })} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { years = 3 })} {new AgeThresholdPriorityRule().IsDuplicate(new BondPriorityRule())}",
     "False 3 ASM.CondAgeUnder[3] False 3 ASM.CondAgeUnder[3] True False False False");
+// The rule's field (Specs/kind-settings.md, «Строка правила по порогу возраста»): the text of the field as the mod's whole-number
+// helper reads it; the change of the settings is raised by a new number alone.
+int AgeChangesBy(BasePriorityRule ofAge, string text)
+{
+    var version = SettingsChangeTracker.Version;
+    ((AgeThresholdPriorityRule)ofAge).ApplyThresholdText(text);
+
+    return SettingsChangeTracker.Version - version;
+}
+var agedField = new AgeThresholdPriorityRule();
+Check("the age threshold rule: the field — «3» gives 3 and the label names it, an emptied field gives 1, «99999» gives 5000, «0» gives 1, «05» gives 5",
+    $"{agedField.ApplyThresholdText("3")} {agedField.years} {agedField.Label} | {agedField.ApplyThresholdText("")} {agedField.years} | {agedField.ApplyThresholdText("99999")} {agedField.years} | {agedField.ApplyThresholdText("0")} {agedField.years} | {agedField.ApplyThresholdText("05")} {agedField.years}",
+    "True 3 ASM.CondAgeAtLeast[3] | True 1 | True 5000 | True 1 | True 5");
+Check("the age threshold rule: a fraction, a sign and a letter are not taken — the threshold stays; the current value is no change",
+    $"{agedField.ApplyThresholdText("1,5")} {agedField.ApplyThresholdText("-1")} {agedField.ApplyThresholdText("a")} {agedField.years} | {agedField.ApplyThresholdText("5")} {agedField.years}", "False False False 5 | False 5");
+Check("the age threshold rule: the field raises the change of the settings on a new number alone — an emptied field and a number beyond the field raise one; the same value, a sign and a letter none",
+    $"{AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "x")} {AgeChangesBy(agedField, "-1")}", "1 0 1 0 1 0 0 0");
+// The rule among the other rules of the list: with the bond rule under it, the limit of two keeps the animal of five years by the
+// age and the bonded animal of one year by the bond; the limit of one keeps the first-ranked alone.
+var ageHerdBonded = LumenHerd();
+ageHerdBonded[2].relations.Counts[bond] = 1;
+var ageMixed = new SlaughterSettings();
+Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 4 });
+Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new BondPriorityRule { has = true });
+Check("the age threshold rule among the other rules of the list: the limit 2 keeps the animal of five years (rule 1) and the bonded one (rule 2)", Run(ageHerdBonded, ageMixed, Config(lumen, females: 2, bonded: true)), "A3");
+Check("the age threshold rule among the other rules of the list: the limit 1 keeps the first-ranked animal alone", Run(ageHerdBonded, ageMixed, Config(lumen, females: 1, bonded: true)), "A3, A1");
 
 // The two lists of the kind's own rank its animals; the males' and females' lists are not its buckets and never do.
 herd = LumenHerd();
