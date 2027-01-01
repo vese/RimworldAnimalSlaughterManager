@@ -102,7 +102,7 @@ if ok == true then
     for i, entry in ipairs(probe.result.effects.logs) do
         local message = entry.message or "no message"
         got = got .. "[" .. i .. "] " .. message .. " / "
-        if message == wantList || message == wantListOther then
+        if message == wantList or message == wantListOther then
             seenList = true
         end
         if message == wantSummary then
