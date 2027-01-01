@@ -1,7 +1,7 @@
 // Breaks one line of "a special rule's scope follows its condition" and of "a condition is a rule of the special
 // lists' own" on purpose: a harness that stays green on a broken build is no check. The caller backs the files up and
 // restores them.
-//   node mutate-scope.js <worktree> <M1..M28>
+//   node mutate-scope.js <worktree> <M1..M29>
 const fs = require('fs');
 const path = require('path');
 
@@ -53,9 +53,10 @@ const mutations = {
     M23: [trait, ['    public override Color LabelColor => TraitDisplay.GetColor(trait);', '    public override Color LabelColor => Color.white;']],
     M24: [conditionClass, ['    public virtual Color LabelColor => Color.white;', '    public virtual Color LabelColor => Color.gray;']],
     M25: [conditionRule, ['    public Color LabelColor => condition?.LabelColor ?? Color.white;', '    public Color LabelColor => Color.white;']],
-    // The condition without a trait keeps the males and the females alone: with Any back, the rule's sex menu offers it
-    // and a new rule starts with it (condition-scope-check, «scopes»; special-conditions-check, «Условие без черты»).
-    M26: [unconditional, ['    public override IReadOnlyList<GenderScope> GenderScopes => sexedScopes;', '    public override IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;']],
+    // The sexes of the condition without a trait are the base's line now that it takes Any: with the base's Any gone,
+    // a new rule of it starts with the males and a rule that came with Any loses it (condition-scope-check, «scopes»;
+    // special-conditions-check, «Условие без черты»).
+    M26: [conditionClass, ['    public virtual IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;', '    public virtual IReadOnlyList<GenderScope> GenderScopes => [GenderScope.Male, GenderScope.Female];']],
     // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
     // must agree (condition-scope-check, «menu | a marked source brings conditions», «a source without the mark brings conditions»):
     // the condition without a trait keeps the flag of the protection list's alone, and the condition of pregnancy, which takes the
@@ -63,10 +64,13 @@ const mutations = {
     // asks special-conditions-check alone.
     M27: [unconditional, ['    public override bool IsProtectOnly => true;', '    public override bool IsProtectOnly => false;']],
     M28: [pregnancy, ['    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n', '    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n    public override bool IsProtectOnly => true;\n']],
+    // M29 breaks the order of the sources: the entry of the condition without a trait leaves the first place of the
+    // menus, staying in them (condition-scope-check, «menu | the add menu's conditions»).
+    M29: [registration, ['        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());\n        ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());\n', '        ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());\n        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());\n']],
 };
 
 if (!root || !mutations[id]) {
-  console.error('usage: node mutate-scope.js <worktree> <M1..M28>');
+  console.error('usage: node mutate-scope.js <worktree> <M1..M29>');
     process.exit(2);
 }
 
