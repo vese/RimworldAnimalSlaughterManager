@@ -91,6 +91,8 @@ dotnet build AnimalSlaughterManager.sln -c Release   # три DLL в 1.6/Assembl
 
 Сверенное по декомпиляции: игра — `Docs/RimworldApi.md`, ATS — `Docs/AnimalTraitsSystem.md`. Заново не сверять; новое сверенное — одной строкой туда.
 
+- Качество гибрида (Vanilla Genetics Expanded; сверено по декомпиляции мода 1.6 и 1.7 и игры 1.7): `QualityCategory` — семь значений по порядку Awful, Poor, Normal, Good, Excellent, Masterwork, Legendary (`RimWorld/QualityCategory.cs`); `QualityUtility.GetLabel(this QualityCategory)` — подпись ступени; `GeneticRim.CompHybrid.quality` — открытое поле (`CompHybrid.cs:10`), ключ сейва `quality`, в сейве мода по умолчанию Awful (`:175`). Мод добавляет компонент расам кодом (`Core.cs`), неудачам (`DefExtension_HybridFailure`) — нет; читатель мода (`System/HybridQualityHelper.cs`) знает только полные имена класса и поля.
+
 ## Типичные правки / грабли
 
 - Гизмо и кнопки для животных — гейтить `RaceProps.Animal`: `CanEverAutoSlaughter` его не проверяет (`Docs/RimworldApi.md`).
