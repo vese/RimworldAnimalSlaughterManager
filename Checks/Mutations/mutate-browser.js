@@ -10,7 +10,9 @@
 // Round 3 of ASM-0010 (31.12.2026): the question carries the list of the preset — M46, M49 and M55 are re-issued for it, M56–M63 are new.
 // Round 5 of ASM-0010 (31.12.2026): the full choice of the source — M44, M45, M46 and M57 are re-issued for it, M64–M72 are new; its
 // final edits re-issue M43 and M64 — the default stands on a row with rules and the gates read the kind's own buckets — and M73–M78 are new.
-//   node mutate-browser.js <worktree> <M1..M78> | --list
+// Round 6 of ASM-0010 (01.01.2027): the default in the window of a special list, the row of a foreign rule by the name of its type and the step
+// of the rules' rows — M79–M82 are new; the comment of M46 names the mutation re-issued in round 5.
+//   node mutate-browser.js <worktree> <M1..M82> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -143,7 +145,9 @@ const mutations = {
   M44: [loadChoice, 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef)]', 'bucket == null ? [] : [.. KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), name, false) as ThingDef).Where(option => kinds[i].Priorities.GetBucket(option).Count > 0)]'],
   // ---- Kinds without a list of the window's type are offered in the window of a special list.
   M45: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 })', 'preset is null'],
-  // ---- A kind's row in a list window has a button too.
+  // ---- Round 5: the guard IsChoosable is gone in Select — a row without a source (a kind's row in a list window) is chosen,
+  // and Source throws KeyNotFoundException; caught by that exception in the check «строка вида кнопки не имеет — её выбор ничего не
+  // меняет» of preset-browser-check — the harness stops red on it, not by a FAIL line.
   M46: [loadChoice, 'if (!row.IsChoosable || row == Chosen)', 'if (row == Chosen)'],
   // ---- «Load» in the question with the rows loads nothing.
   M47: [confirmLoad, 'ASMKeys.LoadPreset.Translate(), confirmed,', 'ASMKeys.LoadPreset.Translate(), null,'],
@@ -211,6 +215,16 @@ const mutations = {
   M77: [loadChoice, 'kindRow2.Rows[j].IsChoosable = true;', 'kindRow2.Rows[j].IsChoosable = false;'],
   // ---- The default stands on an empty row while the preset has rules in a bucket of another kind — caught by the check «All, где правила только у вида без полов…» of preset-browser-check.
   M78: [loadChoice, 'if (kinds[kindIndex].Priorities.GetBucket(bucketsOf[kindIndex][bucketIndex]).Count == 0)', 'if (false)'],
+  // ---- Round 6 of ASM-0010 (01.01.2027): the default in the window of a special list, the row of a foreign rule, the step of the rules' rows.
+  // ---- In the window of a special list the current kind's empty row stands on while another kind holds rules — a load without a
+  // look would clear the target's list — caught by the check «окно особого списка, список этого типа у текущего вида пуст…» of preset-browser-check.
+  M79: [loadChoice, 'list is { } ofList && GetList(kinds[chosenKindIndex], ofList).Count == 0', 'list is { } ofList && GetList(kinds[chosenKindIndex], ofList).Count < 0'],
+  // ---- The rules of a bucket stand one step in, not two — caught by the check «отступ строк правил списков — значением…» and the layout checks.
+  M80: [loadChoice, 'Depth = 2,', 'Depth = 1,'],
+  // ---- A rule of a foreign integration in a special list stands without the name of its type — caught by the check «правило чужой интеграции в списке пресета — …» of preset-browser-check.
+  M81: [loadChoice, ': rule.GetType().Name)', ': "")'],
+  // ---- The rules of a special list stand two steps in, not one — caught by the check «окно особого списка, All — …» of preset-browser-check.
+  M82: [loadChoice, 'Depth = 1,', 'Depth = 2,'],
 };
 
 if (root && id === '--list') {

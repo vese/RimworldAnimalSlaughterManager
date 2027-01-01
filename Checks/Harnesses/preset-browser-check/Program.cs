@@ -591,10 +591,15 @@ void CheckLayout(string name, Dialog_MessageBox question, int rows)
 
     for (var i = 0; i < rects.Count; i++)
     {
-        indented &= Math.Abs(rects[i].xMin - list.xMin - Dialog_ConfirmPresetLoad.RowIndent * window.Choice.Rows[i].Depth) < 0.01f && Math.Abs(rects[i].height - Dialog_ConfirmPresetLoad.RowHeight) < 0.01f;
+        // Round 6 of ASM-0010: the step of a row by its place in the list — a kind's row 0, the row under a kind 1, the rule under a bucket 2 —
+        // not by the row's own Depth: a wrong Depth of the rows must fail here too.
+        var row = window.Choice.Rows[i];
+        var step = window.Choice.Kinds.Contains(row) ? 0 : window.Choice.Kinds.Any(kind => kind.Rows.Contains(row)) ? 1 : 2;
+
+        indented &= Math.Abs(rects[i].xMin - list.xMin - Dialog_ConfirmPresetLoad.RowIndent * step) < 0.01f && Math.Abs(rects[i].height - Dialog_ConfirmPresetLoad.RowHeight) < 0.01f;
     }
 
-    Check($"{SourceRule}: размер и раскладка {name} — размер как у простого предупреждения игры; список под текстом на промежутке и выше кнопок; прямоугольники по числу показанных строк, строки не пересекаются, каждая строки высотой, корзины — в уступ, строки вида — у края",
+    Check($"{SourceRule}: размер и раскладка {name} — размер как у простого предупреждения игры; список под текстом на промежутке и выше кнопок; прямоугольники по числу показанных строк, строки не пересекаются, каждая строки высотой, корзины — в уступ, строки вида — у края, правила — ещё ступенем (отступ по месту строки: 0, 1, 2)",
         (size.x == box.x && size.y == box.y, rects.Count, list.yMin - textHeight, list.yMax <= inRect.yMax - 35f, list.height > 0f, apart, indented), (true, rows, 10f, true, true, true, true));
 }
 
@@ -883,6 +888,32 @@ Check($"{SourceRule}: правила списков пресета в окне �
     (List(mutedChoice), mutedChoice.Chosen?.Label.ToString(), mutedRows[0].Rows.Single().Label.ToString(), mutedRows[0].Rows.Single().IsMuted,
         mutedRows[2].Rows.Single().Label.ToString(), mutedRows[2].Rows.Single().IsMuted),
     ($"-{Count(cow.LabelCap, 2)}|{BucketRows(B("*", maleTitle, Bond), B("", Empty(youngMaleTitle)), B("", femaleTitle, Preg), B("", Empty(youngFemaleTitle)))}", maleTitle.ToString(), Bond, false, Preg, true));
+Check($"{SourceRule}: отступ строк правил списков — значением: корзины на ступень под строкой вида (Depth 1), правила под корзиной — ещё на ступень (Depth 2)",
+    (string.Join(",", mutedRows.Select(bucket => bucket.Depth)), string.Join(",", mutedRows.SelectMany(bucket => bucket.Rows).Select(rule => rule.Depth))), ("1,1,1,1", "2,2"));
+Find.WindowStack.Windows.Clear();
+
+// Round 6 of ASM-0010: the other two reasons of the muting of a rule of a priority list, each alone — a rule whose def
+// does not resolve (HasNullDef): a rule by a hediff the game does not know, beside a rule that fits; and a rule that
+// cannot work for the kind's animals (WorksForKind): the pregnancy rule in the window of the adult females of a kind the
+// game generates as males only — it fits the bucket, and would not load for the kind.
+var nullDefPriorities = new PrioritySettingsPreset();
+nullDefPriorities.SetBucket(RuleBucket.AdultMale, [new BondRulePreset(), new HediffRulePreset { Has = true, Hediff = "NoSuchHediff" }]);
+var nullDefChoice = ChoiceOf(PressLoad(Open(maleBrowser), SourceFile("NullDef", PresetScope.All, AllText(Slice("Cow", nullDefPriorities)))));
+var nullDefRows = nullDefChoice!.Kinds[0].Rows[0].Rows;
+Check($"{SourceRule}: правило списка приоритетов, чьё определение не читается, приглушено (правило по отсутствующему hediff в списке самцов), соседнее подходящее — обычным",
+    (nullDefRows.Count, nullDefRows[0].Label.ToString(), nullDefRows[0].IsMuted, nullDefRows[1].IsMuted), (2, Bond, false, true));
+Find.WindowStack.Windows.Clear();
+
+var bull = Kind("Bull");
+bull.race.forceGender = Gender.Male;
+var bullSettings = comp.settings.GetKindSettings(bull);
+var femaleBullBrowser = new Dialog_KindPrioritiesListPresetBrowser(bull, RuleBucket.AdultFemale, bullSettings.prioritySettings);
+var maleOnlyPriorities = new PrioritySettingsPreset();
+maleOnlyPriorities.SetBucket(RuleBucket.AdultFemale, [new BondRulePreset(), new PregnancyRulePreset { Has = true }]);
+var maleOnlyChoice = ChoiceOf(PressLoad(Open(femaleBullBrowser), SourceFile("MaleOnly", PresetScope.All, AllText(Slice("Bull", maleOnlyPriorities)))));
+var maleOnlyRows = maleOnlyChoice!.Kinds[0].Rows[2].Rows;
+Check($"{SourceRule}: правило списка приоритетов, не работающее для животных вида, приглушено (беременные в списке самок вида, которого игра рождает только самцами), подходящее — обычным",
+    (maleOnlyRows.Count, maleOnlyRows[0].Label.ToString(), maleOnlyRows[0].IsMuted, maleOnlyRows[1].Label.ToString(), maleOnlyRows[1].IsMuted), (2, Bond, false, Preg, true));
 Find.WindowStack.Windows.Clear();
 
 // The load of an empty list chosen in the question clears the target's list (the rule «Выбор источника загрузки»):
@@ -914,6 +945,27 @@ Open(maleBrowser);
 var onlyFemaleChoice = ChoiceOf(PressLoad(maleBrowser, onlyFemale));
 Check($"{SourceRule}: своя корзина окна пуста, у вида правила в другой корзине — включена первая непустая корзина вида, не пустая своя; источник — AdultFemale",
     (onlyFemaleChoice?.Chosen?.Label.ToString(), onlyFemaleChoice is null ? "" : Source(onlyFemaleChoice)), (femaleTitle.ToString(), "Cow|AdultFemale"));
+Find.WindowStack.Windows.Clear();
+
+// Round 6 of ASM-0010, the window of a special list: the current kind's row stands on while its list of this type holds
+// rules (the check «окно особого списка, All — …» above); where that list is empty and another kind holds rules, the
+// first kind with rules stands on — the empty row never does, its load would clear the target's list; where no kind
+// holds rules of this type, the question is not asked at all.
+var protectOther = SourceFile("ProtectOther", PresetScope.All, AllText(Slice("Cow"), Slice("Hen", protectKeep: 5)));
+Open(protectBrowser);
+var protectOtherChoice = ChoiceOf(PressLoad(protectBrowser, protectOther));
+Check($"{SourceRule}: окно особого списка, список этого типа у текущего вида пуст, у другого вида пресета правила есть — включён первый вид с правилами (Hen), пустая строка текущего вида не включена; источник — Hen",
+    (protectOtherChoice?.Kinds.Count ?? -1, Labels(protectOtherChoice?.Kinds), protectOtherChoice?.Chosen?.Label.ToString(), protectOtherChoice?.Kinds[0].IsChosen ?? true,
+        protectOtherChoice?.Kinds.Count(kind => kind.IsChosen) ?? -1, protectOtherChoice is null ? "" : Source(protectOtherChoice), protectOtherChoice?.Kinds[0].IsExpanded ?? false),
+    (2, $"{Empty(cow.LabelCap)}|{hen.LabelCap}", hen.LabelCap.ToString(), false, 1, "Hen|null", true));
+Find.WindowStack.Windows.Clear();
+
+var protectNone = SourceFile("ProtectNone", PresetScope.All, AllText(Slice("Cow", females: SlaughterPreference.YoungestFirst), Slice("Hen", cull: true)));
+var protectBeforeNone = protect.Count;
+Messages.Shown.Clear();
+Open(protectBrowser);
+Check($"{SourceRule}: окно особого списка, ни у одного вида пресета правил этого типа нет — вопроса нет, окно пресетов остаётся на стеке, список защиты прежний",
+    (AskLoad(protectBrowser, protectNone) is null, Find.WindowStack.Windows[^1] == protectBrowser, protect.Count, Messages.Shown.Count), (true, true, protectBeforeNone, 1));
 Find.WindowStack.Windows.Clear();
 
 // A preset whose only rules are in a bucket of a kind with another set of buckets (a kind without sexes — two buckets

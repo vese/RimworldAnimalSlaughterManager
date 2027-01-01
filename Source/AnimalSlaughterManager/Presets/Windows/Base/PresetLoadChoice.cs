@@ -136,7 +136,9 @@ public sealed class PresetLoadChoice
         // the window's own bucket while the kind holds rules in it, the kind's first bucket with rules otherwise, and the
         // first row with rules of the whole list where the kind's buckets are empty — the load of an empty row would clear
         // the target's list, so an empty row stands on only when nothing in the preset has rules. A kind's row itself where
-        // there are no buckets.
+        // there are no buckets — in a special list's window the target's own kind while its list of this type holds rules,
+        // the first kind with rules in the list otherwise (the search used to stand under the buckets only, and the current
+        // kind's empty row stood on while another kind had rules).
         var chosenKindIndex = GetDefaultKindIndex(kindNames, target);
         var chosenKind = this.kinds[chosenKindIndex];
         var chosenRow = chosenKind;
@@ -163,6 +165,20 @@ public sealed class PresetLoadChoice
 
             chosenRow = this.kinds[kindIndex].Rows[bucketIndex];
             chosenKind = this.kinds[kindIndex];
+        }
+        else if (list is { } ofList && GetList(kinds[chosenKindIndex], ofList).Count == 0)
+        {
+            // A special list's window: the current kind's list of this type is empty — the first kind with rules in the list
+            // stands on, as the bucket above; an empty row stands on only where nothing in the preset has rules, and then
+            // the question is not asked at all (ForSpecialList).
+            for (var i = 0; i < kinds.Count; i++)
+            {
+                if (GetList(kinds[i], ofList).Count > 0)
+                {
+                    chosenKind = chosenRow = this.kinds[i];
+                    break;
+                }
+            }
         }
 
         Chosen = chosenRow;
