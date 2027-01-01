@@ -199,9 +199,13 @@
   на которую он ставится (`appliedOnFixedBodyParts`, `appliedOnFixedBodyPartGroups`). Имплант без рецепта
   игре нечем поставить — неприменим всякому виду (решение владельца). О болезни (`GetDiseaseReport`) — пути игры:
   инцидент болезней животных (`IncidentDef.diseaseIncident`, работник `IncidentWorker_DiseaseAnimal`, вид не
-  человекоподобный и из плоти, части `diseasePartsToAffect`), гивер вида (`RaceProperties.hediffGiverSets`) и пути,
-  открытые всякой плоти — заражение раны (`HediffDefOf.WoundInfection`, `ScariaInfection`) и токсичное накопление
-  (`HediffDefOf.ToxicBuildup`); имена вшиты в код игры и названы явно. `GetReport(hediff, kind)` — отчёт игры (принят;
+  человекоподобный, не дриада и из плоти, части `diseasePartsToAffect`), гивер вида
+  (`RaceProperties.hediffGiverSets`) и пути, открытые всякой плоти — заражение раны
+  (`HediffDefOf.WoundInfection`, `ScariaInfection`), токсичное накопление (`HediffDefOf.ToxicBuildup`) и гниение
+  лёгких (`HediffDefOf.LungRot`: вид из плоти с лёгким в теле, животное или человекоподобный). Пометка вида
+  «иммунный к инфекциям» (`RaceProperties.isImmuneToInfections`) закрывает заражение раны, инцидент
+  и гниение лёгких; токсичное накопление и гивер — открыты; имена вшиты в код игры и названы явно.
+  `GetReport(hediff, kind)` — отчёт игры (принят;
   отказ без причины: игра её не называет), `IsApplicableToKind`, `IsImplantableKind` (есть ли виду хоть один имплант),
   `IsReachableByDiseaseKind` (есть ли к виду хоть один путь болезни). Подменю имплантов и подменю болезней каждого
   семейства (`HediffRuleOptionsSource.AddOptionsByApplicability`, `HediffConditionOptionsSource`,
