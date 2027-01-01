@@ -104,6 +104,7 @@ public class KindSettings : IExposable
         // work for the kind's animals — a pregnancy the kind cannot have — is left out, as in a list preset.
         specialRules.protectRules.rules = [.. preset.ProtectRules.OfType<BaseProtectRulePreset>().Select(p => p.ToProtectRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];
         specialRules.forceCullRules.rules = [.. preset.ForceCullRules.Select(p => p.ToRule()).Where(r => !r.HasNullDef && r.WorksForKind(kind))];
+        specialRules.forceCullRules.RemoveProtectOnlyRules(kind);
         specialRules.FitScopes(kind);
 
         SettingsChangeTracker.Raise();

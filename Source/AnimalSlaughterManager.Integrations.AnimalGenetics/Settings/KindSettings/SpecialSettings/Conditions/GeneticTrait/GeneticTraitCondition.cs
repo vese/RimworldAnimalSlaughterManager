@@ -1,6 +1,5 @@
 using RimWorld;
 using System;
-using System.Globalization;
 using UnityEngine;
 using Verse;
 
@@ -96,17 +95,20 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     public override void DrawRowField(Rect rect)
     {
         TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
-        ApplyThresholdText(Widgets.TextField(rect, GetThresholdPercent().ToString()));
+        ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent));
     }
 
     /// <summary>
-    /// Takes the text of the threshold field: a whole number of percents within the bounds sets the threshold
-    /// and raises the change; anything else — not a number, out of the bounds, the current value — is left alone.
+    /// Takes the text of the threshold field as the field of the mod reads it (<see cref="NumericFieldHelper.TryTakeText"/>
+    /// within the bounds of the field): an emptied field is 0, a number beyond the bounds is the nearest bound — at once;
+    /// a text that is not a number of the field, and the current value, are left alone.
     /// </summary>
-    public bool ApplyThresholdText(string text)
+    public bool ApplyThresholdText(string text) =>
+        NumericFieldHelper.TryTakeText(text, MinThresholdPercent, MaxThresholdPercent, out var percent) && ApplyThresholdPercent(percent);
+
+    private bool ApplyThresholdPercent(int percent)
     {
-        if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent) ||
-            percent < MinThresholdPercent || percent > MaxThresholdPercent || percent == GetThresholdPercent())
+        if (percent == GetThresholdPercent())
         {
             return false;
         }
@@ -136,8 +138,8 @@ public sealed class GeneticTraitCondition : SpecialListCondition
 
         // The game gives an object it read through Scribe_Deep a post-load pass of its own and calls its ExposeData in
         // PostLoadInit — to this condition as to the genetic trait rule of the priority lists. A threshold from a save — of
-        // another build, or edited by hand — beyond the field comes to the nearest bound here; the pass may repeat, and the
-        // list's own pass may come before or after it: the bringing changes nothing once it is done.
+        // another build, or edited by hand — beyond the field comes to the nearest bound here; the pass comes once per load,
+        // and the list's own pass may come before or after it: the bringing is idempotent, it changes nothing once done.
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             threshold = NormalizeThreshold(threshold);

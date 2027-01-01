@@ -3,8 +3,8 @@
 // tables of the three shapes the kit holds — [file, [from, to]], [file, from, to] and [[from, to]] — and a regular
 // expression as «from».
 //   node anchors.js <mutate-*.js> <worktree> [<file>]
-// The third shape names no file: its script takes the file on its own command line (mutate-layout.js), so the file is
-// given to anchors.js as the third argument, relative to the worktree or absolute. The table is cut from the script
+// The third shape names no file: its script takes the file on its own command line, so the file is given to anchors.js
+// as the third argument, relative to the worktree or absolute. The table is cut from the script
 // before its usage check — the first line «if (!<argument> || !mutations[id]) {», whatever the argument is named;
 // where there is no such line, the script is not run and the check stops with code 2 (until 19.12.2026, ASM-0054, the
 // cut knew one spelling, with «root»: a script naming the argument otherwise was run whole and read the worktree
@@ -18,14 +18,26 @@ if (!script || !root) {
     process.exit(2);
 }
 
-const source = fs.readFileSync(script, 'utf8');
-const cut = source.search(/^if \(!\w+ \|\| !mutations\[id\]\) \{/m);
-if (cut < 0) {
-    console.error(`anchors.js: STOP ${path.basename(script)}: the line "if (!<argument> || !mutations[id]) {" is not found, the table is not cut from the script`);
+const name = path.basename(script);
+let mutations;
+try {
+    const source = fs.readFileSync(script, 'utf8');
+    const cut = source.search(/^if \(!\w+ \|\| !mutations\[id\]\) \{/m);
+    if (cut < 0) {
+        throw new Error('the line "if (!<argument> || !mutations[id]) {" is not found, the table is not cut from the script');
+    }
+    const sandbox = { process: { argv: ['node', 'x', root, 'M1'], exit: () => {} }, console };
+    // The script is run up to the cut only, and a missing file, a syntax error of its head or a table without «mutations»
+    // is told by its own line with code 2, not by the Node banner (until 30.12.2026, ASM-0093, these fell with a stack
+    // trace and code 1, without an «anchors: …» line).
+    mutations = new Function('exports', 'require', 'process', 'console', source.slice(0, cut) + '\nreturn mutations;')({}, require, sandbox.process, sandbox.console);
+    if (!mutations || typeof mutations !== 'object') {
+        throw new Error('the script holds no «mutations» table before the check line');
+    }
+} catch (e) {
+    console.error(`anchors.js: STOP ${name}: ${e.message}`);
     process.exit(2);
 }
-const sandbox = { process: { argv: ['node', 'x', root, 'M1'], exit: () => {} }, console };
-const mutations = new Function('exports', 'require', 'process', 'console', source.slice(0, cut) + '\nreturn mutations;')({}, require, sandbox.process, sandbox.console);
 let bad = 0;
 let below = 0;
 
@@ -52,8 +64,9 @@ for (const [id, entry] of Object.entries(mutations)) {
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
 
     // A mutation may name a line its level brings (the fourth place, looked up in the mutation's own file): where the
-    // tree does not hold it, the mutation is not of this tree. The marker is brought to the line ends of the file, as
-    // «from» is, so that a marker of several lines is found in a tree of either kind. The file is looked for first: a
+    // tree does not hold it, the mutation is not of this tree. The marker is brought to the line ends of the file, so
+    // that a marker of several lines is found in a tree of either kind (a «from» of several lines gets the same at its
+    // end only). The file is looked for first: a
     // missing one is a problem of the mutation whatever the fourth place holds (until 19.12.2026, ASM-0054, the marker
     // was read before that check, and a missing file stopped the whole check with ENOENT — no «no file» line, no final
     // line).

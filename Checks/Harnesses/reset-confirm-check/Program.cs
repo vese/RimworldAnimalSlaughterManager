@@ -1,7 +1,10 @@
 // The asking before a reset in the window of a kind's settings — Specs/kind-settings.md, спека 5 — on the real
 // assembly outside the game: the header buttons of the tabs («Кнопки шапки»), when the asking comes and what it lets
 // through («Подтверждение сброса»), what each confirmed reset leaves («Сброс приоритетов», «Сброс особых
-// правил», «Сброс настроек вида») and that it reports the change itself («Сброс сообщает об изменении»). The game's
+// правил», «Сброс настроек вида»), that it reports the change itself («Сброс сообщает об изменении») and the reset
+// button of the window of the mod's settings («Сброс настроек мода»: the entry class's window drawn on the stand-ins
+// Listing / Listing_Standard — its checkboxes and its button, a click queued on a label; the file of the settings as
+// the game writes it on closing). The game's
 // assemblies are stand-ins: the window is built by its constructor, the buttons are the header's own lists and are pressed the way the header presses them, and the message box is driven
 // as the player would — the actions of its buttons, of Enter and of Esc, then the closing; nothing is drawn, so the
 // look of the windows stays for the game.
@@ -10,6 +13,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using ASM;
 using Verse;
+
 
 var failures = 0;
 var checks = 0;
@@ -162,19 +166,23 @@ void Press(Dialog_KindSlaughterSettings window, ThingDef def, ISettingsTab tab, 
     Buttons(tab).Single(button => button.Text == key).Action(provider, def, settings);
 }
 
-// The asking as the player gets it: one message box of the game on the stack, on top of the kind's window.
-Dialog_MessageBox Asking(string name)
+// The asking as the player gets it: one message box of the game on the stack, on top of the kind's window — or alone
+// (ofMod): the window of the mod's settings is the game's own, it is not on the stand-in's stack.
+Dialog_MessageBox Asking(string name, bool ofMod = false)
 {
     var windows = Find.WindowStack.Windows.ToList();
     var askings = windows.OfType<Dialog_MessageBox>().ToList();
     Count($"{name}: one asking on the stack, a message box of the game", askings.Count, 1);
-    Check("…on top of the kind's window, which stays", windows.Count == 2 && windows[0] is Dialog_KindSlaughterSettings && windows[1] == askings.LastOrDefault(), true);
+    Check(ofMod ? "…alone: the game's own settings window is not on the stack of the stand-in" : "…on top of the kind's window, which stays", ofMod
+        ? windows.Count == 1
+        : windows.Count == 2 && windows[0] is Dialog_KindSlaughterSettings && windows[1] == askings.LastOrDefault(), true);
     return askings[^1];
 }
 
 // The asking's shape, as the game makes it: its own two buttons, the confirming red and bound to Enter, the way back
-// with nothing of its own, and the text of this reset with the kind's name.
-void Shape(Dialog_MessageBox box, string name, string textKey)
+// with nothing of its own, and the text of this reset — with the kind's name, or without one (ofMod: the reset of the
+// mod's settings).
+void Shape(Dialog_MessageBox box, string name, string textKey, bool ofMod = false)
 {
     Check("…the game's own window, not one of the mod's", box.GetType() == typeof(Dialog_MessageBox), true);
     Same("…the confirming and the way back as the game names them", $"{box.buttonAText}/{box.buttonBText}", "Confirm/GoBack");
@@ -182,7 +190,8 @@ void Shape(Dialog_MessageBox box, string name, string textKey)
     Check("…the way back has no action of its own", box.buttonBAction == null, true);
     Check("…Enter is the confirming button", box.acceptAction?.Equals(box.buttonAAction) == true, true);
     Check("…Esc has an action of its own — the game's empty one, so that Esc closes the box", box.cancelAction != null, true);
-    Same($"{name}: the asking carries the text of this reset with the kind's name", box.text.ToString(), $"{textKey}[{cow.LabelCap}]");
+    Same(ofMod ? $"{name}: the asking carries the text of the reset of the mod's settings" : $"{name}: the asking carries the text of this reset with the kind's name",
+        box.text.ToString(), ofMod ? textKey : $"{textKey}[{cow.LabelCap}]");
 }
 
 // The asking leaves the stack without the confirming: what stays when the way back or Esc took it.
@@ -533,6 +542,215 @@ foreach (bool sexed in new[] { true, false })
         Same($"…confirmed: {def.defName} follows the globals in every bucket of it", Own(kind, def), string.Join("/", KindPrioritySettings.GetBuckets(def).Select(_ => "O")));
     }
 }
+
+// «Сброс настроек мода»: the window of the mod's settings is the entry class's own (ASMMod.DoSettingsWindowContents) —
+// built by its constructor on the stand-ins, drawn frame by frame: the checkboxes and the button record their labels,
+// a click queued on a label is made on its frame. The game's window that holds these contents is not on the
+// stand-in's stack, so the asking comes alone.
+Console.WriteLine("the window of the mod's settings: the checkboxes, and the reset button under them");
+var settingsWindow = typeof(ASMMod).GetMethod("DoSettingsWindowContents")!;
+var frame = settingsWindow.GetParameters()[0].ParameterType;
+ASMMod mod = new(new ModContentPack());
+void NewSettings() => mod = new ASMMod(new ModContentPack());
+void Draw() => settingsWindow.Invoke(mod, [Activator.CreateInstance(frame)]);
+void Click(string label)
+{
+    Listing_Standard.Clicks.Add(label);
+    Draw();
+}
+
+// The six settings of the mod: the label of the checkbox in the window, the setting it ticks.
+(string Label, Func<ASMSettings, bool> Get, Action<ASMSettings, bool> Set)[] toggles =
+[
+    (ASMKeys.SettingHideVanillaSlaughterButton, s => s.hideVanillaSlaughterButton, (s, v) => s.hideVanillaSlaughterButton = v),
+    (ASMKeys.SettingConfirmGlobalChange, s => s.confirmGlobalChange, (s, v) => s.confirmGlobalChange = v),
+    (ASMKeys.SettingShowImpossibleItems, s => s.showImpossibleItems, (s, v) => s.showImpossibleItems = v),
+    (ASMKeys.SettingShowRuleProblemsAlert, s => s.showRuleProblemsAlert, (s, v) => s.showRuleProblemsAlert = v),
+    (ASMKeys.SettingLogging, s => s.enableLogging, (s, v) => s.enableLogging = v),
+    (ASMKeys.SettingUseSlaughterSignals, s => s.useSlaughterSignals, (s, v) => s.useSlaughterSignals = v),
+];
+const string Button = ASMKeys.ResetModSettings;
+
+// The mode of a gravship flight (Specs/gravship-settings.md, «Сброс режима»): the dropdown of the row shows the key of
+// its label; a choice from the dropdown sets the mode.
+string ModeLabel(GravshipSettingsMode mode) => mode switch
+{
+    GravshipSettingsMode.Carry => ASMKeys.GravshipSettingsCarry,
+    GravshipSettingsMode.CarryToNewMap => ASMKeys.GravshipSettingsNewMap,
+    _ => ASMKeys.GravshipSettingsStay,
+};
+
+// Every setting in the order of the window: on or off, then the mode of a gravship flight. The defaults are what a fresh
+// settings has.
+string GetToggles(ASMSettings s) => string.Join("/", toggles.Select(toggle => toggle.Get(s) ? "on" : "off"));
+string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode;
+var defaults = GetValues(new ASMSettings());
+void ChangeAll()
+{
+    foreach (var toggle in toggles)
+    {
+        toggle.Set(ASMMod.Settings, !toggle.Get(ASMMod.Settings));
+    }
+
+    ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
+}
+
+// The file of the mod's settings as the game writes it on closing the window: the labels written, in letter order.
+string GetSettingsFile()
+{
+    ASMMod.Settings.Write();
+    return string.Join(",", (ASMMod.Settings.Written ?? []).Keys.Order(StringComparer.Ordinal));
+}
+
+// The frame as the stand-ins recorded it: everything it drew, in its order, and the states of its boxes.
+string GetFrame() => string.Join(" | ", Listing_Standard.Drawn);
+string GetBoxes() => string.Join("/", Listing_Standard.Boxes.Select(box => box.Ticked ? "on" : "off"));
+
+// The frame as the window is to draw it: the six checkboxes in the order of the window, the dropdown of the gravship mode
+// under them, then the reset button.
+var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | button {Button}";
+var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | button {Button}";
+
+NewSettings();
+Draw();
+Same("the frame: six checkboxes, the dropdown of the mode, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
+ChangeAll();
+Draw();
+Same("…the same frame with every setting changed — the dropdown now shows A", GetFrame(), changedFrame);
+Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetToggles(ASMMod.Settings));
+
+Console.WriteLine("the settings at their defaults: nothing to reset — no asking, nothing changes");
+NewSettings();
+Fresh();
+DropMarks();
+world = World();
+version = SettingsChangeTracker.Version;
+Check("fresh settings: nothing to reset", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…and the file the game writes on closing holds no setting", GetSettingsFile(), "");
+Click(Button);
+Count("the button pressed: no asking", Find.WindowStack.Windows.Count, 0);
+Check("…and nothing changes — the settings, the kinds, the globals, the change tracker, the maps", GetValues(ASMMod.Settings) == defaults && Still(world, version) && GetMarks() == "clean, clean", true);
+
+Console.WriteLine("every setting changed: asked first, everything back to the defaults on the confirming only");
+NewSettings();
+Fresh();
+SetEverything(cattle);
+ChangeAll();
+Check("every setting changed: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+Same("…and the file the game would write on closing holds all seven settings", GetSettingsFile(),
+    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,useSlaughterSignals");
+DropMarks();
+world = World();
+version = SettingsChangeTracker.Version;
+var changed = GetValues(ASMMod.Settings);
+Click(Button);
+asked = Asking("«Сброс настроек мода»", ofMod: true);
+Shape(asked, "«Сброс настроек мода»", ASMKeys.ConfirmResetModSettings, ofMod: true);
+Check("before the confirming nothing changes — the settings, the kinds, the globals, the change tracker", GetValues(ASMMod.Settings) == changed && Still(world, version), true);
+Back(asked);
+Count("the way back closes the asking", Find.WindowStack.Windows.Count, 0);
+Check("«Назад» changes nothing", GetValues(ASMMod.Settings) == changed && Still(world, version), true);
+Click(Button);
+Esc(Asking("«Сброс настроек мода» again", ofMod: true));
+Count("Esc closes the asking", Find.WindowStack.Windows.Count, 0);
+Check("Esc changes nothing", GetValues(ASMMod.Settings) == changed && Still(world, version), true);
+Click(Button);
+Confirm(Asking("«Сброс настроек мода» a third time", ofMod: true));
+Count("the confirming button closes the asking", Find.WindowStack.Windows.Count, 0);
+Same("…and every setting is at its default — what a fresh settings has", GetValues(ASMMod.Settings), defaults);
+Draw();
+Same("…and the next frame shows every box at its default", GetBoxes(), GetToggles(ASMMod.Settings));
+Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…the file the game writes on closing holds no setting — a value equal to its default is not written", GetSettingsFile(), "");
+Check("…the settings of the kinds and the globals are not touched", World() == world, true);
+Count("…the change is reported once: the setting of the signals changed, as its checkbox reports it", SettingsChangeTracker.Version - version, 1);
+Same("…and both maps of the current game are marked", GetMarks(), "marked, marked");
+DropMarks();
+Click(Button);
+Count("the button pressed again, the settings at their defaults: no asking", Find.WindowStack.Windows.Count, 0);
+Check("…and nothing changes — the settings and the change tracker", GetValues(ASMMod.Settings) == defaults && SettingsChangeTracker.Version == version + 1, true);
+
+Console.WriteLine("the mode of a gravship flight: a row of a dropdown in the window of the mod's settings, reset with the rest");
+NewSettings();
+Fresh();
+Draw();
+Same("the frame: six checkboxes, the dropdown of the mode showing B, then the reset button under them", GetFrame(), expectedFrame);
+Check("…the tooltip of the row tells what travels with the ship", TooltipHandler.Tips.Any(text => text == ASMKeys.SettingGravshipSettingsDesc), true);
+Click(ASMKeys.GravshipSettingsStay);
+var menus = Find.WindowStack.Windows.OfType<FloatMenu>().ToList();
+Count("…a click on the dropdown opens one menu", menus.Count, 1);
+Same("…of the three modes in their order: B, A, C", string.Join(" | ", menus[0].Options.Select(option => option.Label)), $"{ASMKeys.GravshipSettingsStay} | {ASMKeys.GravshipSettingsCarry} | {ASMKeys.GravshipSettingsNewMap}");
+menus[0].Options[1].action();
+Find.WindowStack.Windows.Remove(menus[0]); // as the game's choosing closes the menu
+Same("…choosing A sets the mode to A", ASMMod.Settings.gravshipSettingsMode.ToString(), "Carry");
+Draw();
+Same("…and the dropdown of the next frame shows A", GetFrame(), changedFrame);
+Check("the mode changed alone: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+Same("…and the file the game writes on closing names the mode alone", GetSettingsFile(), "gravshipSettingsMode");
+DropMarks();
+world = World();
+version = SettingsChangeTracker.Version;
+Click(Button);
+Confirm(Asking("«Сброс настроек мода» with only the mode changed", ofMod: true));
+Same("…confirmed: the mode is back at B, the checkboxes are as they were", GetValues(ASMMod.Settings), defaults);
+Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…the file holds nothing again", GetSettingsFile(), "");
+Count("…the change tracker is not told: the mode is read at the landing alone", SettingsChangeTracker.Version - version, 0);
+Same("…and no map is marked", GetMarks(), "clean, clean");
+NewSettings();
+Fresh();
+DropMarks();
+ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.CarryToNewMap;
+Count("the reset called directly with only C changed tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
+Same("…and the mode is back at B", ASMMod.Settings.gravshipSettingsMode.ToString(), "StayWithMap");
+
+Console.WriteLine("…Enter confirms too");
+NewSettings();
+Fresh();
+ChangeAll();
+Click(Button);
+Enter(Asking("«Сброс настроек мода»", ofMod: true));
+Count("Enter closes the asking", Find.WindowStack.Windows.Count, 0);
+Same("…and every setting is at its default", GetValues(ASMMod.Settings), defaults);
+
+Console.WriteLine("one setting changed at a time: asked, and back at its default on the confirming — every setting is among the reset ones");
+foreach (var toggle in toggles)
+{
+    NewSettings();
+    Fresh();
+    toggle.Set(ASMMod.Settings, !toggle.Get(ASMMod.Settings));
+    Check($"{toggle.Label}: changed alone, there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+    Click(Button);
+    Confirm(Asking($"«Сброс настроек мода» with only {toggle.Label} changed", ofMod: true));
+    Same($"…confirmed: {toggle.Label} is back at its default, the others are as they were", GetValues(ASMMod.Settings), defaults);
+    Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+}
+
+Console.WriteLine("the change tracker: told only by a change of the setting of the signals — by the button and by the reset called directly");
+foreach (var toggle in toggles)
+{
+    NewSettings();
+    Fresh();
+    DropMarks();
+    version = SettingsChangeTracker.Version;
+    toggle.Set(ASMMod.Settings, !toggle.Get(ASMMod.Settings));
+    Click(Button);
+    Confirm(Asking($"«Сброс настроек мода» with only {toggle.Label} changed", ofMod: true));
+    var signals = toggle.Label == ASMKeys.SettingUseSlaughterSignals;
+    Count($"{toggle.Label}: the tracker moved", SettingsChangeTracker.Version - version, signals ? 1 : 0);
+    Same("…the maps of the current game", GetMarks(), signals ? "marked, marked" : "clean, clean");
+}
+
+NewSettings();
+Fresh();
+DropMarks();
+ASMMod.Settings.enableLogging = true;
+Count("the reset called directly: a setting read at every use tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
+Same("…and marks no map", GetMarks(), "clean, clean");
+ASMMod.Settings.useSlaughterSignals = false;
+Count("…the setting of the signals tells the tracker once", GetReports(ASMMod.Settings.Reset), 1);
+Same("…and marks both maps", GetMarks(), "marked, marked");
+Count("…a reset with nothing to undo tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;

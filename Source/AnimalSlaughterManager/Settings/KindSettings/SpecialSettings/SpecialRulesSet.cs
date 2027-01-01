@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using Verse;
 
 namespace ASM;
@@ -15,9 +16,14 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 
     /// <summary>
     /// The map this list belongs to, when it is a map's: handed down by the kind's settings (KindSettings.HandDownMap
-    /// through SpecialRulesSettings.HandDownMap); a rule whose scope changed is named in the log with it (LogHelper).
+    /// through SpecialRulesSettings.HandDownMap); a rule whose scope changed is named in the log with it (LogHelper),
+    /// and so is a rule of an old save that no reader knew.
     /// </summary>
     public Map? map;
+
+    // The elements of main's format that no reader knew when the list was read: the line about each is written by the
+    // list's own post-load pass, when the map is given — while the list is being read, it is not.
+    private readonly List<XmlElement> unreadOfMain = [];
 
     public SpecialRulesSet(SpecialListKind list)
     {
@@ -100,6 +106,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
 
         rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];
+        RemoveProtectOnlyRules(kind);
         FitScopes(kind);
         SettingsChangeTracker.Raise();
         return true;
@@ -129,13 +136,35 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
     }
 
+    /// <summary>
+    /// Leaves out the rules of conditions that go to the protection list alone (SpecialListCondition.IsProtectOnly):
+    /// the force-cull list takes none of them, the protection list all. No menu makes such a rule for the force-cull
+    /// list; it reaches the list from a file made by hand or from a save of another build, and would take every animal
+    /// of the kind. Such a rule is dropped when the list is read — as a rule whose def did not resolve — with a line in
+    /// the log, the map this list belongs to first (LogHelper).
+    /// </summary>
+    public void RemoveProtectOnlyRules(ThingDef? kind = null)
+    {
+        if (List != SpecialListKind.ForceCull)
+        {
+            return;
+        }
+
+        foreach (var rule in rules.OfType<ConditionSpecialRule>().Where(r => r.condition is { IsProtectOnly: true }))
+        {
+            LogHelper.Message(map, $"{kind?.LabelCap ?? "The kind"}: {List} rule \"{rule.Label}\" is left out — its condition goes to the protection list alone.");
+        }
+
+        rules.RemoveAll(r => r is ConditionSpecialRule { condition: { IsProtectOnly: true } });
+    }
+
     public void ExposeData(string label)
     {
         // A save of main lists its rules without class names — its lists were of concrete classes, and Scribe would
         // build such an element as the list's element type, an interface. Such a list is read by the legacy readers;
         // a list of the current format is Scribe's own.
 #pragma warning disable CS0612, CS0618
-        if (Scribe.mode == LoadSaveMode.LoadingVars && LegacySavedSpecialRules.ReadRules<T>(List, label) is { } ofMain)
+        if (Scribe.mode == LoadSaveMode.LoadingVars && LegacySavedSpecialRules.ReadRules<T>(List, label, unreadOfMain) is { } ofMain)
 #pragma warning restore CS0612, CS0618
         {
             rules = ofMain;
@@ -152,7 +181,15 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 #pragma warning disable CS0612, CS0618
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
+            RemoveProtectOnlyRules();
 #pragma warning restore CS0612, CS0618
+
+            foreach (var element in unreadOfMain)
+            {
+                LogHelper.Error(map, "A rule of an old save in the " + List + " list is not recognized: " + element.OuterXml);
+            }
+
+            unreadOfMain.Clear();
             FitScopes();
         }
     }
