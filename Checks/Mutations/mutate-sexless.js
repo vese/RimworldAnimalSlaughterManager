@@ -228,6 +228,7 @@ const mutations = {
   // A pasted copy brings a rule that cannot work for the kind / one that does not belong in the list (ASM-0060: the
   // defect itself — the paste asked the kind alone).
   M121: [settings, '.Where(r => r.IsSuitableFor(bucket) && r.WorksForKind(kind))', '.Where(r => r.IsSuitableFor(bucket))'],
+  M140: [settings, '.Where(r => r.IsSuitableFor(bucket) && r.WorksForKind(kind))', '.Where(r => r.WorksForKind(kind))'],
   // The list window applies a preset without the kind.
   M122: [browser, 'prioritySettings.FromPreset(dto.Rules, bucket, kind);', 'prioritySettings.FromPreset(dto.Rules, bucket);'],
   // A special list's preset brings a rule that cannot work for the kind / such a rule says it can work.
@@ -255,6 +256,13 @@ const mutations = {
   M134: [engine, 'config?.animal != null && KindSexHelper.IsSexless(config.animal)', 'KindSexHelper.IsSexless(config.animal)'],
   // The patch asks of the mod's settings alone again — the gate is not asked.
   M135: [patch, '!SlaughterListBuilder.ReplacesGameList(comp.settings, __instance)', '!comp.settings.AnyCustomization'],
+  // The patch of the list is ordered after Zoology's patches by their owner (ASM-0122): the attribute is taken off, names
+  // another owner of that mod (the one its lactation patches under — it has no patch on this getter), or orders the
+  // patch before. In the order where the mod's patch is applied first, and after the other mod's patches are put back,
+  // its postfix then runs last and its list stays.
+  M141: [patch, /\[HarmonyAfter\("com\.abobashark\.zoology\.bionic"\)\]\r?\n/, ''],
+  M142: [patch, 'HarmonyAfter("com.abobashark.zoology.bionic")', 'HarmonyAfter("com.abobashark.zoology.lactation")'],
+  M143: [patch, 'HarmonyAfter("com.abobashark.zoology.bionic")', 'HarmonyBefore("com.abobashark.zoology.bionic")'],
   // The gestation period is read as a sign: a kind whose period is zero is taken for one that cannot get pregnant.
   M144: [helper, 'return race.hasGenders', 'return race.hasGenders && race.gestationPeriodDays != 0f'],
   // The condition without a trait is offered to every kind: a kind without a sex gets its entry too — the mutant

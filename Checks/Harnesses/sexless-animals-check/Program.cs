@@ -27,6 +27,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using HarmonyLib;
 using ASM;
 using RimWorld;
 using Verse;
@@ -857,6 +858,119 @@ Check("a setting of the mod's alone, no config", SlaughterListBuilder.ReplacesGa
 var patchSource = File.ReadAllText(Path.Combine(Meta("AsmDir"), "..", "..", "Source", "AnimalSlaughterManager", "Slaughter", "Patches", "Patch_AutoSlaughter.cs"));
 Check("the patch asks ReplacesGameList, and no setting of the mod's by itself",
     patchSource.Contains("if (comp == null || !SlaughterListBuilder.ReplacesGameList(comp.settings, __instance))") && !patchSource.Contains("AnyCustomization"), true);
+
+// Another mod replaces the same list: Zoology (1.7, its barns) puts a postfix of the same getter that writes a list of
+// its own, and its patches come back after a change of its settings — then after the mod's were applied. Without an
+// order the postfix applied last runs last, and the mod's list is thrown away. The real Harmony patches the stand-in's
+// getter with the mod's patch — its class, as PatchAll applies it, so that Harmony itself reads the order attribute —
+// and with a stand-in of the other mod's postfix under its owner; both orders of applying are played, and the other
+// mod's patches put back after the mod's, as its settings do. The patches are taken off at the end.
+{
+    Console.WriteLine("another mod replaces the same list");
+    const string otherOwner = "com.abobashark.zoology.bionic";
+    const string modOwner = "vesilya.animalslaughtermanager";
+    var getter = typeof(AutoSlaughterManager).GetProperty(nameof(AutoSlaughterManager.AnimalsToSlaughter))!.GetMethod!;
+    var modHarmony = new Harmony(modOwner);
+    var otherHarmony = new Harmony(otherOwner);
+    var modPatch = modHarmony.CreateClassProcessor(typeof(Patch_AutoSlaughter_List));
+    var otherPatch = otherHarmony.CreateClassProcessor(typeof(OtherModListPatch));
+    string ListNames(List<Pawn>? list) => string.Join(",", list?.Select(pawn => pawn.LabelShort) ?? []);
+    // What the other mod's postfix was given by the postfixes before it: the game's list while the mod's postfix has not
+    // run yet, the mod's list when it ran first. The order is read off the run, not off Harmony's table of patches.
+    string Given() => OtherModListPatch.Received ?? "null";
+
+    // Three colony animals of a sexed kind: two males over a limit of one — one of them bonded and kept by a
+    // protection rule of the mod's — and a female.
+    var kept = Animal(cow, "B4", Gender.Male, true, 4f, bonds: 1);
+    var culled = Animal(cow, "C3", Gender.Male, true, 3f);
+    var female = Animal(cow, "F4", Gender.Female, true, 4f);
+
+    // The mod's settings — in the game the mod's constructor makes them; the patch's list is built under the mod's
+    // logging setting.
+    ASMMod.Settings ??= new ASMSettings();
+
+    // A map with the mod's component and the game's list of one animal; the mod's list stands in for the game's
+    // only when asked: with a protection rule of the mod's it does (the bonded male is kept, the other one is culled),
+    // without any setting of the mod's it does not.
+    (AutoSlaughterManager Manager, ASM_MapComp Comp) Scene(bool modReplaces)
+    {
+        var map = new Map();
+        var comp = new ASM_MapComp(map);
+        map.components.Add(comp);
+        map.mapPawns.SpawnedColonyAnimals.AddRange([kept, culled, female]);
+
+        if (modReplaces)
+        {
+            comp.settings.GetKindSettings(cow).specialRules.protectRules.Add([KeepBonded(1)]);
+        }
+
+        var manager = new AutoSlaughterManager { map = map, configs = [Config(cow, males: 1)] };
+        manager.animalsToSlaughterCached.Add(female);
+        return (manager, comp);
+    }
+
+    // The attribute names the other mod's owner — the id Zoology patches under, and no other.
+    var after = typeof(Patch_AutoSlaughter_List).GetCustomAttributes<HarmonyAfter>(inherit: false).SelectMany(attribute => attribute.info.after ?? []).ToArray();
+    Check("the patch is ordered after the other mod's patches by their owner", string.Join(" ", after), otherOwner);
+    var otherOrders = typeof(OtherModListPatch).GetCustomAttributes<HarmonyAfter>(inherit: false).Count()
+        + typeof(OtherModListPatch).GetCustomAttributes<HarmonyBefore>(inherit: false).Count()
+        + typeof(OtherModListPatch).GetCustomAttributes<HarmonyPriority>(inherit: false).Count();
+    Check("the stand-in of the other mod's postfix carries no order of its own", otherOrders, 0);
+
+    // No patch of the other mod's on the getter (1.6: Zoology has no barns there).
+    var (alone, aloneComp) = Scene(modReplaces: true);
+    var (untouched, _) = Scene(modReplaces: false);
+    modPatch.Patch();
+    Check("no other patch on the getter, the mod's list standing in: the mod's list", ListNames(alone.AnimalsToSlaughter), "C3");
+    Check("no other patch on the getter, the mod's list standing in: the list the mod built itself", ReferenceEquals(alone.AnimalsToSlaughter, aloneComp.markedForSlaughterPawns), true);
+    Check("no other patch on the getter, the game's list left alone: the game's list", ListNames(untouched.AnimalsToSlaughter), "F4");
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+
+    // The mod's patch applied first — the other mod's after it: without the order its postfix, applied last, would run
+    // last and its list would stay.
+    var (modFirst, modFirstComp) = Scene(modReplaces: true);
+    var (modFirstUntouched, _) = Scene(modReplaces: false);
+    modPatch.Patch();
+    otherPatch.Patch();
+    var modFirstList = modFirst.AnimalsToSlaughter;
+    Check("the mod's patch applied first: the other's postfix runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the mod's patch applied first, the mod's list standing in: the mod's list", ListNames(modFirstList), "C3");
+    Check("the mod's patch applied first, the mod's list standing in: the list the mod built itself", ReferenceEquals(modFirstList, modFirstComp.markedForSlaughterPawns), true);
+    Check("the mod's patch applied first, the game's list left alone: the other mod's list", ListNames(modFirstUntouched.AnimalsToSlaughter), "B4,C3");
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+
+    // The other mod's patch applied first.
+    var (otherFirst, otherFirstComp) = Scene(modReplaces: true);
+    var (otherFirstUntouched, _) = Scene(modReplaces: false);
+    otherPatch.Patch();
+    modPatch.Patch();
+    var otherFirstList = otherFirst.AnimalsToSlaughter;
+    Check("the other's patch applied first: the other's postfix runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the other's patch applied first, the mod's list standing in: the mod's list", ListNames(otherFirstList), "C3");
+    Check("the other's patch applied first, the mod's list standing in: the list the mod built itself", ReferenceEquals(otherFirstList, otherFirstComp.markedForSlaughterPawns), true);
+    Check("the other's patch applied first, the game's list left alone: the other mod's list", ListNames(otherFirstUntouched.AnimalsToSlaughter), "B4,C3");
+
+    // The other mod takes its patches off and puts them back — a setting of its own changed — after the mod's: without
+    // the order its postfix, applied last, would run last.
+    var (again, againComp) = Scene(modReplaces: true);
+    var (againUntouched, _) = Scene(modReplaces: false);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+    otherPatch.Patch();
+    var againList = again.AnimalsToSlaughter;
+    Check("the other's patches put back after the mod's: the other's postfix still runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the other's patches put back after the mod's, the mod's list standing in: the mod's list", ListNames(againList), "C3");
+    Check("the other's patches put back after the mod's, the mod's list standing in: the list the mod built itself", ReferenceEquals(againList, againComp.markedForSlaughterPawns), true);
+    var againUntouchedList = againUntouched.AnimalsToSlaughter;
+    Check("the other's patches put back after the mod's, the game's list left alone: the other mod's list", ListNames(againUntouchedList), "B4,C3");
+    Check("the game's list left alone: the other mod's list itself, not a copy", ReferenceEquals(againUntouchedList, OtherModListPatch.LastList), true);
+
+    // Both patches off: the getter is the game's again.
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+    Check("both patches taken off: the getter gives the game's list again", ListNames(otherFirst.AnimalsToSlaughter), "F4");
+}
+
 // A direction set is that bucket's alone, and a copy carries all six.
 string Apart(BasePreferenceSettings of)
 {
@@ -1620,5 +1734,23 @@ sealed class BucketTeller : IRuleOptionsSource
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(bucket.ToString(), () => { }));
+    }
+}
+
+// The other mod's postfix of the same getter, as Zoology's barns (1.7) put it: a list of its own by the game's rules,
+// without the mod's rules and protection — here every male of the map. The harness applies it under Zoology's owner; it
+// keeps its list so that a check can tell the list itself from a copy, and what it was given by the postfixes before it.
+[HarmonyPatch(typeof(AutoSlaughterManager), nameof(AutoSlaughterManager.AnimalsToSlaughter), MethodType.Getter)]
+static class OtherModListPatch
+{
+    public static List<Pawn>? LastList { get; private set; }
+
+    public static string? Received { get; private set; }
+
+    public static void Postfix(AutoSlaughterManager __instance, ref List<Pawn> __result)
+    {
+        Received = string.Join(",", __result?.Select(pawn => pawn.LabelShort) ?? []);
+        LastList = [.. __instance.map.mapPawns.SpawnedColonyAnimals.Where(pawn => pawn.gender == Gender.Male)];
+        __result = LastList;
     }
 }
