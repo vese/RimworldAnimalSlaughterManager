@@ -19,6 +19,30 @@ public sealed class SlaughterMeasurement
     /// letters, digits and dots, unique among the measurements; the file writes «<see cref="Id"/>=weight».</summary>
     public string Id { get; }
 
+    /// <summary>Whether the string is an identifier by the contract of <see cref="Id"/>: not empty, latin letters, digits
+    /// and dots only. The line of the file is read apart by «;» and «=», so any other letter in an identifier loses the
+    /// weight of its measurement in silence or ties it to a foreign one; one check guards every read and every write of a
+    /// weight — a measurement with an identifier off the contract is no measurement of the mod.</summary>
+    public static bool IsValidId(string? id)
+    {
+        if (id == null || id.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (char c in id)
+        {
+            bool byContract = c == '.' || (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+
+            if (!byContract)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>The translation key of the label of the measurement's slider in the settings window.</summary>
     public string LabelKey { get; }
 
@@ -29,23 +53,11 @@ public sealed class SlaughterMeasurement
     /// diseases come last.</summary>
     public int Order { get; }
 
-    /// <summary>The weight of the measurement by default, in percent: all the measurements equal — the plain mean.</summary>
-    public int Default { get; }
-
-    /// <summary>The least weight of the measurement, in percent: the measurement does not count.</summary>
-    public int Min { get; }
-
-    /// <summary>The greatest weight of the measurement, in percent.</summary>
-    public int Max { get; }
-
-    public SlaughterMeasurement(string id, string labelKey, string descriptionKey, int order = 0, int defaultWeight = SlaughterSignalWeightsHelper.Default, int minWeight = SlaughterSignalWeightsHelper.Min, int maxWeight = SlaughterSignalWeightsHelper.Max)
+    public SlaughterMeasurement(string id, string labelKey, string descriptionKey, int order = 0)
     {
         Id = id;
         LabelKey = labelKey;
         DescriptionKey = descriptionKey;
         Order = order;
-        Default = defaultWeight;
-        Min = minWeight;
-        Max = maxWeight;
     }
 }
