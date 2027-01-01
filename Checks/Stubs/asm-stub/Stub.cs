@@ -56,6 +56,17 @@ namespace Verse
 
         // Vanilla's: the map the thing is on — null for a thing off the maps (a caravan, a container).
         public Map? Map { get; set; }
+
+        // Vanilla's read-only: Spawned — the thing stands on a map; SpawnedOrAnyParentSpawned — it stands on one or lies
+        // in something that does (a carrier, a transport pod). Here a table sets both, as it sets Map: the gizmo and the
+        // checkbox column of the individual protection ask them (ASM-0043).
+        public bool Spawned { get; set; }
+
+        public bool SpawnedOrAnyParentSpawned { get; set; }
+
+        // Vanilla's is the thing's faction, read-only (factionInt): the player's for a colony animal, null for a thing
+        // without one. Settable here — a table makes the animal of another faction by setting it.
+        public virtual Faction? Faction { get; set; }
     }
 
     // As in the game, a pawn is a thing with components (ThingWithComps, Slaughter.cs).

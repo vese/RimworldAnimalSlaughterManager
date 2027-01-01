@@ -118,8 +118,13 @@ namespace UnityEngine
         public override string ToString() => $"RGBA({r}, {g}, {b}, {a})";
     }
 
-    // Only the type: the training submenu's options carry an icon, and nothing is drawn outside the game.
-    public class Texture2D
+    // Only the types: the training submenu's options carry an icon, nothing is drawn outside the game, and a command's
+    // icon is a Texture (the gizmos of the individual protection give Texture2D — ASM-0043).
+    public class Texture
+    {
+    }
+
+    public class Texture2D : Texture
     {
     }
 
