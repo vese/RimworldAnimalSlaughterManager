@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M131> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M131> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M132> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M132> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -172,13 +172,16 @@ const mutations = {
     M125: [conditions + 'Disease/DiseaseConditionOptionsSource.cs', ['if (ImpossibleItemsHelper.IsDiseaseSubmenuOffered(animalDef))', 'if (true)']],
     // Round 4 (the review of 01.01.2027): M126: the rot of the lungs no longer a common way. M127: asked of no lung — open
     // to every flesh. M128: the dryad not asked — a victim of the disease incidents. M129: the second name of the wound's
-    // infection dropped. M130, M131: the rot stink's way without the question of an animal or a humanlike, of immunity.
+    // infection dropped. M130: the rot stink's way without the question of an animal or a humanlike. M131, M132 (the fix of
+    // round 4): the race's immunity to infections asked of no way — the wound's infection, the rot of the lungs and the
+    // disease incidents open to a kind the race marks immune; the givers' way dropped.
     M126: [core + 'System/HediffApplicabilityHelper.cs', ['&& HasLungToRot(race));', '&& false);']],
     M127: [core + 'System/HediffApplicabilityHelper.cs', ['&& HasLungToRot(race));', '&& true);']],
     M128: [core + 'System/HediffApplicabilityHelper.cs', ['|| race.Humanlike || race.Dryad)', '|| race.Humanlike)']],
     M129: [core + 'System/HediffApplicabilityHelper.cs', ['disease == RimWorld.HediffDefOf.WoundInfection || disease == RimWorld.HediffDefOf.ScariaInfection', 'disease == RimWorld.HediffDefOf.WoundInfection']],
-    M130: [core + 'System/HediffApplicabilityHelper.cs', ['(race.Animal || race.Humanlike) && !race.isImmuneToInfections', 'true && !race.isImmuneToInfections']],
-    M131: [core + 'System/HediffApplicabilityHelper.cs', ['(race.Animal || race.Humanlike) && !race.isImmuneToInfections', '(race.Animal || race.Humanlike) && true']]
+    M130: [core + 'System/HediffApplicabilityHelper.cs', ['(race.Animal || race.Humanlike)', 'true']],
+    M131: [core + 'System/HediffApplicabilityHelper.cs', ['if (race.isImmuneToInfections)', 'if (false)']],
+    M132: [core + 'System/HediffApplicabilityHelper.cs', ['IsGivenByKindGivers(disease, race) || ', '']]
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -187,7 +190,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M131> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M132> [--file] | --ids');
     process.exit(2);
 }
 
