@@ -216,26 +216,39 @@ TrainingGeneralPriorityRule Level(string name)
     return rule;
 }
 
-// The level is told by the rule itself: from PR #66 up the chain «fully trained» carries no notice for a kind the game
-// can't train — there it counts the kind's own skills, and the twelve checks of the spec rule run.
-var fullIsQuiet = Level("Full").GetKindWarning(beetle) is null;
+// The level is told by the rule itself: from PR #66 up the chain «fully trained» of a kind the game can't train
+// matches every animal of it — it counts the kind's own skills, and the twelve checks of the spec rule run. (It is
+// told by the matches, not by the notice: since ASM-0078 the level carries one — «the rule holds for every animal».)
+var fullIsQuiet = Level("Full").Matches(Animal(beetle));
 
-// What tells the level is checked on every level: a notice brought back to «fully trained» must not pass for the
-// lower level's expectations. A kind the game can't train is either marked at that level and matched by nothing of it,
-// or unmarked — and then the level matches every animal of the kind, having nothing to count.
-Check("a kind the game can't train: «fully trained» is marked exactly when it matches nothing of the kind",
-    kinds.Where(kind => !skills.Any(skill => Applies(skill, kind))).All(kind => (Level("Full").GetKindWarning(kind) is null) == Level("Full").Matches(Animal(kind))), true);
+// What tells the level is the matches themselves, not the notice: since ASM-0078 «not trained» and «fully trained» of
+// a kind the game can't train carry a notice too — that the rule holds for every animal —, told by the text of «not
+// trained», which is the change's own.
+var coversAll = Level("None").GetKindWarning(beetle) == "ASM.TrainingSetCoversAllTip";
+Check("a kind the game can't train: «fully trained» matches every animal of the kind",
+    kinds.Where(kind => !skills.Any(skill => Applies(skill, kind))).All(kind => Level("Full").Matches(Animal(kind))), true);
+Check("«not trained» and «fully trained» match an animal of a kind without a trainability; the notices are on them since ASM-0078",
+    YesNo(Level("None").Matches(Animal(beetle)), Level("Full").Matches(Animal(beetle)), Level("None").GetKindWarning(beetle) is not null, (Level("Full").GetKindWarning(beetle) is not null) == coversAll),
+    "True/True/True/True");
 
-// For each kind: one sign for each of the four levels.
+// For each kind: one sign for each of the four levels: since ASM-0078 «not trained» and «fully trained» of a kind the
+// game can't train carry a notice too — the rule holds for every animal —, the two levels between them the kind's own.
 string Levels(ThingDef kind) => string.Join("", levelNames.Select(name => Level(name).GetKindWarning(kind) is null ? "-" : "!"));
-Check(!fullIsQuiet
+string GetMarksOfKinds(string marks) => string.Join(" ", kinds.Select(kind => $"{kind.defName}:{(Trainable(kind) ? "----" : marks)}"));
+Check(coversAll
         ? "every level of the rule carries a notice exactly for the kinds that can't be trained at all"
-        : "all levels but «fully trained» carry a notice exactly for the kinds that can't be trained at all",
+        : !fullIsQuiet
+            ? "every level of the rule carries a notice exactly for the kinds that can't be trained at all"
+            : "all levels but «fully trained» carry a notice exactly for the kinds that can't be trained at all",
     string.Join(" ", kinds.Select(kind => $"{kind.defName}:{Levels(kind)}")),
-    !fullIsQuiet
-        ? "Dog:---- Cat:---- Terrier:---- Warg:---- Bird:---- Finch:---- Rat:---- Drake:---- Hound:---- Beetle:!!!! Rock:!!!!"
-        : "Dog:---- Cat:---- Terrier:---- Warg:---- Bird:---- Finch:---- Rat:---- Drake:---- Hound:---- Beetle:!!!- Rock:!!!-");
-Check("the notice is the level's own text", Level("None").GetKindWarning(beetle), ASMKeys.TrainingSetNotApplicableTip);
+    GetMarksOfKinds(coversAll || !fullIsQuiet ? "!!!!" : "!!!-"));
+Check("the notice of «not trained» is the build's own: that the rule holds for every animal, or the kind's",
+    Level("None").GetKindWarning(beetle), coversAll ? "ASM.TrainingSetCoversAllTip" : ASMKeys.TrainingSetNotApplicableTip);
+Check("the two levels between carry the kind's own text",
+    Level("Partial").GetKindWarning(beetle) + " | " + Level("PartialOrFull").GetKindWarning(beetle), $"{ASMKeys.TrainingSetNotApplicableTip} | {ASMKeys.TrainingSetNotApplicableTip}");
+Check("«fully trained» of such a kind: since ASM-0078 the same text as «not trained»; before — the kind's own, or none where it counted the kind's skills",
+    YesNo(Level("Full").GetKindWarning(beetle) is not null, Level("Full").GetKindWarning(beetle) == Level("None").GetKindWarning(beetle)),
+    coversAll || !fullIsQuiet ? "True/True" : "False/False");
 Check("no kind — no notice", new TrainingGeneralPriorityRule().GetKindWarning(null!), null);
 
 // The four levels of one animal, the order of the notice above: untrained, trained partly, trained, fully trained.
@@ -388,6 +401,33 @@ Check("a kind that can't be trained in any skill carries the notice on every lev
     string.Join(" ", kinds.Select(kind => $"{kind.defName}:{ConditionLevels(kind)}")),
     "Dog:---- Cat:---- Terrier:---- Warg:---- Bird:---- Finch:---- Rat:---- Drake:---- Hound:---- Beetle:!!!! Rock:!!!!");
 Check("the notice is the level's own text", new TrainingGeneralCondition().GetKindWarning(beetle), ASMKeys.TrainingSetNotApplicableTip);
+
+// The level is told by the condition itself — by the matches, not by the notice (the lesson of the first round): since
+// the owner's answer of 20.12.2026 in #193 «fully trained» of the condition asks the game about the animal itself, as
+// the rule of the priority lists does, and matches every animal of a kind the game can't train; before it the level
+// counted the skills the kind's trainability names and matched none of them.
+var conditionMatches = typeof(TrainingGeneralCondition).GetMethod("Matches")!;
+TrainingGeneralCondition Condition(string name) => new() { type = Enum.Parse<TrainingGeneralType>(name) };
+string FourOf(Pawn? pawn) => string.Join("", levelNames.Select(name => (bool)conditionMatches.Invoke(Condition(name), [pawn])! ? "T" : "F"));
+var conditionFullHolds = Condition("Full").Matches(Animal(beetle));
+Check("«fully trained» of the condition asks the game about the animal, as the rule does: it matches every animal of a kind the game can't train",
+    YesNo(Condition("None").Matches(Animal(beetle)), conditionFullHolds), "True/True");
+Check("the condition's levels match the same animals as the rule's, level for level: every skill learned, one missing, the lowest wits, too small, forbidden, above the wits, by a tag, against the wits, the special skill, a kind the game can't train",
+    string.Join(" ", new[]
+    {
+        Animal(dog, tameness, obedience, release, rescue, haul), Animal(dog, tameness, obedience, release, rescue), Animal(cat, tameness),
+        Animal(terrier, tameness, obedience, release, haul), Animal(drake, obedience, release, rescue, haul), Animal(warg, tameness, obedience, release),
+        Animal(bird), Animal(bird, tameness), Animal(bird, tameness, haul), Animal(hound, tameness, obedience, release, rescue, haul),
+        Animal(hound, tameness, obedience, release, rescue, haul, attackTarget), Animal(beetle)
+    }.Select(pawn => FourOf(pawn) + (FourOf(pawn) == Four(pawn) ? "" : $"≠{Four(pawn)}"))),
+    "FFTT FTTF FFTT FFTT FFTT FFTT TFFF FFTT FFTT FTTF FFTT TFFT");
+Check("without an animal, or without a tracker, the condition answers as the rule does: «not trained» holds, «fully trained» does not",
+    FourOf(null) + " " + FourOf(new Pawn()) + " " + Four(null!) + " " + Four(new Pawn()), "TFFF TFFF TFFF TFFF");
+Check("the notice of each level of a kind the game can't train says what the level holds for its animal: that the rule holds for every one — on «not trained», and on «fully trained» where it matches; the kind's own text elsewhere",
+    string.Join(" ", levelNames.Select(name => $"{name}:{Condition(name).GetKindWarning(beetle)}")),
+    conditionFullHolds
+        ? $"None:ASM.TrainingSetCoversAllTip Partial:{ASMKeys.TrainingSetNotApplicableTip} PartialOrFull:{ASMKeys.TrainingSetNotApplicableTip} Full:ASM.TrainingSetCoversAllTip"
+        : $"None:ASM.TrainingSetCoversAllTip Partial:{ASMKeys.TrainingSetNotApplicableTip} PartialOrFull:{ASMKeys.TrainingSetNotApplicableTip} Full:{ASMKeys.TrainingSetNotApplicableTip}");
 Check("no kind — no notice", new TrainingGeneralCondition().GetKindWarning(null!), null);
 
 Console.WriteLine("the notice passed on");
@@ -625,7 +665,7 @@ if (showImpossibleItems is not null && visibleRowsMethod is not null)
     Check("…the condition of the special lists too",
         kinds.All(kind => skills.All(skill => (new TrainingCondition { trainable = skill }.GetKindWarning(kind) is null) == Applies(skill, kind))), true);
     Check("…with the game's reason", Trained(obedience).GetKindWarning(cat), $"{tip}: {catReason}");
-    Check("…and the level rule's — for a kind the game can't train", Level("None").GetKindWarning(beetle), ASMKeys.TrainingSetNotApplicableTip);
+    Check("…and the level rule's — for a kind the game can't train", Level("PartialOrFull").GetKindWarning(beetle), ASMKeys.TrainingSetNotApplicableTip);
     Check("the rules match the same animals: the levels of a tamed cat", Four(Animal(cat, tameness)), "FFTT");
 
     Console.WriteLine("the trait table");

@@ -10,8 +10,8 @@
 --      System (Specs/integrations.md, the rule of registration, in part: the game loads with Animal Traits System beside the mod)
 --      and - with --extra-mods - those mods, each of them active;
 --   3. the mod exposes what the bridge needs for its settings: the settings window and the settings object with the known
---      fields enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (how many fields the
---      settings hold is not checked: the count and the names of the others go to the ok line);
+--      fields enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (the exact count
+--      of the fields is not checked, there must be no fewer than three: the count and the names of the others go to the ok line);
 --   4. an animal spawns near a colonist and the bridge reads it back: ThingDef and PawnKindDef Cow, alive.
 -- What only the optional path checks (--param ticks=<N>): the map goes N ticks and the animal is alive after them. The default
 -- run asks for no tick (ticks is 0): the bridge advances the map by frames, a tick a frame, and gives up after its own limit
@@ -292,11 +292,11 @@ if stg.result.success == true then
     if (v1 == true or v1 == false) and (v2 == true or v2 == false) and (v3 == true or v3 == false) then
         bools = true
     end
-    if stg.result.topLevelSettingCount >= 3 and bools then
+    if (stg.result.topLevelSettingCount or 0) >= 3 and bools then
         rb.print("ok settings: " .. stg.result.topLevelSettingCount .. " top level fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false; other fields: " .. (others ~= "" and others or "none"))
     else
         failures = failures + 1
-        rb.print("FAIL settings: " .. stg.result.topLevelSettingCount .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. (v1 == true and "true" or (v1 == false and "false" or "?")) .. ", " .. (v2 == true and "true" or (v2 == false and "false" or "?")) .. " and " .. (v3 == true and "true" or (v3 == false and "false" or "?")) .. ", true or false " .. (bools and "all three" or "not all three"))
+        rb.print("FAIL settings: " .. (stg.result.topLevelSettingCount or "?") .. " top level values, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange = " .. (v1 == true and "true" or (v1 == false and "false" or "?")) .. ", " .. (v2 == true and "true" or (v2 == false and "false" or "?")) .. " and " .. (v3 == true and "true" or (v3 == false and "false" or "?")) .. ", true or false " .. (bools and "all three" or "not all three"))
     end
 else
     failures = failures + 1

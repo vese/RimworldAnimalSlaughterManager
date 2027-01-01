@@ -15,7 +15,6 @@
 [Мод: пресеты](#мод-пресеты) · [Мод: окна](#мод-окна) ·
 [Мод: зависимости фич](#мод-зависимости-фич) ·
 [Интеграция ATS](#интеграция-animal-traits-system) ·
-[Интеграция Animal Genetics](#интеграция-animal-genetics) ·
 [Интеграция Animal Genetics](#интеграция-animal-genetics)
 
 ## Проекты мода
@@ -29,7 +28,7 @@ flowchart LR
     ATS["Интеграция ATS<br/>…Integrations.AnimalTraitsSystem.dll<br/>черты в правилах приоритетов,<br/>защите и обязательном забое"]
     RW["RimWorld 1.6<br/>авто-забой<br/>вкладка животных<br/>гизмо пешек"]:::vanilla
     ATSM["Animal Traits System<br/>чужой мод"]:::vanilla
-    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов<br/>и в условиях особых списков"]
+    AG["Интеграция Animal Genetics<br/>…Integrations.AnimalGenetics.dll<br/>генетические черты в правилах приоритетов,<br/>в условиях особых списков и в сигналах сортировки забоя"]
     AGM["Animal Genetics<br/>чужой мод"]:::vanilla
 
     ATS -->|"ссылается на сборку мода:<br/>контракты и базовые классы"| MOD
@@ -129,7 +128,7 @@ flowchart TB
 
 ## Мод: настройки
 
-Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main.
+Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -138,7 +137,8 @@ flowchart TB
         SS["SlaughterSettings<br/>корень настроек карты · ISettingsProvider<br/>map — чьи это настройки · HandDownMap — вниз, кому писать в лог"]
         GS["GlobalSettings<br/>GlobalPreferenceSettings —<br/>возраст по умолчанию"]
         IP["IndividualProtectionStore — хранилище защиты игры<br/>protectedPawnIDs · хранит ASM_GameComp"]
-        GC["Settings/IndividualProtection/ASM_GameComp<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
+        GC["Settings/ASM_GameComp.cs<br/>компонент игры — держит хранилище защиты:<br/>одно хранилище на игру, запись — на каждое защищённое животное"]
+        GSS["Settings/Gravship/<br/>GravshipSettingsStore — запас перелёта гравикорабля:<br/>копия настроек забоя карты взлёта · stock · Capture · Apply · ExposeData<br/>GravshipSettingsHelper — TakeStock · KeepOrDropStock · DropStock · CaptureFrom · ApplyTo<br/>Common/: GravshipSettingsMode"]
         IPH["Settings/IndividualProtection/IndividualProtectionHelper<br/>Protection · IsProtected · Toggle · HasProtectedOnMap —<br/>спрашивают список забоя, таблица менеджера, гизмо и колонка"]
         PS["PregnantSlaughterSettings<br/>pregnantModes · Resolve · FollowVanilla · DropVanillaCopies<br/>DropVanillaCopies — снимает записи-копии флажка,<br/>вид с изменившимся режимом — в лог с картой"]
         PFH["PregnantFlagHelper<br/>GetFlags · HasChange —<br/>снимок флажков ванильного окна · изменился ли"]
@@ -147,7 +147,7 @@ flowchart TB
         KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
-        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/<br/>— условия особых списков, класс на вид"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IProtectOnlyConditionSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/ · Unconditional/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
@@ -161,6 +161,8 @@ flowchart TB
 
     SS --> GS & PS & KS
     GC --> IP
+    GC --> GSS
+    GSS -.->|"копия настроек карты взлёта становится<br/>настройками карты приземления (Apply, по режиму)"| SS
     IPH -.->|"читает и пишет"| IP
     LSP -.->|"записи карты уходят в хранилище<br/>при загрузке карты (ASM_MapComp.FinalizeInit)"| IP
     PFH -.->|"флажок вида изменился —<br/>запись следует за ним<br/>(FollowVanilla, через Notify_ConfigChanged)"| PS
@@ -175,7 +177,7 @@ flowchart TB
         BR["BasePriorityRule — правило приоритетов<br/>Matches · WorksForKind · IsSuitableFor · ToPreset · RuleGroupTypes · Validators"]
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
-        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup<br/>HediffRuleOptionsSource"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup · InfectionRuleGroup · AddictionRuleGroup<br/>HediffRuleOptionsSource"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
@@ -312,7 +314,7 @@ flowchart TB
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
         T3["Tabs/GeneralSettings<br/>GeneralSettingsTab · GlobalSettingsChangeHelper"]
-        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + чекбокс"]
+        CGC["SlaughterManager/KindSlaughterSettings/<br/>Dialog_ConfirmGlobalChange —<br/>Dialog_MessageBox игры + списки видов + чекбокс"]
         IFS["Tabs/SpecialSettings/Interfaces<br/>ISpecialRulesSource"]:::contract
         CSR["Tabs/SpecialSettings/<br/>ConditionSpecialRulesSource — пункты меню<br/>(из IConditionOptionsSource), заголовки, строки;<br/>замена условия — ConditionSpecialRule.WithConditions"]
         RCH["Tabs/<br/>ResetConfirmationHelper — спрашивает перед сбросом,<br/>пока сбрасывать есть что"]
@@ -333,7 +335,7 @@ flowchart TB
     SET -.->|"hideVanillaSlaughterButton"| BTN
     T3 -.->|"confirmGlobalChange"| SET
     SET -.->|"showRuleProblemsAlert"| ACP
-    ACP -->|"клик — окно настроек вида,<br/>следующий вид с проблемами"| KD
+    ACP -->|"клик — окно настроек вида: без открытого окна — первый вид с проблемами (карта первой записи перечня, переход, если она не текущая), при открытом окне — следующий"| KD
     T3 -->|"изменение общей настройки —<br/>спрашивается, пока настройка включена"| CGC
     CGC -.->|"чекбокс «Больше не показывать»:<br/>confirmGlobalChange = false"| SET
     BTN -.->|"с включённой настройкой ванильная кнопка не рисуется"| TAB
@@ -344,7 +346,6 @@ flowchart TB
     MGR & KD -->|"наследуют"| MW
     T2 -->|"GetServices"| IFS
     CSR -->|"реализует"| IFS
-    ACP -->|"клик: карта первой записи перечня<br/>(переход, если она не текущая),<br/>окно первого проблемного вида"| KD
     T1 & T2 -->|"кнопки сброса шапки"| RCH
     SET -->|"«Сброс настроек мода»"| RCH
     RCH -->|"Dialog_MessageBox.CreateConfirmation"| MSG["Dialog_MessageBox игры"]:::vanilla
@@ -530,7 +531,7 @@ flowchart TB
 
 Как и интеграция ATS, сама ничего в сейве не хранит: её правила лежат в списках мода, а статы генетических черт
 берутся у чужого мода напрямую — проект ссылается на сборку Animal Genetics, но её типы встречаются только в `AgApi/`
-(шесть методов с `NoInlining`, вызываемые при активном моду). Конвертеры файловой формы правила приоритетов и условия
+(семь методов с `NoInlining`, вызываемые при активном моду). Конвертеры файловой формы правила приоритетов и условия
 особых списков и источник особых списков регистрируются безусловно — пресет читается и без мода, вкладка объясняет
 себя уведомлением; источники пунктов меню и источник сигналов забоя — только при активном моду. Правило и условие —
 независимые семейства: свои классы на каждом слое, общий только `AgApi`. Состав — в README проекта,
@@ -563,23 +564,27 @@ flowchart TB
         end
 
         GSS["Slaughter/<br/>GeneticTraitSlaughterSignals"]
+        GTC["Slaughter/<br/>GeneticTraitSlaughterCheckActions<br/>отладочное действие «ASM / Genetic trait slaughter check: &lt;случай&gt;», «…: restore»"]:::entry
     end
+
+    GTC -->|"черты мода; значение животного — чтение и запись"| ACC
+    GTC -->|"настройки вида карты, конфиг вида игры; сборка списка с журналом"| SLB["SlaughterListBuilder · SlaughterSelectionLog · ASM_MapComp<br/>Source/AnimalSlaughterManager/"]
 
     REGA -->|"регистрирует конвертеры — безусловно"| TPR
     REGA -->|"регистрирует источник особых списков — безусловно"| GSRS
-    REGA -.->|"регистрирует источник сигналов забоя — только при активном моду"| GSS
+    REGA -->|"регистрирует источник сигналов забоя — только при активном моду"| GSS
     GSS -.->|"реализует"| GPS["IPawnSlaughterSignals<br/>Slaughter/Interfaces/"]:::contract
     REGA -->|"регистрирует источники пунктов — только при активном моду"| TROS
     REGA -->|"только при активном моду"| GCOS
     TROS -->|"подменю генетических черт"| TR
     GCOS -->|"подменю генетических черт — свой код"| GC
-    TGR -->|"правила одной черты"| TR
+    TGR -->|"правила одной генетической черты"| TR
     TPR -->|"файловая форма ↔ DTO"| TR
     REGA -->|"регистрирует конвертер условия — безусловно"| TPC
     TPC -->|"файловая форма ↔ DTO"| GC
-    TR -->|"значение черты, подпись, собираемый вид"| ACC
-    GSS -->|"значение черты, зеркальная ли черта, собираемый вид"| ACC
-    GC -->|"значение черты, подпись, собираемый вид"| ACC
+    TR -->|"значение генетической черты, подпись, собираемый вид"| ACC
+    GSS -->|"значение генетической черты, зеркальная ли генетическая черта, собираемый вид"| ACC
+    GC -->|"значение генетической черты, подпись, собираемый вид"| ACC
     ACC -->|"типы Animal Genetics — только при активном моду"| AGM
 
     classDef contract fill:#e8f0fe,stroke:#4285f4,color:#1a73e8;

@@ -118,6 +118,19 @@ namespace Verse
         public Map map = null!;
         public List<AutoSlaughterConfig> configs = new();
 
+        // Vanilla's AnimalsToSlaughter (AutoSlaughterManager.cs): the list its own code fills. The stand-in keeps it as
+        // a field a harness fills or leaves empty; the getter itself is what the mod and other mods patch — the real
+        // Harmony patches it (sexless-animals-check).
+        public List<Pawn> animalsToSlaughterCached = new();
+
+        public List<Pawn> AnimalsToSlaughter
+        {
+            get
+            {
+                return animalsToSlaughterCached;
+            }
+        }
+
         // Vanilla's drops the cached list; here a table can count the asks.
         public int Changes;
 

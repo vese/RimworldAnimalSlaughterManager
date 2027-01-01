@@ -36,6 +36,10 @@ namespace Verse
         // Vanilla's stages of the kind; null until a table gives them.
         public List<LifeStageAge>? lifeStageAges;
 
+        // Vanilla's gestation period in days. Zero is a legal value that only hides the card line: the kind still gets
+        // pregnant.
+        public float gestationPeriodDays = -1f;
+
         public bool Dryad { get; set; }
 
         // Vanilla's is computed: a tool user is no animal, nor is a thing that is not flesh (a mechanoid). Here a table
