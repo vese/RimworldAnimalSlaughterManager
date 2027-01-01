@@ -205,5 +205,13 @@ Check("Подсказка правила: в особом списке — ст�
 Check("Подсказка правила: в особом списке без рассказа — одна строка о клике",
     $"{ConditionTipOf(new ASM.ConditionCullRule { condition = new ASM.BondCondition() })} | {ConditionTipOf(new ASM.ConditionCullRule())}", $"{click} | {click}");
 
+// «Строка правила по порогу возраста» / «Условие по порогу возраста» (ASM-0145): the label's tip is the line about the click — the rule tells nothing more; the row hands the field its width.
+Console.WriteLine("the age threshold");
+Check("Подсказка правила: порог возраста — одна строка о клике у правила и у условия в обоих списках",
+    $"{LabelTipOf(new ASM.AgeThresholdPriorityRule())} | {ConditionTipOf(new ASM.ConditionProtectRule { condition = new ASM.AgeThresholdCondition() })} | {ConditionTipOf(new ASM.ConditionCullRule { condition = new ASM.AgeThresholdCondition { atLeast = false, years = 3 } })}", $"{click} | {click} | {click}");
+Check("Поле порога возраста: ширина поля строки — 72 у правила и у условия с ним; у правила без условия поля нет",
+    $"{new ASM.AgeThresholdPriorityRule().GetRowFieldWidth()} | {new ASM.AgeThresholdCondition().GetRowFieldWidth()} | {new ASM.ConditionProtectRule { condition = new ASM.AgeThresholdCondition() }.GetRowFieldWidth()} | {new ASM.ConditionCullRule { condition = new ASM.AgeThresholdCondition() }.GetRowFieldWidth()} | {new ASM.ConditionCullRule { condition = new ASM.BondCondition() }.GetRowFieldWidth()} | {new ASM.ConditionCullRule().GetRowFieldWidth()}",
+    "72 | 72 | 72 | 72 | 0 | 0");
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;

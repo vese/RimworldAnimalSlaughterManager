@@ -245,6 +245,75 @@ Check("the males' limits do not touch it", Run(herd, new SlaughterSettings(), Co
 Check("the total limit counts its animals, the oldest first", Run(herd, new SlaughterSettings(), Config(lumen, total: 2)), "A5, A3, A1, Y09");
 Check("a kind without limits is not cut", Run(herd, new SlaughterSettings(), Config(lumen)), "");
 
+// «Строка правила по порогу возраста» (ASM-0145): the lists of the kind's own rank by the age threshold — the matched animals
+// are kept first. The border is exact: the animal of exactly five years is «not less than 5».
+var ageHerd = LumenHerd();
+var ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 4 });
+Check("the age threshold in the adults-without-sex list: «not less than 4 years» keeps the animal of five years", Run(ageHerd, ageSettings, Config(lumen, females: 1)), "A3, A1");
+ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 5 });
+Check("the age threshold: exactly at the threshold is «not less than» — the animal of five years is kept", Run(ageHerd, ageSettings, Config(lumen, females: 1)), "A3, A1");
+ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { atLeast = false, years = 2 });
+Check("the age threshold: «under 2 years» keeps the animal of one year", Run(ageHerd, ageSettings, Config(lumen, females: 1)), "A5, A3");
+ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.YoungSexless, new AgeThresholdPriorityRule { years = 1 });
+Check("the age threshold in the young-without-sex list: no young animal reaches one year — the rule matches nobody, the order is the age's", Run(ageHerd, ageSettings, Config(lumen, femalesYoung: 1)), "Y09, Y05");
+ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.YoungSexless, new AgeThresholdPriorityRule { atLeast = false, years = 1 });
+Check("the age threshold: «under 1 year» — every young animal matches, the order among them is the age's", Run(ageHerd, ageSettings, Config(lumen, femalesYoung: 1)), "Y09, Y05");
+ageSettings = new SlaughterSettings();
+Lists(ageSettings, lumen).Add(RuleBucket.AdultFemale, new AgeThresholdPriorityRule { years = 4 });
+Check("the females' list is not the kind's and does not rank them", Run(ageHerd, ageSettings, Config(lumen, females: 1)), "A5, A3");
+// The rule's own question to the animal: the border is exact in ticks — exactly 2 years is «not less than 2», a tick under it is «under 2»;
+// no pawn is no match; the top of the field is taken too.
+var ageExactly = Animal(cow, "exactly two", Gender.Female, true, 2f);
+var ageTickUnder = Animal(cow, "a tick under two", Gender.Female, true, 2f);
+ageTickUnder.ageTracker.AgeBiologicalTicks -= 1;
+var ageAncient = Animal(cow, "ancient", Gender.Female, true, 1f);
+ageAncient.ageTracker.AgeBiologicalTicks = 5000L * 3600000L; // in ticks: the factory's float years do not carry 5000 exactly
+Check("the age threshold rule: «not less than 2 years» — the animal of exactly two years and not the one a tick under it; «under 2 years» — the other way round; 5000 years; no pawn",
+    $"{new AgeThresholdPriorityRule { years = 2 }.Matches(ageExactly)} {new AgeThresholdPriorityRule { years = 2 }.Matches(ageTickUnder)} {new AgeThresholdPriorityRule { atLeast = false, years = 2 }.Matches(ageExactly)} {new AgeThresholdPriorityRule { atLeast = false, years = 2 }.Matches(ageTickUnder)} {new AgeThresholdPriorityRule { years = 5000 }.Matches(ageAncient)} {new AgeThresholdPriorityRule().Matches(null)}",
+    "True False False True True False");
+string AgeRuleState(BasePriorityRule ofAge) => $"{((AgeThresholdPriorityRule)ofAge).atLeast} {((AgeThresholdPriorityRule)ofAge).years} {((AgeThresholdPriorityRule)ofAge).Label}";
+BasePriorityRule ClickedAge()
+{
+    var rule = new AgeThresholdPriorityRule { years = 3, atLeast = true };
+    rule.ChangeVariant();
+
+    return rule;
+}
+Check("the age threshold rule: a click on the label switches the direction and keeps the threshold; a copy keeps both; a duplicate is the same side and threshold",
+    $"{AgeRuleState(ClickedAge())} {AgeRuleState(new AgeThresholdPriorityRule { atLeast = false, years = 3 }.Clone())} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { years = 2 })} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { atLeast = false, years = 2 })} {new AgeThresholdPriorityRule { years = 2 }.IsDuplicate(new AgeThresholdPriorityRule { years = 3 })} {new AgeThresholdPriorityRule().IsDuplicate(new BondPriorityRule())}",
+    "False 3 ASM.CondAgeUnder[3] False 3 ASM.CondAgeUnder[3] True False False False");
+// The rule's field (Specs/kind-settings.md, «Строка правила по порогу возраста»): the text of the field as the mod's whole-number
+// helper reads it; the change of the settings is raised by a new number alone.
+int AgeChangesBy(BasePriorityRule ofAge, string text)
+{
+    var version = SettingsChangeTracker.Version;
+    ((AgeThresholdPriorityRule)ofAge).ApplyThresholdText(text);
+
+    return SettingsChangeTracker.Version - version;
+}
+var agedField = new AgeThresholdPriorityRule();
+Check("the age threshold rule: the field — «3» gives 3 and the label names it, an emptied field gives 1, «99999» gives 5000, «0» gives 1, «05» gives 5",
+    $"{agedField.ApplyThresholdText("3")} {agedField.years} {agedField.Label} | {agedField.ApplyThresholdText("")} {agedField.years} | {agedField.ApplyThresholdText("99999")} {agedField.years} | {agedField.ApplyThresholdText("0")} {agedField.years} | {agedField.ApplyThresholdText("05")} {agedField.years}",
+    "True 3 ASM.CondAgeAtLeast[3] | True 1 | True 5000 | True 1 | True 5");
+Check("the age threshold rule: a fraction, a sign and a letter are not taken — the threshold stays; the current value is no change",
+    $"{agedField.ApplyThresholdText("1,5")} {agedField.ApplyThresholdText("-1")} {agedField.ApplyThresholdText("a")} {agedField.years} | {agedField.ApplyThresholdText("5")} {agedField.years}", "False False False 5 | False 5");
+Check("the age threshold rule: the field raises the change of the settings on a new number alone — an emptied field and a number beyond the field raise one; the same value, a sign and a letter none",
+    $"{AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "4")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "99999")} {AgeChangesBy(agedField, "x")} {AgeChangesBy(agedField, "-1")}", "1 0 1 0 1 0 0 0");
+// The rule among the other rules of the list: with the bond rule under it, the limit of two keeps the animal of five years by the
+// age and the bonded animal of one year by the bond; the limit of one keeps the first-ranked alone.
+var ageHerdBonded = LumenHerd();
+ageHerdBonded[2].relations.Counts[bond] = 1;
+var ageMixed = new SlaughterSettings();
+Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new AgeThresholdPriorityRule { years = 4 });
+Lists(ageMixed, lumen).Add(RuleBucket.AdultSexless, new BondPriorityRule { has = true });
+Check("the age threshold rule among the other rules of the list: the limit 2 keeps the animal of five years (rule 1) and the bonded one (rule 2)", Run(ageHerdBonded, ageMixed, Config(lumen, females: 2, bonded: true)), "A3");
+Check("the age threshold rule among the other rules of the list: the limit 1 keeps the first-ranked animal alone", Run(ageHerdBonded, ageMixed, Config(lumen, females: 1, bonded: true)), "A3, A1");
+
 // The two lists of the kind's own rank its animals; the males' and females' lists are not its buckets and never do.
 herd = LumenHerd();
 herd[1].relations.Counts[bond] = 1;
@@ -423,6 +492,10 @@ var bondRule = new ConditionProtectRule { condition = new BondCondition(), gende
 Check("a kind without a sex: a rule of the bond is offered Any alone", Sexes(bondRule.GenderScopesFor(lumen)), "Any");
 Check("a pregnancy rule keeps the one sex it can take", Sexes(new ConditionProtectRule { condition = new PregnancyCondition() }.GenderScopesFor(lumen)), "Female");
 Check("a sexed kind: the condition's every sex", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(cow)), "Any,Male,Female");
+Check("a kind without a sex: a rule of the age threshold is offered Any alone, as the bond's", Sexes(new ConditionProtectRule { condition = new AgeThresholdCondition() }.GenderScopesFor(lumen)), "Any");
+Check("a sexed kind: the age threshold's every sex", Sexes(new ConditionProtectRule { condition = new AgeThresholdCondition() }.GenderScopesFor(cow)), "Any,Male,Female");
+Check("a rule of the age threshold carries no notice of the kind — a kind without a sex, a sexed one and no kind", $"{new ConditionProtectRule { condition = new AgeThresholdCondition() }.GetKindWarning(lumen)}|{new ConditionProtectRule { condition = new AgeThresholdCondition { years = 5000 } }.GetKindWarning(cow)}|{new ConditionProtectRule { condition = new AgeThresholdCondition() }.GetKindWarning(null)}", "||");
+Check("a rule of the age threshold by the priority lists carries no notice either, and works for every kind", $"{new AgeThresholdPriorityRule().GetKindWarning(lumen)}|{new AgeThresholdPriorityRule { years = 5000 }.GetKindWarning(cow)}|{new AgeThresholdPriorityRule().WorksForKind(lumen)} {new AgeThresholdPriorityRule().WorksForKind(cow)} {new AgeThresholdPriorityRule().WorksForKind(null)}", "||True True True");
 Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(null)), "Any,Male,Female");
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
@@ -503,6 +576,16 @@ Check("the adults-without-sex list of a kind without a sex does not", ShowMenu(O
 Check("nor its females' list", ShowMenu(Opened(lumen, RuleBucket.AdultFemale)), "");
 Check("the young-without-sex list does not", ShowMenu(Opened(lumen, RuleBucket.YoungSexless)), "");
 Check("the list of the males does not", ShowMenu(Opened(lumen, RuleBucket.AdultMale)), "");
+// «Пункт «Порог возраста» меню добавления» (ASM-0145): the option is offered to a kind without a sex, in both of its lists, and adds the rule there.
+ServiceRegistry.Add<IRuleOptionsSource>(new AgeThresholdRuleOptionsSource());
+Check("the age threshold: the adults-without-sex list of a kind without a sex offers the rule", ShowMenu(Opened(lumen, RuleBucket.AdultSexless).Where(option => option.Label == ASMKeys.CondGeneralAgeThreshold).ToList()), "FloatMenuOption: ASM.CondGeneralAgeThreshold");
+Check("the age threshold: the young-without-sex list too", ShowMenu(Opened(lumen, RuleBucket.YoungSexless).Where(option => option.Label == ASMKeys.CondGeneralAgeThreshold).ToList()), "FloatMenuOption: ASM.CondGeneralAgeThreshold");
+var ageAdded = new List<BasePriorityRule>();
+var ageOptions = new List<FloatMenuOption>();
+new AgeThresholdRuleOptionsSource().AddRuleOptions(ageOptions, RuleBucket.AdultSexless, lumen, ageAdded.Add);
+ageOptions[0].action!.Invoke();
+Check("the age threshold: the option adds the rule — «not less than 1 year»", $"{ageAdded.Count} {ageAdded[0].GetType().Name} {((AgeThresholdPriorityRule)ageAdded[0]).atLeast} {((AgeThresholdPriorityRule)ageAdded[0]).years}", "1 AgeThresholdPriorityRule True 1");
+Find.WindowStack.Windows.Clear();
 Opened(cow, RuleBucket.AdultFemale)[0].action!.Invoke();
 Check("and the option adds the rule to that very list",
     $"{Lists(settings, cow).Get(RuleBucket.AdultFemale).Count} {Lists(settings, cow).Get(RuleBucket.AdultMale).Count} {Lists(settings, cow).Get(RuleBucket.YoungFemale).Count}", "1 0 0");
@@ -565,6 +648,22 @@ new UnconditionalConditionOptionsSource().AddConditionOptions(unconditionalMenu,
 Check("the condition without a trait: a kind with sexes — the option", ShowMenu(unconditionalMenu), "FloatMenuOption: ASM.CondGeneralUnconditional");
 unconditionalMenu[0].action!.Invoke();
 Check("the condition without a trait: the option adds the condition", $"{chosenUnconditional!.GetType().Name} {chosenUnconditional.Label}", "UnconditionalCondition ASM.CondGeneralUnconditional");
+// «Условие по порогу возраста» (ASM-0145): the condition is offered to a kind without a sex too; the rule of protection with it keeps the first N of the herd's animals that are not less than the threshold, in the order the kind gave them.
+var ageMenu = new List<FloatMenuOption>();
+SpecialListCondition? chosenAge = null;
+new AgeThresholdConditionOptionsSource().AddConditionOptions(ageMenu, lumen, condition => chosenAge = condition);
+Check("the age threshold condition: a kind without a sex — the option", ShowMenu(ageMenu), "FloatMenuOption: ASM.CondGeneralAgeThreshold");
+ageMenu[0].action!.Invoke();
+Check("the age threshold condition: the option adds the condition — «not less than 1 year»", $"{chosenAge!.GetType().Name} {chosenAge.Label}", "AgeThresholdCondition ASM.CondAgeAtLeast[1]");
+string AgeNames(IEnumerable<Pawn> kept) => string.Join(", ", kept.Select(pawn => pawn.LabelShort));
+var ageProtect = new ConditionProtectRule { condition = new AgeThresholdCondition { years = 4 }, keepCount = 1 };
+Check("the age threshold condition in a protection rule of a kind without a sex: «Оставлять» 1 keeps the first animal not less than 4 years — the one of five years", AgeNames(ageProtect.SelectProtected(LumenHerd())), "A5");
+ageProtect.keepCount = 5;
+Check("the age threshold condition: «Оставлять» 5 — every animal of five years and more, in the order of the kind", AgeNames(ageProtect.SelectProtected(LumenHerd())), "A5");
+ageProtect.condition = new AgeThresholdCondition { atLeast = false, years = 2 };
+Check("the age threshold condition: «under 2 years» — the adult of one year and the three young ones", AgeNames(ageProtect.SelectProtected(LumenHerd())), "A1, Y09, Y05, Y02");
+ageProtect.keepCount = 2;
+Check("the age threshold condition: «Оставлять» 2 of them — the first two", AgeNames(ageProtect.SelectProtected(LumenHerd())), "A1, Y09");
 
 Console.WriteLine("the pregnancy condition's notice of a kind");
 Check("«pregnant» cannot be: the notice", new PregnancyCondition().GetKindWarning(lumen), PregnancyImpossibleTip);

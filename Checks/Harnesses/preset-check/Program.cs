@@ -292,6 +292,7 @@ RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffAnyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2AgeThresholdRuleConverter());
 ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
 // The ATS integration's registration adds this one unconditionally: a preset's trait rules convert whatever ATS's state.
 ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
@@ -321,6 +322,7 @@ string Tell(BasePriorityRulePreset preset) => preset switch
     TrainingRulePreset t => $"Training:{t.Has}:{t.Trainable}",
     PriorityTraitRulePreset t => $"Trait:{t.Has}:{t.Trait}",
     PregnancyRulePreset p => $"Pregnancy:{p.Has}",
+    AgeThresholdRulePreset a => $"AgeThreshold:{a.AtLeast}:{a.Years}",
     BondRulePreset => "Bond",
     _ => preset.GetType().Name
 };
@@ -330,6 +332,7 @@ string TellCondition(SpecialListConditionPreset? condition) => condition switch
     null => "none",
     PregnancyConditionPreset p => $"Pregnancy:{p.Has}",
     TraitConditionPreset t => $"Trait:{t.Has}:{t.Trait}",
+    AgeThresholdConditionPreset a => $"AgeThreshold:{a.AtLeast}:{a.Years}",
     _ => condition.GetType().Name
 };
 
@@ -852,6 +855,40 @@ catch
 {
     // The tables' own files under the temp folder: nothing to do when one stays.
 }
+
+Console.WriteLine("правило и условие по порогу возраста (ASM-0145): Specs/presets.md, «Правило по порогу возраста в пресете», «Условие по порогу возраста в пресете»");
+const string AgeRule = "Правило по порогу возраста в пресете", AgeConditionRule = "Условие по порогу возраста в пресете";
+// The file's elements of one name, each with its type and its child elements with their values.
+string Fields(XElement e) => string.Join(",", e.Elements().Select(c => $"{c.Name.LocalName}={c.Value}"));
+string Typed(XElement root, string name) => string.Join(" ; ", root.Descendants(name).Select(e => $"{e.Attributes().FirstOrDefault(a => a.Name.LocalName == "type")?.Value}[{Fields(e)}]"));
+SpecialListPreset ReadSpecial(string content) => new V2SpecialListPresetConverter().ToModel(new PresetFile { Version = 2, Scope = PresetScope.SpecialList, Type = "SpecialList", Content = content })!;
+var ageFile = new V2PriorityListPresetConverter().ToFile(new PriorityListPreset { Rules = [new AgeThresholdRulePreset { AtLeast = false, Years = 3 }, new BondRulePreset()] }, PresetScope.PriorityList);
+Check($"{AgeRule}: the file of version 2 names the type AgeThreshold with its direction and its years, and reads back the same rule; the version of the format is not changed",
+    $"{ageFile.Version}|{Typed(Content(ageFile), "Rule")}|{TellList(new V2PriorityListPresetConverter().ToModel(ageFile)!.Rules)}", "2|AgeThreshold[AtLeast=false,Years=3] ; Bond[Has=false]|AgeThreshold:False:3, Bond");
+Check($"{AgeRule}: a rule without its elements is the new one — «not less than», one year",
+    TellList(ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"AgeThreshold\" /></Rules></PriorityList>").Rules), "AgeThreshold:True:1");
+Check($"{AgeRule}: a threshold beyond the field is read as the file has it — the preset model keeps it, the rule built of it comes to the nearest bound (the list of the kind below)",
+    TellList(ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"AgeThreshold\"><Years>0</Years></Rule><Rule xsi:type=\"AgeThreshold\"><AtLeast>false</AtLeast><Years>99999</Years></Rule></Rules></PriorityList>").Rules),
+    "AgeThreshold:True:0, AgeThreshold:False:99999");
+var ageSettings = new KindPrioritySettings();
+ageSettings.FromPreset([new AgeThresholdRulePreset { AtLeast = false, Years = 0 }, new AgeThresholdRulePreset { Years = 99999 }], RuleBucket.AdultFemale);
+Check($"{AgeRule}: the rules reach the list of a kind with sexes within the field — the turned one at 1, the other at 5000",
+    string.Join(", ", ageSettings.Get(RuleBucket.AdultFemale).Select(r => $"{r.GetType().Name}:{((AgeThresholdPriorityRule)r).atLeast}:{((AgeThresholdPriorityRule)r).years}")), "AgeThresholdPriorityRule:False:1, AgeThresholdPriorityRule:True:5000");
+var ageSexless = new KindPrioritySettings();
+ageSexless.FromPreset([new AgeThresholdRulePreset { Years = 7 }], RuleBucket.AdultSexless);
+Check($"{AgeRule}: the list of a kind without a sex takes the rule too", string.Join(", ", ageSexless.Get(RuleBucket.AdultSexless).Select(r => $"{r.GetType().Name}:{((AgeThresholdPriorityRule)r).atLeast}:{((AgeThresholdPriorityRule)r).years}")), "AgeThresholdPriorityRule:True:7");
+var ageProtectFile = new V2SpecialListPresetConverter().ToFile(new SpecialListPreset { List = SpecialListKind.Protect, Rules = [Protect(new AgeThresholdConditionPreset { Years = 4 }, 2)] }, PresetScope.SpecialList, "Keep");
+var ageCullFile = new V2SpecialListPresetConverter().ToFile(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new AgeThresholdConditionPreset { AtLeast = false, Years = 3 })] }, PresetScope.SpecialList, "ForceCull");
+Check($"{AgeConditionRule}: inside ConditionProtect the condition is of the type AgeThresholdCondition with its direction and its years, and reads back the same; the version of the format is not changed",
+    $"{ageProtectFile.Version}|{string.Join(",", Content(ageProtectFile).Descendants("Rule").Select(e => $"{e.Attributes().FirstOrDefault(a => a.Name.LocalName == "type")?.Value}:{(string?)e.Attribute("KeepCount")}"))}|{Typed(Content(ageProtectFile), "Condition")} = {TellSpecials(new V2SpecialListPresetConverter().ToModel(ageProtectFile)!.Rules)}",
+    "2|ConditionProtect:2|AgeThresholdCondition[AtLeast=true,Years=4] = Protect[AgeThreshold:True:4:2]");
+Check($"{AgeConditionRule}: inside ConditionCull — the same",
+    $"{string.Join(",", Content(ageCullFile).Descendants("Rule").Select(e => e.Attributes().FirstOrDefault(a => a.Name.LocalName == "type")?.Value))}|{Typed(Content(ageCullFile), "Condition")} = {TellSpecials(new V2SpecialListPresetConverter().ToModel(ageCullFile)!.Rules)}",
+    "ConditionCull|AgeThresholdCondition[AtLeast=false,Years=3] = Cull[AgeThreshold:False:3]");
+Check($"{AgeConditionRule}: a condition without its elements is the new one — «not less than», one year; a threshold beyond the field is read as the file has it — the rule's bringing is special-conditions-check's",
+    $"{TellSpecials(ReadSpecial($"<SpecialList {Xsi}><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"1\"><Condition xsi:type=\"AgeThresholdCondition\" /></Rule></Rules></SpecialList>").Rules)}|{TellSpecials(ReadSpecial($"<SpecialList {Xsi}><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"AgeThresholdCondition\"><Years>99999</Years></Condition></Rule></Rules></SpecialList>").Rules)}",
+    "Protect[AgeThreshold:True:1:1]|Cull[AgeThreshold:True:99999]");
+Check($"{AgeRule}, {AgeConditionRule}: no error in the log", Log.Errors.Count, 0);
 
 Console.WriteLine($"{checks} checks, {failures} mismatch(es)");
 return failures;
