@@ -21,7 +21,7 @@ harness_of() {
     case "$1" in
       M1) echo sexless-animals-check; return ;;
       M3) echo preset-check; return ;;
-      M6|M7|M8|M20) echo special-conditions-check; return ;;
+      M6|M7|M8|M18|M20) echo special-conditions-check; return ;;
       M13|M14|M15|M16) echo preset-check; return ;;
       M17|M21) echo sexless-animals-check; return ;;
       M10|M11|M12|M19) echo "hediff-groups-check closed-sets-check"; return ;;
