@@ -303,7 +303,7 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек, строка режима перелёта,<br/>ползунки весов измерений сигнала забоя, кнопка «Сброс настроек мода»"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек, строка режима перелёта,<br/>ползунки весов измерений сигнала забоя с чекбоксом включения в каждом ряду, кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
