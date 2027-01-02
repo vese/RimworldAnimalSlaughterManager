@@ -94,6 +94,7 @@ string ShowCondition(SpecialListCondition? condition) => condition switch
     TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
     TrainingGeneralCondition level => $"trainingLevel:{level.type}",
     UnconditionalCondition => "unconditional",
+    AgeThresholdCondition age => $"age:{(age.atLeast ? "atLeast" : "under")}:{age.years}",
     _ => condition.GetType().Name,
 };
 
@@ -611,6 +612,153 @@ OpenAddMenu(tabType.GetField("protectList", hidden)!.GetValue(secondTab)!);
 OpenAddMenu(tabType.GetField("forceCullList", hidden)!.GetValue(secondTab)!);
 Check("a source without content is asked for no entries", string.Join(",", missing.Asked), "");
 Check("and its notice is on the tab, once", NoticesOf(secondTab), "Missing");
+
+Console.WriteLine("«Условие по порогу возраста» — the age threshold condition (ASM-0145)");
+const string AgeConditionRule = "Условие по порогу возраста";
+// An animal by its age in years — in ticks, the game's own ticks per year — and by its life stage.
+Pawn Aged(float years, bool adult = true, long ticks = 0)
+{
+    var pawn = PawnOf(Gender.Female, adult);
+    pawn.ageTracker.AgeBiologicalTicks = (long)(years * 3600000L) + ticks; // the game's ticks per year, as the stub gives them
+
+    return pawn;
+}
+
+var ageCondition = new AgeThresholdCondition();
+Check($"{AgeConditionRule}: a new condition is «not less than 1 year»; it has a variant and goes to both lists", $"{ageCondition.atLeast} {ageCondition.years} {ageCondition.Label} | {ageCondition.HasVariant} {ageCondition.IsProtectOnly}", "True 1 ASM.CondAgeAtLeast[1] | True False");
+ageCondition.ChangeVariant();
+Check($"{AgeConditionRule}: a click on the label switches the direction and keeps the threshold", $"{ageCondition.atLeast} {ageCondition.years} {ageCondition.Label}", "False 1 ASM.CondAgeUnder[1]");
+ageCondition.ChangeVariant();
+var exactlyTwo = Aged(2f);
+var tickUnderTwo = Aged(2f, ticks: -1);
+var tickOverTwo = Aged(2f, ticks: 1);
+var halfYear = Aged(0.5f);
+var twentyTwo = Aged(22f);
+var notLessTwo = new AgeThresholdCondition { years = 2 };
+Check($"{AgeConditionRule}: «not less than 2 years» takes the animal of exactly two years and the older ones, and only them", $"{notLessTwo.Matches(exactlyTwo)} {notLessTwo.Matches(tickOverTwo)} {notLessTwo.Matches(tickUnderTwo)} {notLessTwo.Matches(halfYear)} {notLessTwo.Matches(twentyTwo)} {notLessTwo.Matches(null)}", "True True False False True False");
+var underTwo = new AgeThresholdCondition { years = 2, atLeast = false };
+Check($"{AgeConditionRule}: «under 2 years» takes the younger ones alone — an age exactly at the threshold is «not less than»", $"{underTwo.Matches(exactlyTwo)} {underTwo.Matches(tickOverTwo)} {underTwo.Matches(tickUnderTwo)} {underTwo.Matches(halfYear)} {underTwo.Matches(null)}", "False False True True False");
+Check($"{AgeConditionRule}: all three age groups and both sexes are the condition's; no notice of a kind, and the condition is for every kind", $"{string.Join(",", ageCondition.AgeScopes)} {string.Join(",", ageCondition.GenderScopes)} | {ageCondition.GetKindWarning(cow) is null} {ageCondition.WorksForKind(cow)} {ageCondition.WorksForKind(lumen)} {ageCondition.WorksForKind(null)}", "Both,Adult,Young Any,Male,Female | True True True True");
+Check($"{AgeConditionRule}: the field takes whole years within 1–5000, and the label names the number",
+    ageCondition.ApplyThresholdText("3") && ageCondition.years == 3 && ageCondition.Label == ASMKeys.CondAgeAtLeast + "[3]" && ageCondition.ApplyThresholdText("5000") && ageCondition.years == 5000 && ageCondition.ApplyThresholdText("25") && ageCondition.years == 25, true);
+Check($"{AgeConditionRule}: a number beyond the bounds is the nearest bound at once — «99999» gives 5000; «0» and an emptied field give 1",
+    ageCondition.ApplyThresholdText("99999") && ageCondition.years == 5000 && ageCondition.ApplyThresholdText("0") && ageCondition.years == 1 && ageCondition.ApplyThresholdText("25") && ageCondition.ApplyThresholdText("") && ageCondition.years == 1, true);
+Check($"{AgeConditionRule}: the zeros in front count for nothing — «05» is 5; the current value is no change",
+    ageCondition.ApplyThresholdText("05") && ageCondition.years == 5 && !ageCondition.ApplyThresholdText("5") && ageCondition.years == 5, true);
+Check($"{AgeConditionRule}: a sign, a fraction, a space and a letter are not taken — the threshold stays",
+    !ageCondition.ApplyThresholdText("-1") && !ageCondition.ApplyThresholdText("1,5") && !ageCondition.ApplyThresholdText("1.5") && !ageCondition.ApplyThresholdText("a") && !ageCondition.ApplyThresholdText(" 5") && ageCondition.years == 5, true);
+int ChangesRaisedByAge(string text)
+{
+    var version = SettingsChangeTracker.Version;
+    ageCondition.ApplyThresholdText(text);
+
+    return SettingsChangeTracker.Version - version;
+}
+Check($"{AgeConditionRule}: the field raises the change of the settings when it takes a new number, and only then — an emptied field and a number beyond the field raise one; the same value, a sign and a letter raise none",
+    ChangesRaisedByAge("4") == 1 && ageCondition.years == 4 && ChangesRaisedByAge("4") == 0 && ChangesRaisedByAge("") == 1 && ageCondition.years == 1 && ChangesRaisedByAge("") == 0
+    && ChangesRaisedByAge("99999") == 1 && ChangesRaisedByAge("99999") == 0 && ChangesRaisedByAge("x") == 0 && ChangesRaisedByAge("-1") == 0, true);
+var ageVersion = SettingsChangeTracker.Version;
+ageCondition.ChangeVariant();
+Check($"{AgeConditionRule}: a click on the label raises the change of the settings too", SettingsChangeTracker.Version - ageVersion, 1);
+Check($"{AgeConditionRule}: a copy keeps the direction and the threshold and is another condition", ageCondition.Clone() is AgeThresholdCondition { atLeast: false, years: 5000 } copy && !ReferenceEquals(copy, ageCondition), true);
+Check($"{AgeConditionRule}: the preset model and back is the same condition", $"{((AgeThresholdConditionPreset)ageCondition.ToPreset()).AtLeast} {((AgeThresholdConditionPreset)ageCondition.ToPreset()).Years} | {ShowCondition(ageCondition.ToPreset().ToCondition())}", "False 5000 | age:under:5000");
+Check($"{AgeConditionRule}: a threshold beyond the field comes to the nearest bound when the condition is built from a preset",
+    $"{new AgeThresholdCondition(new AgeThresholdConditionPreset { Years = 0 }).years} {new AgeThresholdCondition(new AgeThresholdConditionPreset { Years = 5001, AtLeast = false }).years} {new AgeThresholdCondition(new AgeThresholdConditionPreset { Years = 5001 }).atLeast} | {AgeThresholdCondition.NormalizeThreshold(0)} {AgeThresholdCondition.NormalizeThreshold(5001)} {AgeThresholdCondition.NormalizeThreshold(300)}", "1 5000 True | 1 5000 300");
+Check($"{AgeConditionRule}: the rule hands the row the width of the condition's field", $"{ageCondition.GetRowFieldWidth()} {new ConditionProtectRule { condition = ageCondition }.GetRowFieldWidth()} {new ConditionCullRule { condition = ageCondition }.GetRowFieldWidth()}", "72 72 72");
+// A save with a threshold beyond the field: both fields are read back; the condition's own post-load pass — the one the game gives
+// every object read through Scribe_Deep, in either order with the list's own — brings the threshold to the nearest bound.
+var agedSave = new SpecialRulesSettings();
+agedSave.forceCullRules.Add([new ConditionCullRule { condition = new AgeThresholdCondition { years = 7 } }]);
+agedSave.protectRules.Add([new ConditionProtectRule { condition = new AgeThresholdCondition { atLeast = false, years = 0 }, keepCount = 2 }]);
+var agedXml = Save(agedSave);
+string agedSteps = "-";
+// The passes the game gives every object read through Scribe_Deep — to the conditions and to the settings, the conditions first here:
+// on the stand-in the lists' rules are reached after the list's own pass, so the conditions' pass is given through the deep objects
+// the reading made (SpecialRulesSet keeps them until the pass of the list).
+SpecialRulesSettings AgedPasses(string xml)
+{
+    var document = new XmlDocument();
+    document.LoadXml("<save>" + xml + "</save>");
+    var settings = new SpecialRulesSettings();
+    ScribeTree.Load(document.DocumentElement!, settings.ExposeData);
+    var afterLoad = $"{settings.protectRules.rules.Count}/{settings.forceCullRules.rules.Count}";
+    ScribeTree.PostLoadInit(settings.ExposeData);
+    var afterPass = $"{settings.protectRules.rules.Count}/{settings.forceCullRules.rules.Count}";
+    var conditions = settings.protectRules.rules.Cast<ISpecialRule>().Concat(settings.forceCullRules.rules).OfType<ConditionSpecialRule>().Select(rule => rule.condition).OfType<AgeThresholdCondition>().ToList();
+    var beforeConditions = string.Join(",", conditions.Select(condition => condition.years));
+
+    foreach (var condition in conditions)
+    {
+        ScribeTree.PostLoadInit(condition.ExposeData);
+    }
+
+    agedSteps = $"after load {afterLoad}, after the list's pass {afterPass}, conditions {conditions.Count} years {beforeConditions}";
+
+    return settings;
+}
+Check($"{AgeConditionRule}: a save round: both fields are written and read back; a threshold beyond the field is as read before the condition's own post-load pass and comes to the nearest bound in it",
+    $"{agedXml.Contains("years")} {agedXml.Contains("atLeast")} | {ShowSettings(Load(agedXml["<save>".Length..^"</save>".Length]))} | {ShowSettings(AgedPasses(agedXml["<save>".Length..^"</save>".Length]))} | {agedSteps}",
+    "True True | protect[age:under:0 keep=2 Both/Any] || cull[age:atLeast:7 Both/Any] | protect[age:under:1 keep=2 Both/Any] || cull[age:atLeast:7 Both/Any] | after load 1/1, after the list's pass 1/1, conditions 2 years 0,7");
+// «Правило защиты», «Правило обязательного забоя»: the herd in the order the kind gave it — the animals by their age, the young ones by their life stage.
+var youngHalf = Aged(0.5f, adult: false);
+var youngThree = Aged(3f, adult: false);
+var ageHerd = new List<Pawn> { halfYear, exactlyTwo, tickUnderTwo, twentyTwo, youngHalf, youngThree };
+string AgeWhere(IEnumerable<Pawn> kept) => string.Join(", ", kept.Select(pawn => ageHerd.IndexOf(pawn)));
+var ageProtect = new ConditionProtectRule { condition = new AgeThresholdCondition { years = 2 }, keepCount = 1 };
+Check($"{AgeConditionRule}: a protection rule keeps the first N of the herd that are not less than the threshold, in the order given", AgeWhere(ageProtect.SelectProtected(ageHerd)), "1");
+ageProtect.keepCount = 2;
+Check($"{AgeConditionRule}: …the first two of them — the animal of two years and the one of 22", AgeWhere(ageProtect.SelectProtected(ageHerd)), "1, 3");
+ageProtect.keepCount = 5;
+Check($"{AgeConditionRule}: …fewer fit than N — all that fit, the young one of three years among them", AgeWhere(ageProtect.SelectProtected(ageHerd)), "1, 3, 5");
+ageProtect.condition = new AgeThresholdCondition { years = 2, atLeast = false };
+Check($"{AgeConditionRule}: «under 2 years» — the younger ones: a half-year-old, the one a tick under two years, the young half-year-old", AgeWhere(ageProtect.SelectProtected(ageHerd)), "0, 2, 4");
+ageProtect.ageScope = AgeScope.Young;
+Check($"{AgeConditionRule}: the rule's age narrows the condition — «young» leaves the young alone", AgeWhere(ageProtect.SelectProtected(ageHerd)), "4");
+ageProtect.genderScope = GenderScope.Male;
+Check($"{AgeConditionRule}: the rule's sex narrows it too — the females' herd leaves no one", AgeWhere(ageProtect.SelectProtected(ageHerd)), "");
+ageProtect.genderScope = GenderScope.Female;
+ageProtect.keepCount = 0;
+Check($"{AgeConditionRule}: «Оставлять» 0 — none", ageProtect.SelectProtected(ageHerd).Count, 0);
+var ageCull = new ConditionCullRule { condition = new AgeThresholdCondition { years = 2 } };
+Check($"{AgeConditionRule}: a force-cull rule is met by the animals not less than the threshold — the one of exactly two years among them", $"{ageCull.Matches(halfYear)} {ageCull.Matches(tickUnderTwo)} {ageCull.Matches(exactlyTwo)} {ageCull.Matches(twentyTwo)} {ageCull.Matches(null)}", "False False True True False");
+ageCull.ageScope = AgeScope.Young;
+Check($"{AgeConditionRule}: the force-cull rule's age narrows it the same", $"{ageCull.Matches(twentyTwo)} {ageCull.Matches(youngThree)}", "False True");
+// The menus: the add menu of both lists and the replace menu of a rule's row offer the entry, for a kind with sexes, a kind without one and no kind.
+string AgeEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+
+    return string.Join(", ", options.Where(option => option.Label == ASMKeys.CondGeneralAgeThreshold).Select(option => $"{option.GetType().Name}: {option.Label}"));
+}
+Check($"{AgeConditionRule}: the entry «Порог возраста» is in the add menu of the protection list and of the force-cull list — for a kind with sexes, a kind without one and no kind at all",
+    $"{AgeEntry(cow, SpecialListKind.Protect)} | {AgeEntry(cow, SpecialListKind.ForceCull)} | {AgeEntry(lumen, SpecialListKind.Protect)} | {AgeEntry(lumen, SpecialListKind.ForceCull)} | {AgeEntry(null, SpecialListKind.ForceCull)}",
+    "FloatMenuOption: ASM.CondGeneralAgeThreshold | FloatMenuOption: ASM.CondGeneralAgeThreshold | FloatMenuOption: ASM.CondGeneralAgeThreshold | FloatMenuOption: ASM.CondGeneralAgeThreshold | FloatMenuOption: ASM.CondGeneralAgeThreshold");
+var ageOptions = new List<FloatMenuOption>();
+var addedAge = new List<ISpecialRule>();
+new ConditionSpecialRulesSource().AddRuleOptions(ageOptions, SpecialListKind.ForceCull, cow, addedAge.AddRange);
+ageOptions.Single(option => option.Label == ASMKeys.CondGeneralAgeThreshold).action!.Invoke();
+Check($"{AgeConditionRule}: the entry adds the rule of its list — «Любой», «Любой», «not less than 1 year»", string.Join(", ", addedAge.Select(ShowRule)), "cull[age:atLeast:1 Both/Any]");
+addedAge.Clear();
+Check($"{AgeConditionRule}: the replace menu of a protection rule's row offers it", OpenReplaceMenu(new ConditionProtectRule { condition = new BondCondition() }, cow, []).Contains(ASMKeys.CondGeneralAgeThreshold), true);
+OpenReplaceMenu(new ConditionProtectRule { condition = new BondCondition(), keepCount = 4, ageScope = AgeScope.Adult }, cow, addedAge);
+((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == ASMKeys.CondGeneralAgeThreshold).action!.Invoke();
+Check($"{AgeConditionRule}: a chosen entry takes a copy of the rule — its count and its age — and the scope stays what it was", string.Join(", ", addedAge.Select(ShowRule)), "protect[age:atLeast:1 keep=4 Adult/Any]");
+Find.WindowStack.Windows.Clear();
+// The V2 file form of both lists, and back.
+var ageCullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+ageCullSet.Add([new ConditionCullRule { condition = new AgeThresholdCondition { atLeast = false, years = 3 } }]);
+var ageCullFile = converter.ToFile(ageCullSet.ToPreset(), PresetScope.SpecialList);
+Console.WriteLine("  " + Tidy(ageCullFile.Content));
+Check($"{AgeConditionRule}: the file form nests the condition under its own type name AgeThresholdCondition, with its direction and its years", Tidy(ageCullFile.Content), "<SpecialList><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\" AgeScope=\"Both\" GenderScope=\"Any\"><Condition xsi:type=\"AgeThresholdCondition\"><AtLeast>false</AtLeast><Years>3</Years></Condition></Rule></Rules></SpecialList>");
+var ageProtectSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+ageProtectSet.Add([new ConditionProtectRule { condition = new AgeThresholdCondition { years = 4 }, keepCount = 2 }]);
+var ageProtectFile = converter.ToFile(ageProtectSet.ToPreset(), PresetScope.SpecialList);
+Console.WriteLine("  " + Tidy(ageProtectFile.Content));
+Check($"{AgeConditionRule}: …and in a protection rule, with its count", Tidy(ageProtectFile.Content), "<SpecialList><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"2\" AgeScope=\"Both\" GenderScope=\"Any\"><Condition xsi:type=\"AgeThresholdCondition\"><AtLeast>true</AtLeast><Years>4</Years></Condition></Rule></Rules></SpecialList>");
+var ageRead = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{AgeConditionRule}: the file reads back as the rules that were saved", $"{ageRead.FromPreset(converter.ToModel(ageCullFile)!)} | {string.Join(", ", ageRead.rules.Select(ShowRule))}", "True | cull[age:under:3 Both/Any]");
+CheckNoErrors($"{AgeConditionRule}: without an error in the log");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;

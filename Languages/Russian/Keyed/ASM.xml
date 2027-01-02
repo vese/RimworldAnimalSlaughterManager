@@ -120,6 +120,9 @@
   <ASM.CondPresetTitle>Пресеты приоритетов: {0}</ASM.CondPresetTitle>
   <ASM.CondPresetCrossBucket>Сохранено из корзины: {0}</ASM.CondPresetCrossBucket>
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
+  <ASM.CondAgeAtLeast>Возраст не меньше {0} г.</ASM.CondAgeAtLeast>
+  <ASM.CondAgeUnder>Возраст меньше {0} г.</ASM.CondAgeUnder>
+  <ASM.AgeThresholdTip>Порог в годах</ASM.AgeThresholdTip>
   <ASM.Condition>Условие</ASM.Condition>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
   <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
@@ -179,6 +182,7 @@
   <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
   <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondGeneralUnconditional>Без условия</ASM.CondGeneralUnconditional>
+  <ASM.CondGeneralAgeThreshold>Порог возраста</ASM.CondGeneralAgeThreshold>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода. При перелёте гравикорабля настройки может везти и сам корабль — это режим в настройках мода.</ASM.GeneralTabHelp>

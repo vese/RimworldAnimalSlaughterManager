@@ -51,6 +51,7 @@ public static class ASMKeys
     public const string CondGeneralAnyLastingInjury = "ASM.CondGeneralAnyLastingInjury";
     public const string CondGeneralAnyImplant = "ASM.CondGeneralAnyImplant";
     public const string CondGeneralAnyTrait = "ASM.CondGeneralAnyTrait";
+    public const string CondGeneralAgeThreshold = "ASM.CondGeneralAgeThreshold";
     public const string CondBondHas = "ASM.CondBondHas";
     public const string CondBondMissing = "ASM.CondBondMissing";
     public const string CondDiseaseAnyHas = "ASM.CondDiseaseAnyHas";
@@ -105,6 +106,9 @@ public static class ASMKeys
     public const string ValidationSetsCloses = "ASM.ValidationSetsCloses";
     public const string ValidationSetsClosesNone = "ASM.ValidationSetsClosesNone";
     public const string CondToggleTip = "ASM.CondToggleTip";
+    public const string CondAgeAtLeast = "ASM.CondAgeAtLeast";
+    public const string CondAgeUnder = "ASM.CondAgeUnder";
+    public const string AgeThresholdTip = "ASM.AgeThresholdTip";
     public const string CondTraitHas = "ASM.CondTraitHas";
     public const string CondTraitMissing = "ASM.CondTraitMissing";
     public const string CondTrainingFull = "ASM.CondTrainingFull";

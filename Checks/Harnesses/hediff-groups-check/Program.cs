@@ -100,6 +100,7 @@ string ShowCondition(SpecialListCondition condition) => condition switch
 {
     HediffCondition hediff => $"hediff:{(hediff.has ? "has" : "no")}:{hediff.hediff?.defName}",
     HediffAnyCondition any => $"any:{(any.has ? "has" : "no")}:{any.kind}",
+    AgeThresholdCondition age => $"age:{(age.atLeast ? "atLeast" : "under")}:{age.years}",
     _ => condition.GetType().Name
 };
 string ShowSpecial(ISpecialRule rule) => rule switch
@@ -209,12 +210,13 @@ const string AnyInjuryName = "ASM.CondGeneralAnyInjury";
 const string AnyLastingInjuryName = "ASM.CondGeneralAnyLastingInjury";
 const string AnyImplantName = "ASM.CondGeneralAnyImplant";
 const string AnyTraitName = "ASM.CondGeneralAnyTrait";
+const string AgeThresholdName = "ASM.CondGeneralAgeThreshold";
 
 string HediffOptions = string.Join(", ", ASMKeys.CondAddDisease, AnyDiseaseName, ASMKeys.CondAddInjury,
     AnyInjuryName, AnyLastingInjuryName, ASMKeys.CondAddImplant,
     AnyImplantName, ASMKeys.CondAddEffect);
 string OthersBefore = $"{PregnancyName}, {BondName}, ";
-string OthersAfter = $", {ASMKeys.CondAddTraining}, {ASMKeys.CondTrainingLevel}, {ASMKeys.CondAddTrait}, {AnyTraitName}";
+string OthersAfter = $", {ASMKeys.CondAddTraining}, {ASMKeys.CondTrainingLevel}, {AgeThresholdName}, {ASMKeys.CondAddTrait}, {AnyTraitName}";
 
 Console.WriteLine("the add menu");
 var menu = OpenMenu(false);
@@ -266,6 +268,47 @@ foreach (var (rule, hasKey, missingKey, nameKey) in general)
             ? $"no option named «{nameKey}»; named by the rule's variants: {(byVariants.Length == 0 ? "none" : string.Join("; ", byVariants))}"
             : $"{option.Label} | fault: {NameFault(option.Label, hasKey, missingKey)} | {GetNamesByVariants(menu, nameKey)}",
         $"{nameKey} | fault: none | {hasKey} / {missingKey}");
+}
+
+Console.WriteLine("«Пункт «Порог возраста» меню добавления» (ASM-0145): the age threshold's option in every list of a kind with sexes and of a kind without one — one option, by the common name; it adds the «not less than» rule with the threshold of a new rule, one year, and one click on the row's label makes it «under», the threshold staying. The threshold itself — rank-log-check.");
+string AgeThresholdOption(bool male, bool adult)
+{
+    var options = OpenMenu(male, adult);
+    var named = options.Count(option => option.Label == AgeThresholdName);
+    Click(options, AgeThresholdName);
+    var added = (AgeThresholdPriorityRule)list.Get(male, adult).Single();
+    var asAdded = $"{added.atLeast} {added.years} {added.Label}";
+    list.ChangeVariant(RuleBuckets.GetBucket(male, adult), 0);
+    var clicked = (AgeThresholdPriorityRule)list.Get(male, adult).Single();
+    var asClicked = $"{clicked.atLeast} {clicked.years} {clicked.Label}";
+    list.Clear(male, adult);
+
+    return $"{named} | {asAdded} | {asAdded} / {asClicked}";
+}
+
+foreach (var (male, adult, bucket) in new[] { (true, true, "adult males"), (false, true, "adult females"), (true, false, "young males"), (false, false, "young females") })
+{
+    Check($"the age threshold in the {bucket} list: one option by its common name, it adds «not less than 1 year», one click makes it «under»",
+        AgeThresholdOption(male, adult), "1 | True 1 ASM.CondAgeAtLeast[1] | True 1 ASM.CondAgeAtLeast[1] / False 1 ASM.CondAgeUnder[1]");
+}
+
+// The two lists of a kind without a sex get the option too: their menu is opened by the bucket itself.
+string AgeThresholdOptionOf(RuleBucket bucket)
+{
+    Find.WindowStack.Windows.Clear();
+    list.OpenAddRuleMenu(bucket, animalDef);
+    var options = Menu();
+    var named = options.Count(option => option.Label == AgeThresholdName);
+    Click(options, AgeThresholdName);
+    var added = (AgeThresholdPriorityRule)list.Get(bucket).Single();
+    list.Clear(bucket);
+
+    return $"{named} | {added.atLeast} {added.years}";
+}
+
+foreach (var bucket in new[] { RuleBucket.AdultSexless, RuleBucket.YoungSexless })
+{
+    Check($"the age threshold in the {bucket} list of a kind without a sex: one option, it adds «not less than 1 year»", AgeThresholdOptionOf(bucket), "1 | True 1");
 }
 
 Check("«training level»: the option is named by its common name, not by the one level it adds — the rule it adds is «untrained»",
@@ -528,6 +571,28 @@ Check("bond: the same rule twice — each names the other, and no redundant mess
     Problems(new BondPriorityRule(), new BondPriorityRule()),
     $"1:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 2)}] | 2:ASM.ValidationDuplicate[{Ref(new BondPriorityRule(), 1)}]");
 Check("bond: «not bonded» and «bonded» — the last closes the list", Problems(new BondPriorityRule { has = false }, new BondPriorityRule()), "1:- | 2:ASM.ValidationExhausts");
+Console.WriteLine("the age threshold group — «Спека 12» of the spec: «Дубликат по порогу возраста», «Избыточность по порогу возраста», «Исчерпание порога возраста» (ASM-0145)");
+// The age axis: two half-lines, «under N» and «not less than N», an age exactly at N being «not less than». The first line of a
+// message alone; the sets lines — closed-sets-check.
+AgeThresholdPriorityRule Age(bool atLeast, int years) => new() { atLeast = atLeast, years = years };
+Check("age threshold: the same rule twice — each names the other, and no message of redundancy",
+    Problems(Age(true, 2), Age(true, 2)), $"1:ASM.ValidationDuplicate[{Ref(Age(true, 2), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Age(true, 2), 1)}]");
+Check("age threshold: the other side or another threshold is no duplicate — no duplicate message; the wider «not less than 2» makes «not less than 3» redundant",
+    $"{Problems(Age(true, 2), Age(false, 1))} / {Problems(Age(true, 2), Age(true, 3))}", $"1:- | 2:- / 1:- | 2:ASM.ValidationRedundant[{Ref(Age(true, 2), 1)}]");
+Check("age threshold: «not less than 2» above «not less than 3» — the lower is redundant, the upper is named", Problems(Age(true, 2), Age(true, 3)), $"1:- | 2:ASM.ValidationRedundant[{Ref(Age(true, 2), 1)}]");
+Check("age threshold: «under 3» above «under 2» — the same", Problems(Age(false, 3), Age(false, 2)), $"1:- | 2:ASM.ValidationRedundant[{Ref(Age(false, 3), 1)}]");
+Check("age threshold: «not less than 3» above «not less than 2» — the lower takes the animals of two and three years itself: nothing", Problems(Age(true, 3), Age(true, 2)), "1:- | 2:-");
+Check("age threshold: «under 2» above «under 3» — nothing either", Problems(Age(false, 2), Age(false, 3)), "1:- | 2:-");
+Check("age threshold: «under 3» and «not less than 3» — the second closes the list: an age exactly at 3 is «not less than»", Problems(Age(false, 3), Age(true, 3)), "1:- | 2:ASM.ValidationExhausts");
+Check("age threshold: «not less than 3» and «under 3» — the other way round", Problems(Age(true, 3), Age(false, 3)), "1:- | 2:ASM.ValidationExhausts");
+Check("age threshold: «under 3» and «not less than 4» — the ages from 3 to 4 stay open: no closure", Problems(Age(false, 3), Age(true, 4)), "1:- | 2:-");
+Check("age threshold: «under 2» and «not less than 3» — no closure either", Problems(Age(false, 2), Age(true, 3)), "1:- | 2:-");
+Check("age threshold: a rule of another group between them changes nothing — the closure stays", Problems(Age(false, 3), new BondPriorityRule(), Age(true, 2)), "1:- | 2:- | 3:ASM.ValidationExhausts");
+Check("age threshold: a rule of another group between them — no closure stays no closure", Problems(Age(true, 4), new BondPriorityRule(), Age(false, 3)), "1:- | 2:- | 3:-");
+Check("age threshold: «under 3», «not less than 2», «not less than 1» — the third lies inside the closed list: redundant, both closers named", Problems(Age(false, 3), Age(true, 2), Age(true, 1)), $"1:- | 2:ASM.ValidationExhausts | 3:ASM.ValidationRedundant[{Ref(Age(false, 3), 1)}, {Ref(Age(true, 2), 2)}]");
+Check("age threshold: «not less than 2», «not less than 3», «not less than 4» — the third is redundant and names the nearest holder alone", Problems(Age(true, 2), Age(true, 3), Age(true, 4)), $"1:- | 2:ASM.ValidationRedundant[{Ref(Age(true, 2), 1)}] | 3:ASM.ValidationRedundant[{Ref(Age(true, 2), 1)}]");
+Check("age threshold: a twin among the closers — the first of the pair closes the list and is told of as a twin too; the second gets the duplicate message alone, no message of redundancy", Problems(Age(false, 3), Age(true, 3), Age(true, 3)), $"1:- | 2:ASM.ValidationDuplicate[{Ref(Age(true, 3), 3)}],ASM.ValidationExhausts | 3:ASM.ValidationDuplicate[{Ref(Age(true, 3), 2)}]");
+Check("age threshold: a twin of the redundant — the duplicate message alone, no message of redundancy", Problems(Age(true, 2), Age(true, 2), Age(true, 3)), $"1:ASM.ValidationDuplicate[{Ref(Age(true, 2), 2)}] | 2:ASM.ValidationDuplicate[{Ref(Age(true, 2), 1)}] | 3:ASM.ValidationRedundant[{Ref(Age(true, 2), 1)}]");
 Check("training: «trained, partially or fully» above «trained partially» — the lower is redundant, the upper is named",
     Problems(new TrainingGeneralPriorityRule(), new TrainingGeneralPriorityRule { type = TrainingGeneralType.Partial }),
     $"1:- | 2:ASM.ValidationRedundant[{Ref(new TrainingGeneralPriorityRule(), 1)}]");
@@ -647,7 +712,7 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
     Check($"the {name} list's menu holds every condition source's options, the condition without a trait first on protection, the hediff ones after the diseases", Labels(options),
         (specialList == SpecialListKind.Protect ? ASMKeys.CondGeneralUnconditional + ", " : "") + OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
-        + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
+        + ", " + AgeThresholdName + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
 
     Click(options, AnyInjuryName);
     Check($"«injured» brings one {name} rule by the condition", string.Join(", ", added.SelectMany(rules => rules).Select(ShowSpecial)),
@@ -707,6 +772,20 @@ Check("«training level»: the option is named by its common name, not by the on
 Check("the options of the concrete conditions keep their names", string.Join(", ", namedOptions.Where(option => option.Label.ToString().StartsWith("ASM.CondAdd")).Select(option => option.Label)),
     "ASM.CondAddDisease, ASM.CondAddInjury, ASM.CondAddImplant, ASM.CondAddEffect, ASM.CondAddTraining, ASM.CondAddTrait");
 Check("the conditions' options are named as the rules' are", Labels(namedOptions), Labels(menu) + compositeEntry);
+
+// «Условие по порогу возраста» (ASM-0145), the menus of both special lists: one entry by the common name, it adds the «not less than» condition with the threshold of a new condition.
+foreach (var specialList in Enum.GetValues<SpecialListKind>())
+{
+    var ageOptions = new List<FloatMenuOption>();
+    var ageAdded = new List<IEnumerable<ISpecialRule>>();
+    source.AddRuleOptions(ageOptions, specialList, animalDef, ageAdded.Add);
+    var ageNamed = ageOptions.Count(option => option.Label == AgeThresholdName);
+    Click(ageOptions, AgeThresholdName);
+    var ageCondition = ageAdded.SelectMany(rules => rules).Cast<ConditionSpecialRule>().Single().condition!;
+    Check($"the age threshold in the {(specialList == SpecialListKind.Protect ? "protection" : "force-cull")} list's menu: one entry by the common name, it adds «not less than 1 year»",
+        $"{ageNamed} | {ageCondition.GetType().Name} {ageCondition.Label} | {string.Join(", ", ageAdded.SelectMany(rules => rules).Select(ShowSpecial))}",
+        $"1 | AgeThresholdCondition ASM.CondAgeAtLeast[1] | {(specialList == SpecialListKind.Protect ? "protect[age:atLeast:1 keep=1 Both/Any]" : "cull[age:atLeast:1 Both/Any]")}");
+}
 
 var specialOptions = new List<FloatMenuOption>();
 source.AddRuleOptions(specialOptions, SpecialListKind.ForceCull, animalDef, _ => { });
