@@ -37,5 +37,17 @@ namespace Verse
 
             return text;
         }
+
+        // Vanilla's percent of a share: 1f → "100%", 3.7f → "370%", 0.05f → "5%" — Verse.GenText.ToStringPercent(float) of
+        // the decompiled game (checked against 1.7) with its ToStringDecimalIfSmall: under one — two decimals, under ten —
+        // one, above — a whole number. The percent style with the invariant culture, as the trait's tip above.
+        public static string ToStringPercent(this float f)
+        {
+            float percent = f * 100f;
+
+            return (Math.Abs(percent) < 1f ? Math.Round(percent, 2).ToString("0.##", CultureInfo.InvariantCulture)
+                : Math.Abs(percent) < 10f ? Math.Round(percent, 1).ToString("0.#", CultureInfo.InvariantCulture)
+                : ((int)Math.Round(percent)).ToString(CultureInfo.InvariantCulture)) + "%";
+        }
     }
 }

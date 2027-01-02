@@ -54,7 +54,15 @@ namespace Verse
         /// <summary>The labels of the buttons of the frame (ButtonText), in the order of the frame.</summary>
         public static List<string> Buttons { get; } = new();
 
-        /// <summary>Everything the frame drew, in its order: a box as "box &lt;label&gt;", a button as "button &lt;label&gt;".</summary>
+        /// <summary>The sliders of the frame (SliderLabeled), in its order: the label of the row, the value drawn and the bounds of the slider.</summary>
+        public static List<(string Label, float Value, float Min, float Max)> Sliders { get; } = new();
+
+        /// <summary>The values the next SliderLabeled calls with these labels return: one value each, then it is gone — as the
+        /// clicks of the boxes (Clicks). A label carries the value it was drawn with, so a queued value is keyed by the label
+        /// of the frame before the change.</summary>
+        public static Dictionary<string, float> SliderValues { get; } = new();
+
+        /// <summary>Everything the frame drew, in its order: a box as "box &lt;label&gt;", a button as "button &lt;label&gt;", a slider as "slider &lt;label&gt;".</summary>
         public static List<string> Drawn { get; } = new();
 
         public override void Begin(Rect rect)
@@ -63,6 +71,7 @@ namespace Verse
             Boxes.Clear();
             Tips.Clear();
             Buttons.Clear();
+            Sliders.Clear();
             Drawn.Clear();
         }
 
@@ -76,6 +85,18 @@ namespace Verse
             {
                 checkOn = !checkOn;
             }
+        }
+
+        // Vanilla's signature (checked against 1.7; the 1.6 build takes it the same): the label takes labelPct of the row
+        // with the tooltip on it, the slider takes the rest. A value queued on the label (SliderValues) is returned on the
+        // frame of the "drag", as the game's widget does; the slider does not round — the mod snaps the value itself.
+        public float SliderLabeled(string label, float val, float min, float max, float labelPct = 0.5f, string? tooltip = null)
+        {
+            Sliders.Add((label, val, min, max));
+            Tips.Add((label, tooltip));
+            Drawn.Add($"slider {label}");
+
+            return SliderValues.Remove(label, out float queued) ? queued : val;
         }
 
         // Vanilla's signature, the same in 1.6 and in 1.7. A click queued on the label (Clicks) presses the button:

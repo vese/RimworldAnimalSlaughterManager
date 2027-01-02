@@ -65,6 +65,31 @@ public class ASMMod : Mod
         TooltipHandler.TipRegion(gravshipRow, gravshipDesc);
         Dropdown.DrawEnum(gravshipRow.x + gravshipLabelWidth, gravshipRow.y, gravshipRow.width - gravshipLabelWidth, Settings.gravshipSettingsMode, GravshipSettingsLabel, SetGravshipSettingsMode);
 
+        // The weights of the measurements of the slaughter signal (Specs/slaughter-list.md, «Веса измерений в настройках
+        // мода»): a slider per measured measurement, in their order — those the registered sources bring, the diseases of
+        // the core last — with the current value in its label and the tooltip on the label; the label and the tooltip are
+        // the measurement's own, brought with it. The row of a measurement is drawn only while it is measured: a source
+        // of it is registered; the diseases are measured by the core itself and their row is always there. The list is
+        // cached: a change of a weight marks the lists of the current game's maps for a rebuild (SettingsChangeTracker),
+        // once per frame.
+        bool weightChanged = false;
+
+        foreach (var measurement in SlaughterSignalWeightsHelper.GetMeasured())
+        {
+            int? kept = Settings.GetSignalWeight(measurement);
+            int set = DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement, kept ?? SlaughterSignalWeightsHelper.Default);
+
+            if (set != (kept ?? SlaughterSignalWeightsHelper.Default))
+            {
+                weightChanged = true;
+            }
+        }
+
+        if (weightChanged)
+        {
+            SettingsChangeTracker.Raise();
+        }
+
         // The reset of the mod's settings is asked first, like the resets of a kind's settings; the game's own
         // settings window writes the file on closing.
         list.Gap();
@@ -74,6 +99,17 @@ public class ASMMod : Mod
         }
 
         list.End();
+    }
+
+    // One weight slider of the window (Listing_Standard.SliderLabeled: the label with its tooltip on the left part of
+    // the row, the slider on the right): the label carries the current weight in percent. The game's slider does not
+    // round, so the value comes back snapped to the step of the weights and cut to the range of the weights, and is
+    // kept under the measurement — its default is not kept.
+    private static int DrawWeightSlider(Listing_Standard list, string label, string tooltip, SlaughterMeasurement measurement, int weight)
+    {
+        int set = SlaughterSignalWeightsHelper.Snap(list.SliderLabeled($"{label}: {(weight / 100f).ToStringPercent()}", weight / 100f, SlaughterSignalWeightsHelper.Min / 100f, SlaughterSignalWeightsHelper.Max / 100f, tooltip: tooltip) * 100f, measurement);
+        Settings.SetSignalWeight(measurement, set);
+        return set;
     }
 
     public override string SettingsCategory() => "Animal Slaughter Manager";

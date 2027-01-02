@@ -21,7 +21,7 @@ P="$I/AgApi"
 S="$I/Slaughter"
 ATS="$W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem"
 CORE="$W/Source/AnimalSlaughterManager/Slaughter/SlaughterListBuilder.cs"
-FILES=("$S/GeneticTraitSlaughterSignals.cs" "$I/AnimalGeneticsRegistration.cs" "$P/AgApi.cs" "$CORE" "$ATS/Slaughter/TraitSlaughterSignals.cs" "$ATS/AnimalTraitsSystemRegistration.cs")
+FILES=("$S/GeneticTraitSlaughterSignals.cs" "$I/AnimalGeneticsRegistration.cs" "$P/AgApi.cs" "$CORE" "$W/Source/AnimalSlaughterManager/Slaughter/SlaughterSignalWeightsHelper.cs" "$ATS/Slaughter/TraitSlaughterSignals.cs" "$ATS/AnimalTraitsSystemRegistration.cs")
 caught=0
 survived=0
 
