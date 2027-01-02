@@ -65,6 +65,8 @@
   <ASM.CondUnconditionalTip>Met by every animal of the kind: the rule keeps the first N animals that fit the row's sex and age group, whatever their traits</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
+  <ASM.CondDragonGenomeHas>Dragon genome</ASM.CondDragonGenomeHas>
+  <ASM.CondDragonGenomeMissing>No dragon genome</ASM.CondDragonGenomeMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
@@ -173,6 +175,7 @@
   <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Pregnancy</ASM.CondGeneralPregnancy>
   <ASM.CondGeneralBond>Bond</ASM.CondGeneralBond>
+  <ASM.CondGeneralDragonGenome>Dragon genome</ASM.CondGeneralDragonGenome>
   <ASM.CondGeneralAnyDisease>Diseases</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Healing injuries</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Lasting injuries</ASM.CondGeneralAnyLastingInjury>
@@ -213,6 +216,7 @@
   <ASM.TrainingNotApplicableTip>Animals of this kind cannot be trained in this skill.</ASM.TrainingNotApplicableTip>
   <ASM.ImplantNotApplicableTip>Animals of this kind cannot be given this implant.</ASM.ImplantNotApplicableTip>
   <ASM.DiseaseNotApplicableTip>Animals of this kind never catch this disease.</ASM.DiseaseNotApplicableTip>
+  <ASM.DragonGenomeImpossibleTip>This kind has no dragon genome</ASM.DragonGenomeImpossibleTip>
   <ASM.TrainingSetNotApplicableTip>Animals of this kind cannot be trained in any skill.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Animals of this kind cannot be trained in any skill: the rule holds for every animal of this kind.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Add selected ({0})</ASM.AddSelected>

@@ -49,6 +49,7 @@ RuntimeHelpers.RunClassConstructor(typeof(PresetsRegistration).TypeHandle);
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionCullRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionProtectRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2DragonGenomeRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffRuleConverter());
@@ -88,6 +89,7 @@ string ShowCondition(SpecialListCondition? condition) => condition switch
     TraitGeneralCondition set => $"traitset:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
     DiseaseCondition disease => $"disease:{(disease.has ? "has" : "no")}:{disease.disease?.defName}",
     BondCondition bond => $"bond:{(bond.has ? "has" : "no")}",
+    DragonGenomeCondition dragon => $"dragon:{(dragon.has ? "has" : "no")}",
     PregnancyCondition pregnancy => $"pregnancy:{(pregnancy.has ? "has" : "no")}",
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
     HediffCondition hediff => $"hediff:{(hediff.has ? "has" : "no")}:{hediff.hediff?.defName}",
@@ -487,6 +489,48 @@ new ConditionSpecialRulesSource().AddRuleOptions(menuOptions, SpecialListKind.Pr
 menuOptions.Single(option => option.Label == "ASM.CondGeneralPregnancy").action!.Invoke();
 Check("the entry adds a protection rule of the condition pregnant, in its variant has", string.Join(", ", addedByEntry.Select(ShowRule)), "protect[pregnancy:has keep=1 Adult/Female]");
 
+Console.WriteLine("«Пункт «Геном дракона» меню условий», «Условие «Геном дракона» — the dragon genome of the kind, in both lists");
+var dragonGenome = new ThingDef { defName = "GR_DragonGenetic" };
+// Dragon Genetics' hybrids: the dracowolf has the dragon genome as its secondary one, the aviagon as its dominant one; the
+// cow's kind has no hybrid extension. The extension is Vanilla Genetics Expanded's (its stand-in), put on the kind as the
+// mod puts it; the kinds are registered as the game would hold them.
+var canineGenome = new ThingDef { defName = "GR_CanineGenetic" };
+var dracowolf = Kind("GR_Dracowolf");
+var aviagon = Kind("GR_Aviagon");
+DefDatabase<PawnKindDef>.AllDefsListForReading.AddRange([
+    new PawnKindDef { defName = "GR_Dracowolf", race = dracowolf, modExtensions = [new GeneticRim.DefExtension_Hybrid { dominantGenome = canineGenome, secondaryGenome = dragonGenome }] },
+    new PawnKindDef { defName = "GR_Aviagon", race = aviagon, modExtensions = [new GeneticRim.DefExtension_Hybrid { dominantGenome = dragonGenome }] }
+]);
+// The dragon genome entry of a list's add menu for the kind, as the menu shows it: nothing when the kind has no genome, gray or plain.
+string DragonEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+    return string.Join(", ", options.Where(option => option.Label.Contains("DragonGenome")).Select(option => $"{option.GetType().Name}: {option.Label}"));
+}
+
+Check("a kind with the genome as its secondary one: the entry", DragonEntry(dracowolf, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralDragonGenome");
+Check("…as its dominant one: the entry", DragonEntry(aviagon, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralDragonGenome");
+Check("a kind without the genome: no entry at all, gray or plain", DragonEntry(cow, SpecialListKind.Protect), "");
+Check("no kind: the entry", DragonEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralDragonGenome");
+Check("the force-cull list offers it too", DragonEntry(dracowolf, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralDragonGenome");
+Check("…and not to the kind without the genome", DragonEntry(cow, SpecialListKind.ForceCull), "");
+
+foreach (var list in new[] { SpecialListKind.Protect, SpecialListKind.ForceCull })
+{
+    var dragonOptions = new List<FloatMenuOption>();
+    var dragonAdded = new List<ISpecialRule>();
+    new ConditionSpecialRulesSource().AddRuleOptions(dragonOptions, list, dracowolf, dragonAdded.AddRange);
+    dragonOptions.Single(option => option.Label == "ASM.CondGeneralDragonGenome").action!.Invoke();
+    var with = (DragonGenomeCondition)((ConditionSpecialRule)dragonAdded.Single()).condition;
+    Check($"the entry of {list} adds the rule of the condition «with», any age, Any", string.Join(", ", dragonAdded.Select(ShowRule)), list == SpecialListKind.Protect ? "protect[dragon:has keep=1 Both/Any]" : "cull[dragon:has Both/Any]");
+    var hybridAnimal = Animal(dracowolf, "D", Gender.Female);
+    var plainAnimal = Animal(cow, "C", Gender.Female);
+    Check($"the condition «with» in {list}: the hybrid meets it, the animal without the genome does not", $"{with.Matches(hybridAnimal)} {with.Matches(plainAnimal)}", "True False");
+    with.ChangeVariant();
+    Check($"…«without» in {list}: the animal without the genome meets it, the hybrid does not", $"{with.Matches(hybridAnimal)} {with.Matches(plainAnimal)}", "False True");
+    Check($"the condition of {list} carries the notice for the kind without the genome, in both variants", $"{with.GetKindWarning(dracowolf) is null} {with.GetKindWarning(cow) is null}", "True False");
+}
 Console.WriteLine("«Условие без черты» — the entry without a condition: the protection list alone");
 // The entry of a list's add menu for the kind, as the menu shows it: nothing when the kind gets none, gray or plain.
 string UnconditionalEntry(ThingDef? animalDef, SpecialListKind list)

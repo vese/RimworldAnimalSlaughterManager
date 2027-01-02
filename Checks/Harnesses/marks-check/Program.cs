@@ -156,6 +156,32 @@ Count("…ATS is not asked", herdLeader.Asks - asked, 0);
 Check("the rule's notice is gone too", negative.GetKindWarning(cow) != null, false);
 Check("one line in the log", log.Errors == 1, true);
 
+Console.WriteLine("«Строка правила — вид без генома дракона», «Условие — вид без генома дракона»");
+// Dragon Genetics' hybrid: the dracowolf's kind carries the dragon genome in the hybrid extension of Vanilla Genetics
+// Expanded (its stand-in); the cow's kind has none, and a kind with an extension of another kind has none either. Both
+// variants of the rule and of the condition carry the notice of a kind without the genome; a kind with it gets none.
+var dragonGenome = new ThingDef { defName = "GR_DragonGenetic" };
+var dracowolf = new ThingDef { defName = "GR_Dracowolf" };
+var stranger = new ThingDef { defName = "Stranger" };
+DefDatabase<PawnKindDef>.AllDefsListForReading.AddRange([
+    new PawnKindDef { defName = "GR_Dracowolf", race = dracowolf, modExtensions = [new GeneticRim.DefExtension_Hybrid { secondaryGenome = dragonGenome }] },
+    new PawnKindDef { defName = "Stranger", race = stranger, modExtensions = [new OtherExtension()] }
+]);
+
+foreach (var has in new[] { true, false })
+{
+    var variant = has ? "with" : "without";
+    Check($"the rule's notice for the hybrid, «{variant}»", new DragonGenomePriorityRule { has = has }.GetKindWarning(dracowolf) != null, false);
+    Check($"the rule's notice for the cow, «{variant}»", new DragonGenomePriorityRule { has = has }.GetKindWarning(cow) != null, true);
+    Check($"the rule's notice for the kind with an extension of another kind, «{variant}»", new DragonGenomePriorityRule { has = has }.GetKindWarning(stranger) != null, true);
+    Check($"the condition's notice for the hybrid, «{variant}»", new DragonGenomeCondition { has = has }.GetKindWarning(dracowolf) != null, false);
+    Check($"the condition's notice for the cow, «{variant}»", new DragonGenomeCondition { has = has }.GetKindWarning(cow) != null, true);
+}
+
+Check("the rule's notice is the tip of the genome", new DragonGenomePriorityRule().GetKindWarning(cow) == ASMKeys.DragonGenomeImpossibleTip.Translate().Resolve(), true);
+Check("the condition's notice is the same tip", new DragonGenomeCondition().GetKindWarning(cow) == ASMKeys.DragonGenomeImpossibleTip.Translate().Resolve(), true);
+Check("no kind: the rule has nothing to notice", new DragonGenomePriorityRule().WorksForKind(null), true);
+Check("no kind: the condition has nothing to notice", new DragonGenomeCondition().WorksForKind(null), true);
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
@@ -182,6 +208,10 @@ class FailingDef : HediffDef
         throw new InvalidOperationException("the ATS build does not answer");
     }
 }
+
+// An extension of another mod on a kind: the reader of the hybrid extension is asked by the type's name, so this one is
+// not the hybrid extension — the kind has no dragon genome.
+class OtherExtension : DefModExtension { }
 
 // The console as it was, counting the lines the stand-in's log writes as errors.
 class ErrorCounter(TextWriter inner) : TextWriter

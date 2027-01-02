@@ -9,6 +9,9 @@
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
     <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
+    <!-- The stand-in for Vanilla Genetics Expanded: the dragon genome rule and condition (ASM-0136) read the kind's hybrid extension from it; on the 1.7 side the stand-in built for net10. -->
+    <VgeStub Condition="'$(VgeStub)' == '' and '$(TargetFramework)' == 'net10.0'">..\..\Stubs\vge-stub17\bin\$(Configuration)\net10.0\GeneticRim.dll</VgeStub>
+    <VgeStub Condition="'$(VgeStub)' == ''">..\..\Stubs\vge-stub\bin\$(Configuration)\net8.0\GeneticRim.dll</VgeStub>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
@@ -23,7 +26,10 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
-    <!-- 1.7: the assemblies take Unity's types from the game's own UnityStubs.dll (run-net10.sh passes its path). A
+
+    <Reference Include="GeneticRim">
+      <HintPath>$(VgeStub)</HintPath>
+    </Reference>    <!-- 1.7: the assemblies take Unity's types from the game's own UnityStubs.dll (run-net10.sh passes its path). A
          condition's label color (SpecialListCondition.LabelColor, ASM-0024) is one of them: without the assembly the
          harness fails with «Could not load file or assembly 'UnityStubs'» as soon as it touches a condition. -->
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">

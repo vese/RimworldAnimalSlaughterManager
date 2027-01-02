@@ -344,6 +344,18 @@ Rule: Дополнение невыпущенной версии
   And файл без новых полей читается: недостающие списки пусты, возраст — значение по умолчанию
 ```
 
+```gherkin
+Rule: Файловые типы «Геном дракона»
+  Given правило приоритетов «Геном дракона» и условие особых списков «Геном дракона»
+    (kind-settings.md, special-rules.md)
+  Then в файле версии 2 правило пишется типом `DragonGenome`, условие — `DragonGenomeCondition`, у каждого
+    поле `Has`; версия формата не меняется
+  And файл без этих типов читается как раньше
+  And выпущенный мод в файле с новым типом теряет эти записи с ошибкой в логе — как всякий тип без конвертера
+  And пресет не приносит правило и условие виду без генома дракона: записи нового типа пропущены, соседние
+    применяются
+```
+
 ### Спека 7: файлы main
 
 ```gherkin
@@ -395,10 +407,10 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull, DragonGenome), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition, DragonGenomeCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -437,6 +449,10 @@ Rule: Файл main и вид без пола
 Правила этой спеки, закрытые харнессами вне игры (состав и запуск — `Checks/README.md`):
 
 - `preset-check` — «Свой скоуп», «Срез более широкого», «Единая форма файла», «Раскладка на диске», «All», «Kind», «Kind — файл вида без пола», «PriorityList», «SpecialList», «Вид без пола», «Нет среза», «Чтение версий», «Смена Settings-DTO», «Смена файловой модели», «Дополнение невыпущенной версии», «Старая раскладка», «Файл main и вид без пола».
+- `preset-check` — «Файловые типы «Геном дракона»»: имена файловых типов (`DragonGenome`, `DragonGenomeCondition`); файл версии 2
+  с `<Rule xsi:type="DragonGenome"><Has>false</Has></Rule>` и условием `xsi:type="DragonGenomeCondition"` с `<Has>true</Has>` читается в has = false / true
+  и пишется назад тем же текстом; файл без новых типов читается как раньше; пресет виду без генома дракона не приносит правило и
+  условие нового типа, соседние записи применяются.
 - Файловый тип `UnconditionalCondition` (правило «Условие без черты» `special-rules.md`) туда и обратно — `condition-scope-check`
   (образцы условий) и `special-conditions-check` (файловая форма списка защиты и файла обязательного забоя с этим условием); его имя — статикой `condition file names`.
 - `genetic-trait-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —

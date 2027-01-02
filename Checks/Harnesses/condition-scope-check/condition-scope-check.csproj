@@ -9,6 +9,9 @@
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
     <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
+    <!-- The stand-in for Vanilla Genetics Expanded: the dragon genome rule and condition (ASM-0136) read the kind's hybrid extension from it; on the 1.7 side the stand-in built for net10. -->
+    <VgeStub Condition="'$(VgeStub)' == '' and '$(TargetFramework)' == 'net10.0'">..\..\Stubs\vge-stub17\bin\$(Configuration)\net10.0\GeneticRim.dll</VgeStub>
+    <VgeStub Condition="'$(VgeStub)' == ''">..\..\Stubs\vge-stub\bin\$(Configuration)\net8.0\GeneticRim.dll</VgeStub>
     <!-- Referenced by path, not as a project: a target framework passed to this harness must not reach the stand-in.
          UnityStubReal is the game's own UnityStubs.dll, which the 1.7 assemblies take Unity's types from. -->
     <UnityStub Condition="'$(UnityStub)' == ''">..\..\Stubs\unity-stub\bin\$(Configuration)\net8.0\UnityEngine.CoreModule.dll</UnityStub>
@@ -26,7 +29,10 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
-    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+
+    <Reference Include="GeneticRim">
+      <HintPath>$(VgeStub)</HintPath>
+    </Reference>    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
       <HintPath>$(UnityStub)</HintPath>
     </Reference>
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
