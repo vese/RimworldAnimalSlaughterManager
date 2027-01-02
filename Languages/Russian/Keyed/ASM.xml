@@ -148,7 +148,7 @@
   <ASM.SettingConfirmGlobalChange>Предупреждать при изменении общих настроек</ASM.SettingConfirmGlobalChange>
   <ASM.SettingConfirmGlobalChangeDesc>Вкладка «Общие» окна настроек вида. Изменение порядка забоя по возрасту там действует на все виды, которые следуют общим настройкам, поэтому мод спрашивает подтверждение. Снимите галочку, чтобы менять без предупреждения; галочка «Больше не показывать» в самом предупреждении снимает её сама.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingShowImpossibleItems>Показывать невозможные пункты</ASM.SettingShowImpossibleItems>
-  <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в таблице выбора черт — черты, которых виду не даёт Animal Traits System. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
+  <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в подменю «Имплант...» — импланты, которые игра не даёт поставить животным этого вида (они серые), в таблице выбора черт — черты, которых виду не даёт Animal Traits System. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
   <ASM.SettingShowRuleProblemsAlert>Показывать оповещение о конфликтах в приоритетах забоя</ASM.SettingShowRuleProblemsAlert>
   <ASM.SettingShowRuleProblemsAlertDesc>Оповещение на краю экрана, когда у вида есть дубликаты или противоречия в списках правил. Клик по нему открывает настройки вида с проблемами. Снимите галочку, чтобы оповещение не показывать; сообщение при закрытии окна настроек вида остаётся. По умолчанию включено.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
@@ -211,6 +211,8 @@
   <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
   <ASM.TraitSetCoversAllTip>У животных этого вида не бывает ни одной черты из этого набора: правило выполняется у каждого животного этого вида.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Животных этого вида нельзя обучить этому навыку.</ASM.TrainingNotApplicableTip>
+  <ASM.ImplantNotApplicableTip>Животным этого вида нельзя поставить этот имплант.</ASM.ImplantNotApplicableTip>
+  <ASM.DiseaseNotApplicableTip>Животные этого вида не болеют этой болезнью.</ASM.DiseaseNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Животных этого вида нельзя обучить ни одному навыку.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Животных этого вида нельзя обучить ни одному навыку: правило выполняется у каждого животного этого вида.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>

@@ -52,7 +52,7 @@ Source/AnimalSlaughterManager.Integrations.AnimalGenetics/  интеграция
 | Скрытие ванильной кнопки забоя | `Specs/hidden-elements.md` | `System/ASMMod` (`hideVanillaSlaughterButton`), `AnimalsTab/Buttons/` |
 | Перелёт гравикорабля (Odyssey): настройки забоя едут с кораблём по режиму в настройках мода — B, A или C; запас — копия настроек забоя карты взлёта в компоненте игры | `Specs/gravship-settings.md` | `Settings/Gravship/`, `Slaughter/Patches/Patch_Gravship`, `System/ASMSettings` (`gravshipSettingsMode`) |
 | Сброс настроек мода: кнопка «Сброс настроек мода» в окне мода с подтверждением, когда есть что сбрасывать | `Specs/kind-settings.md` (спека 5) | `System/ASMMod`, `System/ASMSettings` (`HasSomethingToReset`, `Reset`) |
-| Показ невозможных пунктов (настройка мода) | `Specs/impossible-items.md` | `System/ImpossibleItemsHelper` (`ASMMod.Settings.showImpossibleItems`); подменю умений обоих семейств, таблица выбора черт интеграции |
+| Показ невозможных пунктов (настройка мода) | `Specs/impossible-items.md` | `System/ImpossibleItemsHelper` (`ASMMod.Settings.showImpossibleItems`); подменю умений, имплантов и болезней обоих семейств, таблица выбора черт интеграции |
 | Пресеты: файл, окна, применение | `Specs/presets.md` | `Presets/`: `PresetRepository`, `PresetSerializer`, `Converters/`, `Windows/` |
 | Совместимость сейвов, форматы main | `Specs/save-compatibility.md` | `Legacy/`, `Presets/Converters/V1/` |
 | Контракты с чужими модами | `Specs/integrations.md` | `System/ServiceRegistry`, `Docs/Integrations.md` |
