@@ -88,6 +88,7 @@ string ShowCondition(SpecialListCondition? condition) => condition switch
     TraitGeneralCondition set => $"traitset:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
     DiseaseCondition disease => $"disease:{(disease.has ? "has" : "no")}:{disease.disease?.defName}",
     BondCondition bond => $"bond:{(bond.has ? "has" : "no")}",
+    GeneticDiseaseCondition geneticDisease => $"geneticDisease:{(geneticDisease.has ? "has" : "no")}",
     PregnancyCondition pregnancy => $"pregnancy:{(pregnancy.has ? "has" : "no")}",
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
     HediffCondition hediff => $"hediff:{(hediff.has ? "has" : "no")}:{hediff.hediff?.defName}",
@@ -612,6 +613,58 @@ OpenAddMenu(tabType.GetField("forceCullList", hidden)!.GetValue(secondTab)!);
 Check("a source without content is asked for no entries", string.Join(",", missing.Asked), "");
 Check("and its notice is on the tab, once", NoticesOf(secondTab), "Missing");
 
+Console.WriteLine("the genetic disease condition (ASM-0150)");
+{
+    var hybridKind = new ThingDef { defName = "HybridKind" };
+    hybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+    var plainKind = new ThingDef { defName = "PlainKind" };
+    var necrosis = new HediffDef { defName = "GR_MuscleNecrosis", label = "muscle necrosis", makesSickThought = true };
+    DefDatabase<HediffDef>.AllDefsListForReading.Add(necrosis);
+    var sick = new Pawn { gender = Gender.Female, ageTracker = new() { CurLifeStage = new() { reproductive = true } }, health = new() { hediffSet = new() { hediffs = [new Hediff { def = necrosis }] } } };
+    var well = new Pawn { gender = Gender.Female, ageTracker = new() { CurLifeStage = new() { reproductive = true } } };
+    var gdProtect = new ConditionProtectRule { condition = new GeneticDiseaseCondition(), keepCount = 1 };
+    var gdCull = new ConditionCullRule { condition = new GeneticDiseaseCondition() };
+    Check("Условие по генетическому заболеванию: in the protection list «has» keeps the sick hybrid and lets the well one go", $"{gdProtect.Matches(sick)}/{gdProtect.Matches(well)}", "True/False");
+    Check("Условие по генетическому заболеванию: in the force-cull list too — one condition for both lists", $"{gdCull.Matches(sick)}/{gdCull.Matches(well)}", "True/False");
+    Check("Условие по генетическому заболеванию: the rule is described by its condition's name and variant", ShowRule(gdProtect), "protect[geneticDisease:has keep=1 Both/Any]");
+    gdProtect.condition.ChangeVariant();
+    Check("Условие по генетическому заболеванию: a click on the label switches the variant", ShowRule(gdProtect), "protect[geneticDisease:no keep=1 Both/Any]");
+    var gdSaved = new SpecialRulesSettings();
+    gdSaved.protectRules.Add([new ConditionProtectRule { condition = new GeneticDiseaseCondition { has = false }, keepCount = 1 }]);
+    gdSaved.forceCullRules.Add([new ConditionCullRule { condition = new GeneticDiseaseCondition() }]);
+    var gdText = Save(gdSaved);
+    Check("Условие по генетическому заболеванию: the save names the condition's class and writes its one attribute «has»", gdText.Contains("ASM.GeneticDiseaseCondition") && gdText.Contains("<has>False</has>"), true);
+    Check("Условие по генетическому заболеванию: it loads as it was saved", ShowSettings(Load(gdText.Substring("<save>".Length, gdText.Length - "<save></save>".Length))), "protect[geneticDisease:no keep=1 Both/Any] || cull[geneticDisease:has Both/Any]");
+    var gdNoAttribute = gdText.Replace("<has>False</has>", "");
+    Check("Условие по генетическому заболеванию: a save without the attribute reads as «has»", ShowSettings(Load(gdNoAttribute.Substring("<save>".Length, gdNoAttribute.Length - "<save></save>".Length))), "protect[geneticDisease:has keep=1 Both/Any] || cull[geneticDisease:has Both/Any]");
+    var gdConverter = new V2SpecialListPresetConverter();
+    var gdFile = gdConverter.ToFile(gdSaved.protectRules.ToPreset(), PresetScope.SpecialList);
+    Check("Условие по генетическому заболеванию: the file form names the type GeneticDiseaseCondition and carries the variant", Tidy(gdFile.Content).Contains("xsi:type=\"GeneticDiseaseCondition\"") && Tidy(gdFile.Content).Contains("<Has>false</Has>"), true);
+    var gdSavedHas = new SpecialRulesSettings();
+    gdSavedHas.protectRules.Add([new ConditionProtectRule { condition = new GeneticDiseaseCondition(), keepCount = 1 }]);
+    var gdFileHas = gdConverter.ToFile(gdSavedHas.protectRules.ToPreset(), PresetScope.SpecialList);
+    Check("Условие по генетическому заболеванию: the file writes the element Has for both variants of GeneticDiseaseCondition — «has» and «has not»", Tidy(gdFileHas.Content).Contains("<Has>true</Has>") && Tidy(gdFile.Content).Contains("<Has>false</Has>"), true);
+    var gdSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+    Check("Условие по генетическому заболеванию: the list preset of the file applies", gdSet.FromPreset(gdConverter.ToModel(gdFile)!), true);
+    Check("Условие по генетическому заболеванию: as the rule that was saved", string.Join(", ", gdSet.rules.Select(ShowRule)), "protect[geneticDisease:no keep=1 Both/Any]");
+    var gdKindSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+    gdKindSet.FromPreset(gdConverter.ToModel(gdFile)!, hybridKind);
+    var gdPlainSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+    gdPlainSet.FromPreset(gdConverter.ToModel(gdFile)!, plainKind);
+    Check("Условие по генетическому заболеванию: the kind's preset brings the rule to a hybrid and not to a kind without the mod's component", $"{gdKindSet.rules.Count}/{gdPlainSet.rules.Count}", "1/0");
+    var gdToReplace = new ConditionProtectRule { condition = new GeneticDiseaseCondition(), keepCount = 2, ageScope = AgeScope.Adult };
+    Check("Условие по генетическому заболеванию: the replace menu of a protection rule's row offers it to a hybrid", OpenReplaceMenu(gdToReplace, hybridKind, []).Contains("ASM.CondGeneralGeneticDisease"), true);
+    Check("Условие по генетическому заболеванию: …and to a kind without the component — not, gray or plain", OpenReplaceMenu(gdToReplace, plainKind, []).Contains("ASM.CondGeneralGeneticDisease"), false);
+    var gdReplaced = new List<ISpecialRule>();
+    OpenReplaceMenu(gdToReplace, hybridKind, gdReplaced);
+    ((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == "ASM.CondGeneralGeneticDisease").action!.Invoke();
+    Check("Условие по генетическому заболеванию: a chosen entry brings the «has» condition and keeps the rule's count and age", string.Join(", ", gdReplaced.Select(ShowRule)), "protect[geneticDisease:has keep=2 Adult/Any]");
+    Check("Условие по генетическому заболеванию: the rule itself is left as it was", ShowRule(gdToReplace), "protect[geneticDisease:has keep=2 Adult/Any]");
+    Check("Условие по генетическому заболеванию: the replace menu of a force-cull rule's row offers it too", OpenReplaceMenu(new ConditionCullRule { condition = new GeneticDiseaseCondition() }, hybridKind, []).Contains("ASM.CondGeneralGeneticDisease"), true);
+    Find.WindowStack.Windows.Clear();
+
+}
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
 
@@ -634,4 +687,13 @@ sealed class RecordingSource(string name, bool available = true) : ISpecialRules
     }
 
     public bool DrawRowContent(UnityEngine.Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => false;
+}
+
+// The component class of Vanilla Genetics Expanded that applies the genetic diseases — a stand-in inside the harness: the
+// mod's reader knows the class by its full name alone, so a kind's comps may name this one (ASM-0150).
+namespace GeneticRim
+{
+    public class CompApplyAgeDiseases : ThingComp
+    {
+    }
 }

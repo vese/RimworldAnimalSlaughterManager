@@ -57,6 +57,7 @@
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Животные этого вида не беременеют: у вида нет самок либо все его животные стерильны по правилам игры.</ASM.PregnancyImpossibleTip>
+  <ASM.GeneticDiseaseImpossibleTip>У животных этого вида не бывает генетических заболеваний</ASM.GeneticDiseaseImpossibleTip>
   <ASM.EggLayInfo>Яйцо: {0}\nНесёт каждые {1} дн.</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Индивидуальная защита животного от авто-забоя</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
@@ -65,6 +66,8 @@
   <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных, подходящих под пол и возраст строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
+  <ASM.CondGeneticDiseaseHas>С генетическим заболеванием</ASM.CondGeneticDiseaseHas>
+  <ASM.CondGeneticDiseaseMissing>Без генетического заболевания</ASM.CondGeneticDiseaseMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Здоровое</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Ранено</ASM.CondInjuryAnyHas>
@@ -173,6 +176,7 @@
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
   <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralGeneticDisease>Генетическое заболевание</ASM.CondGeneralGeneticDisease>
   <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
