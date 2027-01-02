@@ -103,44 +103,45 @@ Rule: Условие по генетической черте в пресете
 
 #### Макет: окно пресетов
 
-По коду: `Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs` (`DoWindowContents`, `AskLoad`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SearchRow.cs` (`Draw`, `DrawScopeToggles`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/PresetList.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/EntryRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SettingsPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs` (`OfferedScopes`, заголовок), `Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs` (`OfferedScopes`, `MarkColumnWidth`, заголовок).
+По коду: `Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs` (`DoWindowContents`, `GetRowMark`, `CanOverwrite`, `CanDelete`, `AskLoad`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SearchRow.cs` (`Draw`, `DrawScopeToggles`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/PresetList.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/EntryRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Base/Elements/SaveRow.cs` (`Draw`), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs` (`OfferedScopes`, заголовок, `GetRowMark`, `CanOverwrite`, `CanDelete`), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SettingsPresetBrowser.cs` (`OfferedScopes`, заголовок, `GetRowMark`, `CanOverwrite`, `CanDelete`), `Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs` (`OfferedScopes`, заголовок, `GetRowMark`, `CanOverwrite`, `CanDelete`), `Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs` (`OfferedScopes`, `MarkColumnWidth`, заголовок, `GetRowMark`, `CanOverwrite`, `CanDelete`).
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [🔍] Название пресета…                         │                                            [✕] │
-│ [✓] [Вид]   [✓] [Все виды]                    │                       [Открыть папку пресетов] │
+│ [поиск] Название пресета…                                                                  [✕] │
+│ [✓] [Все виды]   [✓] [Вид]                                            [Открыть папку пресетов] │
 │                                                                                                │
-│ Пресет вида один  [Вид]   2026-12-30 14:00    │                 [Перезаписать] [Загрузить] [🗑] │
-│ Пресет всех  [Все виды]   2026-12-28 10:12    │                                [Загрузить] [🗑] │
+│ Пресет вида один                       2026-12-30 14:00   [Перезаписать] [Загрузить] [удалить] │
+│ Пресет всех  [Все виды]                                         2026-12-28 10:12   [Загрузить] │
 │                                                                                                │
-│ Название пресета…                             │                                    [Сохранить] │
+│ Название пресета…                                                                  [Сохранить] │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Элемент | Ключ | RU | EN |
 |---|---|---|---|
-| «Очистить» — подсказка крестика справа от поля фильтра | `ASM.Clear` | Очистить | Clear |
+| «Очистить» — подсказка крестика `[✕]` на правом краю поля фильтра | `ASM.Clear` | Очистить | Clear |
 | «[Вид]» | `ASM.PresetKindMark` | [Вид] | [Kind] |
 | «[Все виды]» | `ASM.PresetAllMark` | [Все виды] | [All] |
 | «Открыть папку пресетов» (с подсказкой `ASM.OpenPresetsFolderTip`) | `ASM.OpenPresetsFolder` | Открыть папку пресетов | Open presets folder |
 | «Перезаписать» | `ASM.OverwritePreset` | Перезаписать | Overwrite |
 | «Загрузить» | `ASM.LoadPreset` | Загрузить | Load |
-| «Удалить» — подсказка значка корзины в строке | `ASM.DeletePreset` | Удалить | Delete |
+| «Удалить» — подсказка значка корзины в строке (в блоке — [удалить]) | `ASM.DeletePreset` | Удалить | Delete |
 | «Сохранить» | `ASM.SavePreset` | Сохранить | Save |
 | «Нет сохранённых пресетов» — пустой список | `ASM.NoPresets` | Нет сохранённых пресетов | No saved presets |
 | «Ничего не найдено» — пустой список при непустом фильтре | `ASM.NoPresetsFiltered` | Ничего не найдено | No matches |
 | «[Приоритеты]» — переключатель окна списка приоритетов | `ASM.PresetPriorityListMark` | [Приоритеты] | [Priorities] |
 | «[Особые]» — переключатель окна списка особых правил | `ASM.PresetSpecialListMark` | [Особые] | [Special] |
 
-Отличия: в блоке — окно пресетов вида (два скоупа). Переключатели скоупов — слева направо от узкого к широкому, только когда скоупов больше одного; включённый — зелёной галочкой, выключенный — красным крестиком. Пустой список — «Нет сохранённых пресетов», с непустым фильтром — «Ничего не найдено»; «Сохранить» не нажимается без имени или без данных; дата — серым мелким шрифтом, отметка — голубой; «Перезаписать» — не у каждой строки. Окно 820 × 600, с крестиком, перетаскивается и растягивается; одновременно открыто одно окно пресетов. Итоги — сообщением в углу экрана: «Пресет сохранён: {0}» (`ASM.PresetSaved`), «Пресет загружен: {0}» (`ASM.PresetLoaded`), «Пресет перезаписан: {0}» (`ASM.PresetOverwritten`).
+Отличия: в блоке — окно пресетов вида (два скоупа). Переключатели скоупов — слева направо от широкого к узкому, только когда скоупов больше одного; включённый — зелёной галочкой, выключенный — красным крестиком. Отметка в строке — только у пресетов другого скоупа: в окне вида «[Все виды]» у пресетов всех видов, у пресетов вида строки без отметки; «Перезаписать» — только у пресетов вида и когда есть что сохранить; «Удалить» — только у пресетов вида (различия наследников — следующая таблица). Значки в блоке — текстовые метки: [поиск] — лупа у поля фильтра, [✕] — крестик очистки, [удалить] — корзина (`TexButton.Delete` игры). Пустой список — «Нет сохранённых пресетов», с непустым фильтром — «Ничего не найдено»; «Сохранить» не нажимается без имени или без данных; дата — серым мелким шрифтом, отметка — голубой. Окно 820 × 600, с крестиком, перетаскивается и растягивается; одновременно открыто одно окно пресетов. Итоги — сообщением в углу экрана: «Пресет сохранён: {0}» (`ASM.PresetSaved`), «Пресет загружен: {0}» (`ASM.PresetLoaded`), «Пресет перезаписан: {0}» (`ASM.PresetOverwritten`).
 Четыре наследника `Dialog_PresetBrowser` — различия:
 
 | Элемент | Ключ | RU | EN | Скоупы и переключатели (слева направо) | Отметка строк | Что недоступно |
 |---|---|---|---|---|---|---|
-| Окно пресетов вида — `Dialog_KindSettingsPresetBrowser`, из шапки «Пресеты для вида...» | `ASM.PresetTitleKind` | Пресеты настроек вида: {0} | Kind settings presets: {0} |
-| Окно пресетов списка приоритетов — `Dialog_KindPrioritiesListPresetBrowser`, из «Пресеты...» секции списка | `ASM.CondPresetTitle` | Пресеты приоритетов: {0} | Priority presets: {0} |
-| Окно пресетов списка особых правил — `Dialog_SpecialSettingsListPresetBrowser`, из «Пресеты...» списка защиты или принудительного забоя | `ASM.PresetTitleKeep` | Пресеты защиты: {0} | Protection presets: {0} |
-| Окно пресетов всех настроек карты — `Dialog_SettingsPresetBrowser`, из менеджера забоя «Управление пресетами...» | `ASM.PresetTitleAll` | Пресеты настроек забоя | Slaughter settings presets |
+| Окно пресетов вида — `Dialog_KindSettingsPresetBrowser`, из шапки «Пресеты для вида...» | `ASM.PresetTitleKind` | Пресеты настроек вида: {0} | Kind settings presets: {0} | [Все виды] [Вид] | «[Все виды]» у пресетов всех видов; у пресетов вида — пусто | «Перезаписать» — у пресетов всех видов и без данных; «Удалить» — у пресетов всех видов |
+| Окно пресетов списка приоритетов — `Dialog_KindPrioritiesListPresetBrowser`, из «Пресеты...» секции списка | `ASM.CondPresetTitle` | Пресеты приоритетов: {0} | Priority presets: {0} | [Все виды] [Вид] [Приоритеты] | «[Все виды]», «[Вид]»; у пресета списка — название его корзины, текущей в том числе | «Перезаписать» — у всех, кроме пресета списка текущей корзины, и без данных; «Удалить» — у пресетов вида и всех видов |
+| Окно пресетов списка особых правил — `Dialog_SpecialSettingsListPresetBrowser`, из «Пресеты...» списка защиты или принудительного забоя | `ASM.PresetTitleKeep` | Пресеты защиты: {0} | Protection presets: {0} | [Все виды] [Вид] [Особые] | «[Все виды]», «[Вид]»; у пресета списка — пусто | «Перезаписать» — у пресетов вида и всех видов и без данных; «Удалить» — у пресетов вида и всех видов |
+| второй заголовок того же окна — список принудительного забоя | `ASM.PresetTitleForceCull` | Пресеты принудительного забоя: {0} | Force slaughter presets: {0} | — | — | — |
+| Окно пресетов всех настроек карты — `Dialog_SettingsPresetBrowser`, из менеджера забоя «Управление пресетами...» | `ASM.PresetTitleAll` | Пресеты настроек забоя | Slaughter settings presets | один скоуп, без переключателей | без отметок | «Перезаписать» — без данных; «Удалить» — у всякой строки |
 
 Окна игры `Dialog_MessageBox`, которые мод только наполняет текстом (без макета):
 
