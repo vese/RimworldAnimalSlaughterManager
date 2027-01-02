@@ -1,7 +1,7 @@
 // Breaks one line of the kinds without a sex on purpose: a harness that stays green on a broken build is no check.
 // The caller backs the files up and restores them. A mutation is a literal found once in its file, or a regular
 // expression (it may then span lines; the tree is CRLF).
-//   node mutate-sexless.js <worktree> <M1..M145> | --list
+//   node mutate-sexless.js <worktree> <M1..M148> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -41,6 +41,8 @@ const browser = core + 'Presets/Windows/KindPriorities/Dialog_KindPrioritiesList
 const baseRule = core + 'Settings/KindSettings/KindPrioritySettings/Rules/BasePriorityRule.cs';
 const specialRule = core + 'Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs';
 const listCondition = core + 'Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs';
+const eggCarrier = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/FrameworkEggCarrier.cs';
+const eggHelper = core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/PregnancyAndEggUtility.cs';
 
 const sterile = 'race.lifeStageAges?.Any(age => age.def.reproductive) == true';
 const pregnancyNotice = 'WorksForKind(animalDef) ? null : ASMKeys.PregnancyImpossibleTip.Translate().Resolve()';
@@ -268,6 +270,15 @@ const mutations = {
   // The condition without a trait is offered to every kind: a kind without a sex gets its entry too — the mutant
   // offers it to a kind without a sex alone (sexless-animals-check, the add menu).
   M145: [core + 'Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalConditionOptionsSource.cs', '        options.Add(new FloatMenuOption(', '        if (KindSexHelper.IsSexless(animalDef)) options.Add(new FloatMenuOption('],
+  // The unfertilized egg of the framework's component counts as a fertilized one: the monitor of Alpha Animals
+  // is spared by the Never and Defer modes with no young coming.
+  M146: [eggCarrier, ' > 0', ' >= 0'],
+  // The second carrier is gone: an animal of the framework's component is never pregnant and its progress is
+  // never read — the framework's egg layer is as invisible to the mod as before the carriers.
+  M147: [eggHelper, ' ?? FrameworkEggCarrier.GetCarrier(p)', ''],
+  // The game's carrier takes an unfertilized egg for a fertilized one: the old rule «Оплодотворённое яйцо» and the
+  // condition «Беременна» by Matches on the game's egg layer — the lines M146 and M147 do not touch.
+  M148: [core + 'Settings/KindSettings/KindPrioritySettings/Rules/Pregnancy/Helpers/GameEggCarrier.cs', '== egg.Props.eggFertilizedDef', '!= egg.Props.eggFertilizedDef'],
 };
 
 if (root && id === '--list') {
