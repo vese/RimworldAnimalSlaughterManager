@@ -239,8 +239,8 @@ namespace Verse
 
     public static class DefDatabase<T> where T : Def, new()
     {
-        // No defs exist outside the game: every lookup misses, silently or not.
-        public static T? GetNamed(string defName, bool errorOnFail = true) => null;
+        // Vanilla: GenDefDatabase.GetDef answers it — a def the stand-in listed under the name, null where there is none.
+        public static T? GetNamed(string defName, bool errorOnFail = true) => (T?)(object?)GenDefDatabase.GetDef(typeof(T), defName, errorOnFail);
 
         // Vanilla's lookup without an error: the def a table listed under the name, null when there is none.
         public static T? GetNamedSilentFail(string defName) => AllDefsListForReading.FirstOrDefault(def => def.defName == defName);

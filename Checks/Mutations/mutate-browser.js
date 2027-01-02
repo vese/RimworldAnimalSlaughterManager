@@ -15,7 +15,11 @@
 // Round 8 of ASM-0010 (02.01.2027): the question of a Load by the owner's five points — checkboxes, the empty list, the own-scope preset in the
 // question. Re-issued in place: M44, M64, M75 and M76 (their comments say why); M83–M91 are new. The guard of Fits (round 7) left with the
 // gate of a list's window — the name filter stands in ForKinds alone, under M54, caught by a FAIL line since this round.
-//   node mutate-browser.js <worktree> <M1..M91> | --list
+// Round 9 of ASM-0010 (02.01.2027): the branches of round 8 that had no mutant (the review r9) — the checkbox switch itself, the filter of the
+// switched-on lists, the radio of a kind's row and the checkbox of a kind, the folding at a switch, the lists of the source, the muting by the
+// kind of the window, the title, the step and the folding of the own-scope preset, the fields of the slice carried by its copy in the windows of
+// a kind and of all settings. M91's comment names the check that catches it in the log; re-issued in place: M45 (the gate by rules left ForSpecialList) and M63 (IsOwnLoad of a special list's window — false for every preset since the round); M92–M109 are new.
+//   node mutate-browser.js <worktree> <M1..M109> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -149,8 +153,8 @@ const mutations = {
   // ---- Buckets without rules are offered. Round 8 of ASM-0010 re-issues M44: the list of every window but a special list's one is built from
   // the kind's own buckets — the mutant gives the six of no kind.
   M44: [loadChoice, 'List<RuleBucket> buckets = [.. KindPrioritySettings.GetBuckets(def)];', 'List<RuleBucket> buckets = [.. KindPrioritySettings.GetBuckets(null)];'],
-  // ---- Kinds without a list of the window's type are offered in the window of a special list.
-  M45: [loadChoice, 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 })', 'preset is null'],
+  // ---- The gate by rules is back in the window of a special list: a preset without a single non-empty list of this type is not asked — re-issued in round 9 (its line left with the gate; caught by the check «окно особого списка, ни у одного вида пресета правил этого типа нет — …»).
+  M45: [loadChoice, 'preset is null ? null : ForKinds(preset.Kinds, target, Mode.SpecialList, list: list)', 'preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 }) ? null : ForKinds(preset.Kinds, target, Mode.SpecialList, list: list)'],
   // ---- Round 5: the guard IsChoosable is gone in Select — a row without a source (a kind's row in a list window) is chosen,
   // and Source throws KeyNotFoundException; caught by that exception in the check «строка вида кнопки не имеет — её выбор ничего не
   // меняет» of preset-browser-check — the harness stops red on it, not by a FAIL line.
@@ -187,8 +191,8 @@ const mutations = {
   M61: [browser, 'else if (!IsOwnLoad(entry))', 'else if (false)'],
   // ---- The list runs under the buttons.
   M62: [confirmLoad, 'inRect.yMax - ButtonHeight - RowsGap - top', 'inRect.yMax - top'],
-  // ---- The window of a special list does not take a Kind preset whole: the Kind preset is loaded without the game's question (a SpecialList preset and an All one are asked as before) — caught by the check «окно особого списка, пресет Kind — …» of preset-browser-check.
-  M63: [specialBrowser, 'entry.scope != PresetScope.All;', 'entry.scope == PresetScope.SpecialList;'],
+  // ---- The window of a special list takes a preset with no rows of the choice whole, with the game's plain box — the old IsOwnLoad; re-issued in round 9 for the window's IsOwnLoad (false for every preset) — caught by the check «All, где записей без имени вида только и есть, — …».
+  M63: [specialBrowser, 'protected override bool IsOwnLoad(PresetEntry entry) => false;', 'protected override bool IsOwnLoad(PresetEntry entry) => entry.scope != PresetScope.All;'],
   // ---- A list window asks about a preset with nothing to take from it.
   // Round 5, the final edits: the gate reads the kind's own buckets (Fits) — the kinds' bucket sets differ. Round 8 of ASM-0010 re-issues M64:
   // the gate by rules is gone (a preset without a single non-empty list is asked all the same, the owner's point 2) — the mutant brings it
@@ -251,8 +255,46 @@ const mutations = {
   M89: [kindBrowser, ': entry.scope == PresetScope.Kind ? PresetLoadChoice.ForKind(', ': false ? PresetLoadChoice.ForKind('],
   // ---- The window of all settings asks about an All preset by the game's plain box — caught by the check «окно всех настроек, строка All — …».
   M90: [allBrowser, 'PresetLoadChoice.ForAll(PresetRepository.ReadAllKindsSettings(entry))', 'PresetLoadChoice.ForAll(null)'],
-  // ---- A kind switched off and on again in the window of all settings keeps its lists off — caught by the check «вид включённый обратно…».
+  // ---- A kind switched off and on again in the window of all settings keeps its lists off — caught by the check «окно всех настроек — чекбокс вида
+  // выключается…» (the lists off while the kind is off is its FAIL line; «вид включённый обратно…» comes after it in the harness).
   M91: [loadChoice, 'SetListsOn(row, !row.IsChecked);', ''],
+  // ---- Round 9 of ASM-0010 (02.01.2027): the branches of round 8 without a mutant (the review r9).
+  // ---- The kind's checkbox itself does not turn off in the window of all settings — caught by the check «окно всех настроек — чекбокс вида выключается…».
+  M92: [loadChoice, /SetListsOn\(row, !row\.IsChecked\);\r?\n\s*row\.IsChecked = !row\.IsChecked;/, 'SetListsOn(row, !row.IsChecked);'],
+  // ---- A list's checkbox does not turn off — caught by the check «чекбокс списка выключается — …».
+  M93: [loadChoice, /\r?\n\s*row\.IsChecked = !row\.IsChecked;\r?\n\s*\}/, '\n    }'],
+  // ---- A list switched off in the window of a kind is taken for the source all the same — caught by the checks «чекбокс списка выключается — …» and «подтверждение с одним выключенным списком…».
+  M94: [loadChoice, 'if (kinds[kindIndex].Rows[j].IsChecked)', 'if (true)'],
+  // ---- A kind's row of the window of a kind has no radio: no switch of the kind — caught by the check «переключение вида — …».
+  M95: [loadChoice, 'kindRow2.IsChoosable = true;', ''],
+  // ---- A kind's row of the window of all settings has no checkbox — caught by the check «окно всех настроек, All — …».
+  M96: [loadChoice, 'kindRow2.IsCheckable = true;', ''],
+  // ---- A kind's lists have no checkbox in the window of a kind — caught by the check «окно вида, пресет Kind — …».
+  M97: [loadChoice, 'list.IsCheckable = true;', ''],
+  // ---- A switch of the kind leaves the other kinds open — caught by the check «переключение вида — …».
+  M98: [loadChoice, 'kind.IsExpanded = kind == row;', 'kind.IsExpanded = true;'],
+  // ---- The source of the window of a kind names no list of the chosen kind — caught by the checks «чекбокс списка выключается — …» and «подтверждение со всеми включёнными списками…».
+  M99: [loadChoice, 'Buckets = mode == Mode.KindChecks ? GetCheckedLists(kinds.IndexOf(chosen)) : null', 'Buckets = mode == Mode.KindChecks ? new List<RuleBucket>() : null'],
+  // ---- The rules are muted by the kind of the preset, not of the window — caught by the check «окно вида, которого игра рождает только самцами…».
+  M100: [loadChoice, 'mode == Mode.AllChecks ? def : taken ? target : def', 'mode == Mode.AllChecks ? def : def'],
+  // ---- The title of the own-scope preset is the window's bucket, not the one it was saved as — caught by the check «окно списка, пресет своего скоупа другой корзины…».
+  M101: [loadChoice, 'KindPrioritySettings.GetTitle(ofKind, savedAs ?? bucket)', 'KindPrioritySettings.GetTitle(ofKind, bucket)'],
+  // ---- The rules of the own-scope preset stand two steps in — caught by the checks «окно особого списка, пресет Kind — …» and «окно списка, пресет своего скоупа другой корзины…».
+  M102: [loadChoice, 'rule.Depth = 1;', 'rule.Depth = 2;'],
+  // ---- The own-scope preset's title does not fold — caught by the check «окно списка, пресет своего скоупа — …».
+  M103: [loadChoice, 'IsFoldable = true, IsExpanded = true };', 'IsFoldable = false, IsExpanded = true };'],
+  // ---- The copy of the slice in the window of a kind loses the preferences — caught by the check «подтверждение после переключения на вид без полов…».
+  M104: [kindBrowser, 'Preferences = kd.Preferences, Priorities = priorities', 'Preferences = new(), Priorities = priorities'],
+  // ---- … loses the protection list — caught by the check «подтверждение после переключения на вид без полов…».
+  M105: [kindBrowser, 'Priorities = priorities, ProtectRules = kd.ProtectRules', 'Priorities = priorities, ProtectRules = []'],
+  // ---- … loses the force-cull list — caught by the check «подтверждение после переключения на вид без полов…».
+  M106: [kindBrowser, 'ProtectRules = kd.ProtectRules, ForceCullRules = kd.ForceCullRules', 'ProtectRules = kd.ProtectRules, ForceCullRules = []'],
+  // ---- The copy of the slice in the window of all settings loses the preferences — caught by the check «окно всех настроек, под видом один список выключен…».
+  M107: [allBrowser, 'Preferences = kd.Preferences, Priorities = priorities', 'Preferences = new(), Priorities = priorities'],
+  // ---- … loses the protection list — caught by the check «окно всех настроек, под видом один список выключен…».
+  M108: [allBrowser, 'Priorities = priorities, ProtectRules = kd.ProtectRules', 'Priorities = priorities, ProtectRules = []'],
+  // ---- … loses the force-cull list — caught by the check «окно всех настроек, под видом один список выключен…».
+  M109: [allBrowser, 'ProtectRules = kd.ProtectRules, ForceCullRules = kd.ForceCullRules', 'ProtectRules = kd.ProtectRules, ForceCullRules = []'],
 };
 
 if (root && id === '--list') {

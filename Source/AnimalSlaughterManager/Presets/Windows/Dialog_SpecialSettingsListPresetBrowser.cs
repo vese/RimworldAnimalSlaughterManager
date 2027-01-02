@@ -7,7 +7,9 @@ namespace ASM;
 /// <summary>
 /// Preset browser of the SpecialList scope (a section's preset button): the presets of this very list plus Kind/All
 /// presets (marked; applying takes this list's slice). The other list's presets are not offered: they never apply.
-/// The list's export, apply and has-data checks come from the opening section.
+/// The list's export, apply and has-data checks come from the opening section. Every Load is asked with the list of the
+/// choice of its source (PresetLoadChoice): an All preset by the kind's radio, a Kind preset and a preset of this very
+/// list as the list's title with the preset's rules under it.
 /// </summary>
 public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 {
@@ -41,13 +43,21 @@ public class Dialog_SpecialSettingsListPresetBrowser : Dialog_PresetBrowser
 
     protected override void Save(string name) => exportList(name);
 
-    // An All preset carries every kind: the Load takes the list of this type from the kind chosen in the question, the target's own by default.
+    // An All preset carries every kind: the Load takes the list of this type from the kind chosen in the question, the
+    // target's own by default; a preset without a single non-empty list of this type is asked all the same — its empty
+    // lists are offered, and the load of one clears the target's list (the rule «Выбор источника загрузки»). A Kind preset
+    // — its file carries no name of its kind, the window reads it as the kind of the window — and a preset of this very
+    // list are asked as a list's window asks a preset of its own scope: the list's title with the preset's rules under it,
+    // muted where a rule would not load, an empty list by its empty title; nothing to choose — «Load» takes them whole,
+    // an empty one clearing the target's list.
     protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
-        entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(PresetRepository.ReadAllKindsSettings(entry), kind, list) : null;
+        entry.scope == PresetScope.All ? PresetLoadChoice.ForSpecialList(PresetRepository.ReadAllKindsSettings(entry), kind, list)
+        : entry.scope is PresetScope.Kind or PresetScope.SpecialList ? PresetLoadChoice.ForOwnSpecialList(PresetRepository.ReadSpecialList(entry, kind, list, null, true), kind)
+        : null;
 
-    // A Kind preset carries its own list of this type and is loaded whole, as a preset of the window's own scope; only an
-    // All preset is loaded through the choice.
-    protected override bool IsOwnLoad(PresetEntry entry) => entry.scope != PresetScope.All;
+    // Every preset is loaded through the choice of its source (GetLoadChoice); with nothing to show — a Kind preset the
+    // window cannot read a list of — there is nothing to load, and the Load reports the no-slice at once (AskLoad).
+    protected override bool IsOwnLoad(PresetEntry entry) => false;
 
     protected override bool Apply(PresetEntry entry) => applyList(entry, null, false);
 
