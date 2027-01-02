@@ -119,6 +119,7 @@ flowchart TB
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
     KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
+    KLS["System/KindLifeStageHelper —<br/>ступени вида, которые выбираются,<br/>по правилам игры"] -.->|"первая с reproductive и после —<br/>выбираемые правила и условия «Ступень жизни»"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
@@ -147,11 +148,12 @@ flowchart TB
         KPR["KindPrioritySettings<br/>Common/: RuleBucket · HediffKind · HediffAnyKind · TrainingGeneralType<br/>RuleBucket — 6 корзин × PriorityRuleSet<br/>GetBuckets · GetTitle — виду без пола две"]
         SR["SpecialRulesSettings<br/>protectRules · forceCullRules<br/>— SpecialRulesSet"]
         SRC["SpecialSettings/Rules/:<br/>ConditionSpecialRule — For (новое правило) · FitScope<br/>ConditionProtect/ (keepCount) · ConditionCull/"]
-        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IProtectOnlyConditionSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/ · Unconditional/<br/>— условия особых списков, класс на вид"]
+        SRCN["SpecialSettings/Conditions/:<br/>SpecialListCondition · IConditionOptionsSource · IProtectOnlyConditionSource · IConditionDefsSource<br/>Bond/ · Pregnancy/ · Disease/ · Hediff/ · Training/ · Unconditional/ · LifeStage/<br/>— условия особых списков, класс на вид"]
         SREG["SpecialSettingsRegistration<br/>— источники условий, V2-конвертеры"]
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
+        KLS["System/KindLifeStageHelper<br/>ступени вида, которые выбираются —<br/>по правилам игры"]
         IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода<br/>(умения, импланты, болезни, черты)"]
     end
 
@@ -180,11 +182,12 @@ flowchart TB
         RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup · InfectionRuleGroup · AddictionRuleGroup<br/>HediffRuleOptionsSource<br/>HediffApplicabilityHelper (в System/) — правилу игры об импланте, болезни и виде"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
+        RL["LifeStagePriorityRule<br/>LifeStageRuleGroup · LifeStageRuleOptionsSource<br/>KindLifeStageHelper (в System/) — правилу игры о ступенях вида"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
     end
 
     KPR -->|"PriorityRuleSet.rules"| BR
-    BR --- RB & RD & RH & RP & RT
+    BR --- RB & RD & RH & RP & RT & RL
     KPR -->|"OpenAddRuleMenu: GetServices"| OPT
 
     subgraph VA["KindPrioritySettings/Validation/"]
@@ -367,6 +370,7 @@ flowchart TB
         PD2["Dialog_KindSettingsPresetBrowser<br/>(Kind + All)"]
         PD3["Dialog_KindPrioritiesListPresetBrowser<br/>(PriorityList + Kind + All)"]
         KSX["System/KindSexHelper<br/>пол и беременность вида"]
+        KLS["System/KindLifeStageHelper<br/>ступени вида, которые выбираются"]
     end
 
     TBL -.->|"лимиты, галочка привязанных"| CFG

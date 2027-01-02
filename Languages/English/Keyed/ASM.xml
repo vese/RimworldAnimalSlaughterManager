@@ -57,11 +57,14 @@
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
+  <ASM.LifeStageAbsentTip>This kind has no life stage "{0}": none of its animals ever has it</ASM.LifeStageAbsentTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Not pregnant</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
+  <ASM.CondLifeStageAdultScopeTip>{0} is an adult stage</ASM.CondLifeStageAdultScopeTip>
+  <ASM.CondLifeStageYoungScopeTip>{0} is a young stage</ASM.CondLifeStageYoungScopeTip>
   <ASM.CondUnconditionalTip>Met by every animal of the kind: the rule keeps the first N animals that fit the row's sex and age group, whatever their traits</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
@@ -88,6 +91,8 @@
   <ASM.CondHasSub>{0} — has</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Trained: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Untrained: {0}</ASM.CondTrainingNot>
+  <ASM.CondLifeStageIs>Life stage: {0}</ASM.CondLifeStageIs>
+  <ASM.CondLifeStageNot>Not {0}</ASM.CondLifeStageNot>
   <ASM.CondTrainingLearnedSub>{0} — trained</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Untrained</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Trained partially, but not fully</ASM.CondTrainingPartial>
@@ -180,6 +185,7 @@
   <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
   <ASM.CondGeneralUnconditional>No condition</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
+  <ASM.CondAddLifeStage>Life stage...</ASM.CondAddLifeStage>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind on this map. The slaughter settings belong to each map, and presets do not carry this common order: set it anew on another map. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings. On a gravship flight the settings can be carried by the ship itself — that is a mode in the mod's settings.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Manage presets...</ASM.ManagePresets>
