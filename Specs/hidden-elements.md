@@ -9,6 +9,40 @@
 
 ### Спека 1: окно настроек мода
 
+#### Макет: окно настроек мода
+
+По коду: `Source/AnimalSlaughterManager/System/ASMMod.cs` (`DoSettingsWindowContents`, `SettingsCategory`).
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Скрывать кнопку ванильного окна автозабоя                                                  [x] │
+│ Предупреждать при изменении общих настроек                                                 [x] │
+│ Показывать невозможные пункты                                                              [x] │
+│ Показывать оповещение о конфликтах в приоритетах забоя                                     [x] │
+│ Подробное логирование                                                                      [ ] │
+│ Учитывать сигналы при составлении списка забоя                                             [x] │
+│ Настройки забоя при перелёте гравикорабля            [ Остаются у каждой карты            ▾ ]  │
+│                                                                                                │
+│ [Сброс настроек мода]                                                                          │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Элемент | Ключ | RU | EN |
+|---|---|---|---|
+| чекбокс «Скрывать кнопку ванильного окна автозабоя» (с подсказкой-описанием `ASM.SettingHideVanillaSlaughterButtonDesc`) | `ASM.SettingHideVanillaSlaughterButton` | Скрывать кнопку ванильного окна автозабоя | Hide the vanilla auto-slaughter window button |
+| чекбокс (с подсказкой-описанием `ASM.SettingConfirmGlobalChangeDesc`) | `ASM.SettingConfirmGlobalChange` | Предупреждать при изменении общих настроек | Warn before changing the general settings |
+| чекбокс (с подсказкой-описанием `ASM.SettingShowImpossibleItemsDesc`) | `ASM.SettingShowImpossibleItems` | Показывать невозможные пункты | Show impossible items |
+| чекбокс (с подсказкой-описанием `ASM.SettingShowRuleProblemsAlertDesc`) | `ASM.SettingShowRuleProblemsAlert` | Показывать оповещение о конфликтах в приоритетах забоя | Show the slaughter priority conflicts alert |
+| чекбокс (с подсказкой-описанием `ASM.SettingLoggingDesc`) | `ASM.SettingLogging` | Подробное логирование | Verbose logging |
+| чекбокс (с подсказкой-описанием `ASM.SettingUseSlaughterSignalsDesc`) | `ASM.SettingUseSlaughterSignals` | Учитывать сигналы при составлении списка забоя | Use signals when building the slaughter list |
+| метка строки гравикорабля (с подсказкой `ASM.SettingGravshipSettingsDesc`) | `ASM.SettingGravshipSettings` | Настройки забоя при перелёте гравикорабля | Slaughter settings on a gravship flight |
+| пункт раскрытого списка — режим перелёта | `ASM.GravshipSettingsStay` | Остаются у каждой карты | Stay with each map |
+| пункт раскрытого списка — режим перелёта | `ASM.GravshipSettingsCarry` | Едут с кораблём, заменяя настройки карты приземления | Travel with the ship, replacing the landing map's settings |
+| пункт раскрытого списка — режим перелёта | `ASM.GravshipSettingsNewMap` | Едут с кораблём только на новую карту | Travel with the ship to a new map only |
+| кнопка; спрашивается окном игры `Dialog_MessageBox` с текстом `ASM.ConfirmResetModSettings` | `ASM.ResetModSettings` | Сброс настроек мода | Reset mod settings |
+
+Отличия: положение галочек в блоке — пример; галочка каждого чекбокса — у правого края строки (ванильный `Listing_Standard.CheckboxLabeled`), подсказка — по наведении на строку; список режимов гравикорабля раскрыт только при нажатии. «Сброс настроек мода» не нажимается, когда сбрасывать нечего (`Settings.HasSomethingToReset`). Окно — страница мода в окне настроек игры (заголовок «Animal Slaughter Manager» — `SettingsCategory`, без ключа).
+
 ```gherkin
 Rule: Чекбокс
   Then в окне настроек мода — чекбокс «Скрывать кнопку ванильного окна автозабоя» с подсказкой-описанием
@@ -24,6 +58,29 @@ Rule: Хранение
 ```
 
 ### Спека 2: вкладка животных
+
+#### Макет: вкладка животных
+
+По коду: `Source/AnimalSlaughterManager/AnimalsTab/Buttons/SlaughterManager/Patch_AnimalsTab_Button.cs` (константы, `Postfix`), `Source/AnimalSlaughterManager/AnimalsTab/IndividualProtection/PawnColumnWorker_IndivProtection.cs` (`GetTip`, `GetHeaderTip`), `Defs/ASM_PawnColumns.xml` (`ASM_IndivProtection`), `Patches/ASM_PawnTables.xml` (вставка колонки после `Slaughter`).
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ [ Управление забоем... ]   [ Менеджер забоя ]                                                  │
+├─────┬─────────┬─────┬─────────┬─────┬────────────────┬───────────────┬─────────────────────────┤
+│  …  │ Возраст │  …  │ Хозяин  │  …  │ [иконка забоя] │ [иконка щита] │ …                       │
+│  …  │   3     │  …  │  —      │  …  │      [ ]       │     [x]       │ …                       │
+└─────┴─────────┴─────┴─────────┴─────┴────────────────┴───────────────┴─────────────────────────┘
+```
+
+| Элемент | Ключ | RU | EN |
+|---|---|---|---|
+| «Управление забоем...» — кнопка игры, 260 × 32, верхний левый угол вкладки | (игра) `ManageAutoSlaughter` | Управление забоем... | Manage auto-slaughter... |
+| «Менеджер забоя» — кнопка мода той же ширины | `ASM.Manage` | Менеджер забоя | Slaughter manager |
+| подсказка значка щита в заголовке и галочки в строке животного | `ASM.ProtectHeaderTip` | Индивидуальная защита животного от авто-забоя | Individually protect this animal from auto-slaughter |
+| чекбокс, который прячет кнопку игры — макет «окно настроек мода» (`hidden-elements.md`, «Спека 1») | `ASM.SettingHideVanillaSlaughterButton` | Скрывать кнопку ванильного окна автозабоя | Hide the vanilla auto-slaughter window button |
+
+Отличия: с включённым чекбоксом «Скрывать кнопку ванильного окна автозабоя» кнопка игры не рисуется, и «Менеджер забоя» встаёт на её место (тот же прямоугольник); кнопка менеджера не рисуется, если не помещается правее кнопки игры. Колонка защиты — галочка на строке животного, ставит и снимает индивидуальную защиту («`individual-protection.md`», «Спека 1»); порядок колонок — ванильная таблица «Animals» (`PawnTableDef` игры): «Sterile», «Slaughter», `ASM_IndivProtection`, «MedicalCare»; колонки можно перетаскивать и прятать, как в игре.
+Ванильные элементы: «Возраст», «Хозяин», «Жизненный этап» — колонки игры (`PawnColumnDef` Age, Master, LifeStage); значок забоя — `headerIcon` игры с подсказкой «Slaughter» (надписи нет).
 
 ```gherkin
 Rule: Скрытая кнопка

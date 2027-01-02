@@ -1,4 +1,4 @@
-// The list behind the alert on rule problems and its text (Specs/validation-rules.md, «Спека 10: оповещение о проблемах —
+// The list behind the alert on rule problems and its text (Specs/validation-rules.md, «Спека 11: оповещение о проблемах —
 // карты игры»), run on the real mod assembly outside the game. «Rule: Оповещение о проблемах на всех картах»: the list has a
 // line whenever a kind of any map of the game has problems — the current map first when it has problems, the other maps in
 // the game's order, the kinds of a map in the order of its settings, each with its number of problems across its buckets; with

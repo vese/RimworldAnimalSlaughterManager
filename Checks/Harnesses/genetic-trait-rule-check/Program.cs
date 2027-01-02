@@ -343,7 +343,7 @@ ScribeTree.Load(listSaved, () => formerList.ExposeData());
 Check(save, "a list recorded under the former class name brings no rule of the new one",
     formerList.Get(RuleBucket.AdultMale).All(entry => entry is not GeneticTraitPriorityRule));
 
-// Specs/validation-rules.md, «Спека 11»
+// Specs/validation-rules.md, «Спека 13»
 Console.WriteLine("--- the validation group of the genetic traits");
 var meat = StatDefOf.MeatAmount;
 var speed = StatDefOf.MoveSpeed;
