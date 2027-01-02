@@ -17,7 +17,7 @@ public sealed class TrainingCondition : SpecialListCondition
     public TrainingCondition(TrainingConditionPreset preset)
     {
         has = preset.Has;
-        trainable = (TrainableDef?)GenDefDatabase.GetDef(typeof(TrainableDef), preset.Trainable, false);
+        trainable = preset.Trainable == null ? null : (TrainableDef?)GenDefDatabase.GetDef(typeof(TrainableDef), preset.Trainable, false);
     }
 
     public override bool HasNullDef => trainable == null;

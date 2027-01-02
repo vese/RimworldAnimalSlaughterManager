@@ -62,6 +62,7 @@
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Not pregnant</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Pregnancy happens only to adult females</ASM.CondPregnantScopeTip>
+  <ASM.CondUnconditionalTip>Met by every animal of the kind: the rule keeps the first N animals that fit the row's sex and age group, whatever their traits</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
@@ -177,6 +178,7 @@
   <ASM.CondGeneralAnyLastingInjury>Lasting injuries</ASM.CondGeneralAnyLastingInjury>
   <ASM.CondGeneralAnyImplant>Implants</ASM.CondGeneralAnyImplant>
   <ASM.CondGeneralAnyTrait>Traits</ASM.CondGeneralAnyTrait>
+  <ASM.CondGeneralUnconditional>No condition</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Training...</ASM.CondAddTraining>
   <ASM.TabGeneral>General</ASM.TabGeneral>
   <ASM.GeneralTabHelp>The age-based slaughter order for every kind on this map. The slaughter settings belong to each map, and presets do not carry this common order: set it anew on another map. Once a kind gets a different order for at least one group in its settings window, the common order no longer applies to that kind. A change asks for confirmation by default; the warning can be turned off and back on in the mod settings. On a gravship flight the settings can be carried by the ship itself — that is a mode in the mod's settings.</ASM.GeneralTabHelp>

@@ -263,6 +263,10 @@ Check(preset, "the converter takes the rule to the file model and back: genetic 
     file.Above && file.Threshold == 1.5f && file.GeneticTrait == "MeatAmount" && dto.Above && dto.Threshold == 1.5f && dto.GeneticTrait == "MeatAmount");
 Check(preset, "the file type of the rule is «GeneticTrait»",
     ((XmlTypeAttribute?)Attribute.GetCustomAttribute(typeof(V2PriorityGeneticTraitRulePreset), typeof(XmlTypeAttribute)))?.TypeName == "GeneticTrait");
+Check(preset, "the root of the rule's model is «GeneticTrait»: a kind's recorded list names the rule by it",
+    ((XmlRootAttribute?)Attribute.GetCustomAttribute(typeof(PriorityGeneticTraitRulePreset), typeof(XmlRootAttribute)))?.ElementName == "GeneticTrait");
+Check(preset, "the root of the condition's model is «GeneticTraitCondition»: a kind's recorded special list names the condition by it",
+    ((XmlRootAttribute?)Attribute.GetCustomAttribute(typeof(GeneticTraitConditionPreset), typeof(XmlRootAttribute)))?.ElementName == "GeneticTraitCondition");
 var fileText = PresetSerializer.SerializeContent(new V2PriorityListPreset { Rules = [file] });
 Check(preset, "the written file names the genetic trait by its own names — the file type and the element — and carries none of the former name «gene»",
     fileText.Contains("GeneticTrait") && !HasGeneName(fileText), fileText);
@@ -320,6 +324,24 @@ Check(save, "a save without the direction and the threshold gives «below 100 %�
 back = new GeneticTraitPriorityRule();
 Scribe_Values.Load(new Dictionary<string, object?> { ["geneticTrait"] = "NoSuchStat" }, () => back.ExposeData());
 Check(save, "a save by a stat nothing answers gives a rule to prune", back.HasNullDef);
+
+// The kind's recorded list: it, not the rule's own ExposeData, is what names the class — the rule of the new
+// name reads back whole out of it, the former name brings nothing.
+var recordedList = new KindPrioritySettings();
+recordedList.Add(RuleBucket.AdultMale, MakeAbove(StatDefOf.MeatAmount, 200));
+var listSaved = ScribeTree.Save(() => recordedList.ExposeData());
+var listText = listSaved.OuterXml;
+Check(save, "the kind's recorded list names the rule by the new class name and carries none of the former one",
+    listText.Contains("ASM.GeneticTraitPriorityRule") && !HasGeneName(listText), listText);
+var listBack = new KindPrioritySettings();
+ScribeTree.Load(listSaved, () => listBack.ExposeData());
+Check(save, "the recorded list reads the rule of the new class name back whole",
+    listBack.Get(RuleBucket.AdultMale) is [GeneticTraitPriorityRule { above: true, geneticTrait: not null, threshold: 2f }]);
+listSaved["priorityAdultMale"]!["li"]!.Attributes["Class"]!.Value = "ASM.GenePriorityRule";
+var formerList = new KindPrioritySettings();
+ScribeTree.Load(listSaved, () => formerList.ExposeData());
+Check(save, "a list recorded under the former class name brings no rule of the new one",
+    formerList.Get(RuleBucket.AdultMale).All(entry => entry is not GeneticTraitPriorityRule));
 
 // Specs/validation-rules.md, «Спека 11»
 Console.WriteLine("--- the validation group of the genetic traits");

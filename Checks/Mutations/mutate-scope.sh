@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every mutation of mutate-scope.js (the scope a condition takes, the condition as a rule of the special lists' own, and the color it hands its row for the label) against the condition-scope harness: each must turn it red.
+# Runs every mutation of mutate-scope.js (the scope a condition takes, the condition as a rule of the special lists' own, the color it hands its row for the label, and the agreement of a source's mark with the flag of the conditions it brings) against the condition-scope harness: each must turn it red.
 #   bash Checks/Mutations/mutate-scope.sh <worktree> [1.6|1.7]
 # MUTATIONS="M3 M4" runs those mutations only. The stand-ins of the version are built first. The file a mutation breaks
 # is backed up and restored (on an interrupt too); the worktree's assemblies are rebuilt from the files at the end.
@@ -98,6 +98,10 @@ M22 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules
 M23 $W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs
 M24 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs
 M25 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs
+M26 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs
+M27 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
+M28 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyCondition.cs
+M29 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

@@ -201,6 +201,10 @@ internal static class SlaughterTableRow
         Widgets.ThingIcon(icon, eggDef);
     }
 
+    // The bounds of the limit column: from 0, no top bound beyond the type's own.
+    private const int MinLimit = 0;
+    private const int MaxLimit = int.MaxValue;
+
     private static void MaxCol(Rect row, float x, ref int val, ref string? buffer, int current, Map map)
     {
         const float cw = SlaughterColumns.WCol;       // fill the whole 60px column: field(40)+gap(4)+X(16) fits 3 digits
@@ -222,15 +226,12 @@ internal static class SlaughterTableRow
         {
             const float fieldW = 40f;    // field(40) + gap(4) + X(16) = 60 = cw
             Rect field = new Rect(cx0, row.y + (row.height - 22f) / 2f, fieldW, 22f);
-            // The text of the field in two steps: digits only, then without the zeros in front — the game's numeric
-            // field shows «05» as «5» as soon as it is typed.
-            string typed = DigitsOnlyTextHelper.GetDigitsOnly(Widgets.TextField(field, buffer ?? val.ToString()));
-            string s = DigitsOnlyTextHelper.GetWithoutLeadingZeros(typed);
-            buffer = s;
+            int taken = NumericFieldHelper.Draw(field, val, MinLimit, MaxLimit);
 
-            if (int.TryParse(s, out int v) && v != val)
+            if (taken != val)
             {
-                val = Mathf.Max(0, v);
+                val = taken;
+                buffer = val.ToString();
                 NotifyChanged(map);
             }
 
