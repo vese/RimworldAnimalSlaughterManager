@@ -426,7 +426,7 @@ Check("a sexed kind: the condition's every sex", Sexes(new ConditionProtectRule 
 Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(null)), "Any,Male,Female");
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
-Check("a rule of the condition without a trait keeps its males and females: Any is not among them", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Male,Female");
+Check("a kind without a sex: a rule of the condition without a trait is offered Any alone", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Any");
 
 Console.WriteLine("the sex column of the special rules is not drawn for a kind without a sex");
 // What a row has at its right end is the source's own: asked of it without drawing anything.
@@ -465,7 +465,7 @@ Check("a pregnancy rule of the adult females already fits: nothing changes", $"{
 var youngMale = new ConditionProtectRule { condition = new BondCondition(), ageScope = AgeScope.Young, genderScope = GenderScope.Male };
 Check("the age group is not touched", $"{youngMale.FitScope(lumen)}: {youngMale.ageScope}/{youngMale.genderScope}", "True: Young/Any");
 var anyUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any };
-Check("a rule of the condition without a trait cannot take Any either: it takes its male sex", $"{anyUnconditional.FitScope(lumen)}: {anyUnconditional.genderScope}", "True: Male");
+Check("a rule of the condition without a trait takes Any too", $"{anyUnconditional.FitScope(lumen)}: {anyUnconditional.genderScope}", "False: Any");
 
 Console.WriteLine("the add menu");
 var added = new List<BasePriorityRule>();
@@ -555,11 +555,11 @@ Check("the option adds the condition", $"{chosen!.GetType().Name} {chosen.Label}
 plainMenu.Clear();
 new PregnancyConditionOptionsSource().AddConditionOptions(plainMenu, null!, condition => { });
 Check("no kind: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondGeneralPregnancy");
-// The condition without a trait keeps males or females: a kind without a sex gets no entry at all.
+// The condition without a trait is offered to every kind: a kind without a sex gets its entry too.
 var unconditionalMenu = new List<FloatMenuOption>();
 SpecialListCondition? chosenUnconditional = null;
 new UnconditionalConditionOptionsSource().AddConditionOptions(unconditionalMenu, lumen, condition => chosenUnconditional = condition);
-Check("the condition without a trait: a kind without a sex — no entry at all, gray or plain", ShowMenu(unconditionalMenu), "");
+Check("the condition without a trait: a kind without a sex — the option", ShowMenu(unconditionalMenu), "FloatMenuOption: ASM.CondGeneralUnconditional");
 unconditionalMenu.Clear();
 new UnconditionalConditionOptionsSource().AddConditionOptions(unconditionalMenu, cow, condition => chosenUnconditional = condition);
 Check("the condition without a trait: a kind with sexes — the option", ShowMenu(unconditionalMenu), "FloatMenuOption: ASM.CondGeneralUnconditional");
@@ -572,14 +572,14 @@ Check("«not pregnant» matches every animal: the same notice", new PregnancyCon
 Check("a kind that can get pregnant: nothing", new PregnancyCondition().GetKindWarning(cow), null);
 Check("a kind with sexes but no stage to breed at: the notice too", new PregnancyCondition { has = false }.GetKindWarning(insect), PregnancyImpossibleTip);
 
-Console.WriteLine("the condition without a trait's notice of a kind, its rule of a preset and of a save");
-Check("a kind without a sex: the notice", new UnconditionalCondition().GetKindWarning(lumen), "ASM.UnconditionalSexlessTip");
+Console.WriteLine("the condition without a trait of a kind, its rule of a preset and of a save");
+Check("a kind without a sex: no notice — the condition works for every kind", new UnconditionalCondition().GetKindWarning(lumen), null);
 Check("a kind with sexes: nothing", new UnconditionalCondition().GetKindWarning(cow), null);
 Check("no kind: nothing", new UnconditionalCondition().GetKindWarning(null), null);
 var unconditionalPreset = new SpecialListPreset { List = SpecialListKind.Protect, Rules = [new ConditionProtectRulePreset { Condition = new UnconditionalConditionPreset() }] };
 var unconditionalList = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
 unconditionalList.FromPreset(unconditionalPreset, lumen);
-Check("from a list preset: a kind without a sex gets none", unconditionalList.rules.Count, 0);
+Check("from a list preset: a kind without a sex gets the rule with «Любой»", $"{unconditionalList.rules.Count} {((ConditionSpecialRule)unconditionalList.rules[0]).genderScope}", "1 Any");
 unconditionalList.FromPreset(unconditionalPreset, cow);
 Check("a kind with sexes gets the rule", string.Join(", ", unconditionalList.rules.Select(rule => rule.GetType().Name)), "ConditionProtectRule");
 var unconditionalSaved = new SpecialRulesSettings();
@@ -588,7 +588,12 @@ var unconditionalLoaded = new SpecialRulesSettings();
 ScribeTree.Load(ScribeTree.Save(unconditionalSaved.ExposeData), unconditionalLoaded.ExposeData);
 ScribeTree.PostLoadInit(unconditionalLoaded.ExposeData);
 var unconditionalFromSave = unconditionalLoaded.protectRules.rules.OfType<ConditionSpecialRule>().Single();
-Check("from a save: the rule of a kind without a sex stays, with the notice", $"{unconditionalFromSave.condition!.GetType().Name} {unconditionalFromSave.GetKindWarning(lumen)}", "UnconditionalCondition ASM.UnconditionalSexlessTip");
+Check("from a save: the rule of a kind without a sex stays, without a notice", $"{unconditionalFromSave.condition!.GetType().Name} | {unconditionalFromSave.WorksForKind(lumen)} | {unconditionalFromSave.genderScope}", "UnconditionalCondition | True | Any");
+var maleUnconditionalSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+maleUnconditionalSet.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
+var maleLogged = Log.Messages.Count;
+maleUnconditionalSet.FitScopes(lumen);
+Check("from a save with «Самцами»: a kind without a sex takes «Любой», with a line in the log", $"{((ConditionSpecialRule)maleUnconditionalSet.rules[0]).genderScope} | {Log.Messages.Count - maleLogged} | {Log.Messages.Skip(maleLogged).Any(message => message.Contains("Male -> Any"))}", "Any | 1 | True");
 
 Console.WriteLine("a rule's answer whether it can work for the kind");
 Check("the pregnancy rule: a kind that can get pregnant", new PregnancyPriorityRule { has = false }.WorksForKind(cow), true);
@@ -1409,6 +1414,7 @@ var carriersListed = string.Join("\n",
     "KindSlaughterPrioritiesTab..ctor -> a generic type..ctor",
     "KindSlaughterPrioritiesTab.DrawRuleRow -> ReorderableList.RemoveButton",
     "PreferenceSettingsEditor..cctor -> a generic type..ctor",
+    "SlaughterMeasurement..cctor -> SlaughterMeasurement..ctor",
     "SlaughterTableHeader..cctor -> a generic type..ctor",
     "SpecialRulesListSection`1.DrawRow -> ReorderableList.CopyButton",
     "SpecialRulesListSection`1.DrawRow -> ReorderableList.RemoveButton",

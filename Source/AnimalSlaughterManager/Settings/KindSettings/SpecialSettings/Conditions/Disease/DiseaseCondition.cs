@@ -30,6 +30,11 @@ public sealed class DiseaseCondition : SpecialListCondition
 
     public override bool Matches(Pawn? pawn) => disease != null && (pawn?.health?.hediffSet?.HasHediff(disease) ?? false) == has;
 
+    // A disease the game brings to no animal of the kind — the notice of the row, as for an implant the game lets not be
+    // given to the kind and as the rule by the same disease.
+    public override string? GetKindWarning(ThingDef animalDef) =>
+        HediffApplicabilityHelper.GetReport(disease, animalDef).Accepted ? null : ASMKeys.DiseaseNotApplicableTip.Translate().Resolve();
+
     protected override void ChangeVariantInternal() => has = !has;
 
     public override SpecialListCondition Clone() => new DiseaseCondition { has = has, disease = disease };
