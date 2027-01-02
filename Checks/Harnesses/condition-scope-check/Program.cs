@@ -325,7 +325,7 @@ Cycle("disease", new DiseaseCondition { disease = flu }, animals, ($"{T(ASMKeys.
 Cycle("any disease", new DiseaseAnyCondition(), animals, (T(ASMKeys.CondDiseaseAnyHas), "3"), (T(ASMKeys.CondDiseaseAnyMissing), "0,1,2,4"));
 Cycle("training", new TrainingCondition { trainable = rescue }, animals, ($"{T(ASMKeys.CondTrainingLearned)}[Rescue]", "0,1"), ($"{T(ASMKeys.CondTrainingNot)}[Rescue]", "2,3,4"));
 Cycle("training level", new TrainingGeneralCondition(), animals, (T(ASMKeys.CondTrainingPartialOrFull), "0,1"), (T(ASMKeys.CondTrainingFull), "1"), (T(ASMKeys.CondTrainingNone), "2,3,4"), (T(ASMKeys.CondTrainingPartial), "0"));
-Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ASMKeys.CondHasTrait)}[Nuzzle]", "0,1"), ($"{T(ASMKeys.CondNoTrait)}[Nuzzle]", "2,3,4"));
+Cycle("trait", new TraitCondition { trait = nuzzle }, animals, ($"{T(ATSKeys.CondHasTrait)}[Nuzzle]", "0,1"), ($"{T(ATSKeys.CondNoTrait)}[Nuzzle]", "2,3,4"));
 
 // «Условие без черты»: met by every animal, by no one that is not there; no variant — the label's tip of its row has no
 // line about the click. The click itself is guarded in the window (ConditionSpecialRulesSource.DrawCondition), not here:
@@ -350,15 +350,15 @@ string SetLabel(bool has, TraitType type, TraitInheritability inheritability)
 {
     var (hasKey, missingKey) = (type, inheritability) switch
     {
-        (TraitType.Both, TraitInheritability.Both) => (ASMKeys.CondTraitHas, ASMKeys.CondTraitMissing),
-        (TraitType.Both, TraitInheritability.Inheritable) => (ASMKeys.CondInheritableTraitHas, ASMKeys.CondInheritableTraitMissing),
-        (TraitType.Both, TraitInheritability.NonInheritable) => (ASMKeys.CondNonInheritableTraitHas, ASMKeys.CondNonInheritableTraitMissing),
-        (TraitType.Positive, TraitInheritability.Both) => (ASMKeys.CondPositiveHas, ASMKeys.CondPositiveMissing),
-        (TraitType.Positive, TraitInheritability.Inheritable) => (ASMKeys.CondInheritablePositiveHas, ASMKeys.CondInheritablePositiveMissing),
-        (TraitType.Positive, TraitInheritability.NonInheritable) => (ASMKeys.CondNonInheritablePositiveHas, ASMKeys.CondNonInheritablePositiveMissing),
-        (TraitType.Negative, TraitInheritability.Both) => (ASMKeys.CondNegativeHas, ASMKeys.CondNegativeMissing),
-        (TraitType.Negative, TraitInheritability.Inheritable) => (ASMKeys.CondInheritableNegativeHas, ASMKeys.CondInheritableNegativeMissing),
-        _ => (ASMKeys.CondNonInheritableNegativeHas, ASMKeys.CondNonInheritableNegativeMissing),
+        (TraitType.Both, TraitInheritability.Both) => (ATSKeys.CondTraitHas, ATSKeys.CondTraitMissing),
+        (TraitType.Both, TraitInheritability.Inheritable) => (ATSKeys.CondInheritableTraitHas, ATSKeys.CondInheritableTraitMissing),
+        (TraitType.Both, TraitInheritability.NonInheritable) => (ATSKeys.CondNonInheritableTraitHas, ATSKeys.CondNonInheritableTraitMissing),
+        (TraitType.Positive, TraitInheritability.Both) => (ATSKeys.CondPositiveHas, ATSKeys.CondPositiveMissing),
+        (TraitType.Positive, TraitInheritability.Inheritable) => (ATSKeys.CondInheritablePositiveHas, ATSKeys.CondInheritablePositiveMissing),
+        (TraitType.Positive, TraitInheritability.NonInheritable) => (ATSKeys.CondNonInheritablePositiveHas, ATSKeys.CondNonInheritablePositiveMissing),
+        (TraitType.Negative, TraitInheritability.Both) => (ATSKeys.CondNegativeHas, ATSKeys.CondNegativeMissing),
+        (TraitType.Negative, TraitInheritability.Inheritable) => (ATSKeys.CondInheritableNegativeHas, ATSKeys.CondInheritableNegativeMissing),
+        _ => (ATSKeys.CondNonInheritableNegativeHas, ATSKeys.CondNonInheritableNegativeMissing),
     };
 
     return T(has ? hasKey : missingKey);

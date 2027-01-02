@@ -12,7 +12,10 @@ const rules = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindPriorityS
 const conditions = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/';
 const atsRules = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/KindPrioritySettings/Rules/';
 const atsConditions = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/';
-const label = (key) => `ASMKeys.${key}.Translate()`;
+// A key read by the ATS integration alone lives in ATSKeys, the others in ASMKeys (ASM-0115): the label names the class of
+// its key; a wrong class leaves the line unfound, and anchors-check.sh of the kit names the mutation.
+const atsLabels = new Set(['CondGeneralAnyTrait', 'CondPositiveHas', 'CondInheritableTraitHas']);
+const label = (key) => `${atsLabels.has(key) ? 'ATSKeys' : 'ASMKeys'}.${key}.Translate()`;
 // Both variants of a rule named by one option, joined the way a joined label is written in the sources.
 const joined = (first, second, separator = '/') => `$"{${label(first)}} ${separator} {${label(second)}}"`;
 

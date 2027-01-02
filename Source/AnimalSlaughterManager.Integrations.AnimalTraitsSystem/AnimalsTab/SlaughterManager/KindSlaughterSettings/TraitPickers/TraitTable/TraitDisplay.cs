@@ -15,11 +15,11 @@ public static class TraitDisplay
     public static Color GetColor(HediffDef? def) => def == null ? Color.white : (def.isBad ? BadColor : GoodColor);
 
     /// <summary>The notice for a trait ATS does not give to animals of the kind.</summary>
-    public static string NotApplicableTip => ASMKeys.TraitNotApplicableTip.Translate().Resolve();
+    public static string NotApplicableTip => ATSKeys.TraitNotApplicableTip.Translate().Resolve();
 
     /// <summary>The notice for the rule «without» a trait ATS does not give to animals of the kind: such a rule holds
     /// for every animal of the kind. The table of the trait picker does not use it: its rows are about the trait.</summary>
-    public static string CoversAllTip => ASMKeys.TraitCoversAllTip.Translate().Resolve();
+    public static string CoversAllTip => ATSKeys.TraitCoversAllTip.Translate().Resolve();
 
     /// <summary>The notice for a trait ATS does not give to animals of the kind — one text for the rule «with» it,
     /// which matches no animal of the kind, the other for the rule «without» it, which matches every one; null when

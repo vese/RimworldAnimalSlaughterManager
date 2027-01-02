@@ -285,7 +285,7 @@ public abstract class Dialog_TraitTable : MapWindow
             bool isSort = col == layout.SortColumn;
             Rect sub = new(x, rect.y + HeaderTopH, col.Width, HeaderSubH);
             Rect sortButton = new(sub.x, sub.y, UIConstants.IconSize, HeaderSubH);
-            TooltipHandler.TipRegion(sortButton, ASMKeys.SortBy.Translate());
+            TooltipHandler.TipRegion(sortButton, ATSKeys.SortBy.Translate());
 
             if (Widgets.ButtonInvisible(sortButton))
             {
@@ -306,7 +306,7 @@ public abstract class Dialog_TraitTable : MapWindow
 
             // Hide button (right).
             Rect hideButton = new(sub.xMax - HideButtonWidth, sub.y + (HeaderSubH - SmallIconSize) / 2f, SmallIconSize, SmallIconSize);
-            TooltipHandler.TipRegion(hideButton, ASMKeys.HideColumn.Translate());
+            TooltipHandler.TipRegion(hideButton, ATSKeys.HideColumn.Translate());
             GUI.color = Color.red;
 
             if (Widgets.ButtonImage(hideButton, TexButton.CloseXSmall))
@@ -397,19 +397,19 @@ public abstract class Dialog_TraitTable : MapWindow
             case TraitTableColumnKind.Type:
                 GUI.color = row.IsBad ? NegativeColor : PositiveColor;
                 Text.Anchor = TextAnchor.MiddleCenter;
-                Widgets.Label(cell, (row.IsBad ? ASMKeys.Bad : ASMKeys.Good).Translate());
+                Widgets.Label(cell, (row.IsBad ? ATSKeys.Bad : ATSKeys.Good).Translate());
                 GUI.color = Color.white;
                 break;
             case TraitTableColumnKind.Inheritability:
                 Text.Anchor = TextAnchor.MiddleCenter;
                 GUI.color = row.Inheritable ? PositiveColor : Color.gray;
-                Widgets.Label(cell, (row.Inheritable ? ASMKeys.TraitInheritable : ASMKeys.TraitNotInheritable).Translate());
+                Widgets.Label(cell, (row.Inheritable ? ATSKeys.TraitInheritable : ATSKeys.TraitNotInheritable).Translate());
                 GUI.color = Color.white;
                 break;
             case TraitTableColumnKind.Applicability:
                 Text.Anchor = TextAnchor.MiddleCenter;
                 GUI.color = row.Applicable ? PositiveColor : NotApplicableColor;
-                Widgets.Label(cell, (row.Applicable ? ASMKeys.TraitApplicable : ASMKeys.TraitNotApplicable).Translate());
+                Widgets.Label(cell, (row.Applicable ? ATSKeys.TraitApplicable : ATSKeys.TraitNotApplicable).Translate());
                 GUI.color = Color.white;
 
                 if (!row.Applicable)
@@ -441,7 +441,7 @@ public abstract class Dialog_TraitTable : MapWindow
         float y = inRect.yMax - BottomBarHeight + UIConstants.GapY;
         Rect addButton = new(inRect.x, y, AddButtonWidth, UIConstants.ButtonHeight);
 
-        if (Widgets.ButtonText(addButton, ASMKeys.AddSelected.Translate(SelectedCount), active: SelectedCount > 0))
+        if (Widgets.ButtonText(addButton, ATSKeys.AddSelected.Translate(SelectedCount), active: SelectedCount > 0))
         {
             Confirm();
             Close();
@@ -449,14 +449,14 @@ public abstract class Dialog_TraitTable : MapWindow
 
         Rect showAllButton = new(addButton.xMax + UIConstants.GapY, y, ShowAllButtonWidth, UIConstants.ButtonHeight);
 
-        if (Widgets.ButtonText(showAllButton, ASMKeys.ShowAllColumns.Translate()))
+        if (Widgets.ButtonText(showAllButton, ATSKeys.ShowAllColumns.Translate()))
         {
             layout.ShowAll();
         }
 
         Rect resetButton = new(showAllButton.xMax + UIConstants.GapY, y, ResetColumnsButtonWidth, UIConstants.ButtonHeight);
 
-        if (Widgets.ButtonText(resetButton, ASMKeys.ResetColumns.Translate()))
+        if (Widgets.ButtonText(resetButton, ATSKeys.ResetColumns.Translate()))
         {
             layout.Reset();
         }

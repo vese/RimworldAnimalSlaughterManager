@@ -14,7 +14,7 @@ public sealed class TraitSpecialRulesSource : ISpecialRulesSource
 {
     public bool Available => AtsApi.HasAvailableTraits;
 
-    public TaggedString MissingModNotice => ASMKeys.ATSNotDetected.Translate();
+    public TaggedString MissingModNotice => ATSKeys.ATSNotDetected.Translate();
 
     public float DrawHeader(SpecialListKind list, ThingDef animalDef, float x, float y, float width) => 0f;
 

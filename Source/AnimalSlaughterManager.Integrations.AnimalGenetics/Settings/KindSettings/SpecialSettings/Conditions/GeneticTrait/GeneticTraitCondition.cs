@@ -50,7 +50,7 @@ public sealed class GeneticTraitCondition : SpecialListCondition
     public override bool HasNullDef => geneticTrait == null;
 
     public override string Label =>
-        (above ? ASMKeys.CondGeneticTraitAbove : ASMKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
+        (above ? AGKeys.CondGeneticTraitAbove : AGKeys.CondGeneticTraitBelow).Translate(GetGeneticTraitName(), GetThresholdPercent().ToString());
 
     public override bool Matches(Pawn? pawn)
     {
@@ -74,7 +74,7 @@ public sealed class GeneticTraitCondition : SpecialListCondition
 
         if (AgApi.IsYieldGeneticTrait(geneticTrait) && animalDef != null && !AgApi.IsGatherable(animalDef))
         {
-            return ASMKeys.GeneticTraitRuleNotGatherable.Translate();
+            return AGKeys.GeneticTraitRuleNotGatherable.Translate();
         }
 
         if (AgApi.IsGeneticTraitTracked(geneticTrait))
@@ -82,7 +82,7 @@ public sealed class GeneticTraitCondition : SpecialListCondition
             return null;
         }
 
-        return AgApi.IsActive ? ASMKeys.GeneticTraitRuleUntracked.Translate() : ASMKeys.GeneticTraitConditionNeedsAg.Translate();
+        return AgApi.IsActive ? AGKeys.GeneticTraitRuleUntracked.Translate() : AGKeys.GeneticTraitConditionNeedsAg.Translate();
     }
 
     // The yield genetic trait is given to gatherable animals alone: such a condition is neither offered to the other
@@ -94,7 +94,7 @@ public sealed class GeneticTraitCondition : SpecialListCondition
 
     public override void DrawRowField(Rect rect)
     {
-        TooltipHandler.TipRegion(rect, ASMKeys.GeneticTraitThresholdTip.Translate());
+        TooltipHandler.TipRegion(rect, AGKeys.GeneticTraitThresholdTip.Translate());
         ApplyThresholdPercent(NumericFieldHelper.Draw(rect, GetThresholdPercent(), MinThresholdPercent, MaxThresholdPercent));
     }
 

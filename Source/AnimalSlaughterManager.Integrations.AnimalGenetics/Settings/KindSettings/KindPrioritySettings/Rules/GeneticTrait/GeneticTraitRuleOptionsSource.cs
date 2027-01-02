@@ -22,7 +22,7 @@ public sealed class GeneticTraitRuleOptionsSource : IRuleOptionsSource
             return;
         }
 
-        options.Add(new FloatMenuOption(ASMKeys.CondAddGeneticTrait.Translate(), () => OpenGeneticTraitMenu(offered, addRule)));
+        options.Add(new FloatMenuOption(AGKeys.CondAddGeneticTrait.Translate(), () => OpenGeneticTraitMenu(offered, addRule)));
     }
 
     // Every option is named as the mod names the genetic trait — without the direction and the threshold;
