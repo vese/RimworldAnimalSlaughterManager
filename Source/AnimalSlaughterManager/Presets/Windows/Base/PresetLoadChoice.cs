@@ -262,10 +262,12 @@ public sealed class PresetLoadChoice
     }
 
     // Whether the kind's slice has at least one rule in a bucket of its own set — the buckets the window shows and
-    // loads for the kind (a kind with sexes has four, a kind without — two). The question about a preset with nothing
-    // to take from it is not asked at all (the rule «Подтверждение загрузки пресета»).
+    // loads for the kind (a kind with sexes has four, a kind without — two). A slice without a kind's name does not
+    // fit: the game's lookup by the def's own name (GenDefDatabase.GetDef) throws on a null name, as the lookup does
+    // in any def database. The question about a preset with nothing to take from it is not asked at all (the rule
+    // «Подтверждение загрузки пресета»).
     private static bool Fits(KindPreset slice) =>
-        KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), slice.AnimalDefName, false) as ThingDef).Any(option => slice.Priorities.GetBucket(option).Count > 0);
+        HasKindName(slice.AnimalDefName) && KindPrioritySettings.GetBuckets(GenDefDatabase.GetDef(typeof(ThingDef), slice.AnimalDefName, false) as ThingDef).Any(option => slice.Priorities.GetBucket(option).Count > 0);
 
     // A bucket's row: its title by the target's naming — of an empty list by the mark of an empty list —, and the
     // rules of the bucket's list under it, muted where the rule would not load into the window's own bucket.
