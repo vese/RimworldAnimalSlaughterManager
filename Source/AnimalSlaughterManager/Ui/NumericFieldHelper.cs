@@ -7,8 +7,8 @@ namespace ASM;
 
 /// <summary>
 /// The whole-number field of the mod. Its clients today are the genetic trait rule and condition — the threshold of
-/// both. A client to come is the limit column <c>Max</c> of the slaughter manager: today it goes through
-/// <c>DigitsOnlyTextHelper</c> directly, and the keep count of a protection rule keeps its former field. The field of
+/// both — and the limit column <c>Max</c> of the slaughter manager's table, in the column's bounds from 0 to the top
+/// of the type; the keep count of a protection rule keeps its former field. The field of
 /// the game shown by its value, without a buffer of its own: the typed text goes to the owner through
 /// <see cref="Draw"/>, the owner applies it, and the next frame the field shows the value again. So an emptied field
 /// is at once the lowest bound, a number beyond the bounds is the nearest bound, a text that is not taken brings the

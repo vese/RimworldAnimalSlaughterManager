@@ -106,6 +106,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
 
         rules = [.. dto.Rules.Select(p => p.ToRule()).OfType<T>().Where(r => !r.HasNullDef && r.WorksForKind(kind))];
+        RemoveProtectOnlyRules(kind);
         FitScopes(kind);
         SettingsChangeTracker.Raise();
         return true;
@@ -135,6 +136,28 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
         }
     }
 
+    /// <summary>
+    /// Leaves out the rules of conditions that go to the protection list alone (SpecialListCondition.IsProtectOnly):
+    /// the force-cull list takes none of them, the protection list all. No menu makes such a rule for the force-cull
+    /// list; it reaches the list from a file made by hand or from a save of another build, and would take every animal
+    /// of the kind. Such a rule is dropped when the list is read — as a rule whose def did not resolve — with a line in
+    /// the log, the map this list belongs to first (LogHelper).
+    /// </summary>
+    public void RemoveProtectOnlyRules(ThingDef? kind = null)
+    {
+        if (List != SpecialListKind.ForceCull)
+        {
+            return;
+        }
+
+        foreach (var rule in rules.OfType<ConditionSpecialRule>().Where(r => r.condition is { IsProtectOnly: true }))
+        {
+            LogHelper.Message(map, $"{kind?.LabelCap ?? "The kind"}: {List} rule \"{rule.Label}\" is left out — its condition goes to the protection list alone.");
+        }
+
+        rules.RemoveAll(r => r is ConditionSpecialRule { condition: { IsProtectOnly: true } });
+    }
+
     public void ExposeData(string label)
     {
         // A save of main lists its rules without class names — its lists were of concrete classes, and Scribe would
@@ -158,6 +181,7 @@ public class SpecialRulesSet<T> where T : class, ISpecialRule
 #pragma warning disable CS0612, CS0618
             // A rule read as one of an earlier type is the current rule from here on.
             rules = [.. rules.Select(LegacySavedSpecialRules.ToCurrent)];
+            RemoveProtectOnlyRules();
 #pragma warning restore CS0612, CS0618
 
             foreach (var element in unreadOfMain)

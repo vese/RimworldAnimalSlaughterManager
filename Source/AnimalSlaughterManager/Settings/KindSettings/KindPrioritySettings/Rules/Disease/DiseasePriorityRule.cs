@@ -28,7 +28,7 @@ public class DiseasePriorityRule : BasePriorityRule
     public DiseasePriorityRule(DiseaseRulePreset preset)
     {
         has = preset.Has;
-        disease = (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), preset.Disease, false);
+        disease = preset.Disease == null ? null : (Verse.HediffDef?)Verse.GenDefDatabase.GetDef(typeof(Verse.HediffDef), preset.Disease, false);
     }
 
 
