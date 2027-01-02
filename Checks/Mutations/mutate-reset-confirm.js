@@ -1,7 +1,7 @@
 // Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
 // green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
 // once in its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-reset-confirm.js <worktree> <M1..M51> | --list
+//   node mutate-reset-confirm.js <worktree> <M1..M55> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -100,6 +100,12 @@ const mutations = {
   M49: [modSettings, / {8}weightsById\.Clear\(\);\r?\n(?= {8}gravshipSettingsMode)/, ''],
   M50: [modSettings, / {8}\|\| HasSignalWeights\(\)\r?\n/, ''],
   M51: [modSettings, 'if (useSignals != useSlaughterSignals || keptWeights)', 'if (useSignals != useSlaughterSignals)'],
+  // The grouping mode of the slaughter manager among the reset ones (ASM-0144): the asking forgets the mode;
+  // the reset leaves it as it was; undefined enum numbers are not clamped to None; missing field defaults to ByType.
+  M52: [modSettings, /\r?\n {8}\|\| slaughterGroupingMode != SlaughterGroupingMode\.None/, ''],
+  M53: [modSettings, / {8}slaughterGroupingMode = SlaughterGroupingMode\.None;\r?\n/, ''],
+  M54: [modSettings, 'Enum.IsDefined(typeof(SlaughterGroupingMode), slaughterGroupingMode) ? slaughterGroupingMode : SlaughterGroupingMode.None', 'slaughterGroupingMode'],
+  M55: [modSettings, '"slaughterGroupingMode", SlaughterGroupingMode.None)', '"slaughterGroupingMode", SlaughterGroupingMode.ByType)'],
 };
 
 if (root && id === '--list') {

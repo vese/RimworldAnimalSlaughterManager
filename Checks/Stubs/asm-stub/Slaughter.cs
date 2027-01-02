@@ -178,6 +178,18 @@ namespace RimWorld
         public int GetDirectRelationsCount(PawnRelationDef def, Predicate<Pawn>? predicate = null) => Counts.TryGetValue(def, out int count) ? count : 0;
     }
 
+    public abstract class CompHasGatherableBodyResource : Verse.ThingComp
+    {
+    }
+
+    public class CompProperties_Milkable : CompProperties
+    {
+    }
+
+    public class CompProperties_Shearable : CompProperties
+    {
+    }
+
     public class CompProperties_EggLayer : CompProperties
     {
         public float eggLayIntervalDays;

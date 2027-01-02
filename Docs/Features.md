@@ -314,7 +314,8 @@ flowchart TB
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
         COL["IndividualProtection/<br/>PawnColumnWorker_IndivProtection"]
         MGR["SlaughterManager/<br/>Dialog_SlaughterManager"]
-        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper · SlaughterColumns"]
+        GRP["SlaughterManager/Common/<br/>SlaughterGroupingMode"]
+        TBL["SlaughterManager/Elements/<br/>SlaughterTable · SlaughterTableHeader<br/>SlaughterTableRow · SlaughterRowHelper<br/>SlaughterGroupingHelper · SlaughterColumns"]
         KD["SlaughterManager/KindSlaughterSettings/<br/>Dialog_KindSlaughterSettings · BaseSettingsTab"]
         T1["Tabs/KindSlaughterPriorities<br/>KindSlaughterPrioritiesTab"]
         T2["Tabs/SpecialSettings<br/>SpecialSettingsTab · SpecialRulesListSection<br/>SpecialSettingsTabRegistration — источник правил мода"]
@@ -335,6 +336,8 @@ flowchart TB
     end
 
     TAB --> BTN -->|"«Менеджер забоя»"| MGR --> TBL
+    TBL --> GRP
+    MGR & TBL -.->|"slaughterGroupingMode<br/>(Write сразу)"| SET
     TBL -->|"«Настроить»"| KD
     TAB ---|"колонка защиты:<br/>Patches/ASM_PawnTables.xml"| COL
     SET -.->|"hideVanillaSlaughterButton"| BTN

@@ -43,6 +43,8 @@ namespace Verse
     public class ModContentPack
     {
         public string? PackageId { get; set; }
+
+        public string Name { get; set; } = "";
     }
 
     public static class LoadedModManager
@@ -51,6 +53,8 @@ namespace Verse
         public static List<ModContentPack> Mods = new();
 
         public static IEnumerable<ModContentPack> RunningMods => Mods;
+
+        public static List<ModContentPack> RunningModsListForReading => Mods;
     }
 
     public static class ModsConfig

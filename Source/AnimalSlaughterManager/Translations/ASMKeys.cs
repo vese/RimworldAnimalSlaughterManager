@@ -262,4 +262,18 @@ public static class ASMKeys
     public const string YoungMales = "ASM.YoungMales";
     public const string YoungSexless = "ASM.YoungSexless";
     public const string YoungestFirst = "ASM.YoungestFirst";
+    public const string GroupDragons = "ASM.GroupDragons";
+    public const string GroupInsects = "ASM.GroupInsects";
+    public const string GroupBirds = "ASM.GroupBirds";
+    public const string GroupGatherable = "ASM.GroupGatherable";
+    public const string GroupTrainable = "ASM.GroupTrainable";
+    public const string GroupOther = "ASM.GroupOther";
+    public const string GroupMilk = "ASM.GroupMilk";
+    public const string GroupWool = "ASM.GroupWool";
+    public const string GroupEggs = "ASM.GroupEggs";
+    public const string GroupOtherResources = "ASM.GroupOtherResources";
+    public const string GroupingModeNone = "ASM.GroupingModeNone";
+    public const string GroupingModeMod = "ASM.GroupingModeMod";
+    public const string GroupingModeType = "ASM.GroupingModeType";
+    public const string GroupingModeResource = "ASM.GroupingModeResource";
 }

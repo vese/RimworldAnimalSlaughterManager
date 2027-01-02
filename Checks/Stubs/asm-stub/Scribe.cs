@@ -135,10 +135,25 @@ namespace Verse
                     {
                         value = (T)stored;
                     }
+                    else
+                    {
+                        value = defaultValue;
+                    }
                 }
                 else if (Node(label) is { } node)
                 {
-                    value = (T)ParseHelper.FromString(node.InnerText, typeof(T));
+                    try
+                    {
+                        value = (T)ParseHelper.FromString(node.InnerText, typeof(T));
+                    }
+                    catch
+                    {
+                        value = default!;
+                    }
+                }
+                else
+                {
+                    value = defaultValue;
                 }
             }
         }
