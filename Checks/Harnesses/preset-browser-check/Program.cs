@@ -1180,6 +1180,15 @@ string GetKeptMark(object label) => $"ASM.LoadSourceListsKept[{label}]";
 // its own scope since round 8 — by the window of the choice, not the game's plain box: the list's title with the preset's
 // rules one step in under it, muted where a rule would not load for the kind of the window; nothing to choose — «Load»
 // takes the preset whole.
+// A preset of the window's own scope whose file cannot be read: no rows to show, and the window takes no preset whole
+// (IsOwnLoad) — no question, the no-slice at once (a list's window asks the game's plain box here).
+var specialUnreadable = CountingBrowser.Entry("Special none", 0, PresetScope.SpecialList, SpecialListPresetBuckets.GetBucket(SpecialListKind.Protect));
+Messages.Shown.Clear();
+Open(protectBrowser);
+var specialUnreadableNoQuestion = AskLoadSafely(protectBrowser, specialUnreadable) is null && string.Join("|", Messages.Shown) == $"ASM.PresetNoSlice[{cow.LabelCap}]";
+Find.WindowStack.Windows.Clear();
+Check($"{SourceRule}: окно особого списка, пресет своего скоупа, чей файл не читается — вопроса нет, сразу «нет среза» (окно не принимает пресет целиком, показывать нечего)",
+    (specialUnreadableNoQuestion, Find.WindowStack.Windows.Count), (true, 0));
 var protectKindQuestion = PressLoad(Open(protectBrowser), protectKind);
 var protectKindChoice = ChoiceOf(protectKindQuestion);
 Check($"{SourceRule}: окно особого списка, пресет Kind — вопрос окном выбора, не простым окном игры: заголовок списка, под ним правило пресета (одна строка, на ступени 1), работающее для вида окна — обычным; выбора нет — ни кнопок, ни чекбоксов у строк; источник — целый пресет",
