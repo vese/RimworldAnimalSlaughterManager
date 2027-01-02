@@ -23,7 +23,7 @@ public sealed class LifeStageRuleOptionsSource : IRuleOptionsSource
     }
 
     // The kind's selectable stages of the bucket's age group — the submenu's entries; empty — no entry.
-    internal static List<FloatMenuOption> GetStageOptions(ThingDef animalDef, bool adult, Action<BasePriorityRule> addRule)
+    private static List<FloatMenuOption> GetStageOptions(ThingDef animalDef, bool adult, Action<BasePriorityRule> addRule)
     {
         var options = new List<FloatMenuOption>();
 
