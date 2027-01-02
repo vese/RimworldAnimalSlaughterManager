@@ -130,7 +130,7 @@ namespace Verse
         }
     }
 
-    public class ThingDef : Def
+    public partial class ThingDef : Def
     {
         // Null for a def that is not a pawn's, as in the game.
         public RaceProperties race = null!;

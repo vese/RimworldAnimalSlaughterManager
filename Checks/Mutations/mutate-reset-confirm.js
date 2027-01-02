@@ -1,7 +1,7 @@
 // Breaks one line of the asking before a reset in the window of a kind's settings on purpose: a harness that stays
 // green on a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found
 // once in its file, or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-reset-confirm.js <worktree> <M1..M48> | --list
+//   node mutate-reset-confirm.js <worktree> <M1..M51> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -75,8 +75,8 @@ const mutations = {
   M38: [modSettings, / {8}showRuleProblemsAlert = true;/, '        showRuleProblemsAlert = false;'],
   M39: [modSettings, / {8}useSlaughterSignals = true;/, '        useSlaughterSignals = false;'],
   // …tells the change tracker nothing, or every time (its checkbox tells it only when the setting of the signals changed).
-  M40: [modSettings, / {8}if \(useSignals != useSlaughterSignals\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
-  M41: [modSettings, 'if (useSignals != useSlaughterSignals)', 'if (true)'],
+  M40: [modSettings, / {8}if \(useSignals != useSlaughterSignals \|\| keptWeights\)\r?\n {8}\{\r?\n {12}SettingsChangeTracker\.Raise\(\);\r?\n {8}\}\r?\n/, ''],
+  M41: [modSettings, 'if (useSignals != useSlaughterSignals || keptWeights)', 'if (true)'],
   // What there is to reset in the mod's settings: a setting the asking forgets, the asking always, never.
   M42: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        false || hideVanillaSlaughterButton'],
   M43: [modSettings, / {8}enableLogging\r?\n {8}\|\| hideVanillaSlaughterButton/, '        true || hideVanillaSlaughterButton'],
@@ -95,6 +95,11 @@ const mutations = {
   // The mode of a gravship flight among the reset ones (ASM-0095): the asking forgets the mode; the reset leaves it as it was.
   M47: [modSettings, /\r?\n {8}\|\| gravshipSettingsMode != GravshipSettingsMode\.StayWithMap;/, ';'],
   M48: [modSettings, / {8}gravshipSettingsMode = GravshipSettingsMode\.StayWithMap;\r?\n/, ''],
+  // The weights of the measurements of the slaughter signal among the reset ones (ASM-0106): a weight left as it was;
+  // the asking forgets a weight; the reset does not tell the change tracker about a changed weight.
+  M49: [modSettings, / {8}weightsById\.Clear\(\);\r?\n(?= {8}gravshipSettingsMode)/, ''],
+  M50: [modSettings, / {8}\|\| HasSignalWeights\(\)\r?\n/, ''],
+  M51: [modSettings, 'if (useSignals != useSlaughterSignals || keptWeights)', 'if (useSignals != useSlaughterSignals)'],
 };
 
 if (root && id === '--list') {

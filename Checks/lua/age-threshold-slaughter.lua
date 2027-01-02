@@ -10,9 +10,10 @@
 -- every click (it goes stale between frames), timeoutMs = 12000 on every click and layout, and a click on a menu button is preceded
 -- by its own hover (a FloatMenu lives only while the virtual hover lives). Menu options are numbered from 1. The kind dialog's
 -- surface is told by its window type. Where the bridge gives no frame the phase prints FAIL with the bridge's answer.
--- The live layout holds the rule's label on more than one line of the window: the rule's own line is the one with its threshold
--- field (an element with the text 1 to the right of the label on the same line), and the click goes to the actionable element
--- right before the label - the invisible label button of the row.
+-- The live layout holds two elements with the rule's label on one line (the invisible button and the label itself): the rule's
+-- row is that label line, and the click goes to the button of that line. Looking the row up by its threshold field (an element
+-- with the text 1 to the right of the label on the same line) stays in the script, but does not fire in the live layout
+-- because the bridge gives no element of the field.
 -- Not checked here, seen by hand: the item for a kind without a sex (another window), typing into the field (3, an emptied field,
 -- "99999"), the drawing of the field, its text (the bridge gives no element of it - the live run of f4871f9c saw the text 1
 -- nowhere on the surface), the cursor and the tips, the replace-condition menu, the count "Keep" 1 and the lists' counters,
@@ -180,10 +181,11 @@ end
 rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase row
--- The rule row of the first list. The live layout holds the label more than once (the row is not the only one of the
--- window with this text), so the row is told the way the field phase tells it: the rule's row is the label's line that
--- holds the threshold field - an element with the text 1 to the right of the label on the same line. The click goes to
--- the actionable element of that line - the invisible label button, the actionable element right before the label.
+-- The rule row of the first list. The live layout holds two elements with the rule's label on one line (the invisible button
+-- and the label itself): the rule's row is that label line, and the click goes to the button of that line (the actionable
+-- element right before the label). Looking the row up by its threshold field (an element with the text 1 to the right of the
+-- label on the same line) stays in the script, but does not fire in the live layout because the bridge gives no element of
+-- the field.
 local layR = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surface = nil
 for si, sv in ipairs(layR.result.surfaces or {}) do
@@ -265,7 +267,7 @@ elseif seenR > 1 and sameLineR and candF ~= nil then
     howR = "the one label line of " .. seenR
 elseif seenR > 1 and candF ~= nil then
     targetR = candF
-    howR = "the first of " .. seenR .. " label lines, no field in the layout"
+    howR = "the first of " .. seenR .. " label elements, no field in the layout"
 end
 if targetR ~= nil then
     local click = rb.call("rimworld/click_ui_target", { targetId = targetR, timeoutMs = 12000 })
@@ -283,8 +285,8 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 
 -- @phase back
 -- The switched label: after the first click the row's label is "Age under 1 years". Only the rule's own row says it -
--- the other lines of the window kept their labels - so the line is found and clicked the same way: the actionable
--- element right before the label.
+-- the other elements of the window kept their labels - so the line is found and clicked the same way: the button of that
+-- line (the actionable element right before the label).
 local layB = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surfaceB = nil
 for si, sv in ipairs(layB.result.surfaces or {}) do
@@ -330,7 +332,7 @@ rb.print(checks .. " checks, " .. failures .. " failures")
 -- @phase field
 -- After the two clicks the direction is back. The bridge gives no element of the threshold field: the live run of f4871f9c
 -- saw the text 1 nowhere on the surface, so the field's text stays for the hand, and the phase asserts what the layout does
--- show - the label of the rule is back on its lines after the second click. The count of the field's text is printed for the
+-- show - the label of the rule is back in the layout after the second click. The count of the field's text is printed for the
 -- hand next to it.
 local layF = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
 local surfaceF = nil
@@ -358,7 +360,7 @@ if surfaceF ~= nil then
 end
 checks = checks + 1
 if seenBack >= 1 then
-    rb.print("ok field: the label is back to " .. notLess .. " on " .. seenBack .. " lines; the text of the threshold field the layout does not give (" .. onesTotal .. " on the surface) - by hand")
+    rb.print("ok field: the label " .. notLess .. " is back (" .. seenBack .. " times); the text of the threshold field the layout does not give (" .. onesTotal .. " on the surface) - by hand")
 else
     failures = failures + 1
     rb.print("FAIL field: the label " .. notLess .. " is not in the layout after the two clicks")
