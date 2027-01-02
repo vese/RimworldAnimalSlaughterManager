@@ -37,6 +37,7 @@ FILES=(
   "$C/AnimalsTab/SlaughterManager/KindSlaughterSettings/Tabs/SpecialSettings/ConditionSpecialRulesSource.cs"
   "$C/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs"
   "$C/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyCondition.cs"
+  "$C/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalConditionOptionsSource.cs"
   "$C/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyConditionOptionsSource.cs"
   "$C/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs"
   "$C/Settings/KindSettings/KindSettings.cs"

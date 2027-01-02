@@ -18,7 +18,7 @@ public sealed class TraitCondition : SpecialListCondition
     public TraitCondition(TraitConditionPreset preset)
     {
         has = preset.Has;
-        trait = (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Trait, false);
+        trait = preset.Trait == null ? null : (HediffDef?)GenDefDatabase.GetDef(typeof(HediffDef), preset.Trait, false);
     }
 
     public override bool HasNullDef => trait == null;
