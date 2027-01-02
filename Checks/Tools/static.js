@@ -256,7 +256,8 @@ check("the tag is the helper's alone", ownTags.length === 0,
 // The files the rule names as writing without a map: preset files, the rule and the condition by one hediff, the
 // integrations, the debug action (the whole map at once, and without the game), the debug actions of the alert
 // (the maps of the ring, the map named in the text of the state), the debug actions of the genetic
-// trait check (the protocol of a run scenario: whole lines compared, the map not named).
+// trait check (the protocol of a run scenario: whole lines compared, the map not named), the debug action of the
+// disease paths of another mod (the probe of a run scenario with the mod).
 const withoutMap = [
     'Presets/PresetSerializer.cs', 'Presets/PresetRepository.cs', 'Presets/Converters/V2/V2RuleConversion.cs',
     'Legacy/Presets/LegacyPresets.cs', 'Legacy/Presets/LegacyRulePresets.cs',
@@ -265,6 +266,7 @@ const withoutMap = [
     'Settings/IndividualProtection/IndividualProtectionDebugActions.cs',
     'Alerts/Settings/KindSettings/KindPrioritySettings/PriorityRuleProblemsDebugActions.cs',
 ].map((file) => 'Source/AnimalSlaughterManager/' + file).concat([
+    'Source/AnimalSlaughterManager/System/HediffApplicabilityDebugActions.cs',
     'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/AgApi/AgApi.cs',
     'Source/AnimalSlaughterManager.Integrations.AnimalGenetics/Slaughter/GeneticTraitSlaughterCheckActions.cs',
     'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/AtsApi/AtsApi.cs',
