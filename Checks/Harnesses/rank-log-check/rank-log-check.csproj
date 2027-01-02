@@ -19,5 +19,6 @@
 
     <Reference Include="GeneticRim">
       <HintPath>$(VgeStub)</HintPath>
-    </Reference>  </ItemGroup>
+    </Reference>
+  </ItemGroup>
 </Project>

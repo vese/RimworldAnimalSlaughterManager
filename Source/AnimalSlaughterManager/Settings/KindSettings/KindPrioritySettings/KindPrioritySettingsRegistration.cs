@@ -17,8 +17,7 @@ public static class KindPrioritySettingsRegistration
         ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new DragonGenomeRuleOptionsSource());
         ServiceRegistry.Add<IRuleDefsSource>(new PregnancyRuleDefsSource());
-        RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
-        RuleConverters.Add<IV2PriorityRuleConverter>(new V2DragonGenomeRuleConverter());
+
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
@@ -27,5 +26,6 @@ public static class KindPrioritySettingsRegistration
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2DragonGenomeRuleConverter());
     }
 }
