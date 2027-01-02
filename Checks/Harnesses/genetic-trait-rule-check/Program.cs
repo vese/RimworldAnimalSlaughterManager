@@ -151,7 +151,7 @@ Check(menu, "a genetic trait is named as the mod names it", AgApi.GetGeneticTrai
 var settings = new KindPrioritySettings();
 settings.OpenAddRuleMenu(RuleBucket.AdultMale, milkable);
 var addMenu = Find.WindowStack.Windows.OfType<FloatMenu>().Last();
-Check(menu, "the add-rule menu of a list has the «Genetic trait...» item", addMenu.Options.Any(option => option.Label == ASMKeys.CondAddGeneticTrait));
+Check(menu, "the add-rule menu of a list has the «Genetic trait...» item", addMenu.Options.Any(option => option.Label == AGKeys.CondAddGeneticTrait));
 
 var options = new List<FloatMenuOption>();
 var added = new List<BasePriorityRule>();
@@ -179,9 +179,9 @@ Check(menu, "without a kind every genetic trait is offered", Find.WindowStack.Wi
 // Specs/kind-settings.md, «Строка правила по генетической черте»
 const string row = "Строка правила по генетической черте";
 var rule = MakeBelow(StatDefOf.MeatAmount);
-Check(row, "a new rule is «below 100 %»", !rule.above && rule.threshold == 1f && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 100]", rule.Label);
+Check(row, "a new rule is «below 100 %»", !rule.above && rule.threshold == 1f && rule.Label == AGKeys.CondGeneticTraitBelow + "[Meat, 100]", rule.Label);
 rule.ChangeVariant();
-Check(row, "a click on the label switches the direction", rule.above && rule.Label == ASMKeys.CondGeneticTraitAbove + "[Meat, 100]", rule.Label);
+Check(row, "a click on the label switches the direction", rule.above && rule.Label == AGKeys.CondGeneticTraitAbove + "[Meat, 100]", rule.Label);
 rule.ChangeVariant();
 var low = PawnWith((StatDefOf.MeatAmount, 0.99f));
 var high = PawnWith((StatDefOf.MeatAmount, 1.01f));
@@ -194,13 +194,13 @@ var just = PawnWith((StatDefOf.MeatAmount, 0.95f));
 Check(row, "a value exactly at the threshold is neither below nor above it",
     !MakeBelow(StatDefOf.MeatAmount, 95).Matches(just) && !MakeAbove(StatDefOf.MeatAmount, 95).Matches(just));
 Check(row, "the threshold of the field: a whole number of percents within 0–200 is taken",
-    rule.ApplyThresholdText("150") && !rule.above && rule.threshold == 1.5f && rule.GetThresholdPercent() == 150 && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 150]"
+    rule.ApplyThresholdText("150") && !rule.above && rule.threshold == 1.5f && rule.GetThresholdPercent() == 150 && rule.Label == AGKeys.CondGeneticTraitBelow + "[Meat, 150]"
     && rule.ApplyThresholdText("0") && rule.threshold == 0f && rule.ApplyThresholdText("200") && rule.threshold == 2f);
 Check(row, "a number beyond the bounds of the field is the nearest bound, at once: «25» is not touched, «201» and «2000» give 200",
     rule.ApplyThresholdText("25") && rule.threshold == 0.25f && rule.ApplyThresholdText("201") && rule.threshold == 2f
     && rule.ApplyThresholdText("25") && rule.ApplyThresholdText("2000") && rule.threshold == 2f);
 Check(row, "an emptied field is 0 at once — the label names 0 %",
-    rule.ApplyThresholdText("") && rule.threshold == 0f && rule.GetThresholdPercent() == 0 && rule.Label == ASMKeys.CondGeneticTraitBelow + "[Meat, 0]");
+    rule.ApplyThresholdText("") && rule.threshold == 0f && rule.GetThresholdPercent() == 0 && rule.Label == AGKeys.CondGeneticTraitBelow + "[Meat, 0]");
 Check(row, "the zeros in front count for nothing: «05» is 5, «00» is 0, «00000000005» is 5",
     rule.ApplyThresholdText("05") && rule.threshold == 0.05f && rule.ApplyThresholdText("00") && rule.threshold == 0f
     && rule.ApplyThresholdText("00000000005") && rule.threshold == 0.05f);

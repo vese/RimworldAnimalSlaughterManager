@@ -17,14 +17,12 @@
   <ASM.YoungestFirst>Сначала молодых</ASM.YoungestFirst>
   <ASM.KeepTraits>Защита от забоя</ASM.KeepTraits>
   <ASM.KeepTraitsHelp>Защитить от авто-забоя животных, выбранных правилами списка. Защищённые всё равно входят в лимиты поголовья. Действует сильнее принудительного забоя.</ASM.KeepTraitsHelp>
-  <ASM.Trait>Черта</ASM.Trait>
   <ASM.Keep>Оставлять</ASM.Keep>
   <ASM.KeepCountTip>Сколько животных держать этим правилом; 0 — правило не держит никого</ASM.KeepCountTip>
   <ASM.AgeScope>Возраст</ASM.AgeScope>
   <ASM.AgeBoth>Любой</ASM.AgeBoth>
   <ASM.AgeAdult>Взрослые</ASM.AgeAdult>
   <ASM.AgeYoung>Молодые</ASM.AgeYoung>
-  <ASM.ATSNotDetected>Animal Traits System не обнаружен — правила с чертами недоступны.</ASM.ATSNotDetected>
   <ASM.Manage>Менеджер забоя</ASM.Manage>
   <ASM.ManageDesc>Окно со всеми видами животных карты: сколько животных и в каких группах, лимиты авто-забоя, беременные и привязанные, кто защищён от забоя. Отсюда открываются настройки вида и пресеты.</ASM.ManageDesc>
   <ASM.SexlessKindTip>У животных этого вида нет пола. Взрослые и молодые считаются и ограничиваются в колонках «Взрослые самки» и «Молодые самки»; списки условий и порядок возраста у вида свои — группы «Взрослые» и «Молодые». Лимиты вида действуют всегда: как только задан один из них, список забоя составляет мод.</ASM.SexlessKindTip>
@@ -81,8 +79,6 @@
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
   <ASM.CondMissing>Нет: {0}</ASM.CondMissing>
-  <ASM.CondHasTrait>Есть черта: {0}</ASM.CondHasTrait>
-  <ASM.CondNoTrait>Нет черты: {0}</ASM.CondNoTrait>
   <ASM.CondHasDisease>Есть болезнь: {0}</ASM.CondHasDisease>
   <ASM.CondNoDisease>Нет болезни: {0}</ASM.CondNoDisease>
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
@@ -94,24 +90,6 @@
   <ASM.CondTrainingPartialOrFull>Обучено частично или полностью</ASM.CondTrainingPartialOrFull>
   <ASM.CondTrainingLevel>Уровень обучения</ASM.CondTrainingLevel>
   <ASM.CondTrainingFull>Полностью обучено</ASM.CondTrainingFull>
-  <ASM.CondPositiveHas>С положительной чертой</ASM.CondPositiveHas>
-  <ASM.CondPositiveMissing>Без положительных черт</ASM.CondPositiveMissing>
-  <ASM.CondNegativeHas>С отрицательной чертой</ASM.CondNegativeHas>
-  <ASM.CondNegativeMissing>Без отрицательных черт</ASM.CondNegativeMissing>
-  <ASM.CondTraitHas>С любой чертой</ASM.CondTraitHas>
-  <ASM.CondTraitMissing>Без черт</ASM.CondTraitMissing>
-  <ASM.CondInheritableTraitHas>С наследуемой чертой</ASM.CondInheritableTraitHas>
-  <ASM.CondInheritableTraitMissing>Без наследуемых черт</ASM.CondInheritableTraitMissing>
-  <ASM.CondNonInheritableTraitHas>С ненаследуемой чертой</ASM.CondNonInheritableTraitHas>
-  <ASM.CondNonInheritableTraitMissing>Без ненаследуемых черт</ASM.CondNonInheritableTraitMissing>
-  <ASM.CondInheritablePositiveHas>С наследуемой положительной чертой</ASM.CondInheritablePositiveHas>
-  <ASM.CondInheritablePositiveMissing>Без наследуемых положительных черт</ASM.CondInheritablePositiveMissing>
-  <ASM.CondNonInheritablePositiveHas>С ненаследуемой положительной чертой</ASM.CondNonInheritablePositiveHas>
-  <ASM.CondNonInheritablePositiveMissing>Без ненаследуемых положительных черт</ASM.CondNonInheritablePositiveMissing>
-  <ASM.CondInheritableNegativeHas>С наследуемой отрицательной чертой</ASM.CondInheritableNegativeHas>
-  <ASM.CondInheritableNegativeMissing>Без наследуемых отрицательных черт</ASM.CondInheritableNegativeMissing>
-  <ASM.CondNonInheritableNegativeHas>С ненаследуемой отрицательной чертой</ASM.CondNonInheritableNegativeHas>
-  <ASM.CondNonInheritableNegativeMissing>Без ненаследуемых отрицательных черт</ASM.CondNonInheritableNegativeMissing>
   <ASM.AddCondition>Добавить условие</ASM.AddCondition>
   <ASM.AddSpecialRule>Добавить правило</ASM.AddSpecialRule>
   <ASM.CopyConditions>Копировать</ASM.CopyConditions>
@@ -122,16 +100,6 @@
   <ASM.CondToggleTip>Клик переключает вариант условия</ASM.CondToggleTip>
   <ASM.Condition>Условие</ASM.Condition>
   <ASM.ReplaceCondition>Заменить условие</ASM.ReplaceCondition>
-  <ASM.CondAddTrait>Черта...</ASM.CondAddTrait>
-  <ASM.CondAddGeneticTrait>Генетическая черта...</ASM.CondAddGeneticTrait>
-  <ASM.CondGeneticTraitBelow>{0} ниже {1} %</ASM.CondGeneticTraitBelow>
-  <ASM.CondGeneticTraitAbove>{0} выше {1} %</ASM.CondGeneticTraitAbove>
-  <ASM.GeneticTraitThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneticTraitThresholdTip>
-  <ASM.GeneticTraitRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneticTraitRuleNeedsAg>
-  <ASM.GeneticTraitRuleUntracked>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneticTraitRuleUntracked>
-  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneticTraitRuleNotGatherable>
-  <ASM.GeneticTraitConditionNeedsAg>Условию нужен активный мод Animal Genetics</ASM.GeneticTraitConditionNeedsAg>
-  <ASM.AGNotDetected>Animal Genetics не обнаружен — условия по генетическим чертам недоступны.</ASM.AGNotDetected>
   <ASM.ValidationProblems>{0}: проблемы в списках условий — {1}</ASM.ValidationProblems>
   <ASM.ValidationDuplicate>Дубликат правила {0}</ASM.ValidationDuplicate>
   <ASM.ValidationRedundant>Избыточное правило: подходящие животные уже отобраны правилами {0}</ASM.ValidationRedundant>
@@ -148,13 +116,13 @@
   <ASM.SettingConfirmGlobalChange>Предупреждать при изменении общих настроек</ASM.SettingConfirmGlobalChange>
   <ASM.SettingConfirmGlobalChangeDesc>Вкладка «Общие» окна настроек вида. Изменение порядка забоя по возрасту там действует на все виды, которые следуют общим настройкам, поэтому мод спрашивает подтверждение. Снимите галочку, чтобы менять без предупреждения; галочка «Больше не показывать» в самом предупреждении снимает её сама.</ASM.SettingConfirmGlobalChangeDesc>
   <ASM.SettingShowImpossibleItems>Показывать невозможные пункты</ASM.SettingShowImpossibleItems>
-  <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в таблице выбора черт — черты, которых виду не даёт Animal Traits System. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
+  <ASM.SettingShowImpossibleItemsDesc>Пункты меню и таблицы выбора черт, которых не может быть у животных этого вида: в подменю «Тренировка...» — навыки, которым игра не обучает этот вид (они серые), в таблице выбора черт — черты, которых у животных этого вида не бывает. Снимите галочку, чтобы там оставалось только подходящее виду. Пометки у правил и условий, уже добавленных в списки, остаются.</ASM.SettingShowImpossibleItemsDesc>
   <ASM.SettingShowRuleProblemsAlert>Показывать оповещение о конфликтах в приоритетах забоя</ASM.SettingShowRuleProblemsAlert>
   <ASM.SettingShowRuleProblemsAlertDesc>Оповещение на краю экрана, когда у вида есть дубликаты или противоречия в списках правил. Клик по нему открывает настройки вида с проблемами. Снимите галочку, чтобы оповещение не показывать; сообщение при закрытии окна настроек вида остаётся. По умолчанию включено.</ASM.SettingShowRuleProblemsAlertDesc>
   <ASM.SettingLogging>Подробное логирование</ASM.SettingLogging>
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
-  <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал животного складывается из его черт. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
   <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
   <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама.</ASM.SettingGravshipSettingsDesc>
   <ASM.GravshipSettingsStay>Остаются у каждой карты</ASM.GravshipSettingsStay>
@@ -171,7 +139,6 @@
   <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
   <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
-  <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondGeneralUnconditional>Без условия</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
@@ -191,30 +158,12 @@
   <ASM.TabExceptions>Особые правила</ASM.TabExceptions>
   <ASM.ForceCullTraits>Принудительный забой</ASM.ForceCullTraits>
   <ASM.ForceCullTraitsHelp>Забивать животных, подходящих под правила списка, всегда, независимо от поголовья и других настроек. Индивидуальная защита и правила защиты сильнее.</ASM.ForceCullTraitsHelp>
-  <ASM.Good>Хорошая</ASM.Good>
-  <ASM.Bad>Плохая</ASM.Bad>
-  <ASM.TypeCol>Тип</ASM.TypeCol>
-  <ASM.InheritabilityCol>Наследуемость</ASM.InheritabilityCol>
-  <ASM.TraitInheritable>Наследуется</ASM.TraitInheritable>
-  <ASM.TraitNotInheritable>Не наследуется</ASM.TraitNotInheritable>
-  <ASM.ApplicabilityCol>Применимость</ASM.ApplicabilityCol>
-  <ASM.TraitApplicable>Применима</ASM.TraitApplicable>
-  <ASM.TraitNotApplicable>Не применима</ASM.TraitNotApplicable>
-  <ASM.TraitNotApplicableTip>Эта черта не встречается у животных этого вида: она бывает только у других животных или исключена для этого вида в настройках ATS.</ASM.TraitNotApplicableTip>
-  <ASM.TraitCoversAllTip>Эта черта не встречается у животных этого вида: правило выполняется у каждого животного этого вида.</ASM.TraitCoversAllTip>
-  <ASM.TraitSetNotApplicableTip>У животных этого вида не бывает ни одной черты из этого набора.</ASM.TraitSetNotApplicableTip>
-  <ASM.TraitSetCoversAllTip>У животных этого вида не бывает ни одной черты из этого набора: правило выполняется у каждого животного этого вида.</ASM.TraitSetCoversAllTip>
   <ASM.TrainingNotApplicableTip>Животных этого вида нельзя обучить этому навыку.</ASM.TrainingNotApplicableTip>
   <ASM.TrainingSetNotApplicableTip>Животных этого вида нельзя обучить ни одному навыку.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Животных этого вида нельзя обучить ни одному навыку: правило выполняется у каждого животного этого вида.</ASM.TrainingSetCoversAllTip>
-  <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>
-  <ASM.ShowAllColumns>Показать все колонки</ASM.ShowAllColumns>
   <ASM.RemoveTrait>Удалить правило</ASM.RemoveTrait>
   <ASM.ClearList>Очистить список</ASM.ClearList>
   <ASM.No>Нет</ASM.No>
-  <ASM.SortBy>Сортировать по этой колонке</ASM.SortBy>
-  <ASM.HideColumn>Скрыть колонку</ASM.HideColumn>
-  <ASM.ResetColumns>Сброс настроек колонок</ASM.ResetColumns>
   <ASM.ResetPriorities>Сброс приоритетов</ASM.ResetPriorities>
   <ASM.ResetSpecialRules>Сброс особых правил</ASM.ResetSpecialRules>
   <ASM.ResetKind>Сброс настроек вида</ASM.ResetKind>

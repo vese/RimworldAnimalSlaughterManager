@@ -32,23 +32,23 @@ public sealed class TraitGeneralCondition : SpecialListCondition
     {
         TraitType.Both => inheritability switch
         {
-            TraitInheritability.Both => (has ? ASMKeys.CondTraitHas : ASMKeys.CondTraitMissing).Translate(),
-            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritableTraitHas : ASMKeys.CondInheritableTraitMissing).Translate(),
-            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritableTraitHas : ASMKeys.CondNonInheritableTraitMissing).Translate(),
+            TraitInheritability.Both => (has ? ATSKeys.CondTraitHas : ATSKeys.CondTraitMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ATSKeys.CondInheritableTraitHas : ATSKeys.CondInheritableTraitMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ATSKeys.CondNonInheritableTraitHas : ATSKeys.CondNonInheritableTraitMissing).Translate(),
             _ => throw new NotImplementedException(),
         },
         TraitType.Positive => inheritability switch
         {
-            TraitInheritability.Both => (has ? ASMKeys.CondPositiveHas : ASMKeys.CondPositiveMissing).Translate(),
-            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritablePositiveHas : ASMKeys.CondInheritablePositiveMissing).Translate(),
-            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritablePositiveHas : ASMKeys.CondNonInheritablePositiveMissing).Translate(),
+            TraitInheritability.Both => (has ? ATSKeys.CondPositiveHas : ATSKeys.CondPositiveMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ATSKeys.CondInheritablePositiveHas : ATSKeys.CondInheritablePositiveMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ATSKeys.CondNonInheritablePositiveHas : ATSKeys.CondNonInheritablePositiveMissing).Translate(),
             _ => throw new NotImplementedException(),
         },
         TraitType.Negative => inheritability switch
         {
-            TraitInheritability.Both => (has ? ASMKeys.CondNegativeHas : ASMKeys.CondNegativeMissing).Translate(),
-            TraitInheritability.Inheritable => (has ? ASMKeys.CondInheritableNegativeHas : ASMKeys.CondInheritableNegativeMissing).Translate(),
-            TraitInheritability.NonInheritable => (has ? ASMKeys.CondNonInheritableNegativeHas : ASMKeys.CondNonInheritableNegativeMissing).Translate(),
+            TraitInheritability.Both => (has ? ATSKeys.CondNegativeHas : ATSKeys.CondNegativeMissing).Translate(),
+            TraitInheritability.Inheritable => (has ? ATSKeys.CondInheritableNegativeHas : ATSKeys.CondInheritableNegativeMissing).Translate(),
+            TraitInheritability.NonInheritable => (has ? ATSKeys.CondNonInheritableNegativeHas : ATSKeys.CondNonInheritableNegativeMissing).Translate(),
             _ => throw new NotImplementedException(),
         },
         _ => throw new NotImplementedException(),
@@ -67,7 +67,7 @@ public sealed class TraitGeneralCondition : SpecialListCondition
     public override string? GetKindWarning(ThingDef animalDef) =>
         TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef)
             ? null
-            : (has ? ASMKeys.TraitSetNotApplicableTip : ASMKeys.TraitSetCoversAllTip).Translate().Resolve();
+            : (has ? ATSKeys.TraitSetNotApplicableTip : ATSKeys.TraitSetCoversAllTip).Translate().Resolve();
 
     // «Has / missing», then the trait type; once both have made a full round — the inheritability.
     protected override void ChangeVariantInternal()

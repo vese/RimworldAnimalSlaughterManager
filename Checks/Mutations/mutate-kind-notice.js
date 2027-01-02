@@ -20,8 +20,8 @@ const training = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindPriori
 const trainingCondition = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Training/TrainingGeneralCondition.cs';
 
 const namesSet = 'TraitApplicabilityMarks.NamesApplicableTrait(type, inheritability, animalDef)';
-const setChoice = '(has ? ASMKeys.TraitSetNotApplicableTip : ASMKeys.TraitSetCoversAllTip)';
-const setSwapped = '(has ? ASMKeys.TraitSetCoversAllTip : ASMKeys.TraitSetNotApplicableTip)';
+const setChoice = '(has ? ATSKeys.TraitSetNotApplicableTip : ATSKeys.TraitSetCoversAllTip)';
+const setSwapped = '(has ? ATSKeys.TraitSetCoversAllTip : ATSKeys.TraitSetNotApplicableTip)';
 const traitChoice = '(has ? NotApplicableTip : CoversAllTip)';
 const withoutVariant = 'TraitDisplay.GetNotApplicableTip(trait, animalDef, has)';
 const trainable = 'if (TrainingApplicabilityHelper.IsTrainableKind(animalDef))';
@@ -32,20 +32,20 @@ const onlyNotTrained = 'type == TrainingGeneralType.None ? ASMKeys.TrainingSetCo
 const mutations = {
   // The rule of the priority lists, a set of traits: «without» an empty set says the kind is never given such a trait —
   // the issue's text.
-  N1: [setRule, setChoice, 'ASMKeys.TraitSetNotApplicableTip'],
+  N1: [setRule, setChoice, 'ATSKeys.TraitSetNotApplicableTip'],
   // The texts of «with» and «without» are swapped.
   N2: [setRule, setChoice, setSwapped],
   // Every set is taken for filled: no icon on an empty one.
   N3: [setRule, namesSet, 'true'],
   // The same three for the condition of the special lists.
-  N4: [setCondition, setChoice, 'ASMKeys.TraitSetNotApplicableTip'],
+  N4: [setCondition, setChoice, 'ATSKeys.TraitSetNotApplicableTip'],
   N5: [setCondition, setChoice, setSwapped],
   N6: [setCondition, namesSet, 'true'],
   // One trait: «without» it the rule says the kind is never given it; the texts are swapped; the two texts coincide —
   // and the table's notice is no longer its own.
   N7: [display, traitChoice, 'NotApplicableTip'],
   N8: [display, traitChoice, '(has ? CoversAllTip : NotApplicableTip)'],
-  N9: [display, 'CoversAllTip => ASMKeys.TraitCoversAllTip', 'CoversAllTip => ASMKeys.TraitNotApplicableTip'],
+  N9: [display, 'CoversAllTip => ATSKeys.TraitCoversAllTip', 'CoversAllTip => ATSKeys.TraitNotApplicableTip'],
   // The rule and the condition of one trait forget their variant: «without» gets the trait's notice.
   N10: [traitRule, withoutVariant, 'TraitDisplay.GetNotApplicableTip(trait, animalDef, true)'],
   N11: [traitCondition, withoutVariant, 'TraitDisplay.GetNotApplicableTip(trait, animalDef, true)'],

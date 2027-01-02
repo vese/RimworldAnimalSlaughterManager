@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ASM.CondAddGeneticTrait>Генетическая черта...</ASM.CondAddGeneticTrait>
+  <ASM.CondGeneticTraitBelow>{0} ниже {1} %</ASM.CondGeneticTraitBelow>
+  <ASM.CondGeneticTraitAbove>{0} выше {1} %</ASM.CondGeneticTraitAbove>
+  <ASM.GeneticTraitThresholdTip>Порог в процентах; 100 % — генетическая черта без отклонения</ASM.GeneticTraitThresholdTip>
+  <ASM.GeneticTraitRuleNeedsAg>Правилу нужен активный мод Animal Genetics</ASM.GeneticTraitRuleNeedsAg>
+  <ASM.GeneticTraitRuleUntracked>Animal Genetics не учитывает эту генетическую черту в текущих настройках</ASM.GeneticTraitRuleUntracked>
+  <ASM.GeneticTraitRuleNotGatherable>Animal Genetics даёт эту генетическую черту только животным, которых доят, стригут или собирают у них яйца</ASM.GeneticTraitRuleNotGatherable>
+  <ASM.GeneticTraitConditionNeedsAg>Условию нужен активный мод Animal Genetics</ASM.GeneticTraitConditionNeedsAg>
+  <ASM.AGNotDetected>Animal Genetics не обнаружен — условия по генетическим чертам недоступны.</ASM.AGNotDetected>
+</LanguageData>
