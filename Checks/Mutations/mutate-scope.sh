@@ -98,9 +98,10 @@ M22 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules
 M23 $W/Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs
 M24 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs
 M25 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Rules/ConditionSpecialRule.cs
-M26 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
+M26 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs
 M27 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
 M28 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Pregnancy/PregnancyCondition.cs
+M29 $W/Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

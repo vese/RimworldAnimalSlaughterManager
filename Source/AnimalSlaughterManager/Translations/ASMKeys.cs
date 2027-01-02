@@ -213,6 +213,12 @@ public static class ASMKeys
     public const string SettingShowRuleProblemsAlertDesc = "ASM.SettingShowRuleProblemsAlertDesc";
     public const string SettingUseSlaughterSignals = "ASM.SettingUseSlaughterSignals";
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
+    public const string SettingSignalWeightDiseases = "ASM.SettingSignalWeightDiseases";
+    public const string SettingSignalWeightDiseasesDesc = "ASM.SettingSignalWeightDiseasesDesc";
+    public const string SettingSignalWeightTraits = "ASM.AtsSettingSignalWeight";
+    public const string SettingSignalWeightTraitsDesc = "ASM.AtsSettingSignalWeightDesc";
+    public const string SettingSignalWeightGeneticTraits = "ASM.AgSettingSignalWeight";
+    public const string SettingSignalWeightGeneticTraitsDesc = "ASM.AgSettingSignalWeightDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
     public const string SettingGravshipSettings = "ASM.SettingGravshipSettings";
@@ -249,9 +255,10 @@ public static class ASMKeys
     public const string TraitCoversAllTip = "ASM.TraitCoversAllTip";
     public const string TraitSetCoversAllTip = "ASM.TraitSetCoversAllTip";
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
+    public const string ImplantNotApplicableTip = "ASM.ImplantNotApplicableTip";
+    public const string DiseaseNotApplicableTip = "ASM.DiseaseNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
-    public const string UnconditionalSexlessTip = "ASM.UnconditionalSexlessTip";
     public const string Unprotect = "ASM.Unprotect";
     public const string ValidationProblems = "ASM.ValidationProblems";
     public const string Young = "ASM.Young";

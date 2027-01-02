@@ -59,6 +59,7 @@ flowchart LR
         PB["AnimalsTab/Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button<br/>MainTabWindow_Animals.DoWindowContents · Widgets.ButtonText"]
         PG["Gizmos/IndividualProtection/Patch_PawnGizmos<br/>Pawn.GetGizmos"]
         DBG["Settings/IndividualProtection/<br/>IndividualProtectionDebugActions<br/>отладочное действие «ASM / Log individual protection»"]:::entry
+        DBGA["Alerts/Settings/KindSettings/KindPrioritySettings/<br/>PriorityRuleProblemsDebugActions<br/>отладочные действия «ASM / Rule problems alert check: …», «ASM / Log rule problems state»"]:::entry
     end
 
     subgraph RW["RimWorld"]
@@ -76,6 +77,7 @@ flowchart LR
     PG -->|"гизмо «Защитить от забоя»<br/>и «Настройки забоя»"| PAWN
     COL["Patches/ASM_PawnTables.xml<br/>Defs/ASM_PawnColumns.xml →<br/>AnimalsTab/IndividualProtection/<br/>PawnColumnWorker_IndivProtection"] -->|"колонка защиты"| TAB
     AL["Alerts/Alert_PriorityRuleProblems"] --> ALERTS
+    DBGA -->|"шаг клика"| AL
 
     classDef entry fill:#e6f4ea,stroke:#34a853,color:#137333;
     classDef vanilla fill:#fef7e0,stroke:#f9ab00,color:#b06000;
@@ -128,7 +130,7 @@ flowchart TB
 
 ## Мод: настройки
 
-Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`.
+Фича `Settings/`. Хранит `Slaughter/ASM_MapComp`, скрайбит инлайн в своём узле — формат сейва main. Запас перелёта гравикорабля (Odyssey) — `Settings/Gravship/`: `GravshipSettingsStore` держит копию настроек забоя карты взлёта (узел `gravshipSettings` компонента игры), `GravshipSettingsHelper` берёт её при взлёте и отдаёт карте приземления при посадке по режиму из настроек мода (`GravshipSettingsMode`, `System/ASMSettings`); перехваты игры — `Slaughter/Patches/Patch_Gravship`. Спека — `Specs/gravship-settings.md`. Веса измерений сигнала забоя — болезни (измерение ядра) и те, что приносят интеграции со своими источниками (`SlaughterMeasurement`; в настройках мода одна строка `signalWeights` — «идентификатор=вес» по идентификаторам: 0…1000 % с шагом 5 %, по умолчанию 100 %): сигнал животного — их взвешенное среднее (`SlaughterSignalWeightsHelper`, `Slaughter/`), важны отношения весов, а не их сумма; в окне настроек мода — по ползунку на измерение (`Listing_Standard.SliderLabeled`), строка черт — только при активном Animal Traits System, генетических черт — только при активном Animal Genetics, болезней — всегда; смена веса и сброс настроек мода пересчитывают список забоя. Спека — `Specs/slaughter-list.md`, «Веса измерений в настройках мода».
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -152,7 +154,7 @@ flowchart TB
         TRK["SettingsChangeTracker<br/>Raise() при любом изменении<br/>Changed → один статический обработчик ASM_MapComp<br/>→ dirty карт Current.Game"]
         SH["Shared/PreferenceSettings<br/>BasePreferenceSettings · PreferenceSettingsEditor<br/>SlaughterPreference · AgeScope · GenderScope"]
         KSS["System/KindSexHelper<br/>пол и беременность вида —<br/>по правилам игры"]
-        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода"]
+        IIH["System/ImpossibleItemsHelper<br/>показ невозможных пунктов —<br/>ответ настройки мода<br/>(умения, импланты, болезни, черты)"]
     end
 
     subgraph LEG["Legacy/"]
@@ -178,7 +180,7 @@ flowchart TB
         RB["BondPriorityRule<br/>BondRuleGroup<br/>BondRuleOptionsSource"]
         RA["AgeThresholdPriorityRule — порог возраста в целых годах<br/>AgeThresholdRuleGroup · AgeThresholdRuleOptionsSource"]
         RD["DiseasePriorityRule<br/>DiseaseAnyPriorityRule<br/>HealthRuleGroup"]
-        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup · InfectionRuleGroup · AddictionRuleGroup<br/>HediffRuleOptionsSource"]
+        RH["HediffPriorityRule · HediffAnyPriorityRule · HediffDisplay · HediffMenuDefs · HediffKindExtensions<br/>InjuryRuleGroup · ImplantRuleGroup · InfectionRuleGroup · AddictionRuleGroup<br/>HediffRuleOptionsSource<br/>HediffApplicabilityHelper (в System/) — правилу игры об импланте, болезни и виде"]
         RP["PregnancyPriorityRule<br/>PregnancyRuleGroup · PregnancyRuleOptionsSource · PregnancyRuleDefsSource<br/>PregnancyAndEggUtility"]
         RT["TrainingPriorityRule · TrainingGeneralPriorityRule<br/>TrainingApplicabilityHelper (в System/) — правилу игры о виде<br/>TrainingRuleGroup · TrainingRuleOptionsSource"]
         OPT["IRuleOptionsSource · IRuleDefsSource<br/>опции меню «Добавить условие» —<br/>общие правила названы общим названием;<br/>def'ы интеграции — вне подменю хедиффов"]:::contract
@@ -215,7 +217,10 @@ flowchart TB
     A4 -.->|"уведомление без ATS"| SR
     KPR -->|"какие корзины показывает виду"| KSS
     RT -->|"пункты подменю умений:<br/>показывать ли серые"| IIH
+    RH -->|"пункты подменю имплантов и болезней:<br/>показывать ли серые"| IIH
     SRCN -->|"TrainingConditionOptionsSource:<br/>пункты подменю умений"| IIH
+    SRCN -->|"HediffConditionOptionsSource:<br/>пункты подменю имплантов"| IIH
+    SRCN -->|"DiseaseConditionOptionsSource:<br/>пункты подменю болезней:<br/>показывать ли серые"| IIH
     SH -->|"строки возраста: виду без пола две"| KSS
     SRC -->|"колонки пола нет<br/>у вида без пола (HasSexControl)"| KSS
     RP -->|"пометка условия; пункта меню нет, пресет и вставка буфера отсеивают,<br/>если виду не бывает (WorksForKind)<br/>или корзине не подходит (IsSuitableFor)"| KSS
@@ -304,7 +309,7 @@ flowchart TB
 flowchart TB
     TAB["MainTabWindow_Animals<br/>вкладка животных"]:::vanilla
     PAWN["Pawn.GetGizmos"]:::vanilla
-    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек,<br/>кнопка «Сброс настроек мода»"]:::entry
+    SET["System/ASMMod · ASMSettings<br/>окно настроек мода — чекбоксы настроек, строка режима перелёта,<br/>ползунки весов измерений сигнала забоя, кнопка «Сброс настроек мода»"]:::entry
 
     subgraph AT["AnimalsTab/"]
         BTN["Buttons/SlaughterManager/<br/>Patch_AnimalsTab_Button"]:::entry
@@ -505,7 +510,7 @@ flowchart TB
         C7["V2RulePreset · V2SpecialRulePreset · V2ConditionPreset<br/>Presets/Models/V2/"]
         C9["IV2PriorityRuleConverter · IV2SpecialRuleConverter<br/>IV2ConditionConverter — и их базовые классы<br/>Presets/Converters/V2/"]:::contract
         C8["MapWindow<br/>Ui/ — окно настроек карты"]
-        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов"]
+        C10["ImpossibleItemsHelper<br/>System/ — показ невозможных пунктов<br/>(умения, импланты, болезни, черты)"]
     end
 
     TBL -->|"наследует"| C8

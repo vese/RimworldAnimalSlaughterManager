@@ -12,12 +12,12 @@ public static class SpecialSettingsRegistration
 {
     static SpecialSettingsRegistration()
     {
+        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new BondConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new DiseaseConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new HediffConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new TrainingConditionOptionsSource());
-        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new AgeThresholdConditionOptionsSource());
         ServiceRegistry.Add<IConditionDefsSource>(new PregnancyConditionDefsSource());
         RuleConverters.Add<IV2ConditionConverter>(new V2BondConditionConverter());
