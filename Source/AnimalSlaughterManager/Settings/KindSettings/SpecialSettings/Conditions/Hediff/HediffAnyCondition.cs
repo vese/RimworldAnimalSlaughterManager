@@ -5,8 +5,9 @@ namespace ASM;
 
 /// <summary>
 /// The condition of any hediff of a kind — a wound that still heals, a lasting injury (a scar or a body part
-/// that is gone), an implant: whether the animal carries at least one. Effects have no condition of this shape:
-/// they share no single axis.
+/// that is gone), an implant: whether the animal carries at least one. Beyond the injury and the implant the
+/// condition follows the categories by the hediff's definition — an infection, a body part that is gone, an
+/// addiction.
 /// </summary>
 public sealed class HediffAnyCondition : SpecialListCondition
 {

@@ -14,8 +14,8 @@
 -- of the bridge is read through `or "none"`.
 -- The bridge lists the fields of the settings in its own order (alphabetically, 18.12.2026: confirmGlobalChange,
 -- enableLogging, hideVanillaSlaughterButton), not as ASMSettings declares them: every value is taken by the name of its
--- field, never by its number. How many fields the settings hold is not checked: the known three must be there, each true or
--- false; the count and the names of the other fields go to the ok line (the fourth, showImpossibleItems, came with the release
+-- field, never by its number. The exact count of the fields is not checked, there must be
+-- no fewer than three: the known three must be there, each true or false; the count and the names of the other fields go to the ok line (the fourth, showImpossibleItems, came with the release
 -- of ASM-0037; the check of exactly three made all three commands of the run of 18.12.2026 red). The window is known
 -- by topWindowType and the closed types, not by the number of the windows on the stack: the main menu's own window
 -- (Verse.ImmediateWindow) lies there before and after.
@@ -32,7 +32,7 @@ local N2 = "hideVanillaSlaughterButton"
 local N3 = "confirmGlobalChange"
 local WINDOW = "RimWorld.Dialog_ModSettings"
 
--- 1. what the game holds: the known three fields, each true or false; the count of the fields and the names of the other
+-- 1. what the game holds: the known three fields, each true or false (the exact count is not checked, no fewer than three); the count of the fields and the names of the other
 --    fields are taken to the ok line only
 local first = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
 local a = nil
@@ -64,7 +64,7 @@ if (a == true or a == false) and (b == true or b == false) and (c == true or c =
     read = true
 end
 checks = checks + 1
-if first.result.success == true and first.result.topLevelSettingCount >= 3 and read then
+if first.result.success == true and (first.result.topLevelSettingCount or 0) >= 3 and read then
     rb.print("ok settings read: " .. first.result.topLevelSettingCount .. " top level fields, enableLogging, hideVanillaSlaughterButton and confirmGlobalChange, each true or false (" .. (a == true and "true" or (a == false and "false" or "?")) .. ", " .. (b == true and "true" or (b == false and "false" or "?")) .. " and " .. (c == true and "true" or (c == false and "false" or "?")) .. "); other fields: " .. (others ~= "" and others or "none"))
 else
     failures = failures + 1

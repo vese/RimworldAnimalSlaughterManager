@@ -1,11 +1,12 @@
-// Breaks one condition of ASM.ScrollViewLayout.GetLayout (M1–M4) or one step of the text of the limit field of the
-// slaughter manager's table on purpose: M5 — SlaughterTableRow.MaxCol does not filter digits
-// (DigitsOnlyTextHelper.GetDigitsOnly), M6 — the zeros in front stay (DigitsOnlyTextHelper.GetWithoutLeadingZeros),
-// M7 — MaxCol skips the second step, M8 — the first step gets the buffer, not what the field returned. A harness
-// that stays green on a broken build is no check. The files
+// Breaks one condition of ASM.ScrollViewLayout.GetLayout (M1–M4) or one line of the limit column of the slaughter
+// manager's table on purpose: M5 — the column's lower bound is gone and an emptied field is no longer 0,
+// M6 — the zeros in front stay (DigitsOnlyTextHelper.GetWithoutLeadingZeros), M7 — the field's number never applies,
+// M8 — the buffer keeps the text typed before, M9 — the column's top bound is not the top of the type, M10 — «∞» does
+// not take the current number, M11 — «✕» does not lift the limit, M12 — the same value notifies like a change. A
+// harness that stays green on a broken build is no check. The files
 // are restored by the caller. A mutation is a literal found once in its file, or a regular expression (it may then
 // span lines; the tree is CRLF).
-//   node mutate-layout.js <worktree> <M1..M8> | --list
+//   node mutate-layout.js <worktree> <M1..M12> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -35,11 +36,11 @@ const mutations = {
         'horizontal |= vertical && tableWidth > outRect.width - UIConstants.ScrollbarWidth;',
         'horizontal |= false;',
     ],
-    // The limit field takes the text of the field as it is: letters, signs and spaces stay in it.
+    // The column's lower bound is gone: an emptied field is no longer 0.
     M5: [
         row,
-        'string typed = DigitsOnlyTextHelper.GetDigitsOnly(Widgets.TextField(field, buffer ?? val.ToString()));',
-        'string typed = Widgets.TextField(field, buffer ?? val.ToString());',
+        'NumericFieldHelper.Draw(field, val, MinLimit, MaxLimit)',
+        'NumericFieldHelper.Draw(field, val, int.MinValue, MaxLimit)',
     ],
     // The zeros in front stay: the field keeps «05» and «007» as typed.
     M6: [
@@ -47,17 +48,41 @@ const mutations = {
         'return zeros == 0 ? text : text.Substring(zeros);',
         'return text;',
     ],
-    // The second step is skipped: the limit field shows the digits with the zeros in front.
+    // The field's number never applies: the limit keeps its former value.
     M7: [
         row,
-        'string s = DigitsOnlyTextHelper.GetWithoutLeadingZeros(typed);',
-        'string s = typed;',
+        'if (taken != val)',
+        'if (false)',
     ],
-    // The first step gets the buffer, not what the field returned: what the player types does not reach the filter.
+    // The buffer keeps the text typed before: the shown limit is not stored.
     M8: [
         row,
-        'string typed = DigitsOnlyTextHelper.GetDigitsOnly(Widgets.TextField(field, buffer ?? val.ToString()));',
-        'Widgets.TextField(field, buffer ?? val.ToString()); string typed = DigitsOnlyTextHelper.GetDigitsOnly(buffer ?? val.ToString());',
+        'buffer = val.ToString();',
+        'buffer = buffer;',
+    ],
+    // The column's top bound is not the top of the type: a number beyond it is clamped to a billion.
+    M9: [
+        row,
+        'NumericFieldHelper.Draw(field, val, MinLimit, MaxLimit)',
+        'NumericFieldHelper.Draw(field, val, MinLimit, 1000000000)',
+    ],
+    // «∞» does not take the current number: the limit becomes 0.
+    M10: [
+        row,
+        'val = current;',
+        'val = 0;',
+    ],
+    // «✕» does not lift the limit: it becomes 0 instead of «∞».
+    M11: [
+        row,
+        'val = -1;',
+        'val = 0;',
+    ],
+    // The same value notifies like a change.
+    M12: [
+        row,
+        'if (taken != val)',
+        'if (taken != current)',
     ],
 };
 
@@ -67,7 +92,7 @@ if (root && id === '--list') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-layout.js <worktree> <M1..M8> | --list');
+    console.error('usage: node mutate-layout.js <worktree> <M1..M12> | --list');
     process.exit(2);
 }
 
