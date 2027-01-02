@@ -32,7 +32,8 @@
 
     <Reference Include="GeneticRim">
       <HintPath>$(VgeStub)</HintPath>
-    </Reference>    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Condition="'$(UnityStubReal)' == ''">
       <HintPath>$(UnityStub)</HintPath>
     </Reference>
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">

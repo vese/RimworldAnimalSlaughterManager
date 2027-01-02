@@ -91,7 +91,7 @@ const mutations = {
     // condition in both lists and the entries of the add menus for a kind with the genome, without it and without a kind.
     M35: [dragonCondition, ['DragonGenomeHelper.IsDragonGenomeKind(pawn.def) == has;', 'DragonGenomeHelper.IsDragonGenomeKind(pawn.def) != has;']],
     M36: [dragonHelper, ['genome.defName == DragonGenomeDefName', 'genome.defName != DragonGenomeDefName']],
-    M37: [dragonHelper, [/(if \(kind\.race == animalDef && IsDragonGenomeDef\(kind\)\)\r?\n {12}\{\r?\n {16}return true;\r?\n {12}\}\r?\n {8}\}\r?\n\r?\n {8})return false;/, '$1return true;']]
+    M37: [dragonHelper, ['return GetDragonGenomeKinds().Contains(animalDef);', 'return true;']]
 };
 
 if (!root || !mutations[id]) {

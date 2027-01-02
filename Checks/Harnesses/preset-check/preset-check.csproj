@@ -29,7 +29,8 @@
 
     <Reference Include="GeneticRim">
       <HintPath>$(VgeStub)</HintPath>
-    </Reference>    <!-- The add menu's option the harness builds itself (the pregnancy one) reaches Unity's types: on 1.7 they come from
+    </Reference>
+    <!-- The add menu's option the harness builds itself (the pregnancy one) reaches Unity's types: on 1.7 they come from
          the game's own UnityStubs.dll, which run-net10.sh passes; on 1.6 from the stand-in. -->
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
       <HintPath>$(UnityStubReal)</HintPath>

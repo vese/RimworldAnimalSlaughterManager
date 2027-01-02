@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Verse;
 
@@ -12,8 +13,9 @@ namespace ASM;
 /// fields are read by their names, so the mod needs no reference to the other mod's assembly — without Vanilla Genetics
 /// Expanded the type is not loaded and the answer is «no». Both fields are the same to the question: the genome swap
 /// toggles of Dragon Genetics exchange them. The answer depends on the mods' data alone, so the rules of the priority
-/// lists and the conditions of the special lists share it. Both ask for it on every redraw of a row; the answer is
-/// cheap and is not kept.
+/// lists and the conditions of the special lists share it. Both ask for it on every redraw of a row; the set of races
+/// carrying the dragon genome is built once from the loaded kinds and kept until the defs are reloaded
+/// (<see cref="DefListCache{T}"/>).
 /// </summary>
 internal static class DragonGenomeHelper
 {
@@ -28,6 +30,16 @@ internal static class DragonGenomeHelper
     // The genome fields of an extension type, in the order of the names above; null for a field the type does not
     // have. Found once per type.
     private static readonly Dictionary<Type, FieldInfo?[]> genomeFields = [];
+
+    private static readonly HashSet<ThingDef> emptyKinds = [];
+
+    // All loaded kinds cached until a def reload, plus the set of races carrying the dragon genome derived from that
+    // snapshot. Tracking the database count alongside the cache catches harnesses that append kinds between lookups,
+    // while in the game the count stays fixed between reloads and lookups never enumerate AllDefs.
+    private static DefListCache<PawnKindDef> allKinds = new();
+    private static IReadOnlyList<PawnKindDef>? cachedKinds;
+    private static int cachedKindCount = -1;
+    private static HashSet<ThingDef> dragonGenomeKinds = emptyKinds;
 
     /// <summary>Whether the def — a PawnKindDef of the kind — carries the hybrid extension with the dragon genome in
     /// its dominant or secondary field. False without the extension, with another genome in both fields or with empty
@@ -97,14 +109,57 @@ internal static class DragonGenomeHelper
             return true;
         }
 
-        foreach (var kind in DefDatabase<PawnKindDef>.AllDefs)
+        return GetDragonGenomeKinds().Contains(animalDef);
+    }
+
+    private static HashSet<ThingDef> GetDragonGenomeKinds()
+    {
+        var count = DefDatabase<PawnKindDef>.AllDefs.Count();
+
+        if (count == 0)
         {
-            if (kind.race == animalDef && IsDragonGenomeDef(kind))
+            if (cachedKindCount != 0)
             {
-                return true;
+                allKinds = new DefListCache<PawnKindDef>();
+                cachedKinds = null;
+                cachedKindCount = 0;
+                dragonGenomeKinds = emptyKinds;
+            }
+
+            return emptyKinds;
+        }
+
+        if (count != cachedKindCount)
+        {
+            allKinds = new DefListCache<PawnKindDef>();
+            cachedKindCount = count;
+        }
+
+        var kinds = allKinds.Get(GetAllKinds);
+
+        if (!ReferenceEquals(kinds, cachedKinds))
+        {
+            dragonGenomeKinds = BuildDragonGenomeKinds(kinds);
+            cachedKinds = kinds;
+        }
+
+        return dragonGenomeKinds;
+    }
+
+    private static IReadOnlyList<PawnKindDef> GetAllKinds() => [.. DefDatabase<PawnKindDef>.AllDefs];
+
+    private static HashSet<ThingDef> BuildDragonGenomeKinds(IReadOnlyList<PawnKindDef> kinds)
+    {
+        var races = new HashSet<ThingDef>();
+
+        foreach (var kind in kinds)
+        {
+            if (kind.race != null && IsDragonGenomeDef(kind))
+            {
+                races.Add(kind.race);
             }
         }
 
-        return false;
+        return races;
     }
 }
