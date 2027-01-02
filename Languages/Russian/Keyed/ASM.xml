@@ -57,11 +57,14 @@
   <ASM.PregDefer>Не забивать беременных до родов — учитываются в пороге, но выбранная для забоя беременная не забивается до родов и не занимает место в лимите</ASM.PregDefer>
   <ASM.PregAlways>Забивать беременных как обычно</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Животные этого вида не беременеют: у вида нет самок либо все его животные стерильны по правилам игры.</ASM.PregnancyImpossibleTip>
+  <ASM.LifeStageAbsentTip>У этого вида нет ступени «{0}»: ни одно его животное в ней не бывает</ASM.LifeStageAbsentTip>
   <ASM.EggLayInfo>Яйцо: {0}\nНесёт каждые {1} дн.</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Индивидуальная защита животного от авто-забоя</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Не беременная</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Беременность бывает только у взрослых самок</ASM.CondPregnantScopeTip>
+  <ASM.CondLifeStageAdultScopeTip>{0} — ступень взрослых</ASM.CondLifeStageAdultScopeTip>
+  <ASM.CondLifeStageYoungScopeTip>{0} — ступень молодых</ASM.CondLifeStageYoungScopeTip>
   <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных, подходящих под пол и возраст строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
@@ -88,6 +91,8 @@
   <ASM.CondHasSub>{0} — есть</ASM.CondHasSub>
   <ASM.CondTrainingLearned>Обучено: {0}</ASM.CondTrainingLearned>
   <ASM.CondTrainingNot>Не обучено: {0}</ASM.CondTrainingNot>
+  <ASM.CondLifeStageIs>Ступень жизни: {0}</ASM.CondLifeStageIs>
+  <ASM.CondLifeStageNot>Не {0}</ASM.CondLifeStageNot>
   <ASM.CondTrainingLearnedSub>{0} — обучено</ASM.CondTrainingLearnedSub>
   <ASM.CondTrainingNone>Не обучено</ASM.CondTrainingNone>
   <ASM.CondTrainingPartial>Обучено частично, но не полностью</ASM.CondTrainingPartial>
@@ -180,6 +185,7 @@
   <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
   <ASM.CondGeneralUnconditional>Без условия</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
+  <ASM.CondAddLifeStage>Ступень жизни...</ASM.CondAddLifeStage>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
   <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода. При перелёте гравикорабля настройки может везти и сам корабль — это режим в настройках мода.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>

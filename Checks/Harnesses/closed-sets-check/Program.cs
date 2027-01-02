@@ -3,8 +3,8 @@
 // message, the sets of its group: those the rules above closed («Множества, закрытые правилами выше: …») and the one
 // this rule closes («Множество, закрываемое этим правилом: …»; «ничего» for a redundant rule). A set is named by the
 // caption of the rule that closed it, in quotes, without its number.
-// The examples of the spec in all seven groups — pregnancy, bond, training, diseases, injuries, implants, traits (ATS
-// running) — are compared whole, message by message. Then random lists of every group go through the whole validation,
+// The examples of the spec in all eight groups — pregnancy, bond, training, diseases, injuries, implants, traits (ATS
+// running), life stages (ASM-0134) — are compared whole, message by message. Then random lists of every group go through the whole validation,
 // and the sets lines must agree with the marks of the list: every rule above that is not redundant holds a claim and
 // is named, once, by its number; a redundant rule closes nothing; a rule without a closure message has no sets line;
 // the duplicate message carries none. A duplicate is told of by that message alone («Дубликат» of the spec, ASM-0070):
@@ -63,7 +63,7 @@ string Redundant(params (BasePriorityRule Rule, int Number)[] named) => $"{Redun
 string Exhausts(BasePriorityRule own, params BasePriorityRule[] above) => $"{ExhaustsHeadline}\n{Above(above)}\n{Closes(own)}";
 string RedundantWith(BasePriorityRule[] above, params (BasePriorityRule Rule, int Number)[] named) => $"{Redundant(named)}\n{Above(above)}\n{ClosesNone}";
 
-List<List<string>?> Problems(params BasePriorityRule[] rules)
+List<List<string>> Problems(params BasePriorityRule[] rules)
 {
     var settings = new KindPrioritySettings();
 
@@ -122,6 +122,33 @@ var partiallyOrFully = Train(TrainingGeneralType.PartialOrFull);
 var fully = Train(TrainingGeneralType.Full);
 var trainedX = Learned(skillX);
 var untrainedX = Learned(skillX, false);
+
+// The stages of the life-stage group (ASM-0134): the dragon holds the three reproductive ones; the fourth is a stage
+// the kind is never in. The closure with a kind walks the kind's stages of the rules' group — asked with the kind.
+var stageAdult = GenDefDatabase.Register(new RimWorld.LifeStageDef { defName = "AnimalAdult", label = "adult", reproductive = true });
+var stageElder = GenDefDatabase.Register(new RimWorld.LifeStageDef { defName = "AnimalElder", label = "elder", reproductive = true });
+var stageAncient = GenDefDatabase.Register(new RimWorld.LifeStageDef { defName = "AnimalAncient", label = "ancient", reproductive = true });
+var stageOld = GenDefDatabase.Register(new RimWorld.LifeStageDef { defName = "AnimalOld", label = "old" });
+var dragonKind = GenDefDatabase.Register(new ThingDef { defName = "Dragon", label = "dragon", race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = stageAdult }, new LifeStageAge { def = stageElder }, new LifeStageAge { def = stageAncient }] } });
+LifeStagePriorityRule Stage(LifeStageDef stage, bool has = true) => new() { stage = stage, has = has };
+
+List<List<string>> ProblemsOf(ThingDef? kind, params BasePriorityRule[] rules)
+{
+    var set = new PriorityRuleSet();
+
+    foreach (var rule in rules)
+    {
+        set.Add(rule);
+    }
+
+    return set.Validate(kind);
+}
+
+string OfIn(ThingDef? kind, int number, params BasePriorityRule[] rules)
+{
+    var problems = ProblemsOf(kind, rules)[number - 1];
+    return problems is { Count: > 0 } ? string.Join(" ; ", problems) : "-";
+}
 
 Console.WriteLine("training");
 Check("[not trained, partially, fully]: the third exhausts — closed above are the first two, it closes its own set", Of(3, notTrained, partially, fully), Exhausts(fully, notTrained, partially));
@@ -217,6 +244,17 @@ Check("[has inheritable, has non-inheritable positive, has non-inheritable negat
 Check("[has positive, has stubborn]: a rule by a trait is redundant under the general rule — closed above «with positive trait»", Of(2, hasPositive, Trait(stubborn)), RedundantWith([hasPositive], (hasPositive, 1)));
 Check("[has positive, no positive]: the second exhausts", Of(2, hasPositive, noPositive), Exhausts(noPositive, hasPositive));
 
+Console.WriteLine("life stages");
+Check("[adult, not adult]: the second exhausts — an animal of the kind is in exactly one stage", OfIn(dragonKind, 2, Stage(stageAdult), Stage(stageAdult, false)), Exhausts(Stage(stageAdult, false), Stage(stageAdult)));
+Check("[not ancient, elder]: the second is redundant — the adult stages and the elder are taken by the first", OfIn(dragonKind, 2, Stage(stageAncient, false), Stage(stageElder)), RedundantWith([Stage(stageAncient, false)], (Stage(stageAncient, false), 1)));
+Check("[adult, elder, ancient]: the third exhausts — the kind has three stages, the group walks them", OfIn(dragonKind, 3, Stage(stageAdult), Stage(stageElder), Stage(stageAncient)), Exhausts(Stage(stageAncient), Stage(stageAdult), Stage(stageElder)));
+Check("[adult, elder, ancient]: without a kind the stages are open — the one none names is left, no message", OfIn(null, 3, Stage(stageAdult), Stage(stageElder), Stage(stageAncient)), "-");
+Check("[adult, elder, ancient, not ancient]: the fourth is redundant — the first two named, all three sets closed above", OfIn(dragonKind, 4, Stage(stageAdult), Stage(stageElder), Stage(stageAncient), Stage(stageAncient, false)), RedundantWith([Stage(stageAdult), Stage(stageElder), Stage(stageAncient)], (Stage(stageAdult), 1), (Stage(stageElder), 2)));
+Check("[adult, adult]: the duplicate message alone — the closure marks no duplicate", OfIn(dragonKind, 2, Stage(stageAdult), Stage(stageAdult)), Duplicate(Stage(stageAdult), 1));
+Check("[not adult, not elder, not ancient]: the second exhausts, the third is redundant — the first two named, both sets closed above", OfIn(dragonKind, 3, Stage(stageAdult, false), Stage(stageElder, false), Stage(stageAncient, false)), RedundantWith([Stage(stageAdult, false), Stage(stageElder, false)], (Stage(stageAdult, false), 1), (Stage(stageElder, false), 2)));
+Check("[old]: a stage the kind is never in takes no animal of the kind — no mark", OfIn(dragonKind, 1, Stage(stageOld)), "-");
+Check("[adult, not adult, old]: the second exhausts, the third takes no animal and is not marked", string.Join(" | ", ProblemsOf(dragonKind, Stage(stageAdult), Stage(stageAdult, false), Stage(stageOld)).Select((problems, index) => $"{index + 1}:{(problems is { Count: > 0 } ? string.Join(" ; ", problems) : "-")}")), $"1:- | 2:{Exhausts(Stage(stageAdult, false), Stage(stageAdult))} | 3:-");
+
 Console.WriteLine("--- the lines after the headline");
 var exhaustsMessage = Problems(notTrained, partially, fully)[2]![0];
 var redundantMessage = Problems(sick, hasFlu)[1]![0];
@@ -298,7 +336,51 @@ Console.WriteLine("--- random lists, the sets lines against the marks of the lis
 // not tell — a duplicate under its twin took nothing, the first of a pair takes as any rule does unless other rules
 // above closed it. So with a duplicate among the rules above, the line must be the one of the closed sets with some
 // of such duplicates above or without them.
-void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[] kinds)
+int[] TakelessOfKind(BasePriorityRule[] list)
+{
+    // The universe the closure walks for the kind: its stages of the rules' age group, or — when the group
+    // has none — the kindless one, the stages the rules name and one open stage (the group's own model).
+    var named = list.OfType<LifeStagePriorityRule>().Where(rule => rule.stage != null).Select(rule => rule.stage!).Distinct().ToList();
+    var flags = named.Select(stage => stage.reproductive).Distinct().ToList();
+    List<LifeStageDef> universe;
+    var ofTheGroup = flags.Count == 1 ? (new[] { stageAdult, stageElder, stageAncient }).Where(stage => stage.reproductive == flags[0]).ToList() : new[] { stageAdult, stageElder, stageAncient }.ToList();
+    if (ofTheGroup.Count > 0)
+    {
+        universe = ofTheGroup;
+    }
+    else
+    {
+        universe = [.. named, new LifeStageDef()];
+    }
+
+    var result = new List<int>();
+
+    for (var i = 0; i < list.Length; i++)
+    {
+        if (list[i] is LifeStagePriorityRule { stage: not null } specific)
+        {
+            var mine = specific.has
+                ? universe.Contains(specific.stage) ? 1 : 0
+                : universe.Count(stage => stage != specific.stage);
+
+            if (mine == 0)
+            {
+                result.Add(i);
+            }
+        }
+    }
+
+    return [.. result];
+}
+
+void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[] kinds) =>
+    WorldWith(title, seed, maxLength, list => Problems(list), _ => new int[0], kinds);
+
+// The same walk with the closure asked with a kind: its stages are the sets of the group.
+void WorldOfKind(string title, int seed, int maxLength, ThingDef kind, params Func<BasePriorityRule>[] kinds) =>
+    WorldWith(title, seed, maxLength, list => ProblemsOf(kind, list), TakelessOfKind, kinds);
+
+void WorldWith(string title, int seed, int maxLength, Func<BasePriorityRule[], List<List<string>>> problemsOf, Func<BasePriorityRule[], int[]> takelessOf, params Func<BasePriorityRule>[] kinds)
 {
     var random = new Random(seed);
     var compared = 0;
@@ -308,7 +390,7 @@ void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[
     for (int n = 0; n < randomCount; n++)
     {
         var list = Enumerable.Range(0, random.Next(2, maxLength + 1)).Select(_ => kinds[random.Next(kinds.Length)]()).ToArray();
-        var problems = Problems(list);
+        var problems = problemsOf(list);
 
         for (int i = 0; i < list.Length; i++)
         {
@@ -346,7 +428,8 @@ void World(string title, int seed, int maxLength, params Func<BasePriorityRule>[
                 // until 30.12.2026 such a rule was left to the subsets, and the check passed with or without its set).
                 var exhaustingAbove = above.Where(x => GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationExhausts))).ToArray();
                 var duplicatesAbove = above.Where(x => !exhaustingAbove.Contains(x) && GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
-                var closedAbove = above.Where(x => exhaustingAbove.Contains(x) || !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
+                var takeless = takelessOf(list);
+                var closedAbove = above.Where(x => !takeless.Contains(x.j)).Where(x => exhaustingAbove.Contains(x) || !GetMessagesOf(x.j).Any(other => other.StartsWith(ASMKeys.ValidationRedundant) || other.StartsWith(ASMKeys.ValidationDuplicate))).ToArray();
                 Func<bool, string> GetOwnLines = closes => lines[0] + "\n" + Above(closedAbove.Select(x => x.rule).ToArray()) + "\n" + (closes ? Closes(list[i]) : ClosesNone);
                 compared++;
 
@@ -419,6 +502,8 @@ World("injuries", 15, 6, () => Any(HediffAnyKind.Injury), () => Any(HediffAnyKin
 World("implants", 16, 6, () => Any(HediffAnyKind.Implant), () => Any(HediffAnyKind.Implant, false),
     () => Has(pegLeg), () => HasNot(pegLeg), () => Has(joywire), () => HasNot(joywire));
 World("traits", 17, 6, traitKinds);
+World("life stages", 18, 4, () => Stage(stageAdult), () => Stage(stageAdult, false), () => Stage(stageElder), () => Stage(stageElder, false), () => Stage(stageAncient), () => Stage(stageAncient, false), () => Stage(stageOld), () => Stage(stageOld, false));
+WorldOfKind("life stages of the kind", 19, 4, dragonKind, () => Stage(stageAdult), () => Stage(stageAdult, false), () => Stage(stageElder), () => Stage(stageElder, false), () => Stage(stageAncient), () => Stage(stageAncient, false), () => Stage(stageOld), () => Stage(stageOld, false));
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;

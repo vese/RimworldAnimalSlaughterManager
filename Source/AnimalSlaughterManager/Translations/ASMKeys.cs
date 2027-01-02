@@ -31,6 +31,7 @@ public static class ASMKeys
     public const string CondAddEffect = "ASM.CondAddEffect";
     public const string CondAddImplant = "ASM.CondAddImplant";
     public const string CondAddInjury = "ASM.CondAddInjury";
+    public const string CondAddLifeStage = "ASM.CondAddLifeStage";
     public const string CondAddTraining = "ASM.CondAddTraining";
     public const string CondAddTrait = "ASM.CondAddTrait";
     public const string CondAddGeneticTrait = "ASM.CondAddGeneticTrait";
@@ -65,6 +66,8 @@ public static class ASMKeys
     public const string CondAddictionMissing = "ASM.CondAddictionMissing";
     public const string CondInfectionHas = "ASM.CondInfectionHas";
     public const string CondInfectionMissing = "ASM.CondInfectionMissing";
+    public const string CondLifeStageIs = "ASM.CondLifeStageIs";
+    public const string CondLifeStageNot = "ASM.CondLifeStageNot";
     public const string CondMissingPartHas = "ASM.CondMissingPartHas";
     public const string CondMissingPartMissing = "ASM.CondMissingPartMissing";
     public const string CondHas = "ASM.CondHas";
@@ -93,6 +96,9 @@ public static class ASMKeys
     public const string CondPregnantHas = "ASM.CondPregnantHas";
     public const string CondPregnantMissing = "ASM.CondPregnantMissing";
     public const string CondPregnantScopeTip = "ASM.CondPregnantScopeTip";
+    public const string LifeStageAbsentTip = "ASM.LifeStageAbsentTip";
+    public const string CondLifeStageAdultScopeTip = "ASM.CondLifeStageAdultScopeTip";
+    public const string CondLifeStageYoungScopeTip = "ASM.CondLifeStageYoungScopeTip";
     public const string CondPresetCrossBucket = "ASM.CondPresetCrossBucket";
     public const string CondPresetTitle = "ASM.CondPresetTitle";
     public const string CondPresets = "ASM.CondPresets";
