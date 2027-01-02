@@ -139,6 +139,10 @@ namespace Verse
         // (the gatherable kinds of Animal Genetics).
         public List<CompProperties> comps = new();
 
+        // The tags of the def — in the game a list, null by default: a mechanical hybrid of Vanilla Genetics Expanded is
+        // known by its tag «AnimalGeneticMechanoid», and the probe of the run scenario (disease-mod-path.lua) reads it.
+        public List<string>? tradeTags;
+
         public bool HasComp(Type compType) => comps.Any(comp => comp.compClass == compType);
 
         // Vanilla's lookup: the first comp of the asked type, null when the def has none (a row of the manager's table

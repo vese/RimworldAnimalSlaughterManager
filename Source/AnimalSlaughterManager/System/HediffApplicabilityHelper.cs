@@ -18,8 +18,12 @@ namespace ASM;
 /// ways open to every flesh, whatever the kind: the infection of a wound (<c>HediffComp_Infecter</c> names the hediffs
 /// it adds itself) and the rot of the lungs — the rot stink's gas, where the body has a lung. The ways but the toxic
 /// buildup and the givers ask the kind's immunity to infections (<c>RaceProperties.isImmuneToInfections</c>): the game
-/// gives a pawn of such a kind no chance to contract a disease, and the ways are closed to the kind. A disease none of
-/// them brings
+/// gives a pawn of such a kind no chance to contract a disease, and the ways are closed to the kind. One way is the
+/// game's no: Vanilla Genetics Expanded builds its hybrids, paragons and failed hybrids with an age component in the
+/// kind's comps (<c>GeneticRim.CompApplyAgeDiseases</c>), which adds one of its four diseases to a pawn of the kind
+/// after three years of life on a map, asking nothing of the immunity — the mod is known by the component's full name,
+/// compared as a string without a reference to its assembly, and its diseases by an explicit list of def names. A
+/// disease none of them brings
 /// is not applicable to the kind. The answer is about the kind — its def and its body, not a pawn's. Injuries and
 /// effects have no rule of the kind in the game and are always applicable. The answer depends on the game's data
 /// alone, so the rules of the priority lists and the conditions of the special lists share it. Both ask for it on
@@ -27,6 +31,15 @@ namespace ASM;
 /// </summary>
 internal static class HediffApplicabilityHelper
 {
+    // The age-diseases way of Vanilla Genetics Expanded: the full name of the component the mod's static constructors
+    // add to the comps of the races of its hybrids, paragons and failed hybrids, and the def names of the four diseases
+    // it applies. The mod is known by the name string alone — no reference to its assembly, no type loaded by the name
+    // —; the diseases by the explicit list, the def looked up in the database at every question.
+    private const string ModAgeDiseasesCompClassName = "GeneticRim.CompApplyAgeDiseases";
+
+    private static readonly string[] ModAgeDiseaseDefNames =
+        ["GR_MuscleNecrosis", "GR_AnimalTuberculosis", "GR_AnimalAbasia", "GR_SargSyndrome"];
+
     /// <summary>The game's answer for the hediff and the kind: accepted, or refused without a reason — the game
     /// names none: the recipe is simply not offered, the disease simply never comes. True when the hediff or the kind
     /// is missing, or the hediff is an injury or an effect.</summary>
@@ -100,9 +113,11 @@ internal static class HediffApplicabilityHelper
         }
 
         // The ways that ask nothing of the kind's immunity to infections, open to a kind whose race is marked immune as to any
-        // other: the toxic buildup (ToxicUtility.DoPawnToxicDamage adjusts the severity itself) and the givers of the kind's
-        // sets (HediffGiver.TryApply adds the hediff itself).
-        if (IsGivenByKindGivers(disease, race) || disease == RimWorld.HediffDefOf.ToxicBuildup)
+        // other: the toxic buildup (ToxicUtility.DoPawnToxicDamage adjusts the severity itself), the givers of the kind's
+        // sets (HediffGiver.TryApply adds the hediff itself) and the age component of Vanilla Genetics Expanded — it adds
+        // the hediff itself too (pawn.health.AddHediff), after the years of the pawn's life, and asks nothing of the kind.
+        if (IsGivenByKindGivers(disease, race) || IsModAgeDisease(disease) && IsModAgeDiseasesKind(kind)
+            || disease == RimWorld.HediffDefOf.ToxicBuildup)
         {
             return true;
         }
@@ -172,6 +187,20 @@ internal static class HediffApplicabilityHelper
 
         return false;
     }
+
+    // Whether the kind is one the Vanilla Genetics Expanded mod builds with its age-diseases component: the mod's static
+    // constructors add GeneticRim.CompApplyAgeDiseases to the comps of their races (the kind's ThingDef.comps). The mod
+    // is known by the class's full name, compared as a string — no reference to its assembly, no type loaded by the
+    // name; the mod off or its class renamed, no kind matches and the answer is as without the mod.
+    internal static bool IsModAgeDiseasesKind(ThingDef? kind) =>
+        kind != null && kind.comps.Any(comp => comp.compClass?.FullName == ModAgeDiseasesCompClassName);
+
+    // Whether the disease is one the mod's age component applies: an explicit list of def names, the def looked up in
+    // the database at every question — a def another version of the mod renamed is not found and the answer is as
+    // without the mod.
+    private static bool IsModAgeDisease(HediffDef disease) =>
+        Array.Exists(ModAgeDiseaseDefNames, name => name == disease.defName)
+        && DefDatabase<HediffDef>.GetNamedSilentFail(disease.defName) == disease;
 
     // Whether the rot stink's way leads to the kind, as GasUtility.PawnGasEffectsTickInterval asks of a pawn: an animal
     // or a humanlike with a lung among the parts of its body — the only part the rot falls on
