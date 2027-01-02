@@ -1651,14 +1651,14 @@ DefDatabase<ThingDef>.AllDefsListForReading.Add(plainKind);
 // lines come from one method of the mod's assembly, the log writes them one by one. The probe of the run scenario
 // with the mod (Checks/lua/disease-mod-path.lua) compares this line whole; here it is compared in the world of this
 // harness, with the game's own name of the control's def.
-string ProbeVerdict() =>
+string GetProbeVerdict() =>
     ((string[])typeof(ASMMod).Assembly.GetType("ASM.HediffApplicabilityDebugActions")!
         .GetMethod("GetLines", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!)[0];
 
 // With no mod's def and no kind with the component — the database as without the mod — the verdict is the line the
 // scenario expects without the mod.
 Check("the probe of the run scenario, the database as without the mod: its verdict line is the line the scenario expects without the mod — no def, no kind with the component, no hybrid, every flesh animal with the four missing",
-    ProbeVerdict(), "disease paths: verdict defs 0 | kinds False | mech True | hybrid False | plain True");
+    GetProbeVerdict(), "disease paths: verdict defs 0 | kinds False | mech True | hybrid False | plain True");
 ListDefs([.. diseasesBefore, .. modDefs]);
 
 // The kinds: the race of a hybrid carries the mod's component among its comps — the full name of the class compared
@@ -1726,7 +1726,7 @@ Check("a kind without the mod's component — plain, humanlike, fleshless: all g
 // scenario expects with the mod. A control's name the game does not have, or a verdict asked of one kind only, would
 // not stand here.
 Check("the probe of the run scenario with the mod's defs: its verdict line is the line the scenario expects with the mod — four defs, a kind with the component, no mechanical hybrid with it, the four accepted and the flu refused at every such kind, the four refused at every flesh animal without the component",
-    ProbeVerdict(), "disease paths: verdict defs 4 | kinds True | mech True | hybrid True | plain True");
+    GetProbeVerdict(), "disease paths: verdict defs 4 | kinds True | mech True | hybrid True | plain True");
 if (showImpossibleItemsField is not null)
 {
     var modSettings = ASMMod.Settings;
