@@ -17,7 +17,7 @@ namespace Verse
     // What the game reads of a kind to decide what it can be trained in, and — for the slaughter engine (KindSexHelper) —
     // whether its animals have a sex and a stage they can breed at. Vanilla leaves race null for a def that is not a
     // pawn's; the training rule would fail on such a def, as it does in the game.
-    public class RaceProperties
+    public partial class RaceProperties
     {
         public List<string>? untrainableTags;
 
@@ -109,6 +109,27 @@ namespace RimWorld
         public static HediffDef? SentienceCatalyst;
 
         public static HediffDef? Pregnant;
+
+        // What the infecter of a wound adds (HediffComp_Infecter), named by the game itself: the disease rule's
+        // «way open to every wound».
+        public static HediffDef? WoundInfection;
+
+        public static HediffDef? ScariaInfection;
+
+        // What the toxic fallout, the tox gas and the polluted terrain bring (ToxicUtility.DoPawnToxicDamage): the other
+        // way open to every flesh.
+        public static HediffDef? ToxicBuildup;
+
+        // What the rot stink's exposure brings (HediffComp_GiveHediffLungRot adds it to the lungs): the way open to an
+        // animal or a humanlike not immune to infections, with a lung.
+        public static HediffDef? LungRot;
+    }
+
+    // The part the rot of the lungs falls on (GasUtility.GetLungRotAffectedBodyParts): the body's part of this
+    // def, not missing and not covered against the rot.
+    public static class BodyPartDefOf
+    {
+        public static BodyPartDef? Lung;
     }
 
     public static class TrainableUtility

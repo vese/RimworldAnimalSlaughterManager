@@ -251,6 +251,8 @@ public static class ASMKeys
     public const string TraitCoversAllTip = "ASM.TraitCoversAllTip";
     public const string TraitSetCoversAllTip = "ASM.TraitSetCoversAllTip";
     public const string TrainingNotApplicableTip = "ASM.TrainingNotApplicableTip";
+    public const string ImplantNotApplicableTip = "ASM.ImplantNotApplicableTip";
+    public const string DiseaseNotApplicableTip = "ASM.DiseaseNotApplicableTip";
     public const string TrainingSetNotApplicableTip = "ASM.TrainingSetNotApplicableTip";
     public const string TrainingSetCoversAllTip = "ASM.TrainingSetCoversAllTip";
     public const string Unprotect = "ASM.Unprotect";
