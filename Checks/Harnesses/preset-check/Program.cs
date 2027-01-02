@@ -31,7 +31,8 @@ void Check(string name, object actual, object expected)
 string? RuleDefName(BasePriorityRule rule) =>
     (rule as DiseasePriorityRule)?.disease?.defName
     ?? (rule as TrainingPriorityRule)?.trainable?.defName
-    ?? (rule as TraitPriorityRule)?.trait?.defName;
+    ?? (rule as TraitPriorityRule)?.trait?.defName
+    ?? (rule as HediffPriorityRule)?.hediff?.defName;
 
 // The bucket as "rule type:defName" entries, in order: what the list holds after a preset is applied.
 string Show(KindPrioritySettings settings, bool male, bool adult) =>
@@ -41,10 +42,12 @@ var flu = GenDefDatabase.Register(new HediffDef { defName = "Flu" });
 var tameness = GenDefDatabase.Register(new TrainableDef { defName = "Tameness" });
 GenDefDatabase.Register(new HediffDef { defName = "AnimalTrait_Stubborn" });
 
-// A preset entry is a def name from a file: "Gone" names a def this game does not have.
-DiseaseRulePreset Disease(string defName) => new() { Has = true, Disease = defName };
-TrainingRulePreset Training(string defName) => new() { Has = false, Trainable = defName };
-PriorityTraitRulePreset Trait(string defName) => new() { Has = true, Trait = defName };
+// A preset entry is a def name from a file: "Gone" names a def this game does not have; a null is an entry whose name
+// the file held but the game did not resolve when the file was read (the mod that gave the def is off).
+DiseaseRulePreset Disease(string? defName) => new() { Has = true, Disease = defName };
+TrainingRulePreset Training(string? defName) => new() { Has = false, Trainable = defName };
+PriorityTraitRulePreset Trait(string? defName) => new() { Has = true, Trait = defName };
+HediffRulePreset Hediff(string? defName) => new() { Has = true, Hediff = defName };
 
 var settings = new KindPrioritySettings();
 
@@ -80,6 +83,83 @@ Check("the kept rule keeps its variant", settings.Get(true, true).OfType<Trainin
 
 settings.FromPreset([new TrainingGeneralRulePreset { Type = "Forgotten" }], (true, true));
 Check("an entry with an unknown variant is not a missing def: it stays", Show(settings, true, true), "TrainingGeneralPriorityRule");
+
+Console.WriteLine("Отсутствующие def'ы: запись без имени def (ASM-0141)");
+const string MissingDefsRule = "Отсутствующие def'ы";
+// The game's GenDefDatabase.GetDef ends in DefDatabase<T>.GetNamed, which goes into Dictionary.TryGetValue with the
+// name as the key at any errorOnFail: a null name throws ArgumentNullException("key") there — the stand-in keeps that
+// (the first check), and an entry without a name is built into a rule with no def and dropped by the same HasNullDef
+// filters as a save's dead entry.
+string Thrown(Action run)
+{
+    try
+    {
+        run();
+        return "";
+    }
+    catch (ArgumentNullException e)
+    {
+        return $"threw ArgumentNullException({e.ParamName})";
+    }
+}
+
+// A force-cull set as "count|the kinds of condition it kept".
+string TellSet(SpecialRulesSet<ISpecialRule> set) =>
+    $"{set.Count}|{string.Join(", ", set.rules.Select(r => (r as ConditionCullRule)?.condition?.GetType().Name ?? r.GetType().Name))}";
+
+Check("the stand-in's lookup by a null name throws, as the game's does", Thrown(() => GenDefDatabase.GetDef(typeof(HediffDef), null, false)), "threw ArgumentNullException(key)");
+
+Check($"{MissingDefsRule}: the disease rule without a name — applied without a throw, the entry is skipped, the neighbours stay",
+    (Thrown(() => settings.FromPreset([new BondRulePreset(), Disease(null), Disease("Gone"), new PregnancyRulePreset()], (false, true))), Show(settings, false, true)),
+    ("", "BondPriorityRule, PregnancyPriorityRule"));
+Check($"{MissingDefsRule}: the hediff rule without a name — applied without a throw, the entry is skipped, the neighbours stay",
+    (Thrown(() => settings.FromPreset([new BondRulePreset(), Hediff(null), Hediff("Gone"), new PregnancyRulePreset()], (false, true))), Show(settings, false, true)),
+    ("", "BondPriorityRule, PregnancyPriorityRule"));
+Check($"{MissingDefsRule}: the training rule without a name — applied without a throw, the entry is skipped, the neighbours stay",
+    (Thrown(() => settings.FromPreset([new BondRulePreset(), Training(null), Training("Gone"), new PregnancyRulePreset()], (false, true))), Show(settings, false, true)),
+    ("", "BondPriorityRule, PregnancyPriorityRule"));
+Check($"{MissingDefsRule}: the trait rule without a name — applied without a throw, the entry is skipped, the neighbours stay",
+    (Thrown(() => settings.FromPreset([new BondRulePreset(), Trait(null), Trait("AnimalTrait_Gone"), new PregnancyRulePreset()], (false, true))), Show(settings, false, true)),
+    ("", "BondPriorityRule, PregnancyPriorityRule"));
+
+Check($"{MissingDefsRule}: the disease rule without a name, and nothing else — the bucket is emptied",
+    (Thrown(() => settings.FromPreset([Disease(null), Disease("Gone")], (true, true))), Show(settings, true, true)), ("", ""));
+Check($"{MissingDefsRule}: the hediff rule without a name, and nothing else — the bucket is emptied",
+    (Thrown(() => settings.FromPreset([Hediff(null), Hediff("Gone")], (true, true))), Show(settings, true, true)), ("", ""));
+Check($"{MissingDefsRule}: the training rule without a name, and nothing else — the bucket is emptied",
+    (Thrown(() => settings.FromPreset([Training(null), Training("Gone")], (true, true))), Show(settings, true, true)), ("", ""));
+Check($"{MissingDefsRule}: the trait rule without a name, and nothing else — the bucket is emptied",
+    (Thrown(() => settings.FromPreset([Trait(null), Trait("AnimalTrait_Gone")], (true, true))), Show(settings, true, true)), ("", ""));
+
+var cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the disease condition without a name in a list preset — applied without a throw, the rule with it does not come, the neighbour does",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new DiseaseConditionPreset { Has = true, Disease = null }), Cull(new PregnancyConditionPreset { Has = true }), Cull(new DiseaseConditionPreset { Has = true, Disease = "Gone" })] }, null)), TellSet(cullSet)),
+    ("", "1|PregnancyCondition"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the hediff condition without a name in a list preset — applied without a throw, the rule with it does not come, the neighbour does",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new HediffConditionPreset { Has = true, Hediff = null }), Cull(new PregnancyConditionPreset { Has = true }), Cull(new HediffConditionPreset { Has = true, Hediff = "Gone" })] }, null)), TellSet(cullSet)),
+    ("", "1|PregnancyCondition"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the training condition without a name in a list preset — applied without a throw, the rule with it does not come, the neighbour does",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new TrainingConditionPreset { Has = true, Trainable = null }), Cull(new PregnancyConditionPreset { Has = true }), Cull(new TrainingConditionPreset { Has = true, Trainable = "Gone" })] }, null)), TellSet(cullSet)),
+    ("", "1|PregnancyCondition"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the trait condition without a name in a list preset — applied without a throw, the rule with it does not come, the neighbour does",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new TraitConditionPreset { Has = true, Trait = null }), Cull(new PregnancyConditionPreset { Has = true }), Cull(new TraitConditionPreset { Has = true, Trait = "AnimalTrait_Gone" })] }, null)), TellSet(cullSet)),
+    ("", "1|PregnancyCondition"));
+
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the disease condition without a name, and nothing else — the list is emptied",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new DiseaseConditionPreset { Has = true, Disease = null })] }, null)), TellSet(cullSet)), ("", "0|"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the hediff condition without a name, and nothing else — the list is emptied",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new HediffConditionPreset { Has = true, Hediff = null })] }, null)), TellSet(cullSet)), ("", "0|"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the training condition without a name, and nothing else — the list is emptied",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new TrainingConditionPreset { Has = true, Trainable = null })] }, null)), TellSet(cullSet)), ("", "0|"));
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{MissingDefsRule}: the trait condition without a name, and nothing else — the list is emptied",
+    (Thrown(() => cullSet.FromPreset(new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [Cull(new TraitConditionPreset { Has = true, Trait = null })] }, null)), TellSet(cullSet)), ("", "0|"));
 
 Console.WriteLine("a rule that does not belong in the bucket — the one the bucket's add menu does not offer");
 var everyBucket = KindPrioritySettings.GetBuckets(null);
@@ -213,6 +293,8 @@ RuleConverters.Add<IV2PriorityRuleConverter>(new V2PregnancyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2TrainingGeneralRuleConverter());
 ServiceRegistry.Add<ILegacySpecialRulesReader>(new LegacySpecialRules());
+// The ATS integration's registration adds this one unconditionally: a preset's trait rules convert whatever ATS's state.
+ServiceRegistry.Add<ILegacyConditionConverter>(new LegacyTraitConditions());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2PriorityTraitGeneralRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitProtectRuleConverter());
@@ -435,6 +517,17 @@ Check($"{VersionsRule}: файл main читает конвертер верси
     "Cow|Bond, Pregnancy:False|YoungestFirst|TraitProtectRulePreset");
 var conditions = PresetRepository.ReadPriorityList(Entry("conditions one", conditionsText, PresetScope.PriorityList, "AdultMale"), cow, RuleBucket.AdultMale);
 Check($"{VersionsRule}: файл списка условий main читает конвертер версии 1 списка (V1PriorityListPresetConverter)", conditions is null ? "null" : TellList(conditions.Rules), "Bond, Pregnancy:False");
+// The player's case (ASM-0141): a version-1 conditions list naming a trait of Animal Traits System with the mod off —
+// the trait does not resolve, the entry comes with an empty name, and applying it throws no exception.
+var goneConditionsText = Legacy(new ConditionPresetDto { bucket = "AdultMale", conditions = [new ConditionDto { type = "Trait", has = true, trait = "AnimalTrait_Gone", inheritMode = "" }] });
+var goneConditions = PresetRepository.ReadPriorityList(Entry("conditions gone", goneConditionsText, PresetScope.PriorityList, "AdultMale"), cow, RuleBucket.AdultMale);
+Check($"{VersionsRule}: файл списка условий версии 1 с чертой, которой нет в игре (Animal Traits System выключен), читается с записью без имени и применяется без исключения — список пуст",
+    (goneConditions is null ? "null" : TellList(goneConditions.Rules), Thrown(() => settings.FromPreset(goneConditions?.Rules ?? [], (true, true))), Show(settings, true, true)),
+    ("Trait:True:", "", ""));
+var mixedConditionsText = Legacy(new ConditionPresetDto { bucket = "AdultMale", conditions = [Cond("Bond"), new ConditionDto { type = "Trait", has = true, trait = "AnimalTrait_Gone", inheritMode = "" }] });
+Check($"{VersionsRule}: тот же файл с живой записью — соседняя запись приходит, без исключения",
+    (Thrown(() => settings.FromPreset(PresetRepository.ReadPriorityList(Entry("conditions mixed", mixedConditionsText, PresetScope.PriorityList, "AdultMale"), cow, RuleBucket.AdultMale)?.Rules ?? [], (true, true))), Show(settings, true, true)),
+    ("", "BondPriorityRule"));
 var mainList = PresetRepository.ReadSpecialList(Entry("keep one", mainListText, PresetScope.SpecialList, "Keep"), cow, SpecialListKind.Protect);
 Check($"{VersionsRule}: файл особого списка main (носитель одного вида) читает конвертер версии 1 списка (V1SpecialListPresetConverter)",
     mainList is null ? "null" : $"{mainList.List}|{TellSpecials(mainList.Rules)}", "Protect|TraitProtectRulePreset");
@@ -461,6 +554,36 @@ var writtenEarlier = $"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Bond\"><Has>t
 var withoutField = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Pregnancy\" /><Rule xsi:type=\"Bond\" /></Rules></PriorityList>");
 Check($"{DtoRule}: файл без полей правила (Pregnancy и Bond без Has) читается: поля DTO — по умолчанию, без ошибки",
     ($"{TellList(withoutField.Rules)}", Log.Errors.Count), ("Pregnancy:False, Bond", 0));
+// The And-clause's second source of a record without a name (ASM-0141): a file of the current version whose trait rule
+// has no Trait field — the reader copies the field as it is, the record comes with a null name, as from the version-1
+// file of a list naming a trait of Animal Traits System with the mod off. The special list's condition is the same.
+Log.Errors.Clear();
+var traitNoName = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Trait\"><Has>true</Has></Rule><Rule xsi:type=\"Bond\" /></Rules></PriorityList>");
+Check($"{DtoRule}: файл текущей версии с правилом черты без атрибута Trait читается в запись без имени, без ошибки — применение без исключения, сосед приходит",
+    ($"{TellList(traitNoName.Rules)}", Log.Errors.Count, Thrown(() => settings.FromPreset(traitNoName.Rules, (true, true))), Show(settings, true, true)),
+    ("Trait:True:, Bond", 0, "", "BondPriorityRule"));
+var traitNoNameAlone = ReadList($"<PriorityList {Xsi}><Rules><Rule xsi:type=\"Trait\"><Has>true</Has></Rule></Rules></PriorityList>");
+Check($"{DtoRule}: тот же файл с одной записью без имени — список пуст, без исключения",
+    ($"{TellList(traitNoNameAlone.Rules)}", Thrown(() => settings.FromPreset(traitNoNameAlone.Rules, (true, true))), Show(settings, true, true)),
+    ("Trait:True:", "", ""));
+var cullNoName = new V2SpecialListPresetConverter().ToModel(new PresetFile
+{
+    Version = 2, Scope = PresetScope.SpecialList, Type = "SpecialList",
+    Content = $"<SpecialList {Xsi}><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"TraitCondition\"><Has>true</Has></Condition></Rule><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"PregnancyCondition\"><Has>true</Has></Condition></Rule></Rules></SpecialList>"
+})!;
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{DtoRule}: то же в особом списке — условие черты без атрибута Trait читается в запись без имени, без ошибки — применение без исключения, сосед приходит",
+    ($"{TellSpecials(cullNoName.Rules)}", Log.Errors.Count, Thrown(() => cullSet.FromPreset(cullNoName, null)), TellSet(cullSet)),
+    ("Cull[Trait:True:], Cull[Pregnancy:True]", 0, "", "1|PregnancyCondition"));
+var cullNoNameAlone = new V2SpecialListPresetConverter().ToModel(new PresetFile
+{
+    Version = 2, Scope = PresetScope.SpecialList, Type = "SpecialList",
+    Content = $"<SpecialList {Xsi}><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"TraitCondition\"><Has>true</Has></Condition></Rule></Rules></SpecialList>"
+})!;
+cullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+Check($"{DtoRule}: тот же список с одной записью без имени — список пуст, без исключения",
+    ($"{TellSpecials(cullNoNameAlone.Rules)}", Thrown(() => cullSet.FromPreset(cullNoNameAlone, null)), TellSet(cullSet)),
+    ("Cull[Trait:True:]", "", "0|"));
 var earlier = ReadList(writtenEarlier);
 var todayFile = new V2PriorityListPresetConverter().ToFile(new PriorityListPreset { Rules = [new BondRulePreset { Has = true }, new PregnancyRulePreset { Has = false }] }, PresetScope.PriorityList);
 var today = new V2PriorityListPresetConverter().ToModel(todayFile)!;

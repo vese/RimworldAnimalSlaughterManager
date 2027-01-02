@@ -13,7 +13,6 @@ internal sealed class EntryRowController(
     Action<PresetEntry> load,
     Action<PresetEntry> overwrite,
     Action<PresetEntry> delete,
-    TaggedString targetLabel,
     float markColumnWidth)
 {
     public Func<PresetEntry, string?> GetMark => getMark;
@@ -26,6 +25,5 @@ internal sealed class EntryRowController(
     public Action<PresetEntry> Load => load;
     public Action<PresetEntry> Overwrite => overwrite;
     public Action<PresetEntry> Delete => delete;
-    public TaggedString TargetLabel => targetLabel;
     public float MarkColumnWidth => markColumnWidth;
 }

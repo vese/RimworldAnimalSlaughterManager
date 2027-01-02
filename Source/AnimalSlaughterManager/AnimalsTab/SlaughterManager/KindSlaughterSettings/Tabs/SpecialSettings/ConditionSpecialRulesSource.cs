@@ -11,7 +11,8 @@ namespace ASM;
 /// The mod's own contribution to the special-rules lists: the rules that test a condition (ConditionSpecialRule).
 /// Their add entries come from every registered condition source (IConditionOptionsSource), and their rows are one
 /// drawing for every condition: the condition's label — in the color the condition gives it (LabelColor), with its
-/// tip — the line about the click and what the condition tells about itself; the condition's own field, when it asks
+/// tip — the line about the click, where the condition has a variant (SpecialListCondition.HasVariant), and what the
+/// condition tells about itself; the condition's own field, when it asks
 /// for one (SpecialListCondition.GetRowFieldWidth); the button replacing it and the rule's scope.
 /// </summary>
 public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
@@ -80,7 +81,7 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     public void AddRuleOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> add) =>
-        AddConditionOptions(options, animalDef, condition => add([ConditionSpecialRule.For(list, condition)]));
+        AddConditionOptions(options, list, animalDef, condition => add([ConditionSpecialRule.For(list, condition)]));
 
     public bool DrawRowContent(Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
@@ -122,18 +123,26 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         Text.Anchor = anchor;
     }
 
-    // Every registered condition source's entries; each brings its condition through addCondition.
-    private static void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
+    // Every registered condition source's entries; each brings its condition through addCondition. The sources marked
+    // IProtectOnlyConditionSource bring theirs to the protection list alone: the force-cull list does not ask them.
+    private static void AddConditionOptions(List<FloatMenuOption> options, SpecialListKind list, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {
         foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
         {
+            // The protection list alone takes the sources marked so (IProtectOnlyConditionSource).
+            if (list != SpecialListKind.Protect && source is IProtectOnlyConditionSource)
+            {
+                continue;
+            }
+
             source.AddConditionOptions(options, animalDef, addCondition);
         }
     }
 
-    // The condition as a label button — a click switches the condition's variant — the notice icon when the condition
-    // cannot work for the kind or every animal of the kind meets it (the text says which), and the button replacing the
-    // condition. Returns the width drawn.
+    // The condition of a rule's row: the label button, the notice icon when the condition cannot work for the kind
+    // or every animal of the kind meets it (the text says which), and the button replacing the condition.
+    // A click on the label switches the condition's variant where it has one.
+    // Returns the width drawn.
     private float DrawCondition(Rect rect, ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var notice = rule.GetKindWarning(animalDef);
@@ -158,7 +167,8 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
 
         Widgets.DrawHighlightIfMouseover(button);
 
-        if (Widgets.ButtonInvisible(button) && rule.condition is { HasNullDef: false } condition)
+        // A condition without a variant (SpecialListCondition.HasVariant) takes no click: there is nothing to switch.
+        if (Widgets.ButtonInvisible(button) && rule.condition is { HasNullDef: false } condition && condition.HasVariant)
         {
             condition.ChangeVariant();
             // A variant may take another age group or sex than the one before it: the rule follows its condition.
@@ -177,7 +187,11 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         Text.WordWrap = wrap;
         Text.Anchor = TextAnchor.UpperLeft;
 
-        TooltipHandler.TipRegion(button, GetConditionTip(rule));
+        // A condition without a variant and nothing to tell has no tip at all.
+        if (GetConditionTip(rule) is { Length: > 0 } tip)
+        {
+            TooltipHandler.TipRegion(button, tip);
+        }
 
         // The field the condition asked for, as high as the label's button; without one the notice stands where the label ends.
         var fieldEnd = button.xMax;
@@ -210,12 +224,21 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
     }
 
     // The condition label's tip: the line about the click, then through a blank line what the condition tells about
-    // itself (SpecialListCondition.GetInfoTip); the line alone when the condition has nothing to tell. The line
-    // breaks of the whole tip are the game's own, as of the row's other tips.
-    private static string GetConditionTip(ConditionSpecialRule rule)
+    // itself (SpecialListCondition.GetInfoTip); the line alone when the condition has nothing to tell.
+    // A condition without a variant (SpecialListCondition.HasVariant) has no line about the click: what it tells about
+    // itself alone, or nothing at all.
+    // The line breaks of the whole tip are the game's own, as of the row's other tips.
+    private static string? GetConditionTip(ConditionSpecialRule rule)
     {
-        var click = ASMKeys.CondToggleTip.Translate().Resolve();
         var info = rule.condition?.GetInfoTip()?.Replace("\r\n", "\n");
+
+        // A condition without a variant has no line about the click: what it tells about itself alone, or nothing.
+        if (rule.condition is { HasVariant: false })
+        {
+            return info;
+        }
+
+        var click = ASMKeys.CondToggleTip.Translate().Resolve();
 
         return info is { Length: > 0 } ? click + "\n\n" + info : click;
     }
@@ -233,14 +256,15 @@ public sealed class ConditionSpecialRulesSource : ISpecialRulesSource
         }
     }
 
-    // The same entries as the add menu. A chosen condition takes a copy of the rule with the rule's age group and sex;
+    // The same entries as the add menu of the rule's own list — the protection list alone takes the sources marked
+    // IProtectOnlyConditionSource. A chosen condition takes a copy of the rule with the rule's age group and sex;
     // the choice may bring several — the trait picker lets more than one be picked — and all that came so far take
     // the rule's place together.
     private static void OpenReplaceMenu(ConditionSpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace)
     {
         var chosen = new List<SpecialListCondition>();
         var options = new List<FloatMenuOption>();
-        AddConditionOptions(options, animalDef, condition =>
+        AddConditionOptions(options, rule is ConditionProtectRule ? SpecialListKind.Protect : SpecialListKind.ForceCull, animalDef, condition =>
         {
             chosen.Add(condition);
             replace(rule.WithConditions(chosen, animalDef));

@@ -26,10 +26,6 @@ namespace Verse
         public static bool ButtonText(Rect rect, TaggedString label, bool drawBackground = true, bool doMouseoverSound = true, bool active = true, TextAnchor? overrideTextAnchor = null) =>
             ButtonText(rect, (string)label, drawBackground, doMouseoverSound, active, overrideTextAnchor);
 
-        public static void Label(Rect rect, string label) { }
-
-        public static void Label(Rect rect, TaggedString label) { }
-
         public static void CheckboxLabeled(Rect rect, string label, ref bool checkOn, bool disabled = false, Texture2D? texChecked = null, Texture2D? texUnchecked = null, bool placeCheckboxNearText = false, bool paintable = false)
         {
             LabeledChecks.Add((rect, label, checkOn));
@@ -60,6 +56,44 @@ namespace Verse
             bool pressed = Clicks.Remove(label);
 
             return Listing_Standard.Clicks.Remove(label) || pressed;
+        }
+
+        /// <summary>
+        /// Every label drawn since the harness last cleared the list: its rect, its text, whether it was the game's
+        /// one-line label with an ellipsis (LabelEllipses), and the font standing when it was drawn.
+        /// </summary>
+        public static List<(Rect rect, string label, bool ellipsed, GameFont font)> Labels { get; } = new();
+
+        public static void Label(Rect rect, string label)
+        {
+            Labels.Add((rect, label, false, Text.Font));
+        }
+
+        // Vanilla's overload: a call with a TaggedString (a translated key) binds to it.
+        public static void Label(Rect rect, TaggedString label)
+        {
+            Labels.Add((rect, label.ToString(), false, Text.Font));
+        }
+
+        // Vanilla's: the label cut with an ellipsis to the width of its rect — one line, however long the text.
+        public static void LabelEllipses(Rect rect, string label)
+        {
+            Labels.Add((rect, label, true, Text.Font));
+        }
+
+        /// <summary>
+        /// Every scroll view opened since the harness last cleared the list: the rect it was given — what is seen of
+        /// it — and the rect of its content; the content taller than the rect scrolls.
+        /// </summary>
+        public static List<(Rect outRect, Rect viewRect)> ScrollViews { get; } = new();
+
+        public static void BeginScrollView(Rect outRect, ref Vector2 scrollPosition, Rect viewRect, bool showScrollbars = true)
+        {
+            ScrollViews.Add((outRect, viewRect));
+        }
+
+        public static void EndScrollView()
+        {
         }
     }
 }

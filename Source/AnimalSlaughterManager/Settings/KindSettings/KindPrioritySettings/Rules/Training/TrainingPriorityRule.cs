@@ -25,7 +25,7 @@ public class TrainingPriorityRule : BasePriorityRule
     public TrainingPriorityRule(TrainingRulePreset preset)
     {
         has = preset.Has;
-        trainable = (RimWorld.TrainableDef?)Verse.GenDefDatabase.GetDef(typeof(RimWorld.TrainableDef), preset.Trainable, false);
+        trainable = preset.Trainable == null ? null : (RimWorld.TrainableDef?)Verse.GenDefDatabase.GetDef(typeof(RimWorld.TrainableDef), preset.Trainable, false);
     }
 
 
