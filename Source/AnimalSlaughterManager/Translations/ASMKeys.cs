@@ -36,6 +36,8 @@ public static class ASMKeys
     public const string CondAddGeneticTrait = "ASM.CondAddGeneticTrait";
     public const string CondGeneticTraitBelow = "ASM.CondGeneticTraitBelow";
     public const string CondGeneticTraitAbove = "ASM.CondGeneticTraitAbove";
+    public const string CondHybridQualityBelow = "ASM.CondHybridQualityBelow";
+    public const string CondHybridQualityAbove = "ASM.CondHybridQualityAbove";
     public const string GeneticTraitThresholdTip = "ASM.GeneticTraitThresholdTip";
     public const string GeneticTraitRuleNeedsAg = "ASM.GeneticTraitRuleNeedsAg";
     public const string GeneticTraitRuleUntracked = "ASM.GeneticTraitRuleUntracked";
@@ -46,6 +48,7 @@ public static class ASMKeys
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
     public const string CondGeneralUnconditional = "ASM.CondGeneralUnconditional";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
+    public const string CondGeneralHybridQuality = "ASM.CondGeneralHybridQuality";
     public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
     public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
     public const string CondGeneralAnyLastingInjury = "ASM.CondGeneralAnyLastingInjury";
@@ -170,6 +173,7 @@ public static class ASMKeys
     public const string PregDefer = "ASM.PregDefer";
     public const string PregNever = "ASM.PregNever";
     public const string PregnancyImpossibleTip = "ASM.PregnancyImpossibleTip";
+    public const string HybridQualityImpossibleTip = "ASM.HybridQualityImpossibleTip";
     public const string PresetAllMark = "ASM.PresetAllMark";
     public const string PresetKindMark = "ASM.PresetKindMark";
     public const string PresetPriorityListMark = "ASM.PresetPriorityListMark";

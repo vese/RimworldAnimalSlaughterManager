@@ -187,8 +187,8 @@ Check("classes | no type of the priority rules names a type of the special lists
 
 var conditionSources = ServiceRegistry.GetServices<IConditionOptionsSource>().Select(source => source.GetType().Name).ToArray();
 var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOptionsSource").ToArray();
-Check("menu | the add menu's conditions: the condition without a trait first, then as the priority lists' rules do — pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource");
-Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource", true);
+Check("menu | the add menu's conditions: the condition without a trait first, then as the priority lists' rules do — pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, HybridQualityConditionOptionsSource");
+Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, HybridQualityConditionOptionsSource", true);
 // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
 // must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
 // get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
@@ -197,7 +197,9 @@ foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
 {
     var brought = new List<SpecialListCondition>();
     var options = new List<FloatMenuOption>();
-    source.AddConditionOptions(options, reproductiveKind, brought.Add);
+    // The hybrid quality is for a hybrid of Vanilla Genetics Expanded alone (ASM-0149): its source is asked for such a kind.
+    var hybridKind = new ThingDef { defName = "GR_Wolfbear", comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+    source.AddConditionOptions(options, source is HybridQualityConditionOptionsSource ? hybridKind : reproductiveKind, brought.Add);
     foreach (var option in options)
     {
         option.action?.Invoke();
@@ -436,7 +438,7 @@ Check("rule label color | the trait's own color, the one the trait table names t
 Check("rule label color | the same in «missing»", $"{ShowColor(new TraitPriorityRule { trait = known[0], has = false }.LabelColor)} {ShowColor(new TraitPriorityRule { trait = known[1], has = false }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
 Check("rule label color | a trait whose def did not load is white", ShowColor(new TraitPriorityRule().LabelColor), "1,1,1,1");
 Check("rule label color | the general trait rule is white of every variant", string.Join(" ", generalVariants.Select(rule => ShowColor(rule.LabelColor))), string.Join(" ", Enumerable.Repeat("1,1,1,1", generalVariants.Count)));
-Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "10 kinds: TraitPriorityRule");
+Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "11 kinds: TraitPriorityRule");
 Check("rule label color | the color is the priority lists' own property: the base rule declares it, the trait rule alone overrides it, and no rule is a condition", $"{DeclaredBy(typeof(BasePriorityRule))} {DeclaredBy(typeof(TraitPriorityRule))} {DeclaredBy(typeof(TraitGeneralPriorityRule))} {DeclaredBy(typeof(BondPriorityRule))} {typeof(SpecialListCondition).IsAssignableFrom(typeof(BasePriorityRule))} {typeof(BasePriorityRule).IsAssignableFrom(typeof(SpecialListCondition))}", "BasePriorityRule TraitPriorityRule BasePriorityRule BasePriorityRule False False");
 
 // The rule is its condition narrowed to an age group and a sex. Of the animals 0 and 3 are adult males, 1 and 2 adult
@@ -469,6 +471,15 @@ Check("scopes | a rule without a condition: sex", ShowSexes(new ConditionProtect
 Check("scopes | the condition without a trait: every age group", ShowAgeGroups(new UnconditionalCondition().AgeScopes), "Both,Adult,Young");
 Check("scopes | the condition without a trait: every sex, Any first", ShowSexes(new UnconditionalCondition().GenderScopes), "Any,Male,Female");
 Check("scopes | the rule follows the condition without a trait", $"{ShowAgeGroups(new ConditionProtectRule { condition = new UnconditionalCondition() }.AgeScopes)} | {ShowSexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopes)}", "Both,Adult,Young | Any,Male,Female");
+
+// Specs/special-rules.md, «Условие по качеству гибрида» (ASM-0149): the hybrid quality does not depend on the animal's age or sex —
+// the condition takes every age group and both sexes, and the rules of both lists follow it.
+Check("scopes | the hybrid quality condition: every age group", ShowAgeGroups(new HybridQualityCondition().AgeScopes), "Both,Adult,Young");
+Check("scopes | the hybrid quality condition: every sex", ShowSexes(new HybridQualityCondition().GenderScopes), "Any,Male,Female");
+Check("scopes | the rule follows the hybrid quality condition: age", ShowAgeGroups(new ConditionProtectRule { condition = new HybridQualityCondition() }.AgeScopes), "Both,Adult,Young");
+Check("scopes | the rule follows the hybrid quality condition: sex", ShowSexes(new ConditionProtectRule { condition = new HybridQualityCondition() }.GenderScopes), "Any,Male,Female");
+Check("scopes | the force-cull rule follows it too: age and sex", $"{ShowAgeGroups(new ConditionCullRule { condition = new HybridQualityCondition() }.AgeScopes)} | {ShowSexes(new ConditionCullRule { condition = new HybridQualityCondition() }.GenderScopes)}", "Both,Adult,Young | Any,Male,Female");
+Check("scopes | the rule of the priority lists takes every bucket: the question of the bucket is not narrowed", new HybridQualityPriorityRule().IsSuitableFor(RuleBucket.AdultSexless) && new HybridQualityPriorityRule().IsSuitableFor(RuleBucket.YoungFemale) ? "every bucket" : "narrowed", "every bucket");
 
 // A condition that takes no age group and no sex at all is as one that takes every: the menus are not empty and
 // nothing is out of range.
@@ -632,5 +643,15 @@ sealed class NoScope : SpecialListCondition
 
     public override void ExposeData()
     {
+    }
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class
+// of the harness stands in for the mod's one on a kind of the harness.
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+        public RimWorld.QualityCategory quality;
     }
 }

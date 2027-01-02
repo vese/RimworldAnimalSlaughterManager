@@ -222,6 +222,16 @@ Check("the adult female bucket: every source's options, the hediff ones in the m
 Check("the adult male bucket has no pregnancy option", Labels(OpenMenu()), OthersBefore.Replace($"{PregnancyName}, ", "") + HediffOptions + OthersAfter);
 Check("a young bucket is the same", Labels(OpenMenu(true, false)), Labels(menu).Replace($"{PregnancyName}, ", ""));
 
+// Specs/kind-settings.md, «Пункт «Качество гибрида» меню добавления» и «Названия пунктов общих правил» (ASM-0149): the option is
+// offered to a hybrid of Vanilla Genetics Expanded alone and is named by the common name of what the rule checks. The local class
+// at the end of the file stands in for the mod's comp.
+Find.WindowStack.Windows.Clear();
+var hybridKind = new ThingDef { defName = "GR_Wolfbear", label = "wolfbear", comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+list.OpenAddRuleMenu(false, true, hybridKind);
+var hybridMenu = Labels(Menu());
+Check("Пункт «Качество гибрида» меню добавления: offered to a hybrid of the mod among the other options, named by the common name — not by a variant", hybridMenu.Contains("ASM.CondGeneralHybridQuality") && !hybridMenu.Contains("ASM.CondHybridQualityAbove") && !hybridMenu.Contains("ASM.CondHybridQualityBelow") ? "the common name" : hybridMenu, "the common name");
+Check("Пункт «Качество гибрида» меню добавления: not offered to a kind without the mod's comp, in no bucket", Labels(OpenMenu()).Contains("ASM.CondGeneralHybridQuality") || Labels(OpenMenu(true, false)).Contains("ASM.CondGeneralHybridQuality") ? "offered" : "none", "none");
+
 Console.WriteLine("the names of the general rules' options — the spec rule «Названия пунктов общих правил» (ASM-0027)");
 // A general option — of a rule by no concrete hediff, trainable or trait — is named by the common name of what the
 // rule checks, neither by a variant nor by both: a variant alone hides the other one, the two together are a list.
@@ -1637,4 +1647,14 @@ class Claiming(params HediffDef[] defs) : IRuleDefsSource
 class ClaimingConditions(params HediffDef[] defs) : IConditionDefsSource
 {
     public IEnumerable<HediffDef> Defs => defs;
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class of
+// the harness stands in for the mod's one on a kind and on an animal of the harness (the quality is the comp's field).
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+        public RimWorld.QualityCategory quality;
+    }
 }
