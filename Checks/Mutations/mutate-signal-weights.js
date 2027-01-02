@@ -3,9 +3,10 @@
 // without the fields, the default), the weighted mean of the helper (the ratio of the weights, a third-party measurement, all the
 // weights 0, the step of the slider), the diseases as a measurement of the core (their value, their place among the
 // measurements), the window of the mod's settings (the change of a weight told to the change tracker, the row of a
-// measurement shown only while it is measured), the reset of a weight. A harness that stays green on a broken build is no
-// check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
-//   node mutate-signal-weights.js <worktree> <W1..W16> | --list
+// measurement shown only while it is measured), the checkbox of the enabling in the row of a weight (the click sets the
+// weight to 0 or back to the default, the slider at 0 unticks the box), the reset of a weight. A harness that stays green on
+// a broken build is no check. The caller backs the files up and restores them. A mutation is a literal found once in its file.
+//   node mutate-signal-weights.js <worktree> <W1..W19> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -23,7 +24,7 @@ const mutations = {
   // The file of the settings: the line of the weights is neither written nor read; the default weight in the window is 0;
   // a weight equal to the default is kept as a setting.
   W1: [settings, 'Scribe_Values.Look(ref signalWeights, "signalWeights", "");', ''],
-  W2: [modEntry, 'measurement, kept ?? SlaughterSignalWeightsHelper.Default);', 'measurement, kept ?? 0);'],
+  W2: [modEntry, 'measurement) ?? SlaughterSignalWeightsHelper.Default;', 'measurement) ?? 0;'],
   W3: [settings, 'if (weight == SlaughterSignalWeightsHelper.Default)', 'if (false)'],
   // The weighted mean: the sum of the values; a source without a measurement weighs nothing; the sum of the weights 0 divides as it is.
   W4: [helper, mean, 'return sum;'],
@@ -42,13 +43,19 @@ const mutations = {
   // ASM-0106, round 3: the core tells a measurement of another mod by a name of its own — every measurement is read as the
   // diseases; the slider of a measurement is drawn under the label of the diseases, not under its own.
   W13: [settings, 'GetWeights().TryGetValue(measurement.Id, out int weight)', 'weightsById.TryGetValue(SlaughterMeasurement.Diseases.Id, out int weight)'],
-  W14: [modEntry, 'DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement,', 'DrawWeightSlider(list, ASMKeys.SettingSignalWeightDiseases.Translate(), measurement.DescriptionKey.Translate(), measurement,'],
+  W14: [modEntry, 'string label = $"{measurement.LabelKey.Translate()}: ', 'string label = $"{ASMKeys.SettingSignalWeightDiseases.Translate()}: '],
   // ASM-0106, round 3, fix 5: the guard of the identifier is gone from SetSignalWeight — the weight of a measurement without
   // an identifier goes under it: an entry «=250» in the line of the field, which the next read drops.
   W15: [settings, / {8}if \(!SlaughterMeasurement\.IsValidId\(measurement\.Id\)\)\r?\n {8}\{\r?\n {12}return;\r?\n {8}\}\r?\n/, ''],
   // ASM-0106, round 4: the check of the identifier by the contract is gone from the guards — «a;b» passes: the file keeps
   // «a;b=250», which the next read ties to the weight of the measurement «b».
   W16: [measurement, "bool byContract = c == '.' || (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');", 'bool byContract = true;'],
+  // ASM-0146, «Включение сигналов»: the checkbox of the enabling in the row of a weight — an unticked box keeps the weight
+  // instead of setting it to 0; a ticked one brings the weight before the click back instead of the default; the slider at 0
+  // leaves the box ticked.
+  W17: [modEntry, 'set = on ? SlaughterSignalWeightsHelper.Default : SlaughterSignalWeightsHelper.Min;', 'set = on ? SlaughterSignalWeightsHelper.Default : weight;'],
+  W18: [modEntry, 'set = on ? SlaughterSignalWeightsHelper.Default : SlaughterSignalWeightsHelper.Min;', 'set = on ? weight : SlaughterSignalWeightsHelper.Min;'],
+  W19: [modEntry, 'bool on = set > SlaughterSignalWeightsHelper.Min;', 'bool on = set >= SlaughterSignalWeightsHelper.Min;'],
 };
 
 if (root && id === '--list') {
