@@ -1,0 +1,113 @@
+[img]{{IMG_00}}[/img]
+
+[h1]Animal Slaughter Manager[/h1]
+
+This mod expands the built-in animal auto-slaughter. On top of the limits by age and sex it adds a rule-based slaughter order, protection for the best animals and force slaughter of the unsuitable ones — all in one table.
+
+[b]RimWorld 1.6[/b] · no DLC or other mods required · interface in Russian and English.
+Animal traits — together with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3652630316]Animal Traits System[/url], if you want them.
+
+[img]{{IMG_01}}[/img]
+[i]Slaughter manager: all animals of the map on one screen[/i]
+
+[h2]Features[/h2]
+
+[list]
+[*][b]A table of all animals.[/b] For every kind: how many animals there are and how many to keep (the limit), separately for adult males, young males, adult females and young females, plus the pregnant and bonded counters, the number of protected animals and the "Configure" button.
+[*][b]A rule-based slaughter order.[/b] Each group has its own list of conditions: animals matching the rules at the top are kept the longest, those at the bottom go first. Conditions: pregnancy, bond, disease, injury, implant, effect, training (untrained / trained / fully trained), traits.
+[*][b]Composite conditions.[/b] One rule can join several: all must hold, or any one of them — for example, "has an injury or an implant" and "no training".
+[*][b]Age.[/b] For each group — the oldest or the youngest go first; set for all kinds at once, a single kind can override it.
+[*][b]Protection by rule.[/b] Keep a set number of animals in a given state — three trained dogs, for example. They won't be slaughtered even when the herd is over the limit.
+[*][b]Force slaughter.[/b] Animals in a given state are always slaughtered, regardless of herd size and the other settings. Protected animals are exempt.
+[*][b]Pregnant females.[/b] Three modes per kind: never slaughter pregnant, don't slaughter pregnant until they give birth, slaughter pregnant normally.
+[*][b]Presets.[/b] Save and apply settings — for all kinds, for a single kind or for a single rule list.
+[*][b]Protecting individual animals.[/b] A button on the selected animal and a shield column in the "Animals" tab. Such an animal is not slaughtered, no matter what the rules say.
+[*][b]Rule validation.[/b] Duplicates and contradictions in the lists are highlighted in red and collected into an alert.
+[/list]
+
+[h2]How the mod picks animals[/h2]
+
+[olist]
+[*]The protection rules choose who to keep. Animals protected by a rule take up space in their group: with a limit of 10 and three protected, 10 remain — the three and seven others.
+[*]Protected animals — by rule or individually — are excluded from the candidates.
+[*]In groups over the limit the surplus is picked. Whoever is lower in the rule list goes first; an animal matching no rule goes before everyone. If the rules do not tell animals apart, the order is the vanilla one: less valuable by traits, then the sick, then by age.
+[*]The "Total" limit caps the number of animals of the kind in total.
+[*]At the end, force slaughter is applied.
+[/olist]
+
+[b]Pregnancy modes[/b]
+[list]
+[*][b]Never slaughter pregnant[/b] — not counted as candidates and not counted toward the limits.
+[*][b]Don't slaughter pregnant until they give birth[/b] — they count as normal females; when a pregnant one's turn comes, her slaughter is deferred, and the herd stays over the limit for a while.
+[*][b]Slaughter pregnant normally[/b] — slaughtered last among the females, those closer to giving birth first.
+[/list]
+
+[img]{{IMG_02}}[/img]
+[i]Slaughter priorities of a kind: each group has its own rule list[/i]
+
+[h2]Priority rules[/h2]
+
+The "Add condition" button offers pregnancy, bond, a disease, an injury, an implant, an effect, training, a trait, or several conditions at once. A click on a condition flips it to the opposite ("has" becomes "missing"); rules are dragged with the mouse, copied and pasted.
+
+"Fully trained" counts only the skills the game lets this kind learn. A kind without sex has two groups — adults and young.
+
+[img]{{IMG_03}}[/img]
+
+[h2]Special rules[/h2]
+
+The "Special rules" tab of a kind's settings has two lists:
+
+[list]
+[*][b]Protection from slaughter[/b] — keep N animals matching a condition. Age and sex can be specified.
+[*][b]Force slaughter[/b] — slaughter the animals matching a condition, always.
+[/list]
+
+Individual protection and the protection rules are stronger than force slaughter.
+
+[img]{{IMG_04}}[/img]
+
+[h2]Animal traits[/h2]
+
+With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3652630316]Animal Traits System[/url], traits appear in the rules: a specific trait, all positive or all negative, only inheritable or only non-inheritable. The selection window shows whether a trait is good, inheritable, and applicable to the kind. Traits and skills this kind cannot get are marked in the lists — a rule with them can still be written.
+
+[img]{{IMG_05}}[/img]
+
+[h2]Presets[/h2]
+
+The "Manage presets..." button at the bottom of the manager saves the slaughter settings to a file. Presets are shared by all colonies: what you set up in one game can be applied in another. A preset covers all kinds, one kind or one rule list; a wider preset also applies to a narrower target.
+
+[img]{{IMG_07}}[/img]
+[img]{{IMG_08}}[/img]
+
+[h2]Protecting individual animals[/h2]
+
+Select an animal and press "Protect from slaughter" — or tick it in the shield column of the "Animals" tab. Auto-slaughter will not touch it.
+
+[h2]Quick start[/h2]
+
+[olist]
+[*]The "Animals" tab → the "Slaughter manager" button.
+[*]Set the limits — as in the vanilla auto-slaughter window.
+[*]Press "Configure" on a kind, open the "Priorities" tab and add conditions.
+[*]To keep animals or slaughter them out of turn — the "Special rules" tab and the "Add rule" button.
+[/olist]
+
+[h2]Compatibility[/h2]
+
+[list]
+[*][b]Animal Traits System[/b] — optional. Without it the mod works in full, except for traits; rules with traits are removed when a save is loaded.
+[*][b]Harmony and DLC[/b] — Harmony is built into the game, DLC are not required.
+[*][b]Saves[/b] — the mod can be added to an ongoing colony. The settings are stored in the save, each map has its own.
+[*][b]The vanilla auto-slaughter window[/b] — stays in place; in the mod's settings its button can be hidden, and the manager's button takes its place.
+[/list]
+
+[h2]Links[/h2]
+
+[list]
+[*][url=https://github.com/vese/RimworldAnimalSlaughterManager]Source code[/url] on GitHub — bug reports go there too.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/discussions/3780090942]Mod discussions[/url] — questions and suggestions.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3652630316]Animal Traits System[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3656339023]Animal Traits System Expanded[/url] — if you want animal traits.
+[/list]
+
+[hr]
+[i]Thanks to Luved for Animal Traits System. RimWorld was created by Tynan Sylvester and Ludeon Studios.[/i]
