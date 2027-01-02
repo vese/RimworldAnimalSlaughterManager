@@ -27,6 +27,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using HarmonyLib;
 using ASM;
 using RimWorld;
 using Verse;
@@ -86,6 +87,9 @@ var cow = GenDefDatabase.Register(Kind("Cow", stages: [false, false, true]));
 var lumen = GenDefDatabase.Register(Kind("Lumen", hasGenders: false, stages: [false, false, true]));
 // Vanilla's insects: sexes, but no stage they can breed at.
 var insect = Kind("Insect", stages: [false, false, false]);
+// A kind of a zero gestation period: sexes, a stage to breed at and no egg layer — the game births in the same tick.
+var zeroGestation = Kind("ZeroGestation", stages: [false, false, true]);
+zeroGestation.race.gestationPeriodDays = 0f;
 // Vanilla's hive queen: the game generates every one as a female.
 var queen = Kind("Queen", forceGender: Gender.Female, stages: [false, false, true]);
 var stallion = Kind("Stallion", forceGender: Gender.Male, stages: [false, false, true]);
@@ -105,6 +109,7 @@ else
 
     Check("a sexed kind: has sexes, gets pregnant", Read(cow), "False/True");
     Check("a kind without a sex: no sexes, no pregnancy", Read(lumen), "True/False");
+    Check("a kind with a zero gestation period: has sexes, gets pregnant", Read(zeroGestation), "False/True");
     Check("a kind with sexes but no stage to breed at", Read(insect), "False/False");
     Check("a kind the game generates as females only", Read(queen), "False/True");
     Check("a kind the game generates as males only", Read(stallion), "False/False");
@@ -421,6 +426,7 @@ Check("a sexed kind: the condition's every sex", Sexes(new ConditionProtectRule 
 Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(null)), "Any,Male,Female");
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
+Check("a kind without a sex: a rule of the condition without a trait is offered Any alone", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Any");
 
 Console.WriteLine("the sex column of the special rules is not drawn for a kind without a sex");
 // What a row has at its right end is the source's own: asked of it without drawing anything.
@@ -458,6 +464,8 @@ var femalePregnancy = new ConditionCullRule { condition = new PregnancyCondition
 Check("a pregnancy rule of the adult females already fits: nothing changes", $"{femalePregnancy.FitScope(lumen)}: {femalePregnancy.genderScope}", "False: Female");
 var youngMale = new ConditionProtectRule { condition = new BondCondition(), ageScope = AgeScope.Young, genderScope = GenderScope.Male };
 Check("the age group is not touched", $"{youngMale.FitScope(lumen)}: {youngMale.ageScope}/{youngMale.genderScope}", "True: Young/Any");
+var anyUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any };
+Check("a rule of the condition without a trait takes Any too", $"{anyUnconditional.FitScope(lumen)}: {anyUnconditional.genderScope}", "False: Any");
 
 Console.WriteLine("the add menu");
 var added = new List<BasePriorityRule>();
@@ -547,12 +555,45 @@ Check("the option adds the condition", $"{chosen!.GetType().Name} {chosen.Label}
 plainMenu.Clear();
 new PregnancyConditionOptionsSource().AddConditionOptions(plainMenu, null!, condition => { });
 Check("no kind: the option", ShowMenu(plainMenu), "FloatMenuOption: ASM.CondGeneralPregnancy");
+// The condition without a trait is offered to every kind: a kind without a sex gets its entry too.
+var unconditionalMenu = new List<FloatMenuOption>();
+SpecialListCondition? chosenUnconditional = null;
+new UnconditionalConditionOptionsSource().AddConditionOptions(unconditionalMenu, lumen, condition => chosenUnconditional = condition);
+Check("the condition without a trait: a kind without a sex — the option", ShowMenu(unconditionalMenu), "FloatMenuOption: ASM.CondGeneralUnconditional");
+unconditionalMenu.Clear();
+new UnconditionalConditionOptionsSource().AddConditionOptions(unconditionalMenu, cow, condition => chosenUnconditional = condition);
+Check("the condition without a trait: a kind with sexes — the option", ShowMenu(unconditionalMenu), "FloatMenuOption: ASM.CondGeneralUnconditional");
+unconditionalMenu[0].action!.Invoke();
+Check("the condition without a trait: the option adds the condition", $"{chosenUnconditional!.GetType().Name} {chosenUnconditional.Label}", "UnconditionalCondition ASM.CondGeneralUnconditional");
 
 Console.WriteLine("the pregnancy condition's notice of a kind");
 Check("«pregnant» cannot be: the notice", new PregnancyCondition().GetKindWarning(lumen), PregnancyImpossibleTip);
 Check("«not pregnant» matches every animal: the same notice", new PregnancyCondition { has = false }.GetKindWarning(lumen), PregnancyImpossibleTip);
 Check("a kind that can get pregnant: nothing", new PregnancyCondition().GetKindWarning(cow), null);
 Check("a kind with sexes but no stage to breed at: the notice too", new PregnancyCondition { has = false }.GetKindWarning(insect), PregnancyImpossibleTip);
+
+Console.WriteLine("the condition without a trait of a kind, its rule of a preset and of a save");
+Check("a kind without a sex: no notice — the condition works for every kind", new UnconditionalCondition().GetKindWarning(lumen), null);
+Check("a kind with sexes: nothing", new UnconditionalCondition().GetKindWarning(cow), null);
+Check("no kind: nothing", new UnconditionalCondition().GetKindWarning(null), null);
+var unconditionalPreset = new SpecialListPreset { List = SpecialListKind.Protect, Rules = [new ConditionProtectRulePreset { Condition = new UnconditionalConditionPreset() }] };
+var unconditionalList = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+unconditionalList.FromPreset(unconditionalPreset, lumen);
+Check("from a list preset: a kind without a sex gets the rule with «Любой»", $"{unconditionalList.rules.Count} {((ConditionSpecialRule)unconditionalList.rules[0]).genderScope}", "1 Any");
+unconditionalList.FromPreset(unconditionalPreset, cow);
+Check("a kind with sexes gets the rule", string.Join(", ", unconditionalList.rules.Select(rule => rule.GetType().Name)), "ConditionProtectRule");
+var unconditionalSaved = new SpecialRulesSettings();
+unconditionalSaved.protectRules.Add([(ConditionProtectRule)ConditionSpecialRule.For(SpecialListKind.Protect, new UnconditionalCondition())]);
+var unconditionalLoaded = new SpecialRulesSettings();
+ScribeTree.Load(ScribeTree.Save(unconditionalSaved.ExposeData), unconditionalLoaded.ExposeData);
+ScribeTree.PostLoadInit(unconditionalLoaded.ExposeData);
+var unconditionalFromSave = unconditionalLoaded.protectRules.rules.OfType<ConditionSpecialRule>().Single();
+Check("from a save: the rule of a kind without a sex stays, without a notice", $"{unconditionalFromSave.condition!.GetType().Name} | {unconditionalFromSave.WorksForKind(lumen)} | {unconditionalFromSave.genderScope}", "UnconditionalCondition | True | Any");
+var maleUnconditionalSet = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+maleUnconditionalSet.Add([new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
+var maleLogged = Log.Messages.Count;
+maleUnconditionalSet.FitScopes(lumen);
+Check("from a save with «Самцами»: a kind without a sex takes «Любой», with a line in the log", $"{((ConditionSpecialRule)maleUnconditionalSet.rules[0]).genderScope} | {Log.Messages.Count - maleLogged} | {Log.Messages.Skip(maleLogged).Any(message => message.Contains("Male -> Any"))}", "Any | 1 | True");
 
 Console.WriteLine("a rule's answer whether it can work for the kind");
 Check("the pregnancy rule: a kind that can get pregnant", new PregnancyPriorityRule { has = false }.WorksForKind(cow), true);
@@ -817,6 +858,119 @@ Check("a setting of the mod's alone, no config", SlaughterListBuilder.ReplacesGa
 var patchSource = File.ReadAllText(Path.Combine(Meta("AsmDir"), "..", "..", "Source", "AnimalSlaughterManager", "Slaughter", "Patches", "Patch_AutoSlaughter.cs"));
 Check("the patch asks ReplacesGameList, and no setting of the mod's by itself",
     patchSource.Contains("if (comp == null || !SlaughterListBuilder.ReplacesGameList(comp.settings, __instance))") && !patchSource.Contains("AnyCustomization"), true);
+
+// Another mod replaces the same list: Zoology (1.7, its barns) puts a postfix of the same getter that writes a list of
+// its own, and its patches come back after a change of its settings — then after the mod's were applied. Without an
+// order the postfix applied last runs last, and the mod's list is thrown away. The real Harmony patches the stand-in's
+// getter with the mod's patch — its class, as PatchAll applies it, so that Harmony itself reads the order attribute —
+// and with a stand-in of the other mod's postfix under its owner; both orders of applying are played, and the other
+// mod's patches put back after the mod's, as its settings do. The patches are taken off at the end.
+{
+    Console.WriteLine("another mod replaces the same list");
+    const string otherOwner = "com.abobashark.zoology.bionic";
+    const string modOwner = "vesilya.animalslaughtermanager";
+    var getter = typeof(AutoSlaughterManager).GetProperty(nameof(AutoSlaughterManager.AnimalsToSlaughter))!.GetMethod!;
+    var modHarmony = new Harmony(modOwner);
+    var otherHarmony = new Harmony(otherOwner);
+    var modPatch = modHarmony.CreateClassProcessor(typeof(Patch_AutoSlaughter_List));
+    var otherPatch = otherHarmony.CreateClassProcessor(typeof(OtherModListPatch));
+    string ListNames(List<Pawn>? list) => string.Join(",", list?.Select(pawn => pawn.LabelShort) ?? []);
+    // What the other mod's postfix was given by the postfixes before it: the game's list while the mod's postfix has not
+    // run yet, the mod's list when it ran first. The order is read off the run, not off Harmony's table of patches.
+    string Given() => OtherModListPatch.Received ?? "null";
+
+    // Three colony animals of a sexed kind: two males over a limit of one — one of them bonded and kept by a
+    // protection rule of the mod's — and a female.
+    var kept = Animal(cow, "B4", Gender.Male, true, 4f, bonds: 1);
+    var culled = Animal(cow, "C3", Gender.Male, true, 3f);
+    var female = Animal(cow, "F4", Gender.Female, true, 4f);
+
+    // The mod's settings — in the game the mod's constructor makes them; the patch's list is built under the mod's
+    // logging setting.
+    ASMMod.Settings ??= new ASMSettings();
+
+    // A map with the mod's component and the game's list of one animal; the mod's list stands in for the game's
+    // only when asked: with a protection rule of the mod's it does (the bonded male is kept, the other one is culled),
+    // without any setting of the mod's it does not.
+    (AutoSlaughterManager Manager, ASM_MapComp Comp) Scene(bool modReplaces)
+    {
+        var map = new Map();
+        var comp = new ASM_MapComp(map);
+        map.components.Add(comp);
+        map.mapPawns.SpawnedColonyAnimals.AddRange([kept, culled, female]);
+
+        if (modReplaces)
+        {
+            comp.settings.GetKindSettings(cow).specialRules.protectRules.Add([KeepBonded(1)]);
+        }
+
+        var manager = new AutoSlaughterManager { map = map, configs = [Config(cow, males: 1)] };
+        manager.animalsToSlaughterCached.Add(female);
+        return (manager, comp);
+    }
+
+    // The attribute names the other mod's owner — the id Zoology patches under, and no other.
+    var after = typeof(Patch_AutoSlaughter_List).GetCustomAttributes<HarmonyAfter>(inherit: false).SelectMany(attribute => attribute.info.after ?? []).ToArray();
+    Check("the patch is ordered after the other mod's patches by their owner", string.Join(" ", after), otherOwner);
+    var otherOrders = typeof(OtherModListPatch).GetCustomAttributes<HarmonyAfter>(inherit: false).Count()
+        + typeof(OtherModListPatch).GetCustomAttributes<HarmonyBefore>(inherit: false).Count()
+        + typeof(OtherModListPatch).GetCustomAttributes<HarmonyPriority>(inherit: false).Count();
+    Check("the stand-in of the other mod's postfix carries no order of its own", otherOrders, 0);
+
+    // No patch of the other mod's on the getter (1.6: Zoology has no barns there).
+    var (alone, aloneComp) = Scene(modReplaces: true);
+    var (untouched, _) = Scene(modReplaces: false);
+    modPatch.Patch();
+    Check("no other patch on the getter, the mod's list standing in: the mod's list", ListNames(alone.AnimalsToSlaughter), "C3");
+    Check("no other patch on the getter, the mod's list standing in: the list the mod built itself", ReferenceEquals(alone.AnimalsToSlaughter, aloneComp.markedForSlaughterPawns), true);
+    Check("no other patch on the getter, the game's list left alone: the game's list", ListNames(untouched.AnimalsToSlaughter), "F4");
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+
+    // The mod's patch applied first — the other mod's after it: without the order its postfix, applied last, would run
+    // last and its list would stay.
+    var (modFirst, modFirstComp) = Scene(modReplaces: true);
+    var (modFirstUntouched, _) = Scene(modReplaces: false);
+    modPatch.Patch();
+    otherPatch.Patch();
+    var modFirstList = modFirst.AnimalsToSlaughter;
+    Check("the mod's patch applied first: the other's postfix runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the mod's patch applied first, the mod's list standing in: the mod's list", ListNames(modFirstList), "C3");
+    Check("the mod's patch applied first, the mod's list standing in: the list the mod built itself", ReferenceEquals(modFirstList, modFirstComp.markedForSlaughterPawns), true);
+    Check("the mod's patch applied first, the game's list left alone: the other mod's list", ListNames(modFirstUntouched.AnimalsToSlaughter), "B4,C3");
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+
+    // The other mod's patch applied first.
+    var (otherFirst, otherFirstComp) = Scene(modReplaces: true);
+    var (otherFirstUntouched, _) = Scene(modReplaces: false);
+    otherPatch.Patch();
+    modPatch.Patch();
+    var otherFirstList = otherFirst.AnimalsToSlaughter;
+    Check("the other's patch applied first: the other's postfix runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the other's patch applied first, the mod's list standing in: the mod's list", ListNames(otherFirstList), "C3");
+    Check("the other's patch applied first, the mod's list standing in: the list the mod built itself", ReferenceEquals(otherFirstList, otherFirstComp.markedForSlaughterPawns), true);
+    Check("the other's patch applied first, the game's list left alone: the other mod's list", ListNames(otherFirstUntouched.AnimalsToSlaughter), "B4,C3");
+
+    // The other mod takes its patches off and puts them back — a setting of its own changed — after the mod's: without
+    // the order its postfix, applied last, would run last.
+    var (again, againComp) = Scene(modReplaces: true);
+    var (againUntouched, _) = Scene(modReplaces: false);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+    otherPatch.Patch();
+    var againList = again.AnimalsToSlaughter;
+    Check("the other's patches put back after the mod's: the other's postfix still runs before the mod's — it is given the game's list", Given(), "F4");
+    Check("the other's patches put back after the mod's, the mod's list standing in: the mod's list", ListNames(againList), "C3");
+    Check("the other's patches put back after the mod's, the mod's list standing in: the list the mod built itself", ReferenceEquals(againList, againComp.markedForSlaughterPawns), true);
+    var againUntouchedList = againUntouched.AnimalsToSlaughter;
+    Check("the other's patches put back after the mod's, the game's list left alone: the other mod's list", ListNames(againUntouchedList), "B4,C3");
+    Check("the game's list left alone: the other mod's list itself, not a copy", ReferenceEquals(againUntouchedList, OtherModListPatch.LastList), true);
+
+    // Both patches off: the getter is the game's again.
+    modHarmony.Unpatch(getter, HarmonyPatchType.Postfix, modOwner);
+    otherHarmony.Unpatch(getter, HarmonyPatchType.Postfix, otherOwner);
+    Check("both patches taken off: the getter gives the game's list again", ListNames(otherFirst.AnimalsToSlaughter), "F4");
+}
+
 // A direction set is that bucket's alone, and a copy carries all six.
 string Apart(BasePreferenceSettings of)
 {
@@ -1260,6 +1414,7 @@ var carriersListed = string.Join("\n",
     "KindSlaughterPrioritiesTab..ctor -> a generic type..ctor",
     "KindSlaughterPrioritiesTab.DrawRuleRow -> ReorderableList.RemoveButton",
     "PreferenceSettingsEditor..cctor -> a generic type..ctor",
+    "SlaughterMeasurement..cctor -> SlaughterMeasurement..ctor",
     "SlaughterTableHeader..cctor -> a generic type..ctor",
     "SpecialRulesListSection`1.DrawRow -> ReorderableList.CopyButton",
     "SpecialRulesListSection`1.DrawRow -> ReorderableList.RemoveButton",
@@ -1580,5 +1735,23 @@ sealed class BucketTeller : IRuleOptionsSource
     public void AddRuleOptions(List<FloatMenuOption> options, RuleBucket bucket, ThingDef animalDef, Action<BasePriorityRule> addRule)
     {
         options.Add(new FloatMenuOption(bucket.ToString(), () => { }));
+    }
+}
+
+// The other mod's postfix of the same getter, as Zoology's barns (1.7) put it: a list of its own by the game's rules,
+// without the mod's rules and protection — here every male of the map. The harness applies it under Zoology's owner; it
+// keeps its list so that a check can tell the list itself from a copy, and what it was given by the postfixes before it.
+[HarmonyPatch(typeof(AutoSlaughterManager), nameof(AutoSlaughterManager.AnimalsToSlaughter), MethodType.Getter)]
+static class OtherModListPatch
+{
+    public static List<Pawn>? LastList { get; private set; }
+
+    public static string? Received { get; private set; }
+
+    public static void Postfix(AutoSlaughterManager __instance, ref List<Pawn> __result)
+    {
+        Received = string.Join(",", __result?.Select(pawn => pawn.LabelShort) ?? []);
+        LastList = [.. __instance.map.mapPawns.SpawnedColonyAnimals.Where(pawn => pawn.gender == Gender.Male)];
+        __result = LastList;
     }
 }

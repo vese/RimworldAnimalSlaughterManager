@@ -12,7 +12,14 @@ namespace ASM;
 /// </summary>
 public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
 {
+    /// <summary>The measurement this source brings and measures — the genetic traits of Animal Genetics: its identifier, the
+    /// keys of the label and the tooltip of its slider in the settings window and its place among the measurements. The
+    /// core keeps the weight of the signal by the identifier and draws the slider while a source names the measurement.</summary>
+    public static readonly SlaughterMeasurement GeneticTraitsMeasurement = new("AnimalGenetics.geneticTraits", ASMKeys.SettingSignalWeightGeneticTraits, ASMKeys.SettingSignalWeightGeneticTraitsDesc, order: 20);
+
     public string Name => "genetic traits";
+
+    public SlaughterMeasurement? Measurement => GeneticTraitsMeasurement;
 
     public float GetSignals(Pawn pawn)
     {
@@ -41,7 +48,7 @@ public sealed class GeneticTraitSlaughterSignals : IPawnSlaughterSignals
     }
 
     // The genetic trait's deviation from the norm in norms, cut to the range of the signal. Of an inverted genetic trait
-    // (the wildness) the value is the one the mod itself counts by — 1 / max(значение, 0.1), as in its
+    // (the wildness) the value is the one the mod itself counts by — 1 / max(value, 0.1), as in its
     // MarketValueCalculator —, so a larger value of the record is the better one; the deviation is taken from that value
     // by the common rule.
     private static float GetDeviation(float value, bool inverted) =>

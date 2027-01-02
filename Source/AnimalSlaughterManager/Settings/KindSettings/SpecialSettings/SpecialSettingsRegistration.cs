@@ -12,6 +12,7 @@ public static class SpecialSettingsRegistration
 {
     static SpecialSettingsRegistration()
     {
+        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new BondConditionOptionsSource());
         ServiceRegistry.Add<IConditionOptionsSource>(new DiseaseConditionOptionsSource());
@@ -26,6 +27,7 @@ public static class SpecialSettingsRegistration
         RuleConverters.Add<IV2ConditionConverter>(new V2HediffAnyConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TrainingConditionConverter());
         RuleConverters.Add<IV2ConditionConverter>(new V2TrainingGeneralConditionConverter());
+        RuleConverters.Add<IV2ConditionConverter>(new V2UnconditionalConditionConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionCullRuleConverter());
         RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionProtectRuleConverter());
     }
