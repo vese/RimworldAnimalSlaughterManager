@@ -285,6 +285,8 @@ RuntimeHelpers.RunClassConstructor(typeof(PresetsRegistration).TypeHandle);
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionCullRuleConverter());
 RuleConverters.Add<IV2SpecialRuleConverter>(new V2ConditionProtectRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
+RuleConverters.Add<IV2PriorityRuleConverter>(new V2GeneticDiseaseRuleConverter());
+RuleConverters.Add<IV2ConditionConverter>(new V2GeneticDiseaseConditionConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
 RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffRuleConverter());
@@ -853,5 +855,35 @@ catch
     // The tables' own files under the temp folder: nothing to do when one stays.
 }
 
+Console.WriteLine("the genetic disease rule (ASM-0150)");
+{
+    var hybridKind = new ThingDef { defName = "HybridKind" };
+    hybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+    var plainKind = new ThingDef { defName = "PlainKind" };
+    DefDatabase<HediffDef>.AllDefsListForReading.Add(new HediffDef { defName = "GR_MuscleNecrosis", label = "muscle necrosis" });
+    settings.FromPreset([new GeneticDiseaseRulePreset { Has = false }, new BondRulePreset()], RuleBucket.AdultMale, plainKind);
+    Check("the genetic disease rule does not come to a kind without the mod's component; the neighbor does", Show(settings, true, true), "BondPriorityRule");
+    settings.FromPreset([new GeneticDiseaseRulePreset { Has = false }], RuleBucket.AdultMale, hybridKind);
+    Check("it comes to a hybrid", Show(settings, true, true), "GeneticDiseasePriorityRule");
+    var gdConverter = new V2GeneticDiseaseRuleConverter();
+    var gdFile = (V2GeneticDiseaseRulePreset)gdConverter.ToFile(new GeneticDiseaseRulePreset { Has = false });
+    var gdDto = (GeneticDiseaseRulePreset)gdConverter.ToModel(gdFile);
+    Check("the file type GeneticDisease goes there and back with its variant", $"{gdFile.Has}/{gdDto.Has}", "False/False");
+    var gdConditionConverter = new V2GeneticDiseaseConditionConverter();
+    var gdConditionFile = (V2GeneticDiseaseConditionPreset)gdConditionConverter.ToFile(new GeneticDiseaseConditionPreset());
+    var gdConditionDto = (GeneticDiseaseConditionPreset)gdConditionConverter.ToModel(gdConditionFile);
+    Check("the file type GeneticDiseaseCondition goes there and back with its variant", $"{gdConditionFile.Has}/{gdConditionDto.Has}/{((V2GeneticDiseaseConditionPreset)gdConditionConverter.ToFile(new GeneticDiseaseConditionPreset { Has = true })).Has}", "False/False/True");
+    Check("both converters are registered", RuleConverters.FileTypes().Contains(typeof(V2GeneticDiseaseRulePreset)) && RuleConverters.FileTypes().Contains(typeof(V2GeneticDiseaseConditionPreset)), true);
+}
+
 Console.WriteLine($"{checks} checks, {failures} mismatch(es)");
 return failures;
+
+// The component class of Vanilla Genetics Expanded that applies the genetic diseases — a stand-in inside the harness: the
+// mod's reader knows the class by its full name alone, so a kind's comps may name this one (ASM-0150).
+namespace GeneticRim
+{
+    public class CompApplyAgeDiseases : ThingComp
+    {
+    }
+}

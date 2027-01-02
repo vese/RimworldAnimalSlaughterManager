@@ -13,11 +13,13 @@ public static class KindPrioritySettingsRegistration
     {
         ServiceRegistry.Add<IRuleOptionsSource>(new PregnancyRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new BondRuleOptionsSource());
+        ServiceRegistry.Add<IRuleOptionsSource>(new GeneticDiseaseRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new HediffRuleOptionsSource());
         ServiceRegistry.Add<IRuleOptionsSource>(new TrainingRuleOptionsSource());
         ServiceRegistry.Add<IRuleDefsSource>(new PregnancyRuleDefsSource());
 
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2BondRuleConverter());
+        RuleConverters.Add<IV2PriorityRuleConverter>(new V2GeneticDiseaseRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2DiseaseAnyRuleConverter());
         RuleConverters.Add<IV2PriorityRuleConverter>(new V2HediffRuleConverter());

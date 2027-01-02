@@ -156,6 +156,23 @@ Count("…ATS is not asked", herdLeader.Asks - asked, 0);
 Check("the rule's notice is gone too", negative.GetKindWarning(cow) != null, false);
 Check("one line in the log", log.Errors == 1, true);
 
+Console.WriteLine("the genetic disease rule and condition (ASM-0150): the notice of a kind without the mod's component");
+{
+    var hybridKind = new ThingDef { defName = "HybridKind" };
+    hybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+    DefDatabase<HediffDef>.AllDefsListForReading.Add(new HediffDef { defName = "GR_MuscleNecrosis", label = "muscle necrosis" });
+    const string gdTip = "ASM.GeneticDiseaseImpossibleTip";
+    Check("Строка правила по генетическому заболеванию: no notice for a hybrid, «has»", new GeneticDiseasePriorityRule().GetKindWarning(hybridKind) == null, true);
+    Check("Строка правила по генетическому заболеванию: no notice for a hybrid, «has not»", new GeneticDiseasePriorityRule { has = false }.GetKindWarning(hybridKind) == null, true);
+    Check("Строка правила по генетическому заболеванию: the notice for a kind without the component, «has»", new GeneticDiseasePriorityRule().GetKindWarning(cow) == gdTip, true);
+    Check("Строка правила по генетическому заболеванию: the notice for a kind without the component, «has not»", new GeneticDiseasePriorityRule { has = false }.GetKindWarning(cow) == gdTip, true);
+    Check("Строка правила по генетическому заболеванию: no kind — no notice", new GeneticDiseasePriorityRule().GetKindWarning(null) == null, true);
+    Check("Условие по генетическому заболеванию: no notice for a hybrid", new GeneticDiseaseCondition().GetKindWarning(hybridKind) == null, true);
+    Check("Условие по генетическому заболеванию: the notice for a kind without the component, «has»", new GeneticDiseaseCondition().GetKindWarning(cow) == gdTip, true);
+    Check("Условие по генетическому заболеванию: the notice for a kind without the component, «has not»", new GeneticDiseaseCondition { has = false }.GetKindWarning(cow) == gdTip, true);
+    Check("Условие по генетическому заболеванию: the notice of a special rule with the condition is the condition's", new ConditionProtectRule { condition = new GeneticDiseaseCondition() }.GetKindWarning(cow) == gdTip, true);
+}
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
@@ -205,4 +222,13 @@ class ErrorCounter(TextWriter inner) : TextWriter
     public override void Write(char value) => inner.Write(value);
 
     public override void Write(char[]? buffer) => inner.Write(buffer);
+}
+
+// The component class of Vanilla Genetics Expanded that applies the genetic diseases — a stand-in inside the harness: the
+// mod's reader knows the class by its full name alone, so a kind's comps may name this one (ASM-0150).
+namespace GeneticRim
+{
+    public class CompApplyAgeDiseases : ThingComp
+    {
+    }
 }

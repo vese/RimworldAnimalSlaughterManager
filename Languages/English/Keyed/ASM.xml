@@ -57,6 +57,7 @@
   <ASM.PregDefer>Don't slaughter pregnant until they give birth — they count toward the limit, but a pregnant female marked for slaughter is kept until birth and doesn't take a kept slot</ASM.PregDefer>
   <ASM.PregAlways>Slaughter pregnant normally</ASM.PregAlways>
   <ASM.PregnancyImpossibleTip>Animals of this kind never get pregnant: the kind has no females, or the game treats every one of its animals as sterile.</ASM.PregnancyImpossibleTip>
+  <ASM.GeneticDiseaseImpossibleTip>Animals of this kind never get genetic diseases</ASM.GeneticDiseaseImpossibleTip>
   <ASM.EggLayInfo>Egg: {0}\nLays every {1} days</ASM.EggLayInfo>
   <ASM.ProtectHeaderTip>Individually protect this animal from auto-slaughter</ASM.ProtectHeaderTip>
   <ASM.CondPregnantHas>Pregnant</ASM.CondPregnantHas>
@@ -65,6 +66,8 @@
   <ASM.CondUnconditionalTip>Met by every animal of the kind: the rule keeps the first N animals that fit the row's sex and age group, whatever their traits</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>Bonded</ASM.CondBondHas>
   <ASM.CondBondMissing>Not bonded</ASM.CondBondMissing>
+  <ASM.CondGeneticDiseaseHas>Genetic disease</ASM.CondGeneticDiseaseHas>
+  <ASM.CondGeneticDiseaseMissing>No genetic disease</ASM.CondGeneticDiseaseMissing>
   <ASM.CondDiseaseAnyHas>Sick</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Healthy</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Injured</ASM.CondInjuryAnyHas>
@@ -173,6 +176,7 @@
   <ASM.CondAddEffect>Effect...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Pregnancy</ASM.CondGeneralPregnancy>
   <ASM.CondGeneralBond>Bond</ASM.CondGeneralBond>
+  <ASM.CondGeneralGeneticDisease>Genetic disease</ASM.CondGeneralGeneticDisease>
   <ASM.CondGeneralAnyDisease>Diseases</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Healing injuries</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Lasting injuries</ASM.CondGeneralAnyLastingInjury>

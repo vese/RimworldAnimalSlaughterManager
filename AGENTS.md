@@ -104,6 +104,7 @@ dotnet build AnimalSlaughterManager.sln -c Release   # три DLL в 1.7/Assembl
 ## Проверенный API
 
 Сверенное по декомпиляции: игра — `Docs/RimworldApi.md`, ATS — `Docs/AnimalTraitsSystem.md`. Заново не сверять; новое сверенное — одной строкой туда.
+Vanilla Genetics Expanded (декомпиляция мода 1.6 и 1.7, декомпиляция игры): `GeneticRim.CompApplyAgeDiseases : ThingComp, PawnGizmoProvider` — мод добавляет его кодом при загрузке в `comps` расы вида (`PawnKindDef.race` — `ThingDef`, `ThingDef.comps` — `List<CompProperties>`, `CompProperties.compClass` — `Type`, читатель знает класс по `FullName`); четыре болезни — `HediffDef` по `defName` через `DefDatabase<HediffDef>.GetNamedSilentFail`; хедиффы пешки — `Pawn.health.hediffSet.hediffs` (`Hediff.def`). Отладочное действие мода «DEBUG: Give age related diseases» — гизмо на пешке (при `DebugSettings.ShowDevGizmos`), ставит счётчик компонента на 10 тактов до срока.
 
 ## Типичные правки / грабли
 

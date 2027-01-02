@@ -1705,6 +1705,48 @@ foreach (var methodHandle in metadata.MethodDefinitions)
 
 Check("the keys that leave a method untranslated — these carriers and no others", string.Join("\n", carriers), carriersListed);
 
+Console.WriteLine("the genetic disease rule (ASM-0150): the order of slaughter under it, at a kind with sexes and one without");
+{
+    var hybrid = GenDefDatabase.Register(Kind("Hybrid", stages: [false, false, true]));
+    hybrid.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+    var sexlessHybrid = GenDefDatabase.Register(Kind("SexlessHybrid", hasGenders: false, stages: [false, false, true]));
+    sexlessHybrid.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+    var necrosis = new HediffDef { defName = "GR_MuscleNecrosis", label = "muscle necrosis", makesSickThought = true };
+    DefDatabase<HediffDef>.AllDefsListForReading.Add(necrosis);
+    Pawn Sick(Pawn pawn) { pawn.health.hediffSet.hediffs.Add(new Hediff { def = necrosis }); return pawn; }
+    List<Pawn> HybridHerd() =>
+    [
+        Animal(hybrid, "M1", Gender.Male, true, 1f),
+        Sick(Animal(hybrid, "M2", Gender.Male, true, 2f)),
+        Animal(hybrid, "M3", Gender.Male, true, 3f),
+    ];
+    List<Pawn> SexlessHerd() =>
+    [
+        Animal(sexlessHybrid, "S1", Gender.None, true, 1f),
+        Sick(Animal(sexlessHybrid, "S2", Gender.None, true, 2f)),
+        Animal(sexlessHybrid, "S3", Gender.None, true, 3f),
+    ];
+    const string gdRule = "Строка правила по генетическому заболеванию";
+    Check($"{gdRule}: without the rule the sick hybrid goes first by its own signal", Run(HybridHerd(), new SlaughterSettings(), Config(hybrid, males: 2)), "M2");
+    settings = new SlaughterSettings();
+    Lists(settings, hybrid).Add(RuleBucket.AdultMale, new GeneticDiseasePriorityRule { has = true });
+    Check($"{gdRule}: «has» ranks the sick hybrid to the top — it is kept, the well ones go, the oldest first", Run(HybridHerd(), settings, Config(hybrid, males: 1)), "M3, M1");
+    Check($"{gdRule}: …with one more kept the youngest well one stays too", Run(HybridHerd(), settings, Config(hybrid, males: 2)), "M3");
+    settings = new SlaughterSettings();
+    Lists(settings, hybrid).Add(RuleBucket.AdultMale, new GeneticDiseasePriorityRule { has = false });
+    Check($"{gdRule}: «has not» ranks the well hybrids to the top — the sick one goes", Run(HybridHerd(), settings, Config(hybrid, males: 2)), "M2");
+    settings = new SlaughterSettings();
+    Lists(settings, sexlessHybrid).Add(RuleBucket.AdultSexless, new GeneticDiseasePriorityRule { has = true });
+    Check($"{gdRule}: the same at a kind without sex — the sick one is kept", Run(SexlessHerd(), settings, Config(sexlessHybrid, females: 1)), "S3, S1");
+    // A rule of a save at a kind without the component: «has» matches nothing, «has not» everything — the age order stays.
+    var cowBaseline = Run(Cows(), new SlaughterSettings(), Config(cow, males: 2));
+    settings = new SlaughterSettings();
+    Lists(settings, cow).Add(RuleBucket.AdultMale, new GeneticDiseasePriorityRule { has = true });
+    var cowHas = Run(Cows(), settings, Config(cow, males: 2)) == cowBaseline;
+    settings = new SlaughterSettings();
+    Lists(settings, cow).Add(RuleBucket.AdultMale, new GeneticDiseasePriorityRule { has = false });
+    Check($"{gdRule}: a rule of a save at a kind without the component changes no order — «has» matches nothing, «has not» ranks every one", $"{cowHas}/{Run(Cows(), settings, Config(cow, males: 2)) == cowBaseline}", "True/True");
+}
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
@@ -1753,5 +1795,14 @@ static class OtherModListPatch
         Received = string.Join(",", __result?.Select(pawn => pawn.LabelShort) ?? []);
         LastList = [.. __instance.map.mapPawns.SpawnedColonyAnimals.Where(pawn => pawn.gender == Gender.Male)];
         __result = LastList;
+    }
+}
+
+// The component class of Vanilla Genetics Expanded that applies the genetic diseases — a stand-in inside the harness: the
+// mod's reader knows the class by its full name alone, so a kind's comps may name this one (ASM-0150).
+namespace GeneticRim
+{
+    public class CompApplyAgeDiseases : ThingComp
+    {
     }
 }
