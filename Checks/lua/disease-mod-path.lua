@@ -2,7 +2,7 @@
 -- them is the answer the windows show (Specs/impossible-items.md, «Спека 2b: подменю болезней»; Specs/kind-settings.md,
 -- «Строка правила — болезнь, которой у вида не бывает», «Подменю болезней»; Specs/special-rules.md, «Условие —
 -- болезнь, которой у вида не бывает», «Подменю болезней особых списков»; ASM-0162):
---   node Checks/run-game-check.mjs --scenario disease-mod-path.lua --extra-mods OskarPotacki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE
+--   node Checks/run-game-check.mjs --scenario disease-mod-path.lua --extra-mods OskarPotocki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE
 --   (--version 1.6 or 1.7; the core of the mod first in the list -- the order of --extra-mods decides the load order)
 --   without the extra mods the run checks the answer as without the mod and marks itself FAIL -- the probe of the mod
 --   needs it loaded.
@@ -123,6 +123,6 @@ else
     end
     checks = checks + 1
     failures = failures + 1
-    rb.print("FAIL run: the scenario needs Vanilla Genetics Expanded - run it with --extra-mods OskarPotacki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE (params.extraMods does not name VanillaExpanded.VGeneticsE)")
+    rb.print("FAIL run: the scenario needs Vanilla Genetics Expanded - run it with --extra-mods OskarPotocki.VanillaFactionsExpanded.Core,VanillaExpanded.VGeneticsE (params.extraMods does not name VanillaExpanded.VGeneticsE)")
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
