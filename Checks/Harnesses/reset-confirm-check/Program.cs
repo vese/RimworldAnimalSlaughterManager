@@ -11,6 +11,7 @@
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Xml;
 using ASM;
 using Verse;
 
@@ -602,7 +603,7 @@ string ModeLabel(GravshipSettingsMode mode) => mode switch
 // Every setting in the order of the window: on or off, then the mode of a gravship flight. The defaults are what a fresh
 // settings has.
 string GetToggles(ASMSettings s) => string.Join("/", toggles.Select(toggle => toggle.Get(s) ? "on" : "off"));
-string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode + "/" + string.Join("/", weights.Select(weight => weight.Get(s)));
+string GetValues(ASMSettings s) => GetToggles(s) + "/" + s.gravshipSettingsMode + "/" + string.Join("/", weights.Select(weight => weight.Get(s))) + "/" + s.slaughterGroupingMode;
 var defaults = GetValues(new ASMSettings());
 void ChangeAll()
 {
@@ -612,6 +613,7 @@ void ChangeAll()
     }
 
     ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.Carry;
+    ASMMod.Settings.slaughterGroupingMode = SlaughterGroupingMode.ByType;
 
     foreach (var weight in weights)
     {
@@ -663,8 +665,8 @@ Fresh();
 SetEverything(cattle);
 ChangeAll();
 Check("every setting changed: there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
-Same("…and the file the game would write on closing holds all ten settings", GetSettingsFile(),
-    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,signalWeights,useSlaughterSignals");
+Same("…and the file the game would write on closing holds all nine settings", GetSettingsFile(),
+    "confirmGlobalChange,enableLogging,gravshipSettingsMode,hideVanillaSlaughterButton,showImpossibleItems,showRuleProblemsAlert,signalWeights,slaughterGroupingMode,useSlaughterSignals");
 DropMarks();
 world = World();
 version = SettingsChangeTracker.Version;
@@ -729,6 +731,98 @@ DropMarks();
 ASMMod.Settings.gravshipSettingsMode = GravshipSettingsMode.CarryToNewMap;
 Count("the reset called directly with only C changed tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
 Same("…and the mode is back at B", ASMMod.Settings.gravshipSettingsMode.ToString(), "StayWithMap");
+
+Console.WriteLine("the grouping mode of the slaughter manager: written immediately on change, loaded safely, reset with the rest");
+var groupingHelper = typeof(ASMSettings).Assembly.GetType("ASM.SlaughterGroupingHelper");
+var setGroupingMode = groupingHelper?.GetMethod("SetMode", BindingFlags.Public | BindingFlags.Static);
+Check("grouping mode: SlaughterGroupingHelper.SetMode is present", setGroupingMode != null, true);
+
+NewSettings();
+Fresh();
+DropMarks();
+world = World();
+version = SettingsChangeTracker.Version;
+setGroupingMode!.Invoke(null, [SlaughterGroupingMode.ByType]);
+Same("SetMode(ByType): updates the setting field", ASMMod.Settings.slaughterGroupingMode.ToString(), "ByType");
+Count("…writes the settings file once immediately", ASMMod.Settings.Writes, 1);
+Same("…and the written file holds slaughterGroupingMode alone", string.Join(",", (ASMMod.Settings.Written ?? []).Keys.Order(StringComparer.Ordinal)), "slaughterGroupingMode");
+Same("…with value ByType", ASMMod.Settings.Written?["slaughterGroupingMode"]?.ToString() ?? "", "ByType");
+Check("…and there is something to reset", ASMMod.Settings.HasSomethingToReset(), true);
+Count("…the change tracker is not told", SettingsChangeTracker.Version - version, 0);
+Same("…and no map is marked", GetMarks(), "clean, clean");
+setGroupingMode.Invoke(null, [SlaughterGroupingMode.None]);
+Same("SetMode(None): updates the setting field back to None", ASMMod.Settings.slaughterGroupingMode.ToString(), "None");
+Count("…writes the settings file a second time", ASMMod.Settings.Writes, 2);
+Check("…written dictionary omits the default", ASMMod.Settings.Written != null && !ASMMod.Settings.Written.ContainsKey("slaughterGroupingMode"), true);
+Check("…and nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…and the settings file is empty", GetSettingsFile(), "");
+
+NewSettings();
+Fresh();
+DropMarks();
+setGroupingMode.Invoke(null, [SlaughterGroupingMode.ByType]);
+version = SettingsChangeTracker.Version;
+Click(Button);
+Confirm(Asking("«Сброс настроек мода» with only the grouping mode changed", ofMod: true));
+Same("only grouping mode changed -> confirmed reset restores defaults", GetValues(ASMMod.Settings), defaults);
+Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
+Same("…and the file holds nothing again", GetSettingsFile(), "");
+Count("…the change tracker is not told", SettingsChangeTracker.Version - version, 0);
+Same("…and no map is marked", GetMarks(), "clean, clean");
+
+NewSettings();
+Fresh();
+DropMarks();
+ASMMod.Settings.slaughterGroupingMode = SlaughterGroupingMode.ByMod;
+Check("grouping mode changed alone: HasSomethingToReset is true", ASMMod.Settings.HasSomethingToReset(), true);
+Count("the reset called directly with only grouping mode changed tells the tracker nothing", GetReports(ASMMod.Settings.Reset), 0);
+Same("…and the grouping mode is back at None", ASMMod.Settings.slaughterGroupingMode.ToString(), "None");
+
+// File persistence via ScribeTree: missing field, unknown number, unknown name, valid roundtrips, after Reset.
+Same("a fresh settings: grouping mode is None", new ASMSettings().slaughterGroupingMode.ToString(), "None");
+var noGroupField = new XmlDocument().CreateElement("SettingsBlock");
+var readMissing = new ASMSettings();
+ScribeTree.Load(noGroupField, () => readMissing.ExposeData());
+Same("a config without slaughterGroupingMode reads as None", readMissing.slaughterGroupingMode.ToString(), "None");
+
+var badNumDoc = new XmlDocument();
+var badNumRoot = badNumDoc.CreateElement("SettingsBlock");
+badNumDoc.AppendChild(badNumRoot);
+badNumRoot.AppendChild(badNumDoc.CreateElement("slaughterGroupingMode")).InnerText = "7";
+var readBadNum = new ASMSettings();
+ScribeTree.Load(badNumRoot, () => readBadNum.ExposeData());
+Same("a config with undefined enum number 7 falls back to None", readBadNum.slaughterGroupingMode.ToString(), "None");
+
+var badNameDoc = new XmlDocument();
+var badNameRoot = badNameDoc.CreateElement("SettingsBlock");
+badNameDoc.AppendChild(badNameRoot);
+badNameRoot.AppendChild(badNameDoc.CreateElement("slaughterGroupingMode")).InnerText = "NoSuchMode";
+var readBadName = new ASMSettings { slaughterGroupingMode = SlaughterGroupingMode.ByResource };
+var badNameThrew = false;
+try
+{
+    ScribeTree.Load(badNameRoot, () => readBadName.ExposeData());
+}
+catch
+{
+    badNameThrew = true;
+}
+Check("a config with unknown enum name loads without exception", badNameThrew, false);
+Same("…and falls back to None", readBadName.slaughterGroupingMode.ToString(), "None");
+
+foreach (var mode in new[] { SlaughterGroupingMode.ByMod, SlaughterGroupingMode.ByType, SlaughterGroupingMode.ByResource })
+{
+    var savedTree = ScribeTree.Save(new ASMSettings { slaughterGroupingMode = mode }.ExposeData);
+    Same($"the settings {mode} write slaughterGroupingMode={mode}", savedTree["slaughterGroupingMode"]?.InnerText ?? "(not written)", mode.ToString());
+    var reloaded = new ASMSettings();
+    ScribeTree.Load(savedTree, () => reloaded.ExposeData());
+    Same($"…and reading back restores {mode}", reloaded.slaughterGroupingMode.ToString(), mode.ToString());
+}
+
+var resetSettings = new ASMSettings { slaughterGroupingMode = SlaughterGroupingMode.ByType };
+resetSettings.Reset();
+var afterResetTree = ScribeTree.Save(resetSettings.ExposeData);
+Same("after Reset, ScribeTree.Save omits slaughterGroupingMode", afterResetTree["slaughterGroupingMode"]?.InnerText ?? "(not written)", "(not written)");
 
 Console.WriteLine("…Enter confirms too");
 NewSettings();

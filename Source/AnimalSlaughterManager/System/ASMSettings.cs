@@ -9,7 +9,8 @@ namespace ASM;
 /// <summary>
 /// Mod settings, serialized to the mod's config: the verbose-logging toggle, the hidden vanilla button, the
 /// asking before a global age direction changes, the showing of the items a kind can't use, the signals in the
-/// slaughter order with the weights of their measurements, and the mode of a gravship flight.
+/// slaughter order with the weights of their measurements, the mode of a gravship flight, and the grouping mode
+/// of the slaughter manager window.
 /// </summary>
 public class ASMSettings : ModSettings
 {
@@ -61,6 +62,11 @@ public class ASMSettings : ModSettings
     /// them. Read at the landing alone, so a change is reported to no one.</summary>
     public GravshipSettingsMode gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
 
+    /// <summary>How the slaughter manager window groups animal kinds: no groups (default), by mod, by type, or by
+    /// gatherable body resource (<c>Specs/slaughter-manager-window.md</c>, spec 10). Written to the mod settings file
+    /// immediately on change; not drawn in the mod settings window and not reported to the change tracker.</summary>
+    public SlaughterGroupingMode slaughterGroupingMode = SlaughterGroupingMode.None;
+
     public override void ExposeData()
     {
         Scribe_Values.Look(ref enableLogging, "enableLogging", false);
@@ -71,6 +77,8 @@ public class ASMSettings : ModSettings
         Scribe_Values.Look(ref useSlaughterSignals, "useSlaughterSignals", true);
         Scribe_Values.Look(ref signalWeights, "signalWeights", "");
         Scribe_Values.Look(ref gravshipSettingsMode, "gravshipSettingsMode", GravshipSettingsMode.StayWithMap);
+        Scribe_Values.Look(ref slaughterGroupingMode, "slaughterGroupingMode", SlaughterGroupingMode.None);
+        slaughterGroupingMode = Enum.IsDefined(typeof(SlaughterGroupingMode), slaughterGroupingMode) ? slaughterGroupingMode : SlaughterGroupingMode.None;
         base.ExposeData();
     }
 
@@ -155,6 +163,7 @@ public class ASMSettings : ModSettings
         || !showRuleProblemsAlert
         || !useSlaughterSignals
         || HasSignalWeights()
+        || slaughterGroupingMode != SlaughterGroupingMode.None
         || gravshipSettingsMode != GravshipSettingsMode.StayWithMap;
 
     /// <summary>Returns every setting to its default. The file is not written here: the game's settings window
@@ -175,6 +184,7 @@ public class ASMSettings : ModSettings
         parsedLine = "";
         weightsById.Clear();
         gravshipSettingsMode = GravshipSettingsMode.StayWithMap;
+        slaughterGroupingMode = SlaughterGroupingMode.None;
 
         if (useSignals != useSlaughterSignals || keptWeights)
         {

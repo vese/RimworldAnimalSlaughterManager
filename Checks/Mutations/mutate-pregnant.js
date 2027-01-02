@@ -1,7 +1,7 @@
 // Breaks one line of the pregnant flag against the vanilla window on purpose: a harness that stays green on a broken
 // build is no check. The caller backs the files up and restores them. A mutation is a literal found once in its file,
 // or a regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-pregnant.js <worktree> <M1..M39> | --list
+//   node mutate-pregnant.js <worktree> <M1..M50> | --list
 const fs = require('fs');
 const path = require('path');
 
@@ -17,6 +17,7 @@ const rowHelper = `${S}/AnimalsTab/SlaughterManager/Elements/SlaughterRowHelper.
 const slaughterTable = `${S}/AnimalsTab/SlaughterManager/Elements/SlaughterTable.cs`;
 const listBuilder = `${S}/Slaughter/SlaughterListBuilder.cs`;
 const rowTable = `${S}/AnimalsTab/SlaughterManager/Elements/SlaughterTableRow.cs`;
+const grouping = `${S}/AnimalsTab/SlaughterManager/Elements/SlaughterGroupingHelper.cs`;
 
 const mutations = {
   // Resolve: the record is the mode whatever the flag says — the vanilla checkbox after the table's choice changes nothing.
@@ -103,6 +104,29 @@ const mutations = {
   M38: [rowTable, 'SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip.Translate());', 'SlaughterColumns.XYMC, ASMKeys.SexlessColumnsTip);'],
   // SlaughterTableRow.Draw: the dash of the pregnant group of a kind that cannot get pregnant gets the key itself.
   M39: [rowTable, 'ASMKeys.PregnancyImpossibleTip.Translate());', 'ASMKeys.PregnancyImpossibleTip);'],
+  // Grouping of the manager's table (ASM-0144, Specs/slaughter-manager-window.md, spec 10): SlaughterGroupingHelper.
+  // IsDragon: case-sensitive package id comparison misses uppercase DD package id.
+  M40: [grouping, 'DragonPackageIds.Contains(id, StringComparer.OrdinalIgnoreCase)', 'DragonPackageIds.Contains(id, StringComparer.Ordinal)'],
+  // GetGroup (ByType): dragon branch removed — dragon falls into another category.
+  M41: [grouping, 'if (IsDragon(def)) return ASMKeys.GroupDragons.Translate();', ''],
+  // GetGroup (ByType): insect check disabled — megascarab falls into Other.
+  M42: [grouping, 'def.race != null && def.race.Insect', 'false'],
+  // IsBird: inverted comparison — chicken is no longer a bird.
+  M43: [grouping, 'def.race.body == DefDatabase<BodyDef>.GetNamedSilentFail("Bird")', 'def.race.body != DefDatabase<BodyDef>.GetNamedSilentFail("Bird")'],
+  // HasGatherableResource: egg layer dropped — cobra is not a gatherable resource.
+  M44: [grouping, '|| def.GetCompProperties<CompProperties_EggLayer>() != null;', ';'],
+  // IsTrainable: None check dropped — cat becomes trainable.
+  M45: [grouping, '&& trainability != TrainabilityDefOf.None', ''],
+  // GetGroup (ByResource): milkable branch removed — cow falls into Other body resources.
+  M46: [grouping, 'if (def.GetCompProperties<CompProperties_Milkable>() != null) return ASMKeys.GroupMilk.Translate();', ''],
+  // HasBodyResourceComp: inheritors of CompHasGatherableBodyResource ignored — ScaleComp falls into Other.
+  M47: [grouping, 'typeof(CompHasGatherableBodyResource).IsAssignableFrom(c.compClass)', 'false'],
+  // GetGroups (ByMod): mod order lookup replaced by 0 — groups follow first-seen order instead of runningMods.
+  M48: [grouping, 'int index = runningMods.IndexOf(pack);', 'int index = 0;'],
+  // GetContentHeight: group headers omitted from height — last row clipped.
+  M49: [grouping, 'groups * (SlaughterColumns.GroupHeaderH + SlaughterColumns.RowGap)', '0f'],
+  // SetMode: settings file not written immediately on change.
+  M50: [grouping, 'ASMMod.Settings.Write();', ''],
 };
 
 if (root && id === '--list') {

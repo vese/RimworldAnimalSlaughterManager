@@ -105,6 +105,7 @@ namespace Verse
         public string? label;
         // Vanilla's description of the def; HediffDef.Description gives it back.
         public string? description;
+        public ModContentPack? modContentPack;
 
         public virtual string Label => label ?? defName ?? "";
 

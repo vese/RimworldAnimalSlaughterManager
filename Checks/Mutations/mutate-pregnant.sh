@@ -30,6 +30,7 @@ FILES=(
   "$C/AnimalsTab/SlaughterManager/Elements/SlaughterRowHelper.cs"
   "$C/AnimalsTab/SlaughterManager/Elements/SlaughterTable.cs"
   "$C/AnimalsTab/SlaughterManager/Elements/SlaughterTableRow.cs"
+  "$C/AnimalsTab/SlaughterManager/Elements/SlaughterGroupingHelper.cs"
   "$C/Slaughter/SlaughterListBuilder.cs"
 )
 caught=0
