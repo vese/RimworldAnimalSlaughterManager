@@ -99,6 +99,25 @@ Rule: Условие по генетической черте в пресете
   And без Animal Genetics правило по стату самого мода пропускается, по ванильному стату — читается
 ```
 
+```gherkin
+Rule: Правило по порогу возраста в пресете
+  Given список содержит правило «Возраст не меньше (меньше) {N} г.»
+  Then в файле версии 2 оно записано типом AgeThreshold: направление (`AtLeast`, истина — «не меньше») и годы (`Years`) —
+    элементами правила, как `Has` у привязанности; версия формата не меняется
+  And читается назад тем же правилом; запись без этих элементов читается как новое правило — «не меньше», 1
+  And порог вне границ 1–5000 приводится к ближайшей границе
+  And файлы без правила читаются как раньше
+```
+
+```gherkin
+Rule: Условие по порогу возраста в пресете
+  Given особый список содержит правило с условием «Возраст не меньше (меньше) {N} г.»
+  Then в файле версии 2 условие записано внутри элемента ConditionProtect или ConditionCull — вложенным элементом
+    Condition файлового типа AgeThresholdCondition: направление (`AtLeast`) и годы (`Years`); версия формата не меняется
+  And читается назад тем же условием; запись без этих элементов читается как новое условие — «не меньше», 1
+  And порог вне границ 1–5000 приводится к ближайшей границе
+```
+
 ### Спека 3: что показывает окно
 
 ```gherkin
@@ -395,10 +414,10 @@ Rule: Файл main и вид без пола
   XmlSerializer получает из зарегистрированных конвертеров (всех версий).
 - Имена в файле — константы формата, а не имена C#-классов: тип правила в `xsi:type` задаёт
   `[XmlType]` на его V2-модели (Bond, Disease, DiseaseAny, Hediff, HediffAny, Pregnancy, Training,
-  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
+  TrainingGeneral, Trait, TraitGeneral, GeneticTrait, AgeThreshold, TraitProtect, TraitCull, ConditionProtect, ConditionCull), тип
   условия — `[XmlType]` на его V2-модели (BondCondition, PregnancyCondition, DiseaseCondition,
   DiseaseAnyCondition, HediffCondition, HediffAnyCondition, TrainingCondition, TrainingGeneralCondition,
-  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
+  TraitCondition, TraitGeneralCondition, GeneticTraitCondition, UnconditionalCondition, AgeThresholdCondition), элемент списка правил — `Rule`, имя модели в конверте (`Type`) —
   `FileTypeName` модели (AllKinds, Kind, PriorityList, SpecialList). Внутри правила `ConditionProtect` /
   `ConditionCull` условие — вложенный элемент `Condition` с типом условия (`xsi:type`), количество, возраст и
   пол — атрибуты элемента. `Hediff` — правило по одному хедиффу, кроме болезни (`Hediff`: имя определения,
@@ -421,9 +440,12 @@ Rule: Файл main и вид без пола
   читать `[Obsolete]` как `[XmlIgnore]` и терять корень (в .NET 8 — так: файл main не читался с
   «was not expected», окно сообщало, что в пресете нет списка).
 - Форматы, существовавшие только в ветке (не выпущенные), переделываются без миграции.
-- Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`) и типы
+- Новые файловые типы этой ветки — правила по условию (`ConditionProtect`, `ConditionCull`), правило по порогу
+  возраста (`AgeThreshold`), условие по порогу возраста (`AgeThresholdCondition`) и типы
   условий — версию формата не поднимают: версия 2 сама не выпущена в main. Прежние файловые типы
   `TraitProtect`/`TraitCull` читаются их конвертерами из `Legacy/` интеграции.
+- Запись правила `AgeThreshold` и условие `AgeThresholdCondition` без элементов `AtLeast` и `Years` читаются как новые —
+  направление «не меньше», порог 1 год; порог вне границ поля — ближайшая граница.
 - Тип условия `UnconditionalCondition` — без элементов и атрибутов: в меню его берёт только список защиты, в файле он стоит
   внутри `ConditionProtect`; правило `ConditionCull` с ним при чтении файла в список обязательного забоя не попадает
   (SpecialRulesSet.RemoveProtectOnlyRules); файлы без него читаются как раньше.
@@ -439,6 +461,11 @@ Rule: Файл main и вид без пола
 - `preset-check` — «Свой скоуп», «Срез более широкого», «Единая форма файла», «Раскладка на диске», «All», «Kind», «Kind — файл вида без пола», «PriorityList», «SpecialList», «Вид без пола», «Нет среза», «Чтение версий», «Смена Settings-DTO», «Смена файловой модели», «Дополнение невыпущенной версии», «Старая раскладка», «Файл main и вид без пола».
 - Файловый тип `UnconditionalCondition` (правило «Условие без черты» `special-rules.md`) туда и обратно — `condition-scope-check`
   (образцы условий) и `special-conditions-check` (файловая форма списка защиты и файла обязательного забоя с этим условием); его имя — статикой `condition file names`.
+- `preset-check` — «Правило по порогу возраста в пресете», «Условие по порогу возраста в пресете» (конвертер версии 2 туда и
+  обратно, оба поля в обе стороны; запись без элементов — «не меньше», 1; `Years` 0 → правило с 1, `Years` 99999 — с 5000; условие внутри
+  `ConditionProtect` и `ConditionCull`); их имена — статикой `condition file names` и `priority rule file names`.
+- `special-conditions-check` — «Условие по порогу возраста в пресете», частично: файловая форма списка защиты и файла обязательного забоя
+  с этим условием.
 - `genetic-trait-rule-check` — «Правило по генетической черте в пресете» (конвертер версии 2 туда и обратно); с генетической чертой —
   «Отсутствующие def'ы» (стат Animal Genetics без неё) и «Правило, которого виду не бывает» (GatherYield
   виду без собираемых компоновок): `KindPrioritySettings.FromPreset`.
