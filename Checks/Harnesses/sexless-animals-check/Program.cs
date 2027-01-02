@@ -425,6 +425,56 @@ Check("a pregnancy rule keeps the one sex it can take", Sexes(new ConditionProte
 Check("a sexed kind: the condition's every sex", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(cow)), "Any,Male,Female");
 Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(null)), "Any,Male,Female");
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
+
+// The hybrid quality of Vanilla Genetics Expanded (ASM-0149): the rule in the buckets of a kind without sexes, the
+// condition's notice and its single «any» sex at such a kind. The mod's comp is named by its full name alone, so a class of
+// the harness that carries the name stands in for the mod's one (the end of the file).
+string HybridRuleBuckets(ThingDef? kind) => string.Join(" ", Enum.GetValues<RuleBucket>().Where(bucket =>
+{
+    List<FloatMenuOption> options = [];
+    new HybridQualityRuleOptionsSource().AddRuleOptions(options, bucket, kind!, _ => { });
+    return options.Count > 0;
+}));
+
+const string HybridQualityTip = "ASM.HybridQualityImpossibleTip";
+var mechabear = new ThingDef { defName = "GR_Mechabear", race = new RaceProperties { hasGenders = false }, comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+Check("Пункт «Качество гибрида» меню добавления: a kind without sexes — the entry in every bucket — the four of a kind with sexes and the two of a kind without", HybridRuleBuckets(mechabear), "AdultMale YoungMale AdultFemale YoungFemale AdultSexless YoungSexless");
+Check("Пункт «Качество гибрида» меню добавления: a kind without the comp (the mod is off, or it is not a hybrid) — no entry, in no bucket", HybridRuleBuckets(lumen), "");
+Check("Строка правила — вид без качества гибрида: the rule of a kind without sexes and without the comp carries the notice; with the comp — none", new HybridQualityPriorityRule().GetKindWarning(lumen) + "|" + new HybridQualityPriorityRule().GetKindWarning(mechabear), HybridQualityTip + "|");
+Check("Условие по качеству гибрида: the condition of a kind without sexes has the single «any» sex — no button of sex, as every condition; the notice without the comp", Sexes(new ConditionProtectRule { condition = new HybridQualityCondition() }.GenderScopesFor(mechabear)) + "|" + new HybridQualityCondition().GetKindWarning(lumen), Sexes(new ConditionProtectRule { condition = new BondCondition() }.GenderScopesFor(mechabear)) + "|" + HybridQualityTip);
+
+// Specs/kind-settings.md, «Строка правила по качеству гибрида» (ASM-0149): the engine's list under the rule at the top — a
+// kind with sexes and a kind without. The quality is the comp's field, as the mod keeps it; the local class at the end of the
+// file stands in for the mod's comp (the reader tells it by its full name).
+ThingDef HybridKind(string name, bool hasGenders) => GenDefDatabase.Register(new ThingDef
+{
+    defName = name,
+    label = name.ToLowerInvariant(),
+    race = new RaceProperties { hasGenders = hasGenders, lifeStageAges = [new LifeStageAge { def = new LifeStageDef { reproductive = true } }] },
+    comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }],
+});
+
+Pawn HybridAnimal(Pawn pawn, QualityCategory quality)
+{
+    pawn.comps.Add(new GeneticRim.CompHybrid { quality = quality });
+    return pawn;
+}
+
+var hqSexed = HybridKind("GR_Wolfbear", hasGenders: true);
+var hqSexedSettings = new SlaughterSettings();
+hqSexedSettings.GetKindSettings(hqSexed).prioritySettings.Add(RuleBucket.AdultFemale, new HybridQualityPriorityRule { above = false });
+var hqPoor = HybridAnimal(Animal(hqSexed, "hq poor", Gender.Female, true, 2f), QualityCategory.Poor);
+var hqNorm = HybridAnimal(Animal(hqSexed, "hq norm", Gender.Female, true, 3f), QualityCategory.Normal);
+var hqGood = HybridAnimal(Animal(hqSexed, "hq good", Gender.Female, true, 4f), QualityCategory.Good);
+var hqCut = Build([hqPoor, hqNorm, hqGood], hqSexedSettings, false, new AutoSlaughterConfig { animal = hqSexed, maxFemales = 1 }).Names;
+Check("Строка правила по качеству гибрида: a kind with sexes — «below normal» at the top of the adult females' list, one kept: the poor one ranks first and stays, the normal and the good are cut", hqCut.Split(", ").ToHashSet(StringComparer.Ordinal).SetEquals([hqNorm.LabelShort, hqGood.LabelShort]) ? "norm and good cut" : hqCut, "norm and good cut");
+
+var hqSexless = HybridKind("GR_Mechabear", hasGenders: false);
+var hqSexlessSettings = new SlaughterSettings();
+hqSexlessSettings.GetKindSettings(hqSexless).prioritySettings.Add(RuleBucket.AdultSexless, new HybridQualityPriorityRule { above = false });
+var hqMechPoor = HybridAnimal(Animal(hqSexless, "hq mech poor", Gender.None, false, 2f), QualityCategory.Poor);
+var hqMechGood = HybridAnimal(Animal(hqSexless, "hq mech good", Gender.None, false, 3f), QualityCategory.Good);
+Check("Строка правила по качеству гибрида: a kind without sexes — the rule at the top of its adults' list ranks the poor one first; one kept, the good one is cut", Build([hqMechPoor, hqMechGood], hqSexlessSettings, false, new AutoSlaughterConfig { animal = hqSexless, maxTotal = 1 }).Names, hqMechGood.LabelShort);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
 Check("a kind without a sex: a rule of the condition without a trait is offered Any alone", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Any");
 
@@ -1753,5 +1803,15 @@ static class OtherModListPatch
         Received = string.Join(",", __result?.Select(pawn => pawn.LabelShort) ?? []);
         LastList = [.. __instance.map.mapPawns.SpawnedColonyAnimals.Where(pawn => pawn.gender == Gender.Male)];
         __result = LastList;
+    }
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class
+// of the harness stands in for the mod's one on a kind of the harness.
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+        public RimWorld.QualityCategory quality;
     }
 }

@@ -20,6 +20,9 @@ namespace Verse
     public class ThingWithComps : Thing
     {
         public List<ThingComp> comps = new();
+
+        // Vanilla's enumerator of the comps of one class, as far as the stand-ins go (the hybrid quality reads every comp).
+        public IEnumerable<T> GetComps<T>() where T : ThingComp => comps.OfType<T>();
     }
 
     public abstract class ThingComp

@@ -2,6 +2,7 @@
 // game: one is filled against its defaults, writes the save tree through its own ExposeData — the game's Scribe as the
 // stand-in has it, a deep object by its class — and a fresh one reads that tree back; every field must return.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
+using RimWorld;
 using System.Reflection;
 using ASM;
 using Verse;
@@ -163,5 +164,41 @@ foreach (var type in ruleTypes)
     }
 }
 
+
+// Specs/save-compatibility.md, «Правило и условие по качеству гибрида» (ASM-0149): the keys of the save, the defaults without them,
+// and the grade outside the list in the post-load pass — the same ScribeTree the walk above uses.
+void Hq(string name, bool ok, string fact = "")
+{
+    checks++;
+    if (!ok)
+    {
+        failures++;
+    }
+    Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}{(ok ? "" : " — " + fact)}");
+}
+
+const string hq = "Правило и условие по качеству гибрида";
+var hqTree = ScribeTree.Save(() => new HybridQualityPriorityRule { above = false, quality = QualityCategory.Masterwork }.ExposeData());
+var hqBack = new HybridQualityPriorityRule();
+ScribeTree.Load(hqTree, () => hqBack.ExposeData());
+Hq($"{hq}: the rule is written under «above» and «quality» and reads back", hqTree.OuterXml.Contains("<above>") && hqTree.OuterXml.Contains("<quality>") && !hqBack.above && hqBack.quality == QualityCategory.Masterwork, hqTree.OuterXml);
+var hqFresh = new HybridQualityPriorityRule();
+ScribeTree.Load(ScribeTree.Save(() => new UnconditionalCondition().ExposeData()), () => hqFresh.ExposeData());
+Hq($"{hq}: a save without the keys gives «not below normal»", hqFresh.above && hqFresh.quality == QualityCategory.Normal, $"{hqFresh.above}:{hqFresh.quality}");
+var hqAwful = new HybridQualityPriorityRule();
+ScribeTree.Load(ScribeTree.Save(() => new HybridQualityPriorityRule { quality = QualityCategory.Awful }.ExposeData()), () => hqAwful.ExposeData());
+Scribe.mode = LoadSaveMode.PostLoadInit;
+hqAwful.ExposeData();
+Scribe.mode = LoadSaveMode.Inactive;
+Hq($"{hq}: Awful from a save comes to Poor in the rule's post-load pass", hqAwful.quality == QualityCategory.Poor, $"{hqAwful.quality}");
+var hqConditionBack = new HybridQualityCondition();
+ScribeTree.Load(ScribeTree.Save(() => new HybridQualityCondition { above = false, quality = QualityCategory.Good }.ExposeData()), () => hqConditionBack.ExposeData());
+Hq($"{hq}: the condition is written under the same two keys and reads back", !hqConditionBack.above && hqConditionBack.quality == QualityCategory.Good, $"{hqConditionBack.above}:{hqConditionBack.quality}");
+var hqConditionAwful = new HybridQualityCondition();
+ScribeTree.Load(ScribeTree.Save(() => new HybridQualityCondition { quality = QualityCategory.Awful }.ExposeData()), () => hqConditionAwful.ExposeData());
+Scribe.mode = LoadSaveMode.PostLoadInit;
+hqConditionAwful.ExposeData();
+Scribe.mode = LoadSaveMode.Inactive;
+Hq($"{hq}: and in the condition's", hqConditionAwful.quality == QualityCategory.Poor, $"{hqConditionAwful.quality}");
 Console.WriteLine($"{checks} fields, {failures} lost");
 return failures;

@@ -10,6 +10,7 @@
 // the Scribe members the rules reach (asm-stub/ScribeTree.cs); the integration's is a stand-in too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
 #pragma warning disable CS0612, CS0618
+using RimWorld;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml;
@@ -480,6 +481,65 @@ Check("a kind with sexes but no stage to breed at: none", PregnancyEntry(insect,
 Check("a kind the game makes males only: none", PregnancyEntry(stallion, SpecialListKind.Protect), "");
 Check("one it makes females: the entry", PregnancyEntry(queen, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
 Check("no kind: the entry", PregnancyEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralPregnancy");
+
+// The hybrid quality of Vanilla Genetics Expanded (ASM-0149): the entry only for a kind with the mod's comp — the add
+// menu of the protection and of the force-cull alike. The comp is named by its full name alone, so a class of the harness
+// that carries the name stands in for the mod's one (the end of the file).
+string HybridEntry(ThingDef? animalDef)
+{
+    List<FloatMenuOption> options = [];
+    new HybridQualityConditionOptionsSource().AddConditionOptions(options, animalDef!, _ => { });
+    return string.Join(", ", options.Select(option => option.Label));
+}
+
+var hybrid = new ThingDef { defName = "GR_Wolfbear", comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }] };
+Check("Пункт «Качество гибрида» меню условий: a hybrid of the mod gets the entry — one source for the protection and for the force-cull", HybridEntry(hybrid), "ASM.CondGeneralHybridQuality");
+Check("Пункт «Качество гибрида» меню условий: a kind without the comp (the mod is off, or it is not a hybrid) — no entry at all, gray or plain", HybridEntry(cow) + "|" + HybridEntry(lumen), "|");
+
+// The condition in the lists themselves (ASM-0149): brought by the source's entry, put into the protection with «keep 1» and
+// into the force-cull, run by the engine; a click on the label gives the other direction. The local class at the end of the file
+// stands in for the mod's comp.
+ThingDef HybridKind(string name) => new ThingDef
+{
+    defName = name,
+    label = name.ToLowerInvariant(),
+    race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = true } }] },
+    comps = [new CompProperties { compClass = typeof(GeneticRim.CompHybrid) }],
+};
+
+var hqKind = HybridKind("GR_Wolfbear");
+
+Pawn HybridAnimal(string name, QualityCategory quality)
+{
+    var pawn = Animal(hqKind, name, Gender.Female);
+    pawn.comps.Add(new GeneticRim.CompHybrid { quality = quality });
+    return pawn;
+}
+
+List<Pawn> EngineListOf(List<Pawn> herd, SlaughterSettings settings, int females = 1) =>
+    SlaughterListBuilder.Build(herd, settings, new AutoSlaughterManager { configs = [new AutoSlaughterConfig { animal = hqKind, maxFemales = females }] }, new SlaughterSelectionLog(false));
+
+
+SpecialListCondition? hqBrought = null;
+List<FloatMenuOption> hqOptions = [];
+new HybridQualityConditionOptionsSource().AddConditionOptions(hqOptions, hqKind, condition => hqBrought = condition);
+hqOptions[0].action?.Invoke();
+Check("Условие по качеству гибрида: the source's entry brings the condition «not below normal»", $"{hqBrought?.GetType().Name}:{hqBrought?.Label.Contains("ASM.CondHybridQualityAbove")}", "HybridQualityCondition:True");
+var hqPoor = HybridAnimal("hq poor", QualityCategory.Poor);
+var hqNorm = HybridAnimal("hq norm", QualityCategory.Normal);
+var hqGood = HybridAnimal("hq good", QualityCategory.Good);
+var hqHerd = new List<Pawn> { hqPoor, hqNorm, hqGood };
+var hqProtect = new ConditionProtectRule { condition = hqBrought!.Clone(), keepCount = 1 };
+var hqProtectSettings = new SlaughterSettings();
+hqProtectSettings.GetKindSettings(hqKind).specialRules.protectRules.Add([hqProtect]);
+Check("Условие по качеству гибрида: in the protection with «keep 1» one animal is protected by the rule", SlaughterListBuilder.CountProtectedByRules(hqHerd, hqProtectSettings, hqKind).ToString(), "1");
+Check("Условие по качеству гибрида: the protection's list under the limit of one female keeps the first animal the condition names — the normal one — and cuts the good and the poor", Sorted(EngineListOf(hqHerd, hqProtectSettings)), hqGood.LabelShort + ", " + hqPoor.LabelShort);
+hqBrought.ChangeVariant();
+Check("Условие по качеству гибрида: a click on the label gives «below normal», the level stays", $"{((HybridQualityCondition)hqBrought).above}:{((HybridQualityCondition)hqBrought).quality}", "False:Normal");
+var hqCull = new ConditionCullRule { condition = hqBrought };
+var hqCullSettings = new SlaughterSettings();
+hqCullSettings.GetKindSettings(hqKind).specialRules.forceCullRules.Add([hqCull]);
+Check("Условие по качеству гибрида: in the force-cull the poor one alone is culled, whatever the limits", Sorted(EngineListOf(hqHerd, hqCullSettings, -1)), hqPoor.LabelShort);
 Check("the force-cull list offers it too", PregnancyEntry(cow, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralPregnancy");
 var menuOptions = new List<FloatMenuOption>();
 var addedByEntry = new List<ISpecialRule>();
@@ -634,4 +694,14 @@ sealed class RecordingSource(string name, bool available = true) : ISpecialRules
     }
 
     public bool DrawRowContent(UnityEngine.Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => false;
+}
+
+// The mod's comp by its full name: the reader of the hybrid quality tells a comp by GeneticRim.CompHybrid alone, so this class
+// of the harness stands in for the mod's one on a kind of the harness.
+namespace GeneticRim
+{
+    public class CompHybrid : Verse.ThingComp
+    {
+        public RimWorld.QualityCategory quality;
+    }
 }
