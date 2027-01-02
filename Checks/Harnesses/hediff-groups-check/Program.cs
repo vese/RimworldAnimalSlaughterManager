@@ -626,9 +626,8 @@ Check("a disease named in its own file type is read as any rule is", string.Join
 
 Console.WriteLine("the special lists' add menu: the hediff conditions");
 // The conditions' options stand where the priority lists' hediff options do — after the diseases, before the training.
-// The protection list's menu alone holds the entry without a condition (IProtectOnlyConditionSource): the core's
-// last entry, before the trait ones — the integration's registration runs after the core's, as in the game's menu
-// order it is not fixed by the mod.
+// The entry without a condition stands first in both lists' menus: its source is the core's first, registered before the
+// others — the integration's registration runs after the core's, as in the game's menu order it is not fixed by the mod.
 string HediffConditions = string.Join(", ", ASMKeys.CondAddInjury, AnyInjuryName, AnyLastingInjuryName,
     ASMKeys.CondAddImplant, AnyImplantName, ASMKeys.CondAddEffect);
 
@@ -645,8 +644,8 @@ foreach (var specialList in Enum.GetValues<SpecialListKind>())
     var added = new List<IEnumerable<ISpecialRule>>();
     Find.WindowStack.Windows.Clear();
     source.AddRuleOptions(options, specialList, animalDef, added.Add);
-    Check($"the {name} list's menu holds every condition source's options, the condition without a trait first on protection, the hediff ones after the diseases", Labels(options),
-        (specialList == SpecialListKind.Protect ? ASMKeys.CondGeneralUnconditional + ", " : "") + OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
+    Check($"the {name} list's menu holds every condition source's options, the condition without a trait first in both lists, the hediff ones after the diseases", Labels(options),
+        ASMKeys.CondGeneralUnconditional + ", " + OthersBefore + ASMKeys.CondAddDisease + ", " + AnyDiseaseName + ", " + HediffConditions + ", " + ASMKeys.CondAddTraining + ", " + ASMKeys.CondTrainingLevel
         + ", " + ASMKeys.CondAddTrait + ", " + AnyTraitName + compositeEntry);
 
     Click(options, AnyInjuryName);
@@ -706,7 +705,7 @@ Check("«training level»: the option is named by its common name, not by the on
     $"{ASMKeys.CondTrainingLevel} | the condition added: {ASMKeys.CondTrainingNone}");
 Check("the options of the concrete conditions keep their names", string.Join(", ", namedOptions.Where(option => option.Label.ToString().StartsWith("ASM.CondAdd")).Select(option => option.Label)),
     "ASM.CondAddDisease, ASM.CondAddInjury, ASM.CondAddImplant, ASM.CondAddEffect, ASM.CondAddTraining, ASM.CondAddTrait");
-Check("the conditions' options are named as the rules' are", Labels(namedOptions), Labels(menu) + compositeEntry);
+Check("the conditions' options are named as the rules' are — the condition without a trait first", Labels(namedOptions), ASMKeys.CondGeneralUnconditional + ", " + Labels(menu) + compositeEntry);
 
 var specialOptions = new List<FloatMenuOption>();
 source.AddRuleOptions(specialOptions, SpecialListKind.ForceCull, animalDef, _ => { });
