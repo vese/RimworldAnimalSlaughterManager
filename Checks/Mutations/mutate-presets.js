@@ -1,9 +1,9 @@
 // Breaks one line of the preset code on purpose — the rules of Specs/presets.md that preset-check covers since ASM-0044:
 // «Единая форма файла», «Раскладка на диске», «PriorityList», «SpecialList», «Нет среза», «Чтение версий», «Файл main и
-// вид без пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All»: a harness that stays green on a broken
-// build is no check. The caller backs the file up and restores it. A mutation is a literal found once in its file, or a
-// regular expression (it may then span lines; the tree is CRLF).
-//   node mutate-presets.js <worktree> <M1..M21> | --list
+// вид без пола», «Старая раскладка», «Kind — файл вида без пола», «Kind», «All», «Отсутствующие def'ы»: a harness that
+// stays green on a broken build is no check. The caller backs the file up and restores it. A mutation is a literal found
+// once in its file, or a regular expression (it may then span lines; the tree is CRLF).
+//   node mutate-presets.js <worktree> <M1..M29> | --list
 const fs = require('fs');
 const path = require('path');
 const [root, id] = process.argv.slice(2);
@@ -17,6 +17,14 @@ const kindSettings = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindSe
 const slaughterSettings = 'Source/AnimalSlaughterManager/Settings/SlaughterSettings.cs';
 const specialSet = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs';
 const legacyDto = 'Source/AnimalSlaughterManager/Legacy/Presets/LegacyPresetDto.cs';
+const traitRule = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/KindPrioritySettings/Rules/Trait/TraitPriorityRule.cs';
+const diseaseRule = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Disease/DiseasePriorityRule.cs';
+const hediffRule = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Hediff/HediffPriorityRule.cs';
+const trainingRule = 'Source/AnimalSlaughterManager/Settings/KindSettings/KindPrioritySettings/Rules/Training/TrainingPriorityRule.cs';
+const traitCondition = 'Source/AnimalSlaughterManager.Integrations.AnimalTraitsSystem/Settings/KindSettings/SpecialSettings/Conditions/Trait/TraitCondition.cs';
+const diseaseCondition = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Disease/DiseaseCondition.cs';
+const trainingCondition = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Training/TrainingCondition.cs';
+const hediffCondition = 'Source/AnimalSlaughterManager/Settings/KindSettings/SpecialSettings/Conditions/Hediff/HediffCondition.cs';
 const mutations = {
   // ---- Единая форма файла
   // The repository writes the file without the extension.
@@ -70,7 +78,19 @@ const mutations = {
   // ---- Чтение версий: the age of the young females in main's file is renamed — the writer and the reader of the DTOs are broken
   // alike; the literal file of an earlier build stops giving that age. Red: the two literal checks of the same file — by the
   // version-1 converter of a kind and by the converter of all settings; its lists are still read.
-  M21: [legacyDto, 'public string? femaleYoungPref;', '[XmlElement("femaleYoungPrefOld")] public string? femaleYoungPref;']
+  M21: [legacyDto, 'public string? femaleYoungPref;', '[XmlElement("femaleYoungPrefOld")] public string? femaleYoungPref;'],
+  // ---- Отсутствующие def'ы: a guard of a preset field is removed — the rule's or condition's ctor looks the empty name up
+  // in the def base, as the game does by a null key, and the application throws ArgumentNullException. Red: the checks of the
+  // kind of rule or condition its file builds — with an empty name, with an unresolved one and the version-1 file of a
+  // conditions list with a trait the game does not have (M22, M26).
+  M22: [traitRule, 'preset.Trait == null ? null : ', ''],
+  M23: [diseaseRule, 'preset.Disease == null ? null : ', ''],
+  M24: [hediffRule, 'preset.Hediff == null ? null : ', ''],
+  M25: [trainingRule, 'preset.Trainable == null ? null : ', ''],
+  M26: [traitCondition, 'preset.Trait == null ? null : ', ''],
+  M27: [diseaseCondition, 'preset.Disease == null ? null : ', ''],
+  M28: [trainingCondition, 'preset.Trainable == null ? null : ', ''],
+  M29: [hediffCondition, 'preset.Hediff == null ? null : ', '']
 };
 if (root && id === '--list') {
   console.log(Object.keys(mutations).join(' '));

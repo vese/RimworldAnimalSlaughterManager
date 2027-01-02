@@ -62,6 +62,7 @@
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Не беременная</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Беременность бывает только у взрослых самок</ASM.CondPregnantScopeTip>
+  <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных, подходящих под пол и возраст строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
@@ -70,6 +71,12 @@
   <ASM.CondInjuryAnyMissing>Не ранено</ASM.CondInjuryAnyMissing>
   <ASM.CondInjuryLastingHas>Травмировано</ASM.CondInjuryLastingHas>
   <ASM.CondInjuryLastingMissing>Не травмировано</ASM.CondInjuryLastingMissing>
+  <ASM.CondAddictionHas>С зависимостью</ASM.CondAddictionHas>
+  <ASM.CondAddictionMissing>Без зависимостей</ASM.CondAddictionMissing>
+  <ASM.CondInfectionHas>Инфицировано</ASM.CondInfectionHas>
+  <ASM.CondInfectionMissing>Не инфицировано</ASM.CondInfectionMissing>
+  <ASM.CondMissingPartHas>Отсутствует часть тела</ASM.CondMissingPartHas>
+  <ASM.CondMissingPartMissing>Все части на месте</ASM.CondMissingPartMissing>
   <ASM.CondImplantAnyHas>С имплантом</ASM.CondImplantAnyHas>
   <ASM.CondImplantAnyMissing>Без имплантов</ASM.CondImplantAnyMissing>
   <ASM.CondHas>Есть: {0}</ASM.CondHas>
@@ -147,6 +154,11 @@
   <ASM.SettingLoggingDesc>Записывать в лог, как выбраны животные на забой: лимиты, корзины, кто забит и кто отложен — при каждом пересчёте списка, когда выбрано хоть одно животное. По умолчанию выключено.</ASM.SettingLoggingDesc>
   <ASM.SettingUseSlaughterSignals>Учитывать сигналы при составлении списка забоя</ASM.SettingUseSlaughterSignals>
   <ASM.SettingUseSlaughterSignalsDesc>Животные, которых правила приоритетов и следующие совпавшие правила поставили вровень, упорядочиваются по сигналу животного: с меньшим сигналом режутся первыми, затем больные. Снимите галочку, чтобы за правилами сразу шёл возраст. Сигнал дают черты Animal Traits System, с активным Animal Genetics — и генетические черты. По умолчанию включено.</ASM.SettingUseSlaughterSignalsDesc>
+  <ASM.SettingGravshipSettings>Настройки забоя при перелёте гравикорабля</ASM.SettingGravshipSettings>
+  <ASM.SettingGravshipSettingsDesc>Что едет с гравикораблём вместе с лимитами автозабоя: правила приоритета, особые правила, возраст и предпочтения видов, общий порядок возраста и режимы «Беременные». Запас берётся с карты взлёта при взлёте и применяется по режиму на момент посадки. Индивидуальная защита едет с животным сама.</ASM.SettingGravshipSettingsDesc>
+  <ASM.GravshipSettingsStay>Остаются у каждой карты</ASM.GravshipSettingsStay>
+  <ASM.GravshipSettingsCarry>Едут с кораблём, заменяя настройки карты приземления</ASM.GravshipSettingsCarry>
+  <ASM.GravshipSettingsNewMap>Едут с кораблём только на новую карту</ASM.GravshipSettingsNewMap>
   <ASM.AlertConditionDesc>У некоторых видов есть дубликаты или противоречивые условия в списках приоритетов забоя:</ASM.AlertConditionDesc>
   <ASM.CondAddDisease>Болезнь...</ASM.CondAddDisease>
   <ASM.CondAddInjury>Травма...</ASM.CondAddInjury>
@@ -159,9 +171,10 @@
   <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
   <ASM.CondGeneralAnyImplant>Импланты</ASM.CondGeneralAnyImplant>
   <ASM.CondGeneralAnyTrait>Черты</ASM.CondGeneralAnyTrait>
+  <ASM.CondGeneralUnconditional>Без условия</ASM.CondGeneralUnconditional>
   <ASM.CondAddTraining>Тренировка...</ASM.CondAddTraining>
   <ASM.TabGeneral>Общие</ASM.TabGeneral>
-  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода.</ASM.GeneralTabHelp>
+  <ASM.GeneralTabHelp>Порядок забоя по возрасту для всех видов этой карты. Настройки забоя у каждой карты свои, и этот общий порядок пресетом не переносится: на другой карте его задают заново. Если в окне вида задать другой порядок хотя бы для одной группы, общий порядок перестаёт действовать для этого вида. Изменение по умолчанию спрашивает подтверждение; предупреждение включается и выключается в настройках мода. При перелёте гравикорабля настройки может везти и сам корабль — это режим в настройках мода.</ASM.GeneralTabHelp>
   <ASM.ManagePresets>Управление пресетами...</ASM.ManagePresets>
   <ASM.ConfirmDelete>Удалить пресет «{0}»?</ASM.ConfirmDelete>
   <ASM.Copy>Скопировать</ASM.Copy>

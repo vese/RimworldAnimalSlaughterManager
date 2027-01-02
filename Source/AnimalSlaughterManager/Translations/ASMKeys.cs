@@ -44,6 +44,7 @@ public static class ASMKeys
     public const string AGNotDetected = "ASM.AGNotDetected";
     // Общие названия пунктов меню добавления: то, что проверяет общее правило или условие, а не вариант.
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
+    public const string CondGeneralUnconditional = "ASM.CondGeneralUnconditional";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
     public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
     public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
@@ -60,6 +61,12 @@ public static class ASMKeys
     public const string CondInjuryAnyMissing = "ASM.CondInjuryAnyMissing";
     public const string CondInjuryLastingHas = "ASM.CondInjuryLastingHas";
     public const string CondInjuryLastingMissing = "ASM.CondInjuryLastingMissing";
+    public const string CondAddictionHas = "ASM.CondAddictionHas";
+    public const string CondAddictionMissing = "ASM.CondAddictionMissing";
+    public const string CondInfectionHas = "ASM.CondInfectionHas";
+    public const string CondInfectionMissing = "ASM.CondInfectionMissing";
+    public const string CondMissingPartHas = "ASM.CondMissingPartHas";
+    public const string CondMissingPartMissing = "ASM.CondMissingPartMissing";
     public const string CondHas = "ASM.CondHas";
     public const string CondHasDisease = "ASM.CondHasDisease";
     public const string CondHasSub = "ASM.CondHasSub";
@@ -107,6 +114,7 @@ public static class ASMKeys
     public const string CondTrainingNot = "ASM.CondTrainingNot";
     public const string CondTrainingPartial = "ASM.CondTrainingPartial";
     public const string CondTrainingPartialOrFull = "ASM.CondTrainingPartialOrFull";
+    public const string CondUnconditionalTip = "ASM.CondUnconditionalTip";
     public const string ConfigureKind = "ASM.ConfigureKind";
     public const string ConfirmDelete = "ASM.ConfirmDelete";
     public const string ConfirmDeleteKind = "ASM.ConfirmDeleteKind";
@@ -204,6 +212,11 @@ public static class ASMKeys
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
     public const string SettingLogging = "ASM.SettingLogging";
     public const string SettingLoggingDesc = "ASM.SettingLoggingDesc";
+    public const string SettingGravshipSettings = "ASM.SettingGravshipSettings";
+    public const string SettingGravshipSettingsDesc = "ASM.SettingGravshipSettingsDesc";
+    public const string GravshipSettingsStay = "ASM.GravshipSettingsStay";
+    public const string GravshipSettingsCarry = "ASM.GravshipSettingsCarry";
+    public const string GravshipSettingsNewMap = "ASM.GravshipSettingsNewMap";
     public const string Settings = "ASM.Settings";
     public const string SettingsDesc = "ASM.SettingsDesc";
     public const string SexlessColumnsTip = "ASM.SexlessColumnsTip";

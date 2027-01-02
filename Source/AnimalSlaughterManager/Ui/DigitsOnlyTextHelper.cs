@@ -3,11 +3,12 @@ using System.Text;
 namespace ASM;
 
 /// <summary>
-/// The text of a field that takes digits only — the limit columns of the slaughter manager's table: of what the field
-/// returned only the ten ASCII digits stay (<see cref="GetDigitsOnly"/>). What is not a digit is dropped rather than
-/// refused, so a pasted «12 abc 3» leaves «123»: letters, signs and spaces never enter the field, from the keyboard or
-/// pasted. The digits are then shown as the number they name (<see cref="GetWithoutLeadingZeros"/>), as the game's
-/// numeric field shows it.
+/// The text of a field that takes digits only, for <see cref="NumericFieldHelper"/>: it checks that a text is of the
+/// ten ASCII digits only (<see cref="GetDigitsOnly"/>) — a text with any other character is refused as a whole, so
+/// letters, signs and spaces never enter the field, from the keyboard or pasted. The digits are then shown as the
+/// number they name (<see cref="GetWithoutLeadingZeros"/>), as the game's numeric field shows it. The limit column of
+/// the slaughter manager's table no longer passes its text through this helper directly — it goes through the
+/// whole-number field.
 /// </summary>
 public static class DigitsOnlyTextHelper
 {
