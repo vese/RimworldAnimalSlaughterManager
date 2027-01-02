@@ -16,7 +16,12 @@
 //    and tells the change tracker once; the window of the mod's settings on the stand-ins Listing / Listing_Standard: one
 //    slider without sources — the diseases — with the value in its label and the tooltip, the slider of a measurement
 //    outside the core before it once its source is registered, once per measurement and in the order of the measurements;
-//    a value queued on a slider comes back snapped to the step and tells the change tracker once, the same value does not.
+//    a value queued on a slider comes back snapped to the step and tells the change tracker once, the same value does not;
+//  «Включение сигналов» — the checkbox in the row of every measured measurement: ticked while the weight is over 0, a slider
+//    dragged to 0 unticks it; a click sets the weight to 0 % (the line of the field keeps «identifier=0», the file gets it)
+//    or back to the default — the weight before the click is not kept; the change is told to the change tracker once, a frame
+//    without a click tells nothing; a weight of 0 read from the file draws the box unticked, the reset ticks every box;
+//    a measurement outside the core — its checkbox under its own label, two sources of one measurement — one checkbox.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 using System.Globalization;
 using System.Reflection;
@@ -53,6 +58,7 @@ static bool IsNear(float value, float expected) => Math.Abs(value - expected) < 
 // Specs/slaughter-list.md
 const string diseasesRule = "Значение болезней";
 const string weightsRule = "Веса измерений в настройках мода";
+const string onRule = "Включение сигналов";
 
 // The core's signal by reflection, as genetic-trait-signals-check reads it: the value and the parts of the log line.
 const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
@@ -328,16 +334,27 @@ string Sliders() => string.Join(" | ", Listing_Standard.Drawn.Where(line => line
 string[] boxes = [ASMKeys.SettingHideVanillaSlaughterButton, ASMKeys.SettingConfirmGlobalChange, ASMKeys.SettingShowImpossibleItems, ASMKeys.SettingShowRuleProblemsAlert, ASMKeys.SettingLogging, ASMKeys.SettingUseSlaughterSignals];
 string Frame(params (string Key, int Weight)[] sliders) =>
     $"{string.Join(" | ", boxes.Select(key => $"box {key}"))} | button {ASMKeys.GravshipSettingsStay}"
-    + (sliders.Length == 0 ? "" : " | " + string.Join(" | ", sliders.Select(slider => $"slider {Label(slider.Key, slider.Weight)}"))) + $" | button {ASMKeys.ResetModSettings}";
+    + (sliders.Length == 0 ? "" : " | " + string.Join(" | ", sliders.SelectMany(slider => new[] { $"slider {Label(slider.Key, slider.Weight)}", $"check {Label(slider.Key, slider.Weight)}" }))) + $" | button {ASMKeys.ResetModSettings}";
 (string Key, int Weight)[] SlidersOf(params (SlaughterMeasurement Measurement, int Weight)[] of) =>
     of.Select(slider => (slider.Measurement.LabelKey, slider.Weight)).ToArray();
+// The checkboxes of the frame as the stand-in remembers them: the label of the row's slider and "(unticked)" for a bare box.
+string ChecksDrawn() => string.Join(" | ", Widgets.Checks.Select(check => $"check {check.row}{(check.ticked ? "" : " (unticked)")}"));
+string ChecksOf(params (string Key, int Weight)[] rows) =>
+    string.Join(" | ", rows.Select(row => $"check {Label(row.Key, row.Weight)}{(row.Weight == 0 ? " (unticked)" : "")}"));
+bool LastCheck(int weight, bool ticked) => Widgets.Checks.Count > 0 && Widgets.Checks[^1].row == Label(ASMKeys.SettingSignalWeightDiseases, weight) && Widgets.Checks[^1].ticked == ticked;
+void ClickCheck(int weight) => Listing_Standard.Clicks.Add($"check {Label(ASMKeys.SettingSignalWeightDiseases, weight)}");
 
+Widgets.Checks.Clear();
+TooltipHandler.Tips.Clear();
 Draw();
 Same(weightsRule, "without sources the window draws one slider — the diseases — after the gravship row and before the reset button", string.Join(" | ", Listing_Standard.Drawn), Frame((ASMKeys.SettingSignalWeightDiseases, 100)));
 Check(weightsRule, "…with its weight 100 % in the label, the slider from 0 to 10 and the value 1",
     Listing_Standard.Sliders.Count == 1 && Listing_Standard.Sliders[0] == (Label(ASMKeys.SettingSignalWeightDiseases, 100), 1f, 0f, 10f), $"{Listing_Standard.Sliders.Count} slider(s)");
 Check(weightsRule, "…and the tooltip of the weight on its label",
     Listing_Standard.Tips.Any(tip => tip.Label == Label(ASMKeys.SettingSignalWeightDiseases, 100) && tip.Tooltip == ASMKeys.SettingSignalWeightDiseasesDesc));
+Check(onRule, "one checkbox in the row of the weight — the size of the game's checkbox, ticked at 100 % — with the tooltip common to every row",
+    Widgets.Checks.Count == 1 && Widgets.Checks[0].row == Label(ASMKeys.SettingSignalWeightDiseases, 100) && Widgets.Checks[0].ticked
+    && Widgets.Checks[0].rect.width == Widgets.CheckboxSize && TooltipHandler.Tips.Contains(ASMKeys.SettingSignalOffDesc), ChecksDrawn());
 version = SettingsChangeTracker.Version;
 Draw();
 Count(weightsRule, "a frame without a change tells the change tracker nothing", SettingsChangeTracker.Version - version, 0);
@@ -363,6 +380,55 @@ Listing_Standard.SliderValues[Label(ASMKeys.SettingSignalWeightDiseases, 1000)] 
 Draw();
 Same(weightsRule, "the least value of the slider is 0 %", ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)?.ToString(), "0");
 
+// «Включение сигналов»: the checkbox of the row, a click on it queued by the line the frame drew. The stand-in remembers
+// the box as it was drawn — before the click of its frame —, so the state after a click is read on the next frame.
+Widgets.Checks.Clear();
+Draw();
+Check(onRule, "the slider dragged to 0 unticks the checkbox of its row: the next frame shows it unticked at 0 %", LastCheck(0, false), ChecksDrawn());
+ClickCheck(0);
+version = SettingsChangeTracker.Version;
+Draw();
+Draw();
+Check(onRule, "a click on the unticked box sets the weight back to its default: nothing is kept, the line of the field is empty, the file gets no entry; the next frame shows the box ticked at 100 %",
+    ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases) == null && ASMMod.Settings.signalWeights == "" && Scribe_Values.Save(ASMMod.Settings.ExposeData).Count == 0 && LastCheck(100, true),
+    $"{ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)} | {ASMMod.Settings.signalWeights} | {ChecksDrawn()}");
+Count(onRule, "…and tells the change tracker once — the frame after the click adds nothing", SettingsChangeTracker.Version - version, 1);
+ClickCheck(100);
+version = SettingsChangeTracker.Version;
+Draw();
+Draw();
+Check(onRule, "a click on the ticked box sets the weight to 0 % — the line of the field keeps «diseases=0» and the file gets it; the next frame shows the box unticked at 0 % — and tells the change tracker once",
+    ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases) == 0 && ASMMod.Settings.signalWeights == "diseases=0"
+    && Scribe_Values.Save(ASMMod.Settings.ExposeData).TryGetValue("signalWeights", out var off) && off is "diseases=0"
+    && SettingsChangeTracker.Version - version == 1 && LastCheck(0, false),
+    $"{ASMMod.Settings.signalWeights} | tracker +{SettingsChangeTracker.Version - version} | {ChecksDrawn()}");
+version = SettingsChangeTracker.Version;
+Draw();
+Check(onRule, "a frame without a click and without a change tells the change tracker nothing — the unticked box is still in the frame",
+    SettingsChangeTracker.Version - version == 0 && LastCheck(0, false), $"{SettingsChangeTracker.Version - version} | {ChecksDrawn()}");
+var fromFile = new ASMSettings();
+Scribe_Values.Load(new Dictionary<string, object?> { ["signalWeights"] = "diseases=0" }, fromFile.ExposeData);
+ASMMod.Settings = fromFile;
+Draw();
+Check(onRule, "a weight of 0 read from the file — «diseases=0» in the line of the field — draws the box unticked at 0 %, and there is something to reset",
+    LastCheck(0, false) && fromFile.HasSomethingToReset(), ChecksDrawn());
+fromFile.Reset();
+Draw();
+Check(onRule, "the reset ticks every box: the weight is back at its default and the checkbox is ticked at 100 %",
+    fromFile.GetSignalWeight(SlaughterMeasurement.Diseases) == null && LastCheck(100, true), ChecksDrawn());
+ASMMod.Settings.SetSignalWeight(SlaughterMeasurement.Diseases, 200);
+ClickCheck(200);
+Draw();
+var afterOff = ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases);
+ClickCheck(0);
+Draw();
+Draw();
+Check(onRule, "the weight before the click is not kept: 200 % unticked — 0 %, ticked again — the default 100 %, not 200 %",
+    afterOff == 0 && ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases) == null && LastCheck(100, true),
+    $"{afterOff} | {ASMMod.Settings.GetSignalWeight(SlaughterMeasurement.Diseases)} | {ChecksDrawn()}");
+// Back to the weight 0 the checks of the sources below are written against.
+ASMMod.Settings.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
+
 ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("fourth", _ => 0f, fourth));
 Check(weightsRule, "with a registered source of a measurement it is measured; another one, without a source, is not",
     SlaughterSignalWeightsHelper.IsMeasured(fourth) && !SlaughterSignalWeightsHelper.IsMeasured(third));
@@ -383,6 +449,10 @@ ServiceRegistry.Add<IPawnSlaughterSignals>(new Source("third again", _ => 0f, th
 Draw();
 Same(weightsRule, "two sources of one measurement — one slider; the measurements go by the place they name, not by the order of their registration — the third before the fourth, the diseases last",
     Sliders(), string.Join(" | ", SlidersOf((third, 100), (fourth, 250), (SlaughterMeasurement.Diseases, 0)).Select(slider => $"slider {Label(slider.Key, slider.Weight)}")));
+Widgets.Checks.Clear();
+Draw();
+Same(onRule, "one checkbox per measured measurement, in the row of its own slider — a measurement outside the core before the diseases; two sources of one measurement — one checkbox",
+    ChecksDrawn(), ChecksOf((third.LabelKey, 100), (fourth.LabelKey, 250), (ASMKeys.SettingSignalWeightDiseases, 0)));
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;

@@ -632,18 +632,21 @@ string GetBoxes() => string.Join("/", Listing_Standard.Boxes.Select(box => box.T
 
 // The frame as the window is to draw it: the six checkboxes in the order of the window, the dropdown of the gravship mode
 // under them, the slider of the weight of the diseases (the one row of the weights drawn without the mods: the core measures
-// the diseases itself), then the reset button.
-var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | slider {Slider(100)} | button {Button}";
-var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(100)} | button {Button}";
-var weightsFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(200)} | button {Button}";
+// the diseases itself) with its checkbox of the enabling in the row, then the reset button.
+var expectedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.StayWithMap)} | slider {Slider(100)} | check {Slider(100)} | button {Button}";
+var changedFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(100)} | check {Slider(100)} | button {Button}";
+var weightsFrame = $"{string.Join(" | ", toggles.Select(toggle => $"box {toggle.Label}"))} | button {ModeLabel(GravshipSettingsMode.Carry)} | slider {Slider(200)} | check {Slider(200)} | button {Button}";
 
 NewSettings();
 Draw();
-Same("the frame: six checkboxes, the dropdown of the mode, the slider of the weight of the diseases, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
+Same("the frame: six checkboxes, the dropdown of the mode, the slider of the weight of the diseases with its checkbox, then the reset button under them — «Сброс настроек мода»", GetFrame(), expectedFrame);
 ChangeAll();
 Draw();
 Same("…the same frame with every setting changed — the dropdown now shows A, the slider shows 200 %", GetFrame(), weightsFrame);
 Same("…and the boxes of the frame are ticked as the settings are", GetBoxes(), GetToggles(ASMMod.Settings));
+ASMMod.Settings.SetSignalWeight(SlaughterMeasurement.Diseases, 0);
+Draw();
+Check("…the weight of the diseases set to 0 % — the checkbox of its row is unticked", Widgets.LastCheck == (Slider(0), false), true);
 
 Console.WriteLine("the settings at their defaults: nothing to reset — no asking, nothing changes");
 NewSettings();
@@ -686,6 +689,7 @@ Count("the confirming button closes the asking", Find.WindowStack.Windows.Count,
 Same("…and every setting is at its default — what a fresh settings has", GetValues(ASMMod.Settings), defaults);
 Draw();
 Same("…and the next frame shows every box at its default", GetBoxes(), GetToggles(ASMMod.Settings));
+Check("…and the checkbox of the weight row is ticked again — the weight is back at 100 %", Widgets.LastCheck == (Slider(100), true), true);
 Check("…nothing to reset any more", ASMMod.Settings.HasSomethingToReset(), false);
 Same("…the file the game writes on closing holds no setting — a value equal to its default is not written", GetSettingsFile(), "");
 Check("…the settings of the kinds and the globals are not touched", World() == world, true);
@@ -700,7 +704,7 @@ Console.WriteLine("the mode of a gravship flight: a row of a dropdown in the win
 NewSettings();
 Fresh();
 Draw();
-Same("the frame: six checkboxes, the dropdown of the mode showing B, the slider of the weight of the diseases, then the reset button under them", GetFrame(), expectedFrame);
+Same("the frame: six checkboxes, the dropdown of the mode showing B, the slider of the weight of the diseases with its checkbox, then the reset button under them", GetFrame(), expectedFrame);
 Check("…the tooltip of the row tells what travels with the ship", TooltipHandler.Tips.Any(text => text == ASMKeys.SettingGravshipSettingsDesc), true);
 Click(ASMKeys.GravshipSettingsStay);
 var menus = Find.WindowStack.Windows.OfType<FloatMenu>().ToList();

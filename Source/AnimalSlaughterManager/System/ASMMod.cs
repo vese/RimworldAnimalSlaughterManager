@@ -15,6 +15,15 @@ public class ASMMod : Mod
     /// <summary>The part of the gravship row its label takes; the dropdown takes the rest.</summary>
     private const float GravshipLabelPart = 0.5f;
 
+    /// <summary>The part of a weight row its label takes; the slider takes the rest, as in the game's SliderLabeled.</summary>
+    private const float WeightLabelPart = 0.5f;
+
+    /// <summary>The height of a row of Listing_Standard.SliderLabeled: the checkbox of the row is centered in it.</summary>
+    private const float WeightRowHeight = 30f;
+
+    /// <summary>The gap between the checkbox of a weight row and the slider of the row.</summary>
+    private const float CheckboxGap = 4f;
+
     // The dropdown takes its two functions as fields: a lambda or a method group would nest a compiler class here.
     private static readonly Func<GravshipSettingsMode, TaggedString> GravshipSettingsLabel = GetGravshipSettingsLabel;
     private static readonly Action<GravshipSettingsMode> SetGravshipSettingsMode = SetGravshipMode;
@@ -66,20 +75,20 @@ public class ASMMod : Mod
         Dropdown.DrawEnum(gravshipRow.x + gravshipLabelWidth, gravshipRow.y, gravshipRow.width - gravshipLabelWidth, Settings.gravshipSettingsMode, GravshipSettingsLabel, SetGravshipSettingsMode);
 
         // The weights of the measurements of the slaughter signal (Specs/slaughter-list.md, «Веса измерений в настройках
-        // мода»): a slider per measured measurement, in their order — those the registered sources bring, the diseases of
-        // the core last — with the current value in its label and the tooltip on the label; the label and the tooltip are
-        // the measurement's own, brought with it. The row of a measurement is drawn only while it is measured: a source
-        // of it is registered; the diseases are measured by the core itself and their row is always there. The list is
-        // cached: a change of a weight marks the lists of the current game's maps for a rebuild (SettingsChangeTracker),
-        // once per frame.
+        // мода», «Включение сигналов»): a row per measured measurement, in their order — those the registered sources
+        // bring, the diseases of the core last — with the current value in its label, the tooltip on the label and the
+        // checkbox of the measurement's enabling in the row; the label and the tooltip are the measurement's own,
+        // brought with it. The row of a measurement is drawn only while it is measured: a source of it is registered;
+        // the diseases are measured by the core itself and their row is always there. The list is cached: a change of
+        // a weight marks the lists of the current game's maps for a rebuild (SettingsChangeTracker), once per frame.
         bool weightChanged = false;
 
         foreach (var measurement in SlaughterSignalWeightsHelper.GetMeasured())
         {
-            int? kept = Settings.GetSignalWeight(measurement);
-            int set = DrawWeightSlider(list, measurement.LabelKey.Translate(), measurement.DescriptionKey.Translate(), measurement, kept ?? SlaughterSignalWeightsHelper.Default);
+            int weight = Settings.GetSignalWeight(measurement) ?? SlaughterSignalWeightsHelper.Default;
+            int set = DrawWeightRow(list, measurement, weight);
 
-            if (set != (kept ?? SlaughterSignalWeightsHelper.Default))
+            if (set != weight)
             {
                 weightChanged = true;
             }
@@ -101,13 +110,30 @@ public class ASMMod : Mod
         list.End();
     }
 
-    // One weight slider of the window (Listing_Standard.SliderLabeled: the label with its tooltip on the left part of
-    // the row, the slider on the right): the label carries the current weight in percent. The game's slider does not
-    // round, so the value comes back snapped to the step of the weights and cut to the range of the weights, and is
-    // kept under the measurement — its default is not kept.
-    private static int DrawWeightSlider(Listing_Standard list, string label, string tooltip, SlaughterMeasurement measurement, int weight)
+    // One row of a weight of the window: the game's slider row (Listing_Standard.SliderLabeled: the label with its
+    // tooltip on the left part of the row, the slider on the right) with the checkbox of the measurement's enabling in
+    // the same row, at the end of the label's part — the label carries the current weight in percent. The game's slider
+    // does not round, so the value comes back snapped to the step of the weights and cut to the range of the weights.
+    // The checkbox is ticked while the weight is over 0 (Specs/slaughter-list.md, «Включение сигналов»): a slider
+    // dragged to 0 unticks it and one dragged off 0 ticks it; a click sets the weight to 0 % or back to the default —
+    // the weight before the click is not kept. The weight is kept under the measurement — its default is not kept.
+    private static int DrawWeightRow(Listing_Standard list, SlaughterMeasurement measurement, int weight)
     {
-        int set = SlaughterSignalWeightsHelper.Snap(list.SliderLabeled($"{label}: {(weight / 100f).ToStringPercent()}", weight / 100f, SlaughterSignalWeightsHelper.Min / 100f, SlaughterSignalWeightsHelper.Max / 100f, tooltip: tooltip) * 100f, measurement);
+        string label = $"{measurement.LabelKey.Translate()}: {(weight / 100f).ToStringPercent()}";
+        // The top of the row the slider is about to draw: the listing's current place, as its zero-height rect — curY is the game's own.
+        float rowTop = list.GetRect(0f).y;
+        int set = SlaughterSignalWeightsHelper.Snap(list.SliderLabeled(label, weight / 100f, SlaughterSignalWeightsHelper.Min / 100f, SlaughterSignalWeightsHelper.Max / 100f, WeightLabelPart, measurement.DescriptionKey.Translate()) * 100f, measurement);
+        bool on = set > SlaughterSignalWeightsHelper.Min;
+        var checkbox = new Rect(list.ColumnWidth * WeightLabelPart - Widgets.CheckboxSize - CheckboxGap, rowTop + (WeightRowHeight - Widgets.CheckboxSize) / 2f, Widgets.CheckboxSize, Widgets.CheckboxSize);
+
+        Widgets.Checkbox(checkbox.x, checkbox.y, ref on);
+        TooltipHandler.TipRegion(checkbox, ASMKeys.SettingSignalOffDesc.Translate());
+
+        if (on != (set > SlaughterSignalWeightsHelper.Min))
+        {
+            set = on ? SlaughterSignalWeightsHelper.Default : SlaughterSignalWeightsHelper.Min;
+        }
+
         Settings.SetSignalWeight(measurement, set);
         return set;
     }
