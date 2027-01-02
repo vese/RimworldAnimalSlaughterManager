@@ -323,4 +323,138 @@ else
     rb.print("skip settings weights: the bridge does not list the field signalWeights")
 end
 
+-- 8. the grouping mode of the slaughter manager window — enum field slaughterGroupingMode (None, ByMod, ByType,
+--    ByResource): the original value is read; each of the three non-default modes is written and read back after
+--    reload; an undefined enum number (7) rolls back safely to None on reload; the original value is restored. If the
+--    bridge does not list the field or cannot write an enum value, the step prints SKIP and neither passes nor fails.
+local N5 = "slaughterGroupingMode"
+local m1 = rb.call("rimworld/get_mod_settings", { modId = mod, maxDepth = 2 })
+local m1n = 0
+local m1a = nil
+if m1.result.success == true then
+    for _, f in ipairs(m1.result.root.children or {}) do
+        if f.name == N5 then
+            m1n = 1
+            m1a = f.value
+        end
+    end
+end
+if m1a == nil then
+    m1a = "None"
+end
+if m1n == 1 then
+    checks = checks + 1
+    rb.print("ok settings grouping read: slaughterGroupingMode is read (" .. (m1a == "" and "empty" or (m1a == "None" and "None" or "as it was")) .. ")")
+    local m2 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { slaughterGroupingMode = "ByType" }, write = true, maxDepth = 2 })
+    local m2ok = false
+    if m2.result ~= nil then
+        m2ok = m2.result.success or false
+    end
+    if m2ok == false then
+        rb.print("SKIP settings grouping write: bridge cannot write enum field slaughterGroupingMode (" .. (m2.result.message or (m2.message or "no message")) .. ")")
+    else
+        local m3 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+        local m3a = nil
+        if m3.result.success == true then
+            for _, f in ipairs(m3.result.root.children or {}) do
+                if f.name == N5 then
+                    m3a = f.value
+                end
+            end
+        end
+        checks = checks + 1
+        if m3a == "ByType" then
+            rb.print("ok settings grouping write ByType: written and read back from file")
+        else
+            failures = failures + 1
+            rb.print("FAIL settings grouping write ByType: read back " .. (m3a == nil and "nothing" or "another value"))
+        end
+
+        local m4 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { slaughterGroupingMode = "ByMod" }, write = true, maxDepth = 2 })
+        local m5 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+        local m5a = nil
+        if m5.result.success == true then
+            for _, f in ipairs(m5.result.root.children or {}) do
+                if f.name == N5 then
+                    m5a = f.value
+                end
+            end
+        end
+        checks = checks + 1
+        if m4.result.success == true and m5a == "ByMod" then
+            rb.print("ok settings grouping write ByMod: written and read back from file")
+        else
+            failures = failures + 1
+            rb.print("FAIL settings grouping write ByMod: read back " .. (m5a == nil and "nothing" or "another value"))
+        end
+
+        local m6 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { slaughterGroupingMode = "ByResource" }, write = true, maxDepth = 2 })
+        local m7 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+        local m7a = nil
+        if m7.result.success == true then
+            for _, f in ipairs(m7.result.root.children or {}) do
+                if f.name == N5 then
+                    m7a = f.value
+                end
+            end
+        end
+        checks = checks + 1
+        if m6.result.success == true and m7a == "ByResource" then
+            rb.print("ok settings grouping write ByResource: written and read back from file")
+        else
+            failures = failures + 1
+            rb.print("FAIL settings grouping write ByResource: read back " .. (m7a == nil and "nothing" or "another value"))
+        end
+
+        local m8 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { slaughterGroupingMode = 7 }, write = true, maxDepth = 2 })
+        local m8ok = false
+        if m8.result ~= nil then
+            m8ok = m8.result.success or false
+        end
+        if m8ok == true then
+            local m9 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+            local m9a = nil
+            if m9.result.success == true then
+                for _, f in ipairs(m9.result.root.children or {}) do
+                    if f.name == N5 then
+                        m9a = f.value
+                    end
+                end
+            end
+            checks = checks + 1
+            if m9a == "None" then
+                rb.print("ok settings grouping bad number: 7 rolls back to None on reload")
+            else
+                failures = failures + 1
+                rb.print("FAIL settings grouping bad number: read back " .. (m9a == nil and "nothing" or "another value") .. ", expected None")
+            end
+        else
+            rb.print("SKIP settings grouping bad number: bridge rejected numeric enum value 7 (" .. (m8.result.message or (m8.message or "no message")) .. ")")
+        end
+
+        local m10 = rb.call("rimworld/update_mod_settings", { modId = mod, values = { slaughterGroupingMode = m1a }, write = true, maxDepth = 2 })
+        local m11 = rb.call("rimworld/reload_mod_settings", { modId = mod, maxDepth = 2 })
+        local m11a = nil
+        if m11.result.success == true then
+            for _, f in ipairs(m11.result.root.children or {}) do
+                if f.name == N5 then
+                    m11a = f.value
+                end
+            end
+        end
+        if m11a == nil then
+            m11a = "None"
+        end
+        checks = checks + 1
+        if m10.result.success == true and m11a == m1a then
+            rb.print("ok settings grouping restored: original value restored (" .. (m1a == "None" and "None, default" or "as it was") .. ")")
+        else
+            failures = failures + 1
+            rb.print("FAIL settings grouping restored: " .. (m10.result.message or (m11.result.message or "value differs from original")))
+        end
+    end
+else
+    rb.print("SKIP settings grouping: the bridge does not list the field slaughterGroupingMode")
+end
+
 rb.print(checks .. " checks, " .. failures .. " failures")

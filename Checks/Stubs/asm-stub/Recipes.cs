@@ -93,6 +93,8 @@ namespace Verse
 
         public bool IsFlesh { get; set; } = true;
 
+        public bool Insect { get; set; }
+
         // What the rot stink's way reads besides: an animal or a humanlike — the gas is given to the two alone — and
         // the kind's own immunity to infections. Vanilla's Animal is computed of the animal type; the stand-in's is a
         // property, false unless a table says otherwise.
