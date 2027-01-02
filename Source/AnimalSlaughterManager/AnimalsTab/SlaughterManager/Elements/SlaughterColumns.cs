@@ -4,6 +4,9 @@ namespace ASM;
 internal static class SlaughterColumns
 {
     public const float RowH = 30f;
+    public const float RowGap = 2f;
+    // Widgets.ListSeparator height (3 px top gap + 20 px line + 2 px bottom gap; Verse/Widgets.cs).
+    public const float GroupHeaderH = 25f;
     public const float HeaderTopH = 22f;
     public const float HeaderSubH = 22f;
     public const float HeaderH = HeaderTopH + HeaderSubH;

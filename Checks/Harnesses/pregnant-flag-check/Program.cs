@@ -31,6 +31,10 @@
 // game alone, so the row's drawing is read from its code by reflection — the tip of every dash is a key the translator
 // takes right before the call. The row on the screen — the colors, the dashes, the egg icon, the tips under the mouse — is
 // the game's.
+// Grouping of the manager's table (Specs/slaughter-manager-window.md, spec 10 — «Переключатель», «Заголовки групп»,
+// «По видам», «По ресурсам», «По модам»): SlaughterGroupingHelper classifies kinds by mod, type category, or gatherable
+// body resource, partitions an already-ordered config list into non-empty groups preserving row order, formats headers,
+// computes scroll content height, and writes mod settings immediately in SetMode.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...]
 #pragma warning disable CS0612, CS0618
 using System.Reflection;
@@ -1153,6 +1157,247 @@ foreach (var on in new[] { true, false })
 
 ASMMod.Settings = modSettingsBefore;
 
+Console.WriteLine("Rule: Переключатель / Заголовки групп / По видам / По ресурсам / По модам — SlaughterGroupingHelper");
+var grouping = mod.GetType("ASM.SlaughterGroupingHelper");
+var getModeLabel = grouping?.GetMethod("GetModeLabel", PublicStatic);
+var isDragon = grouping?.GetMethod("IsDragon", PublicStatic);
+var isBird = grouping?.GetMethod("IsBird", PublicStatic);
+var hasBodyResourceComp = grouping?.GetMethod("HasBodyResourceComp", PublicStatic);
+var hasGatherableResource = grouping?.GetMethod("HasGatherableResource", PublicStatic);
+var isTrainable = grouping?.GetMethod("IsTrainable", PublicStatic);
+var getGroup = grouping?.GetMethod("GetGroup", PublicStatic);
+var getGroups = grouping?.GetMethod("GetGroups", PublicStatic);
+var getGroupLabel = grouping?.GetMethod("GetGroupLabel", PublicStatic);
+var getContentHeight = grouping?.GetMethod("GetContentHeight", PublicStatic);
+var setGroupingMode = grouping?.GetMethod("SetMode", PublicStatic);
+
+object? CallGroup(MethodInfo? method, params object?[] args)
+{
+    if (method == null)
+    {
+        return "helper missing";
+    }
+
+    try
+    {
+        return method.Invoke(null, args);
+    }
+    catch (TargetInvocationException ex)
+    {
+        return ex.InnerException?.Message ?? ex.Message;
+    }
+}
+
+string GroupOf(SlaughterGroupingMode mode, ThingDef? def) => CallGroup(getGroup, mode, def)?.ToString() ?? "null";
+List<(string Label, List<AutoSlaughterConfig> Rows)>? GroupsOf(SlaughterGroupingMode mode, List<AutoSlaughterConfig> ordered, IReadOnlyList<ModContentPack>? mods) =>
+    CallGroup(getGroups, mode, ordered, mods) as List<(string Label, List<AutoSlaughterConfig> Rows)>;
+string DescribeGroups(List<(string Label, List<AutoSlaughterConfig> Rows)>? groups) =>
+    groups == null ? "null" : string.Join(" | ", groups.Select(g => $"{g.Label}:[{string.Join(",", g.Rows.Select(r => r.animal.defName))}]"));
+
+var birdBody = new BodyDef { defName = "Bird", label = "bird" };
+var beetleBody = new BodyDef { defName = "BeetleLike", label = "beetle" };
+DefDatabase<BodyDef>.AllDefsListForReading.Add(birdBody);
+DefDatabase<BodyDef>.AllDefsListForReading.Add(beetleBody);
+var groupingSettingsBefore = ASMMod.Settings;
+
+try
+{
+    Check("grouping | helper type is present", grouping != null, true);
+
+    // Переключатель: labels of the four modes and safe fallback for an out-of-range value.
+    Check("switcher | None label key", CallGroup(getModeLabel, SlaughterGroupingMode.None)?.ToString(), Key("GroupingModeNone"));
+    Check("switcher | ByMod label key", CallGroup(getModeLabel, SlaughterGroupingMode.ByMod)?.ToString(), Key("GroupingModeMod"));
+    Check("switcher | ByType label key", CallGroup(getModeLabel, SlaughterGroupingMode.ByType)?.ToString(), Key("GroupingModeType"));
+    Check("switcher | ByResource label key", CallGroup(getModeLabel, SlaughterGroupingMode.ByResource)?.ToString(), Key("GroupingModeResource"));
+    Check("switcher | out-of-range enum falls back to None label", CallGroup(getModeLabel, (SlaughterGroupingMode)99)?.ToString(), Key("GroupingModeNone"));
+
+    var corePack = new ModContentPack { PackageId = "ludeon.rimworld", Name = "Core" };
+    var odysseyPack = new ModContentPack { PackageId = "ludeon.rimworld.odyssey", Name = "Odyssey" };
+    var ddPack = new ModContentPack { PackageId = "onyxae.dragonsdescent", Name = "Dragons Descent" };
+    var voidPack = new ModContentPack { PackageId = "ravvy.DD.Void.Addon", Name = "Void Dwellers" };
+    var strangerPack = new ModContentPack { PackageId = "some.other.animals", Name = "Other Animals" };
+
+    ThingDef GroupKind(string name, ModContentPack? pack, BodyDef? body = null, bool insect = false, TrainabilityDef? trainability = null, params CompProperties[] comps) => new()
+    {
+        defName = name,
+        label = name.ToLowerInvariant(),
+        modContentPack = pack,
+        race = new RaceProperties { body = body, Insect = insect, trainability = trainability },
+        comps = [.. comps],
+    };
+
+    var milkComp = new CompProperties_Milkable { compClass = typeof(MilkableComp) };
+    var woolComp = new CompProperties_Shearable { compClass = typeof(ShearableComp) };
+    var eggComp = new CompProperties_EggLayer { compClass = typeof(CompEggLayer) };
+    var scaleComp = new CompProperties { compClass = typeof(ScaleComp) };
+
+    var chicken = GroupKind("Chicken", corePack, birdBody, false, TrainabilityDefOf.None, eggComp);
+    var dragon = GroupKind("Dragon", ddPack, new BodyDef { defName = "DragonBody", label = "dragon" }, false, TrainabilityDefOf.Advanced, scaleComp);
+    var drake = GroupKind("Drake", ddPack, new BodyDef { defName = "DrakeBody", label = "drake" }, false, TrainabilityDefOf.None, eggComp);
+    var talbuk = GroupKind("Talbuk", ddPack, new BodyDef { defName = "HoovedBody", label = "hooved" }, false, TrainabilityDefOf.None);
+    var upperDragon = GroupKind("UpperDragon", new ModContentPack { PackageId = "ONYXAE.DRAGONSDESCENT", Name = "DD Upper" });
+    var voidKind = GroupKind("VoidDrake", voidPack);
+    var emptyPkgKind = GroupKind("EmptyPkg", new ModContentPack { PackageId = "", Name = "" });
+    var nullPkgIdKind = GroupKind("NullPkgId", new ModContentPack { PackageId = null, Name = "Unknown" });
+    var megascarab = GroupKind("Megascarab", corePack, beetleBody, true, TrainabilityDefOf.None);
+    var locust = GroupKind("Locust", odysseyPack, beetleBody, false, TrainabilityDefOf.None);
+    var milkCow = GroupKind("Cow", corePack, null, false, TrainabilityDefOf.None, milkComp);
+    var sheep = GroupKind("Sheep", corePack, null, false, TrainabilityDefOf.None, woolComp);
+    var cobra = GroupKind("Cobra", corePack, null, false, TrainabilityDefOf.None, eggComp);
+    var muffalo = GroupKind("Muffalo", corePack, null, false, TrainabilityDefOf.Intermediate, milkComp, woolComp);
+    var dog = GroupKind("Dog", corePack, null, false, TrainabilityDefOf.Intermediate);
+    var rat = GroupKind("Rat", corePack, null, false, TrainabilityDefOf.None);
+    var cat = GroupKind("Cat", corePack, null, false, TrainabilityDefOf.None);
+    var nullTrain = GroupKind("NullTrain", corePack, null, false, null);
+    var scaleKind = GroupKind("ScaleLizard", strangerPack, null, false, TrainabilityDefOf.None, scaleComp);
+    var multiAll = GroupKind("AllAtOnce", ddPack, birdBody, true, TrainabilityDefOf.Advanced, milkComp, woolComp, eggComp, scaleComp);
+    var insectBird = GroupKind("InsectBird", corePack, birdBody, true, TrainabilityDefOf.Intermediate, milkComp);
+    var noRaceDef = new ThingDef { defName = "NoRace", modContentPack = corePack, race = null! };
+    var noPackKind = GroupKind("NoPackKind", null);
+    var nullCompsKind = new ThingDef { defName = "NullComps", modContentPack = corePack, race = new RaceProperties(), comps = null! };
+
+    // Direct null-safety of helper predicates.
+    Check("helper | IsDragon(null) is false and does not throw", CallGroup(isDragon, (object?)null), false);
+    Check("helper | IsDragon with empty PackageId is false", CallGroup(isDragon, emptyPkgKind), false);
+    Check("helper | IsDragon with null PackageId is false", CallGroup(isDragon, nullPkgIdKind), false);
+    Check("helper | IsBird(null) is false and does not throw", CallGroup(isBird, (object?)null), false);
+    Check("helper | HasBodyResourceComp(null) is false and does not throw", CallGroup(hasBodyResourceComp, (object?)null), false);
+    Check("helper | HasBodyResourceComp(null comps) is false and does not throw", CallGroup(hasBodyResourceComp, nullCompsKind), false);
+    Check("helper | HasGatherableResource(null) is false and does not throw", CallGroup(hasGatherableResource, (object?)null), false);
+    Check("helper | IsTrainable(null) is false and does not throw", CallGroup(isTrainable, (object?)null), false);
+
+    // По видам: priority chain Dragons -> Insects -> Birds -> Gatherable -> Trainable -> Other.
+    Check("by type | chicken (Bird body, egg layer, None) -> Birds", GroupOf(SlaughterGroupingMode.ByType, chicken), Key("GroupBirds"));
+    Check("by type | dragon (DD, scales, Advanced) -> Dragons", GroupOf(SlaughterGroupingMode.ByType, dragon), Key("GroupDragons"));
+    Check("by type | drake (DD, egg layer) -> Dragons", GroupOf(SlaughterGroupingMode.ByType, drake), Key("GroupDragons"));
+    Check("by type | talbuk (DD) -> Dragons", GroupOf(SlaughterGroupingMode.ByType, talbuk), Key("GroupDragons"));
+    Check("by type | uppercase DD PackageId -> Dragons (case-insensitive)", GroupOf(SlaughterGroupingMode.ByType, upperDragon), Key("GroupDragons"));
+    Check("by type | Void Dwellers addon -> Dragons", GroupOf(SlaughterGroupingMode.ByType, voidKind), Key("GroupDragons"));
+    Check("by type | megascarab (Insect = true) -> Insects", GroupOf(SlaughterGroupingMode.ByType, megascarab), Key("GroupInsects"));
+    Check("by type | Odyssey locust (beetle body, Insect = false) -> Other", GroupOf(SlaughterGroupingMode.ByType, locust), Key("GroupOther"));
+    Check("by type | cow (milkable) -> Gatherable", GroupOf(SlaughterGroupingMode.ByType, milkCow), Key("GroupGatherable"));
+    Check("by type | cobra (egg layer, None) -> Gatherable", GroupOf(SlaughterGroupingMode.ByType, cobra), Key("GroupGatherable"));
+    Check("by type | muffalo (milk + wool + Intermediate) -> Gatherable", GroupOf(SlaughterGroupingMode.ByType, muffalo), Key("GroupGatherable"));
+    Check("by type | dog (Intermediate) -> Trainable", GroupOf(SlaughterGroupingMode.ByType, dog), Key("GroupTrainable"));
+    Check("by type | rat (None) -> Other", GroupOf(SlaughterGroupingMode.ByType, rat), Key("GroupOther"));
+    Check("by type | cat (None) -> Other", GroupOf(SlaughterGroupingMode.ByType, cat), Key("GroupOther"));
+    Check("by type | null trainability -> Other", GroupOf(SlaughterGroupingMode.ByType, nullTrain), Key("GroupOther"));
+    Check("by type | ScaleComp inheritor -> Gatherable", GroupOf(SlaughterGroupingMode.ByType, scaleKind), Key("GroupGatherable"));
+    Check("by type | null def -> Other", GroupOf(SlaughterGroupingMode.ByType, null), Key("GroupOther"));
+    Check("by type | null race -> Other", GroupOf(SlaughterGroupingMode.ByType, noRaceDef), Key("GroupOther"));
+    Check("by type | priority: dragon beats insect/bird/resource/trainable", GroupOf(SlaughterGroupingMode.ByType, multiAll), Key("GroupDragons"));
+    Check("by type | priority: insect beats bird/resource/trainable", GroupOf(SlaughterGroupingMode.ByType, insectBird), Key("GroupInsects"));
+
+    // По ресурсам: Milk -> Wool -> Eggs -> OtherResources -> Other.
+    Check("by resource | cow (milkable) -> Milk", GroupOf(SlaughterGroupingMode.ByResource, milkCow), Key("GroupMilk"));
+    Check("by resource | sheep (shearable) -> Wool", GroupOf(SlaughterGroupingMode.ByResource, sheep), Key("GroupWool"));
+    Check("by resource | muffalo (milk + wool) -> Milk (first in order)", GroupOf(SlaughterGroupingMode.ByResource, muffalo), Key("GroupMilk"));
+    Check("by resource | chicken (egg layer) -> Eggs", GroupOf(SlaughterGroupingMode.ByResource, chicken), Key("GroupEggs"));
+    Check("by resource | cobra (egg layer) -> Eggs", GroupOf(SlaughterGroupingMode.ByResource, cobra), Key("GroupEggs"));
+    Check("by resource | drake (egg layer) -> Eggs", GroupOf(SlaughterGroupingMode.ByResource, drake), Key("GroupEggs"));
+    Check("by resource | ScaleComp inheritor -> Other body resources", GroupOf(SlaughterGroupingMode.ByResource, scaleKind), Key("GroupOtherResources"));
+    Check("by resource | megascarab (no body resource) -> Other", GroupOf(SlaughterGroupingMode.ByResource, megascarab), Key("GroupOther"));
+    Check("by resource | dog (no body resource) -> Other", GroupOf(SlaughterGroupingMode.ByResource, dog), Key("GroupOther"));
+    Check("by resource | rat (no body resource) -> Other", GroupOf(SlaughterGroupingMode.ByResource, rat), Key("GroupOther"));
+    Check("by resource | null def -> Other", GroupOf(SlaughterGroupingMode.ByResource, null), Key("GroupOther"));
+    Check("by resource | null comps -> Other", GroupOf(SlaughterGroupingMode.ByResource, nullCompsKind), Key("GroupOther"));
+
+    // По модам and None mode lookups.
+    Check("by mod | Core kind -> Core", GroupOf(SlaughterGroupingMode.ByMod, milkCow), "Core");
+    Check("by mod | Dragons Descent kind -> Dragons Descent", GroupOf(SlaughterGroupingMode.ByMod, dragon), "Dragons Descent");
+    Check("by mod | null modContentPack -> Other", GroupOf(SlaughterGroupingMode.ByMod, noPackKind), Key("GroupOther"));
+    Check("by mod | empty mod name -> Other", GroupOf(SlaughterGroupingMode.ByMod, emptyPkgKind), Key("GroupOther"));
+    Check("by mod | null def -> Other", GroupOf(SlaughterGroupingMode.ByMod, null), Key("GroupOther"));
+    Check("no groups | None mode returns empty group string", GroupOf(SlaughterGroupingMode.None, milkCow), "");
+
+    // Group partitioning and row order preservation.
+    var (grpMap, _, _) = ReadMap(game, [Config(dragon), Config(milkCow)]);
+    grpMap.mapPawns.SpawnedColonyAnimals.Clear();
+    grpMap.mapPawns.SpawnedColonyAnimals.Add(Animal(dragon, "D1"));
+    grpMap.mapPawns.SpawnedColonyAnimals.Add(Animal(milkCow, "C1"));
+    var alpacaMilk = GroupKind("Alpaca", corePack, null, false, TrainabilityDefOf.None, milkComp);
+    var yakMilk = GroupKind("Yak", corePack, null, false, TrainabilityDefOf.None, milkComp);
+    var ddAbsent = GroupKind("Wyvern", ddPack, null, false, TrainabilityDefOf.None, scaleComp);
+    var odAbsent = GroupKind("LocustB", odysseyPack, beetleBody, false);
+
+    // Running mods order: [Core, Odyssey, Dragons Descent]; input lists DD first, then Odyssey, then Core, then strangers/no-pack.
+    var runningMods = new List<ModContentPack> { corePack, odysseyPack, ddPack };
+    var modOrdered = Ask(getOrderedConfigs, grpMap, new List<AutoSlaughterConfig>
+    {
+        Config(ddAbsent), Config(dragon),
+        Config(locust), Config(odAbsent),
+        Config(yakMilk), Config(milkCow), Config(alpacaMilk),
+        Config(noPackKind), Config(scaleKind),
+        new(),
+    }) as List<AutoSlaughterConfig> ?? [];
+    var modSnapshot = Kinds(modOrdered);
+
+    Check("groups | ByMod orders groups by runningMods (not first-seen) and puts null/foreign packs in Other last",
+        DescribeGroups(GroupsOf(SlaughterGroupingMode.ByMod, modOrdered, runningMods)),
+        $"Core:[Cow,Alpaca,Yak] | Odyssey:[Locust,LocustB] | Dragons Descent:[Dragon,Wyvern] | {Key("GroupOther")}:[NoPackKind,ScaleLizard]");
+    Check("groups | ByMod with null runningMods puts all in Other",
+        DescribeGroups(GroupsOf(SlaughterGroupingMode.ByMod, modOrdered, null)),
+        $"{Key("GroupOther")}:[Cow,Dragon,Alpaca,Locust,LocustB,NoPackKind,ScaleLizard,Wyvern,Yak]");
+
+    var typeOrderedNoBirds = Ask(getOrderedConfigs, grpMap, new List<AutoSlaughterConfig>
+    {
+        Config(rat), Config(dog), Config(cobra), Config(milkCow), Config(locust), Config(megascarab), Config(talbuk), Config(dragon), new(),
+    }) as List<AutoSlaughterConfig> ?? [];
+    Check("groups | ByType keeps category order and omits empty groups (no Birds)",
+        DescribeGroups(GroupsOf(SlaughterGroupingMode.ByType, typeOrderedNoBirds, runningMods)),
+        $"{Key("GroupDragons")}:[Dragon,Talbuk] | {Key("GroupInsects")}:[Megascarab] | {Key("GroupGatherable")}:[Cow,Cobra] | {Key("GroupTrainable")}:[Dog] | {Key("GroupOther")}:[Locust,Rat]");
+
+    var typeOrderedWithBird = Ask(getOrderedConfigs, grpMap, new List<AutoSlaughterConfig>
+    {
+        Config(rat), Config(chicken), Config(dog), Config(milkCow), Config(megascarab), Config(dragon),
+    }) as List<AutoSlaughterConfig> ?? [];
+    Check("groups | ByType includes Birds between Insects and Gatherable",
+        DescribeGroups(GroupsOf(SlaughterGroupingMode.ByType, typeOrderedWithBird, runningMods)),
+        $"{Key("GroupDragons")}:[Dragon] | {Key("GroupInsects")}:[Megascarab] | {Key("GroupBirds")}:[Chicken] | {Key("GroupGatherable")}:[Cow] | {Key("GroupTrainable")}:[Dog] | {Key("GroupOther")}:[Rat]");
+
+    var resOrdered = Ask(getOrderedConfigs, grpMap, new List<AutoSlaughterConfig>
+    {
+        Config(rat), Config(dog), Config(scaleKind), Config(drake), Config(cobra), Config(sheep), Config(muffalo), Config(milkCow),
+    }) as List<AutoSlaughterConfig> ?? [];
+    Check("groups | ByResource keeps Milk -> Wool -> Eggs -> OtherResources -> Other order",
+        DescribeGroups(GroupsOf(SlaughterGroupingMode.ByResource, resOrdered, runningMods)),
+        $"{Key("GroupMilk")}:[Cow,Muffalo] | {Key("GroupWool")}:[Sheep] | {Key("GroupEggs")}:[Cobra,Drake] | {Key("GroupOtherResources")}:[ScaleLizard] | {Key("GroupOther")}:[Dog,Rat]");
+
+    var noneGroups = GroupsOf(SlaughterGroupingMode.None, modOrdered, runningMods);
+    Check("groups | None produces one group with empty label matching GetOrderedConfigs",
+        DescribeGroups(noneGroups),
+        ":[Cow,Dragon,Alpaca,Locust,LocustB,NoPackKind,ScaleLizard,Wyvern,Yak]");
+    Check("groups | input list is left unchanged", Kinds(modOrdered), modSnapshot);
+
+    // Empty input produces no groups in any mode.
+    Check("groups | empty list -> 0 groups (None)", GroupsOf(SlaughterGroupingMode.None, [], runningMods)?.Count, 0);
+    Check("groups | empty list -> 0 groups (ByMod)", GroupsOf(SlaughterGroupingMode.ByMod, [], runningMods)?.Count, 0);
+    Check("groups | empty list -> 0 groups (ByType)", GroupsOf(SlaughterGroupingMode.ByType, [], runningMods)?.Count, 0);
+    Check("groups | empty list -> 0 groups (ByResource)", GroupsOf(SlaughterGroupingMode.ByResource, [], runningMods)?.Count, 0);
+
+    // Заголовки групп and content height.
+    Check("group header | formats label and count", CallGroup(getGroupLabel, Key("GroupBirds"), 7), $"{Key("GroupBirds")} (7)");
+    Check("group header | russian sample label and count", CallGroup(getGroupLabel, "Птицы", 7), "Птицы (7)");
+    Check("content height | None mode matches header + gap + rows", CallGroup(getContentHeight, SlaughterGroupingMode.None, 4, 1), 174f);
+    Check("content height | grouped mode adds GroupHeaderH + RowGap per group", CallGroup(getContentHeight, SlaughterGroupingMode.ByType, 4, 3), 255f);
+    Check("content height | empty None table is header + gap", CallGroup(getContentHeight, SlaughterGroupingMode.None, 0, 0), 46f);
+
+    // SetMode writes settings immediately.
+    ASMMod.Settings = new ASMSettings();
+    CallGroup(setGroupingMode, SlaughterGroupingMode.ByType);
+    Check("set mode | updates ASMMod.Settings.slaughterGroupingMode to ByType", ASMMod.Settings.slaughterGroupingMode, SlaughterGroupingMode.ByType);
+    Check("set mode | writes settings file immediately (Writes = 1)", ASMMod.Settings.Writes, 1);
+    Check("set mode | Written holds slaughterGroupingMode = ByType", ASMMod.Settings.Written != null && Equals(ASMMod.Settings.Written["slaughterGroupingMode"], SlaughterGroupingMode.ByType), true);
+    CallGroup(setGroupingMode, SlaughterGroupingMode.None);
+    Check("set mode | setting back to None writes default (omitted from Written)", ASMMod.Settings.Written != null && !ASMMod.Settings.Written.ContainsKey("slaughterGroupingMode"), true);
+}
+finally
+{
+    ASMMod.Settings = groupingSettingsBefore;
+    DefDatabase<BodyDef>.AllDefsListForReading.Remove(birdBody);
+    DefDatabase<BodyDef>.AllDefsListForReading.Remove(beetleBody);
+}
+
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures == 0 ? 0 : 1;
 
@@ -1161,5 +1406,13 @@ sealed class LabelSignals : IPawnSlaughterSignals
 {
     public string Name => "label";
 
+    public SlaughterMeasurement? Measurement => null;
+
     public float GetSignals(Pawn pawn) => pawn.LabelShort switch { "bad" => -1f, "good" => 1f, _ => 0f };
 }
+
+sealed class MilkableComp : CompHasGatherableBodyResource { }
+
+sealed class ShearableComp : CompHasGatherableBodyResource { }
+
+sealed class ScaleComp : CompHasGatherableBodyResource { }

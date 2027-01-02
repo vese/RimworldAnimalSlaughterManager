@@ -251,4 +251,18 @@
   <ASM.PresetNoSlice>В этом пресете нет списка правил для «{0}».</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Открыть папку пресетов</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Открыть в проводнике папку, в которой лежат пресеты этого окна.</ASM.OpenPresetsFolderTip>
+  <ASM.GroupDragons>Драконы</ASM.GroupDragons>
+  <ASM.GroupInsects>Насекомые</ASM.GroupInsects>
+  <ASM.GroupBirds>Птицы</ASM.GroupBirds>
+  <ASM.GroupGatherable>Собираемые ресурсы</ASM.GroupGatherable>
+  <ASM.GroupTrainable>Обучаемые</ASM.GroupTrainable>
+  <ASM.GroupOther>Прочее</ASM.GroupOther>
+  <ASM.GroupMilk>Молоко</ASM.GroupMilk>
+  <ASM.GroupWool>Шерсть</ASM.GroupWool>
+  <ASM.GroupEggs>Яйца</ASM.GroupEggs>
+  <ASM.GroupOtherResources>Другие ресурсы тела</ASM.GroupOtherResources>
+  <ASM.GroupingModeNone>Без групп</ASM.GroupingModeNone>
+  <ASM.GroupingModeMod>По модам</ASM.GroupingModeMod>
+  <ASM.GroupingModeType>По видам</ASM.GroupingModeType>
+  <ASM.GroupingModeResource>По ресурсам</ASM.GroupingModeResource>
 </LanguageData>

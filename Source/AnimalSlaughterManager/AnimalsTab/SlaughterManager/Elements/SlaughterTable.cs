@@ -7,11 +7,9 @@ using Verse;
 namespace ASM;
 
 /// <summary>The table itself: the configured kinds (present animals first) inside a scroll
-/// view, the header on top and the zebra rows below.</summary>
+/// view, the header on top, optional group separators and the zebra rows below.</summary>
 internal static class SlaughterTable
 {
-    private const float RowGap = 2f;
-
     public static void Draw(Rect outRect, ASM_MapComp comp, Map map, ref Vector2 scroll, ref int paintCol, ref bool paintValue, ref PregnantSlaughterMode paintMode)
     {
         var configs = map?.autoSlaughterManager?.configs;
@@ -22,22 +20,36 @@ internal static class SlaughterTable
         }
 
         var sorted = GetOrderedConfigs(map!, configs);
+        var mode = ASMMod.Settings.slaughterGroupingMode;
+        var groups = SlaughterGroupingHelper.GetGroups(mode, sorted, LoadedModManager.RunningModsListForReading);
 
-        float contentH = SlaughterColumns.HeaderH + RowGap + sorted.Count * (SlaughterColumns.RowH + RowGap);
-        var (view, _) = ScrollViewLayout.GetLayout(outRect, SlaughterColumns.TableWidth, contentH, RowGap);
+        float contentH = SlaughterGroupingHelper.GetContentHeight(mode, sorted.Count, groups.Count);
+        var (view, _) = ScrollViewLayout.GetLayout(outRect, SlaughterColumns.TableWidth, contentH, SlaughterColumns.RowGap);
         Widgets.BeginScrollView(outRect, ref scroll, view);
 
         SlaughterTableHeader.Draw(new Rect(view.x, view.y, SlaughterColumns.TableWidth, SlaughterColumns.HeaderH));
 
-        float cy = view.y + SlaughterColumns.HeaderH + RowGap;
+        float cy = view.y + SlaughterColumns.HeaderH + SlaughterColumns.RowGap;
         int index = 0;
 
-        foreach (var config in sorted)
+        foreach (var group in groups)
         {
-            Rect row = new Rect(view.x, cy, SlaughterColumns.TableWidth, SlaughterColumns.RowH);
-            SlaughterTableRow.Draw(row, config, comp, map!, index, ref paintCol, ref paintValue, ref paintMode);
-            cy += SlaughterColumns.RowH + RowGap;
-            index++;
+            if (mode != SlaughterGroupingMode.None)
+            {
+                GUI.BeginGroup(new Rect(view.x, cy, SlaughterColumns.TableWidth, SlaughterColumns.GroupHeaderH));
+                float sy = 0f;
+                Widgets.ListSeparator(ref sy, SlaughterColumns.TableWidth, SlaughterGroupingHelper.GetGroupLabel(group.Label, group.Rows.Count));
+                GUI.EndGroup();
+                cy += SlaughterColumns.GroupHeaderH + SlaughterColumns.RowGap;
+            }
+
+            foreach (var config in group.Rows)
+            {
+                Rect row = new Rect(view.x, cy, SlaughterColumns.TableWidth, SlaughterColumns.RowH);
+                SlaughterTableRow.Draw(row, config, comp, map!, index, ref paintCol, ref paintValue, ref paintMode);
+                cy += SlaughterColumns.RowH + SlaughterColumns.RowGap;
+                index++;
+            }
         }
 
         Widgets.EndScrollView();

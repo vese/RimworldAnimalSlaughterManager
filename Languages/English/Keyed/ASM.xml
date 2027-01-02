@@ -251,4 +251,18 @@
   <ASM.PresetNoSlice>This preset has no rule list for {0}.</ASM.PresetNoSlice>
   <ASM.OpenPresetsFolder>Open presets folder</ASM.OpenPresetsFolder>
   <ASM.OpenPresetsFolderTip>Open, in the file browser, the folder this window's presets are stored in.</ASM.OpenPresetsFolderTip>
+  <ASM.GroupDragons>Dragons</ASM.GroupDragons>
+  <ASM.GroupInsects>Insects</ASM.GroupInsects>
+  <ASM.GroupBirds>Birds</ASM.GroupBirds>
+  <ASM.GroupGatherable>Gatherable resources</ASM.GroupGatherable>
+  <ASM.GroupTrainable>Trainable</ASM.GroupTrainable>
+  <ASM.GroupOther>Other</ASM.GroupOther>
+  <ASM.GroupMilk>Milk</ASM.GroupMilk>
+  <ASM.GroupWool>Wool</ASM.GroupWool>
+  <ASM.GroupEggs>Eggs</ASM.GroupEggs>
+  <ASM.GroupOtherResources>Other body resources</ASM.GroupOtherResources>
+  <ASM.GroupingModeNone>No groups</ASM.GroupingModeNone>
+  <ASM.GroupingModeMod>By mod</ASM.GroupingModeMod>
+  <ASM.GroupingModeType>By type</ASM.GroupingModeType>
+  <ASM.GroupingModeResource>By resource</ASM.GroupingModeResource>
 </LanguageData>
