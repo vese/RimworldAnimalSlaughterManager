@@ -5,10 +5,10 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The «no condition» entry of the protection list's add-condition menu (the replace menu of a protection rule's row
-/// is the same menu). The entry goes to the protection list alone (IProtectOnlyConditionSource).
+/// The «no condition» entry of the add-condition menu of both special lists, protection and force-cull (the replace
+/// menu of a rule's row of either list is the same menu). The source is registered first, so its entry is the first.
 /// </summary>
-public sealed class UnconditionalConditionOptionsSource : IConditionOptionsSource, IProtectOnlyConditionSource
+public sealed class UnconditionalConditionOptionsSource : IConditionOptionsSource
 {
     public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
     {

@@ -58,11 +58,12 @@ const mutations = {
     // special-conditions-check, «Условие без черты»).
     M26: [conditionClass, ['    public virtual IReadOnlyList<GenderScope> GenderScopes => ConditionConstants.AnyGenderScope;', '    public virtual IReadOnlyList<GenderScope> GenderScopes => [GenderScope.Male, GenderScope.Female];']],
     // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
-    // must agree (condition-scope-check, «menu | a marked source brings conditions», «a source without the mark brings conditions»):
-    // the condition without a trait keeps the flag of the protection list's alone, and the condition of pregnancy, which takes the
+    // must agree (condition-scope-check, «menu | a marked source brings conditions», «menu | a source without the mark brings
+    // conditions»): the condition without a trait carries no flag of its own now that it goes to both lists — M27 gives it the
+    // flag of the protection list's alone while its source stays unmarked — and the condition of pregnancy, which takes the
     // flag false from the base class, must not take it. The same mutation as M27 is M33 of mutate-conditions.js, whose runner
     // asks special-conditions-check alone.
-    M27: [unconditional, ['    public override bool IsProtectOnly => true;', '    public override bool IsProtectOnly => false;']],
+    M27: [unconditional, ['    public override bool Matches(Pawn? pawn) => pawn != null;\n', '    public override bool Matches(Pawn? pawn) => pawn != null;\n    public override bool IsProtectOnly => true;\n']],
     M28: [pregnancy, ['    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n', '    public override bool Matches(Pawn? pawn) => PregnancyAndEggUtility.IsPregnantOrCarryingEgg(pawn) == has;\n    public override bool IsProtectOnly => true;\n']],
     // M29 breaks the order of the sources: the entry of the condition without a trait leaves the first place of the
     // menus, staying in them (condition-scope-check, «menu | the add menu's conditions»).

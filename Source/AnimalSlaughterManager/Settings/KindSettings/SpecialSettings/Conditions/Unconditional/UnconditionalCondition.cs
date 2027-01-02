@@ -4,10 +4,10 @@ using Verse;
 namespace ASM;
 
 /// <summary>
-/// The condition without a trait: met by every animal of the kind. A rule with it holds the first N animals of the age
-/// group and the sex of its row, whatever traits they carry. It has no variant (HasVariant): a click on the label
-/// changes nothing. Its entry goes to the protection list alone (UnconditionalConditionOptionsSource,
-/// IProtectOnlyConditionSource).
+/// The condition without a trait: met by every animal of the kind. A rule with it takes the animals of the age group
+/// and the sex of its row, whatever traits they carry: in the protection list the rule holds the first N of them, in
+/// the force-cull list it puts every unprotected one of them to the slaughter list. It has no variant (HasVariant):
+/// a click on the label changes nothing. Its entry goes to both lists (UnconditionalConditionOptionsSource).
 /// </summary>
 public sealed class UnconditionalCondition : SpecialListCondition
 {
@@ -23,9 +23,6 @@ public sealed class UnconditionalCondition : SpecialListCondition
 
     /// <summary>False: there is no variant, and the label's tip has no line about the click.</summary>
     public override bool HasVariant => false;
-
-    /// <summary>True: a force-cull rule of this condition is left out when a list is read (SpecialRulesSet.RemoveProtectOnlyRules).</summary>
-    public override bool IsProtectOnly => true;
 
     public override bool Matches(Pawn? pawn) => pawn != null;
 

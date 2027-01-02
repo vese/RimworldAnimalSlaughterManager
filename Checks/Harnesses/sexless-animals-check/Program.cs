@@ -427,6 +427,7 @@ Check("no kind: as for a sexed kind", Sexes(new ConditionProtectRule { condition
 Check("a pregnancy rule carries the tip of its own single sex", new ConditionProtectRule { condition = new PregnancyCondition() }.ScopeTip, PregnancyScopeTip);
 Check("the bond has none of its own", bondRule.ScopeTip, null);
 Check("a kind without a sex: a rule of the condition without a trait is offered Any alone", Sexes(new ConditionProtectRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Any");
+Check("a kind without a sex: a force-cull rule of the condition without a trait is offered Any alone", Sexes(new ConditionCullRule { condition = new UnconditionalCondition() }.GenderScopesFor(lumen)), "Any");
 
 Console.WriteLine("the sex column of the special rules is not drawn for a kind without a sex");
 // What a row has at its right end is the source's own: asked of it without drawing anything.
@@ -594,6 +595,26 @@ maleUnconditionalSet.Add([new ConditionProtectRule { condition = new Uncondition
 var maleLogged = Log.Messages.Count;
 maleUnconditionalSet.FitScopes(lumen);
 Check("from a save with «Самцами»: a kind without a sex takes «Любой», with a line in the log", $"{((ConditionSpecialRule)maleUnconditionalSet.rules[0]).genderScope} | {Log.Messages.Count - maleLogged} | {Log.Messages.Skip(maleLogged).Any(message => message.Contains("Male -> Any"))}", "Any | 1 | True");
+
+// The same for a force-cull rule of the condition: the rule of the force-cull list is read like any rule of the list — the
+// condition goes to both lists now — and a kind without a sex gets it with «Любой».
+var unconditionalCullPreset = new SpecialListPreset { List = SpecialListKind.ForceCull, Rules = [new ConditionCullRulePreset { Condition = new UnconditionalConditionPreset(), GenderScope = GenderScope.Male }] };
+var unconditionalCullList = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+var cullLogged = Log.Messages.Count;
+unconditionalCullList.FromPreset(unconditionalCullPreset, lumen);
+Check("force cull, from a list preset: a kind without a sex keeps the rule, with «Любой» — one line in the log, of the sex alone", $"{unconditionalCullList.rules.Count} {((ConditionSpecialRule)unconditionalCullList.rules[0]).genderScope} | {Log.Messages.Count - cullLogged} | {Log.Messages.Skip(cullLogged).Any(message => message.Contains("left out"))}", "1 Any | 1 | False");
+var maleUnconditionalCullSet = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+maleUnconditionalCullSet.Add([new ConditionCullRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male }]);
+var maleCullLogged = Log.Messages.Count;
+maleUnconditionalCullSet.FitScopes(lumen);
+Check("force cull, from a save with «Самцами»: a kind without a sex takes «Любой», with a line in the log", $"{maleUnconditionalCullSet.rules.Count} {((ConditionSpecialRule)maleUnconditionalCullSet.rules[0]).genderScope} | {Log.Messages.Count - maleCullLogged} | {Log.Messages.Skip(maleCullLogged).Any(message => message.Contains("Male -> Any"))}", "1 Any | 1 | True");
+var unconditionalCullSaved = new SpecialRulesSettings();
+unconditionalCullSaved.forceCullRules.Add([(ConditionCullRule)ConditionSpecialRule.For(SpecialListKind.ForceCull, new UnconditionalCondition())]);
+var unconditionalCullLoaded = new SpecialRulesSettings();
+ScribeTree.Load(ScribeTree.Save(unconditionalCullSaved.ExposeData), unconditionalCullLoaded.ExposeData);
+ScribeTree.PostLoadInit(unconditionalCullLoaded.ExposeData);
+var unconditionalCullFromSave = unconditionalCullLoaded.forceCullRules.rules.OfType<ConditionSpecialRule>().Single();
+Check("force cull, from a save: the rule of a kind without a sex stays, without a notice", $"{unconditionalCullFromSave.condition!.GetType().Name} | {unconditionalCullFromSave.WorksForKind(lumen)} | {unconditionalCullFromSave.genderScope}", "UnconditionalCondition | True | Any");
 
 Console.WriteLine("a rule's answer whether it can work for the kind");
 Check("the pregnancy rule: a kind that can get pregnant", new PregnancyPriorityRule { has = false }.WorksForKind(cow), true);

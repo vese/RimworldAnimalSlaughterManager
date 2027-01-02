@@ -192,7 +192,9 @@ Check("menu | the hediff conditions' source (PR #58 and later), where this branc
 // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
 // must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
 // get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
-// list agrees with any mark, so the count is part of the check.
+// list agrees with any mark, so the count is part of the check. No source of the mod is marked now — the condition without a
+// trait goes to both lists — so the marked side is asked of a source of the harness alone (MarkedSource, at the end of the file).
+ServiceRegistry.Add<IConditionOptionsSource>(new MarkedSource());
 foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
 {
     var brought = new List<SpecialListCondition>();
@@ -229,19 +231,9 @@ foreach (var (kindName, sample, sampleText, fileType) in samples)
     Check($"kind {kindName} | the preset model and back is the same condition", Show(sample.ToPreset().ToCondition()), sampleText);
 
     var saved = new SpecialRulesSettings();
-    // A force-cull rule of the condition without a trait is left out when a list is read (SpecialRulesSet.RemoveProtectOnlyRules): that sample's round goes through the protection list.
-    if (sample is UnconditionalCondition)
-    {
-        saved.protectRules.Add([new ConditionProtectRule { condition = sample }]);
-    }
-    else
-    {
-        saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
-    }
+    saved.forceCullRules.Add([new ConditionCullRule { condition = sample }]);
     var xml = ScribeTree.Save(saved.ExposeData).OuterXml;
-    var back = sample is UnconditionalCondition
-        ? ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).protectRules.rules.Single()).condition
-        : ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
+    var back = ((ConditionSpecialRule)Load(xml["<save>".Length..^"</save>".Length]).forceCullRules.rules.Single()).condition;
     Check($"kind {kindName} | the save and back is the same condition, by its own class", $"{Show(back)} | names a priority rule: {xml.Contains("PriorityRule")}", $"{sampleText} | names a priority rule: False");
 
     var converter = new V2ConditionProtectRuleConverter();
@@ -488,6 +480,7 @@ Check("new rule | Pregnant, protection", Rules([ConditionSpecialRule.For(Special
 Check("new rule | Not pregnant, force cull", Rules([ConditionSpecialRule.For(SpecialListKind.ForceCull, notPregnant)], "cull"), "cull Not pregnant Adult/Female");
 Check("new rule | another condition takes the widest there are", Rules([ConditionSpecialRule.For(SpecialListKind.Protect, new BondCondition())], "protect"), "protect bond Both/Any keep=1");
 Check("new rule | the condition without a trait: any age, Any — the first of its sexes", Rules([ConditionSpecialRule.For(SpecialListKind.Protect, new UnconditionalCondition())], "protect"), $"protect {T(ASMKeys.CondGeneralUnconditional)} Both/Any keep=1");
+Check("new rule | the condition without a trait in the force-cull list: the same, without a count", Rules([ConditionSpecialRule.For(SpecialListKind.ForceCull, new UnconditionalCondition())], "cull"), $"cull {T(ASMKeys.CondGeneralUnconditional)} Both/Any");
 var anyUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Any };
 Check("fit scope | the condition without a trait: a rule that came with Any keeps it", $"{anyUnconditional.FitScope()}: {ShowScope(anyUnconditional)}", "False: Both/Any");
 var maleUnconditional = new ConditionProtectRule { condition = new UnconditionalCondition(), genderScope = GenderScope.Male };
@@ -632,5 +625,40 @@ sealed class NoScope : SpecialListCondition
 
     public override void ExposeData()
     {
+    }
+}
+
+// A condition source marked IProtectOnlyConditionSource and its condition, with the flag: the marked side of the contract
+// of the lists (the mark of the source and the flag of its conditions agree). No source of the mod is marked now, so the
+// harness brings its own. Not a part of the mod.
+public sealed class MarkedCondition : SpecialListCondition
+{
+    public override string Label => "Marked";
+
+    public override bool HasVariant => false;
+
+    public override bool IsProtectOnly => true;
+
+    public override bool Matches(Pawn? pawn) => false;
+
+    public override SpecialListCondition Clone() => new MarkedCondition();
+
+    public override SpecialListConditionPreset ToPreset() => new MarkedConditionPreset();
+
+    public override void ExposeData()
+    {
+    }
+}
+
+public sealed class MarkedConditionPreset : SpecialListConditionPreset
+{
+    public override SpecialListCondition ToCondition() => new MarkedCondition();
+}
+
+public sealed class MarkedSource : IConditionOptionsSource, IProtectOnlyConditionSource
+{
+    public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
+    {
+        options.Add(new FloatMenuOption("Marked", () => addCondition(new MarkedCondition())));
     }
 }

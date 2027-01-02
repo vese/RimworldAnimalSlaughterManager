@@ -62,7 +62,7 @@
   <ASM.CondPregnantHas>Беременная</ASM.CondPregnantHas>
   <ASM.CondPregnantMissing>Не беременная</ASM.CondPregnantMissing>
   <ASM.CondPregnantScopeTip>Беременность бывает только у взрослых самок</ASM.CondPregnantScopeTip>
-  <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных, подходящих под пол и возраст строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
+  <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило действует на животных в пределах пола и возраста строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
