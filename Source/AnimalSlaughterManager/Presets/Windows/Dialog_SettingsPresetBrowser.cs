@@ -26,43 +26,35 @@ public class Dialog_SettingsPresetBrowser : Dialog_PresetBrowser
     protected override void Save(string name) => PresetRepository.Save(name, PresetScope.All, comp.settings.ToPreset());
 
     // The question of a Load chooses by checkboxes: every kind of the preset, switched on, with every list of it under
-    // it, switched on (the rule «Выбор источника загрузки»).
+    // it, switched on (the rule «Выбор источника загрузки»). A preset with no kind that names one — a hand-made or
+    // damaged file — gives no choice: there is nothing to show and nothing to load, and the Load reports the no-slice
+    // at once (IsOwnLoad).
     protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) => PresetLoadChoice.ForAll(PresetRepository.ReadAllKindsSettings(entry));
+
+    // Every preset is loaded through the choice of its source (GetLoadChoice); with nothing to show there is nothing
+    // to load, and the Load reports the no-slice at once (AskLoad) — not «Preset loaded» over an empty load.
+    protected override bool IsOwnLoad(PresetEntry entry) => false;
 
     protected override bool Apply(PresetEntry entry) => ApplyFrom(entry, new PresetLoadSource());
 
     protected override bool ApplyFrom(PresetEntry entry, PresetLoadSource source)
     {
-        if (PresetRepository.ReadAllKindsSettings(entry) is not { } dto)
+        if (PresetRepository.ReadAllKindsSettings(entry) is not { } dto || (source.ListsOfKinds ?? PresetLoadChoice.ForAll(dto)?.Source.ListsOfKinds) is not { } lists)
         {
             return false;
         }
 
-        foreach (var slice in TakeChosen(dto, source.ListsOfKinds).Kinds)
-        {
-            // A kind the game does not know is skipped, as the applying of the whole preset skips it.
-            if (GenDefDatabase.GetDef(typeof(ThingDef), slice.AnimalDefName, false) is ThingDef def)
-            {
-                comp.settings.GetKindSettings(def).FromPreset(slice, def);
-            }
-        }
-
-        SettingsChangeTracker.Raise();
+        comp.settings.FromPreset(TakeChosen(dto, lists));
 
         return true;
     }
 
     // The preset as the question chose it: the kinds switched on alone, each with its lists switched on; a list switched
     // off under a kind comes to the settings with the map's own rules of that list in its place, so it stays as it is
-    // while the kind's other lists, preferences and special lists load. The preset as it is where the kinds are not
-    // chosen (null).
-    private AllKindsPreset TakeChosen(AllKindsPreset dto, IReadOnlyDictionary<string, IReadOnlyCollection<RuleBucket>>? listsOfKinds)
+    // while the kind's other lists, preferences and special lists load. The lists are the kind's own set — the two of a
+    // kind without sexes, the four of the others —, as in the window of a kind.
+    private AllKindsPreset TakeChosen(AllKindsPreset dto, IReadOnlyDictionary<string, IReadOnlyCollection<RuleBucket>> listsOfKinds)
     {
-        if (listsOfKinds is null)
-        {
-            return dto;
-        }
-
         var taken = new AllKindsPreset();
 
         foreach (var kd in dto.Kinds)
@@ -83,7 +75,7 @@ public class Dialog_SettingsPresetBrowser : Dialog_PresetBrowser
 
             var own = comp.settings.GetKindSettings(def).prioritySettings;
 
-            foreach (var bucket in KindPrioritySettings.GetBuckets(null))
+            foreach (var bucket in KindPrioritySettings.GetBuckets(def))
             {
                 priorities.SetBucket(bucket, lists.Contains(bucket) ? kd.Priorities.GetBucket(bucket) : own.ToPreset(bucket));
             }

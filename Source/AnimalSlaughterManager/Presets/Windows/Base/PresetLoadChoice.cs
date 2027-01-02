@@ -15,7 +15,12 @@ namespace ASM;
 /// lists by checkboxes, all on at the asking and at every switch of the kind; in the window of all settings the kinds
 /// and their lists are chosen by checkboxes, all on at the asking; in a list's window one bucket of a kind's slice is
 /// chosen by the radio, and a preset of the window's own scope stands as its list's title with the rules under it; in
-/// a special list's window the kind is chosen by the radio with the rules of its list under the name. An empty list is
+/// a special list's window the kind is chosen by the radio with the rules of its list under the name, and a preset of
+/// the window's own scope or of a kind stands as the list's title with the preset's rules under it. In the window of a
+/// kind the rules are muted and the lists titled by the kind of the window — the target —, whatever kind of the preset
+/// is chosen; a chosen kind with another set of lists than the target's (a kind without sexes against one with) has
+/// its lists shown without checkboxes, muted, under a name that says so: the load leaves the target's lists as they
+/// are and takes the slice's preferences and special lists. An empty list is
 /// offered all the same: choosing it and loading clears the target's list. A list switched off is left as it is. A
 /// slice without a kind's name — a hand-made or damaged file — is skipped; a kind the game does not know is shown
 /// under its defName and its slice loads. None — there is no choice (null): nothing to read, or no kind with a name.
@@ -42,7 +47,8 @@ public sealed class PresetLoadChoice
         /// <summary>A special list's window: the kind by the radio, the rules of its list under the name.</summary>
         SpecialList,
 
-        /// <summary>A list's window and a preset of its own scope: the list's title with the preset's rules under it.</summary>
+        /// <summary>A list's window or a special list's window and a preset of its own scope (or of a kind, in a special
+        /// list's window): the list's title with the preset's rules under it.</summary>
         OwnList,
     }
 
@@ -58,6 +64,10 @@ public sealed class PresetLoadChoice
 
     // What each row with a button adds up to.
     private readonly Dictionary<PresetLoadRow, PresetLoadSource> sources = [];
+
+    // In the window of a kind, per kind of the list: whether its lists are the target's own set and so are taken by
+    // their checkboxes (true) or another set, shown without checkboxes and left alone by the load (false).
+    private readonly List<bool> listsTaken = [];
 
     /// <summary>The kind rows in the order of the list; each holds the list rows under it — a list its rules; in a
     /// special list's window the rules of the kind's list stand under its name.</summary>
@@ -102,6 +112,47 @@ public sealed class PresetLoadChoice
         }
     }
 
+    /// <summary>The rules of a special list preset — of the window's own scope, or of a kind in a special list's
+    /// window — under the list's title: what the preset holds, for the player to see before the load, muted where a rule
+    /// would not load for the kind of the window. Nothing is chosen here — «Load» takes the preset whole, an empty list
+    /// clearing the target's. Null: nothing to read.</summary>
+    public static PresetLoadChoice? ForOwnSpecialList(SpecialListPreset? preset, ThingDef target) // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
+    {
+        if (preset is null)
+        {
+            return null;
+        }
+
+        return ForOwnList(GetListTitle(preset.List), GetSpecialRuleRows(preset.Rules, target));
+    }
+
+    // The list's own name as the title of its preset in a question: «Protect from slaughter» or «Force slaughter».
+    private static TaggedString GetListTitle(SpecialListKind list) =>
+        (list == SpecialListKind.Protect ? ASMKeys.KeepTraits : ASMKeys.ForceCullTraits).Translate();
+
+    // A preset shown as the title of its list with its rules under them, one step in — there is no list's row between.
+    private static PresetLoadChoice ForOwnList(TaggedString title, List<PresetLoadRow> rules) // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
+    {
+        var choice = new PresetLoadChoice(Mode.OwnList);
+
+        foreach (var rule in rules)
+        {
+            rule.Depth = 1;
+        }
+
+        var header = new PresetLoadRow(title, rules) { IsFoldable = true, IsExpanded = true };
+
+        choice.kinds.Add(header);
+        choice.kindNames.Add(string.Empty);
+        choice.bucketsOf.Add([]);
+        choice.listsTaken.Add(true);
+        choice.sources[header] = new PresetLoadSource();
+        choice.Chosen = header;
+        choice.RefreshRows();
+
+        return choice;
+    }
+
     /// <summary>The kind whose settings a kind's window loads from a Kind preset: the preset's kind by name with every
     /// list of its own set under it, all on. Null: nothing to read, or the kind has no name.</summary>
     public static PresetLoadChoice? ForKind(KindPreset? preset, ThingDef target) => // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
@@ -119,12 +170,13 @@ public sealed class PresetLoadChoice
     public static PresetLoadChoice? ForAll(AllKindsPreset? preset) => // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
         preset is null ? null : ForKinds(preset.Kinds, null, Mode.AllChecks);
 
-    /// <summary>The kind whose list of the window's type a special list's window loads from an All-scope preset: when
-    /// at least one kind of the preset has rules in the list of this type, every kind of the preset by name — the
-    /// rules of its list under the name, an empty list by its mark. Null: nothing to read, or no list of this type
-    /// with rules — the question about such a preset is not asked at all.</summary>
+    /// <summary>The kind whose list of the window's type a special list's window loads from an All-scope preset: every kind
+    /// of the preset by name — the rules of its list under the name, an empty list by its mark; a preset without a single
+    /// non-empty list of this type is asked all the same — its empty lists are offered, and the load of one clears the
+    /// target's list. Null: nothing to read, or no kind with a name — the question about such a preset is not asked at
+    /// all.</summary>
     public static PresetLoadChoice? ForSpecialList(AllKindsPreset? preset, ThingDef target, SpecialListKind list) => // naming-check: ok фабрика выбора по образцу ConditionSpecialRule.For: имя говорит, для чего выбор, а не что он читает
-        preset is null || !preset.Kinds.Any(slice => GetList(slice, list) is { Count: > 0 }) ? null : ForKinds(preset.Kinds, target, Mode.SpecialList, list: list);
+        preset is null ? null : ForKinds(preset.Kinds, target, Mode.SpecialList, list: list);
 
     /// <summary>The kind and the bucket of its slice a list window loads from an All-scope preset: every kind of the
     /// preset by name with the count of its non-empty lists, every list of its own set under its name — an empty list
@@ -151,26 +203,7 @@ public sealed class PresetLoadChoice
             return null;
         }
 
-        var choice = new PresetLoadChoice(Mode.OwnList);
-        var title = KindPrioritySettings.GetTitle(ofKind, savedAs ?? bucket);
-        var rules = GetPriorityRuleRows(preset.Rules, target, bucket, bucket);
-
-        // The rules stand one step in under the title — there is no list's row between them.
-        foreach (var rule in rules)
-        {
-            rule.Depth = 1;
-        }
-
-        var header = new PresetLoadRow(title, rules) { IsFoldable = true, IsExpanded = true };
-
-        choice.kinds.Add(header);
-        choice.kindNames.Add(string.Empty);
-        choice.bucketsOf.Add([]);
-        choice.sources[header] = new PresetLoadSource();
-        choice.Chosen = header;
-        choice.RefreshRows();
-
-        return choice;
+        return ForOwnList(KindPrioritySettings.GetTitle(ofKind, savedAs ?? bucket), GetPriorityRuleRows(preset.Rules, target, bucket, bucket));
     }
 
     // The choice over the kinds that name a kind, by name: the list of their rows; null when there is none. A slice
@@ -211,25 +244,41 @@ public sealed class PresetLoadChoice
                 kindRow.IsChoosable = true;
                 kindRow.IsFoldable = rules.Count > 0;
                 bucketsOf.Add([]);
+                listsTaken.Add(true);
                 continue;
             }
 
             // The kind's own lists, in the order of the list: the four of a kind with sexes, the two of a kind without.
             List<RuleBucket> buckets = [.. KindPrioritySettings.GetBuckets(def)];
 
+            // In the window of a kind a chosen kind with another set of lists than the target's (a kind without sexes
+            // against one with, or the other way) has nothing to take by checkbox: its lists are shown as they are —
+            // under a name that says they stay as they are —, without checkboxes and muted, and the load leaves the
+            // target's lists alone. The other kinds' lists are the target's own set, titled and muted by the target.
+            var taken = mode != Mode.KindChecks || KindSexHelper.IsSexless(def) == KindSexHelper.IsSexless(target);
+            var listsTarget = mode == Mode.AllChecks ? def : taken ? target : def;
+
             // In a list's window and in the window of all settings the kind's name carries the count of its non-empty
             // lists: the row folds, and the count tells what it holds while folded. A rule loads into the window's bucket
             // in a list's window and is muted where it would not load there; in the other windows it loads into its own
-            // bucket of its own kind and is muted where it would not load there.
-            var kindRow2 = new PresetLoadRow(mode is Mode.Bucket or Mode.AllChecks ? ASMKeys.LoadSourceKindBuckets.Translate(GetKindLabel(name), buckets.Count(option => kinds[i].Priorities.GetBucket(option).Count > 0)) : GetKindLabel(name),
-                [.. buckets.Select(option => GetBucketRow(kinds[i], option, mode == Mode.Bucket ? target! : def, mode == Mode.Bucket ? bucket : option))]);
+            // bucket of its own kind and is muted where it would not load there — for the target's animals in the window
+            // of a kind, whoever the preset's kind is.
+            var kindRow2 = new PresetLoadRow(mode is Mode.Bucket or Mode.AllChecks ? ASMKeys.LoadSourceKindBuckets.Translate(GetKindLabel(name), buckets.Count(option => kinds[i].Priorities.GetBucket(option).Count > 0))
+                    : taken ? GetKindLabel(name) : ASMKeys.LoadSourceListsKept.Translate(GetKindLabel(name)),
+                [.. buckets.Select(option => GetBucketRow(kinds[i], option, listsTarget, taken ? (mode == Mode.Bucket ? bucket : option) : null))]);
             this.kinds.Add(kindRow2);
             kindNames.Add(name);
             bucketsOf.Add(buckets);
+            this.listsTaken.Add(taken);
 
             foreach (var listRow in kindRow2.Rows)
             {
                 listRow.Depth = 1;
+
+                if (!taken)
+                {
+                    listRow.IsMuted = true;
+                }
             }
 
             switch (mode)
@@ -248,7 +297,12 @@ public sealed class PresetLoadChoice
                 case Mode.KindChecks:
                     kindRow2.IsChoosable = true;
                     sources[kindRow2] = new PresetLoadSource { KindDefName = name };
-                    SetListsOn(kindRow2);
+
+                    if (taken)
+                    {
+                        SetListsOn(kindRow2);
+                    }
+
                     break;
 
                 case Mode.AllChecks:
@@ -265,8 +319,9 @@ public sealed class PresetLoadChoice
         // otherwise, and the first row with rules of the whole list where the kind's lists are empty — the load of an empty
         // row would clear the target's list, so an empty row stands on only when nothing in the preset has rules. In a
         // special list's window the current kind's list of this type is empty — the first kind with rules in the list
-        // stands on; an empty row stands on only where nothing in the preset has rules, and then the question is not
-        // asked at all (ForSpecialList).
+        // stands on while there is one; where nothing in the preset has rules, the current kind stands on all the same —
+        // its empty list is offered, and the load of it clears the target's list — a preset without a single
+        // non-empty list of this type is asked here as in a list's window.
         var chosenKindIndex = GetDefaultKindIndex(kindNames, target);
         var chosenKind = this.kinds[chosenKindIndex];
         var chosenRow = chosenKind;
@@ -352,7 +407,12 @@ public sealed class PresetLoadChoice
             foreach (var kind in kinds)
             {
                 kind.IsExpanded = kind == row;
-                SetListsOn(kind);
+
+                // The lists of a kind with another set than the target's have no checkboxes to switch on.
+                if (listsTaken[kinds.IndexOf(kind)])
+                {
+                    SetListsOn(kind);
+                }
             }
 
             RefreshRows();
@@ -389,10 +449,15 @@ public sealed class PresetLoadChoice
         }
     }
 
-    // The lists of the kind switched on, in the order of the list.
+    // The lists of the kind switched on, in the order of the list; none where the kind's lists are not the target's set.
     private IReadOnlyCollection<RuleBucket> GetCheckedLists(int kindIndex)
     {
         List<RuleBucket> on = [];
+
+        if (!listsTaken[kindIndex])
+        {
+            return on;
+        }
 
         for (var j = 0; j < kinds[kindIndex].Rows.Count; j++)
         {
@@ -461,7 +526,8 @@ public sealed class PresetLoadChoice
 
     // The rows of a list's rules: every rule of the preset's list by its own name — muted where the rule would not load
     // where the row's list loads: its def does not resolve, it does not fit that bucket, it cannot work for the kind's
-    // animals — the same filters leave it out of the list on the load (KindPrioritySettings.FromPreset).
+    // animals — the same filters leave it out of the list on the load (KindPrioritySettings.FromPreset); muted all the
+    // same where the row's list is not loaded at all (no window bucket: the lists of a kind with another set).
     private static List<PresetLoadRow> GetPriorityRuleRows(List<BasePriorityRulePreset> rules, ThingDef? target, RuleBucket option, RuleBucket? windowBucket) =>
         [.. rules.Select(preset => preset.ToSetting()).Select(rule => new PresetLoadRow(rule.Label)
         {

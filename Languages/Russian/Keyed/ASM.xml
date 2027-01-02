@@ -246,4 +246,5 @@
   <ASM.LoadSourceEmptyList>{0} (пусто)</ASM.LoadSourceEmptyList>
   <ASM.TipKindToPriorities>Пресет вида. Загружается одна корзина вида из пресета — по умолчанию «{0}»; корзина выбирается в окне подтверждения.</ASM.TipKindToPriorities>
   <ASM.TipAllToPriorities>Пресет всех видов. Загружается одна корзина одного вида из пресета — по умолчанию «{0}» вида {1}; вид и корзина выбираются в окне подтверждения.</ASM.TipAllToPriorities>
+  <ASM.LoadSourceListsKept>{0} — списки остаются прежними: у вида другой набор списков</ASM.LoadSourceListsKept>
 </LanguageData>

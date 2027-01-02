@@ -246,4 +246,5 @@
   <ASM.LoadSourceEmptyList>{0} (empty)</ASM.LoadSourceEmptyList>
   <ASM.TipKindToPriorities>Kind preset. One bucket of the kind's settings is loaded — '{0}' by default; the bucket is chosen in the confirmation.</ASM.TipKindToPriorities>
   <ASM.TipAllToPriorities>All-animals preset. One bucket of one kind of the preset is loaded — '{0}' of {1} by default; the kind and the bucket are chosen in the confirmation.</ASM.TipAllToPriorities>
+  <ASM.LoadSourceListsKept>{0} — the lists stay as they are: the kind has another set of lists</ASM.LoadSourceListsKept>
 </LanguageData>

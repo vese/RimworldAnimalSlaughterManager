@@ -36,7 +36,7 @@ namespace Verse
         /// its rect and whether it was ticked at that moment. A check of the harness that needs a press on it turns the
         /// flag before the call.
         /// </summary>
-        public static void Checkbox(float x, float y, ref bool checkOn, float size = 24f, bool disabled = false, Texture2D? texChecked = null, Texture2D? texUnchecked = null, bool paintable = false)
+        public static void Checkbox(float x, float y, ref bool checkOn, float size = 24f, bool disabled = false, bool paintable = false, Texture2D? texChecked = null, Texture2D? texUnchecked = null)
         {
             Checks.Add((new Rect(x, y, size, size), checkOn));
         }
