@@ -124,16 +124,16 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
     }
 
     // A row with rows under it: a click on its name folds or unfolds what stands under it — the mark before the name
-    // says which way —; where the row has a button of its own, the name alone folds (the button is the game's radio at
-    // the row's right edge, as in the labeled one, and the press on it chooses the row). A row without rows under it:
-    // the game's radio button with the row's text — a press chooses it. A rule's row is a plain label, in grey where
-    // the rule does not fit the window's target.
+    // says which way —; where the row has a button of its own, the name alone folds (the button is the game's radio or
+    // checkbox at the row's right edge, and the press on it chooses or switches the row). A row without rows under it:
+    // the game's radio button with the row's text — a press chooses it —, or the game's labeled checkbox — a press
+    // switches it. A rule's row is a plain label, in grey where the rule does not fit the window's target.
     private void DrawRow(Rect rect, PresetLoadRow row)
     {
         if (row.IsFoldable)
         {
             Widgets.DrawHighlightIfMouseover(rect);
-            var name = row.IsChoosable ? new Rect(rect.x, rect.y, rect.width - 24f, rect.height) : rect;
+            var name = row.IsChoosable || row.IsCheckable ? new Rect(rect.x, rect.y, rect.width - 24f, rect.height) : rect;
 
             if (Widgets.ButtonInvisible(name))
             {
@@ -147,6 +147,18 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
                 choice.Select(row);
             }
 
+            if (row.IsCheckable)
+            {
+                var on = row.IsChecked;
+
+                Widgets.Checkbox(rect.x + rect.width - 24f, rect.y + rect.height / 2f - 12f, ref on);
+
+                if (on != row.IsChecked)
+                {
+                    choice.ToggleCheck(row);
+                }
+            }
+
             return;
         }
 
@@ -155,6 +167,20 @@ public sealed class Dialog_ConfirmPresetLoad : Dialog_MessageBox
             if (Widgets.RadioButtonLabeled(rect, row.Label.ToString(), row.IsChosen))
             {
                 choice.Select(row);
+            }
+
+            return;
+        }
+
+        if (row.IsCheckable)
+        {
+            var on = row.IsChecked;
+
+            Widgets.CheckboxLabeled(rect, row.Label.ToString(), ref on);
+
+            if (on != row.IsChecked)
+            {
+                choice.ToggleCheck(row);
             }
 
             return;
