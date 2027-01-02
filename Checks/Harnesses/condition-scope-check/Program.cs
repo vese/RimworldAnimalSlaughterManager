@@ -56,6 +56,7 @@ string Show(SpecialListCondition? condition) => condition switch
     DiseaseAnyCondition any => $"anyDisease:{(any.has ? "has" : "no")}",
     TrainingCondition training => $"training:{(training.has ? "has" : "no")}:{training.trainable?.defName}",
     TrainingGeneralCondition level => $"trainingLevel:{level.type}",
+    LifeStageCondition lifeStage => $"lifeStage:{(lifeStage.has ? "has" : "no")}:{lifeStage.stage?.defName}",
     UnconditionalCondition => "unconditional",
     TraitCondition trait => $"trait:{(trait.has ? "has" : "no")}:{trait.trait?.defName}",
     TraitGeneralCondition set => $"traitSet:{(set.has ? "has" : "no")}:{set.type}/{set.inheritability}",
@@ -104,6 +105,23 @@ var sexlessKind = GenDefDatabase.Register(new ThingDef { defName = "Lumen", labe
 // stage, as the kind special-conditions-check gets its pregnancy entry for. The two stand kinds have no life stages, so the
 // pregnancy source brings them nothing — a source is asked for this kind.
 var reproductiveKind = GenDefDatabase.Register(new ThingDef { defName = "Heifer", label = "heifer", race = new RaceProperties { hasGenders = true, lifeStageAges = [new LifeStageAge { def = new RimWorld.LifeStageDef { reproductive = true } }] } });
+// A kind with selectable stages — the life-stage condition's source is asked for it: two reproductive stages past
+// the game's own three, as a dragon's kind has.
+var stageKind = GenDefDatabase.Register(new ThingDef
+{
+    defName = "Wyrmling",
+    label = "wyrmling",
+    race = new RaceProperties
+    {
+        hasGenders = true,
+        lifeStageAges =
+        [
+            new LifeStageAge { def = new RimWorld.LifeStageDef { defName = "WyrmlingAdult", label = "adult", reproductive = true } },
+            new LifeStageAge { def = new RimWorld.LifeStageDef { defName = "WyrmlingElder", label = "elder", reproductive = true } },
+        ]
+    }
+});
+var ancientStage = GenDefDatabase.Register(new RimWorld.LifeStageDef { defName = "AnimalAncient", label = "ancient", reproductive = true });
 
 var pregnancy = new PregnancyCondition();
 var notPregnant = new PregnancyCondition { has = false };
@@ -187,8 +205,8 @@ Check("classes | no type of the priority rules names a type of the special lists
 
 var conditionSources = ServiceRegistry.GetServices<IConditionOptionsSource>().Select(source => source.GetType().Name).ToArray();
 var withoutHediffs = conditionSources.Where(name => name != "HediffConditionOptionsSource").ToArray();
-Check("menu | the add menu's conditions: the condition without a trait first, then as the priority lists' rules do — pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource");
-Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource", true);
+Check("menu | the add menu's conditions: the condition without a trait first, then as the priority lists' rules do — pregnancy, bond, disease, training", string.Join(", ", withoutHediffs), "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, TrainingConditionOptionsSource, LifeStageConditionOptionsSource");
+Check("menu | the hediff conditions' source (PR #58 and later), where this branch has it, stands right after the diseases", conditionSources.SequenceEqual(withoutHediffs) || string.Join(", ", conditionSources) == "UnconditionalConditionOptionsSource, PregnancyConditionOptionsSource, BondConditionOptionsSource, DiseaseConditionOptionsSource, HediffConditionOptionsSource, TrainingConditionOptionsSource, LifeStageConditionOptionsSource", true);
 // The mark of a source (IProtectOnlyConditionSource) and the flag of the conditions it brings (SpecialListCondition.IsProtectOnly)
 // must agree: the add menus filter by the mark, a list that is read — by the flag. Every source is asked for the kind that can
 // get pregnant, and every entry's action is run, as the menu runs it. A source that brought nothing fails as well: an empty
@@ -197,10 +215,27 @@ foreach (var source in ServiceRegistry.GetServices<IConditionOptionsSource>())
 {
     var brought = new List<SpecialListCondition>();
     var options = new List<FloatMenuOption>();
-    source.AddConditionOptions(options, reproductiveKind, brought.Add);
+    // The life-stage source asks for a kind with selectable stages: the kinds above have none, and what it
+    // brings for one is life-stage-check's own question.
+    var menuKind = source is LifeStageConditionOptionsSource ? stageKind : reproductiveKind;
+    source.AddConditionOptions(options, menuKind, brought.Add);
     foreach (var option in options)
     {
         option.action?.Invoke();
+    }
+
+    if (source is LifeStageConditionOptionsSource)
+    {
+        // Its only entry opens the submenu: run the submenu's options as the menu would.
+        foreach (var window in Find.WindowStack.Windows.OfType<FloatMenu>().ToList())
+        {
+            foreach (var submenuOption in window.Options)
+            {
+                submenuOption.action?.Invoke();
+            }
+        }
+
+        Find.WindowStack.Windows.Clear();
     }
     var marked = source is IProtectOnlyConditionSource;
     var off = brought.Count(condition => condition.IsProtectOnly != marked);
@@ -219,6 +254,7 @@ var samples = new (string Kind, SpecialListCondition Condition, string Text, str
     ("unconditional", new UnconditionalCondition(), "unconditional", "UnconditionalCondition"),
     ("trait", new TraitCondition { trait = nuzzle }, "trait:has:Nuzzle", "TraitCondition"),
     ("trait set", new TraitGeneralCondition { has = false, type = TraitType.Negative, inheritability = TraitInheritability.Inheritable }, "traitSet:no:Negative/Inheritable", "TraitGeneralCondition"),
+    ("life stage", new LifeStageCondition { stage = ancientStage }, "lifeStage:has:AnimalAncient", "LifeStageCondition"),
 };
 
 Check("classes | every condition kind is a class of the special lists", samples.All(sample => sample.Condition.GetType().BaseType == typeof(SpecialListCondition)), true);
@@ -436,7 +472,7 @@ Check("rule label color | the trait's own color, the one the trait table names t
 Check("rule label color | the same in «missing»", $"{ShowColor(new TraitPriorityRule { trait = known[0], has = false }.LabelColor)} {ShowColor(new TraitPriorityRule { trait = known[1], has = false }.LabelColor)}", "0.7,1,0.7,1 1,0.7,0.7,1");
 Check("rule label color | a trait whose def did not load is white", ShowColor(new TraitPriorityRule().LabelColor), "1,1,1,1");
 Check("rule label color | the general trait rule is white of every variant", string.Join(" ", generalVariants.Select(rule => ShowColor(rule.LabelColor))), string.Join(" ", Enumerable.Repeat("1,1,1,1", generalVariants.Count)));
-Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "10 kinds: TraitPriorityRule");
+Check("rule label color | every rule kind of both assemblies is asked, and the trait rule alone is not white", $"{ruleKinds.Count} kinds: {string.Join(", ", ruleKinds.Where(rule => ShowColor(rule.LabelColor) != "1,1,1,1").Select(rule => rule.GetType().Name))}", "11 kinds: TraitPriorityRule");
 Check("rule label color | the color is the priority lists' own property: the base rule declares it, the trait rule alone overrides it, and no rule is a condition", $"{DeclaredBy(typeof(BasePriorityRule))} {DeclaredBy(typeof(TraitPriorityRule))} {DeclaredBy(typeof(TraitGeneralPriorityRule))} {DeclaredBy(typeof(BondPriorityRule))} {typeof(SpecialListCondition).IsAssignableFrom(typeof(BasePriorityRule))} {typeof(BasePriorityRule).IsAssignableFrom(typeof(SpecialListCondition))}", "BasePriorityRule TraitPriorityRule BasePriorityRule BasePriorityRule False False");
 
 // The rule is its condition narrowed to an age group and a sex. Of the animals 0 and 3 are adult males, 1 and 2 adult
