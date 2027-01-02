@@ -1616,6 +1616,137 @@ hediffDefOf.GetField("ToxicBuildup")!.SetValue(null, null);
 Find.WindowStack.Windows.Clear();
 ASMMod.Settings = null;
 
+// The mod's way of a disease — Vanilla Genetics Expanded (ASM-0162): the age component the mod's static constructors
+// add to the comps of the races of its hybrids, paragons and failed hybrids, and the four diseases it applies to a
+// pawn of such a kind after years of life, asking nothing of the kind's immunity to infections; the mod's three other
+// hediffs with the mark of a sick thought — no way of the mod to them. «Спека 2b: подменю болезней» of
+// Specs/impossible-items.md, «Строка правила — болезнь, которой у вида не бывает» and «Подменю болезней» of
+// Specs/kind-settings.md, «Условие — болезнь, которой у вида не бывает» and «Подменю болезней особых списков» of
+// Specs/special-rules.md.
+var muscleNecrosis = Def("GR_MuscleNecrosis", "muscle necrosis", sick: true);
+var animalTuberculosis = Def("GR_AnimalTuberculosis", "animal tuberculosis", sick: true);
+var animalAbasia = Def("GR_AnimalAbasia", "animal abasia", sick: true);
+var sargSyndrome = Def("GR_SargSyndrome", "sarg syndrome", sick: true);
+var modToxicDamage = Def("GR_ToxicDamage", "toxic damage", sick: true);
+var modHairballDamage = Def("GR_HairballDamage", "hairball damage", sick: true);
+var modKamikaze = Def("GR_Kamikaze", "kamikaze", sick: true);
+var modDiseases = new[] { muscleNecrosis, animalTuberculosis, animalAbasia, sargSyndrome };
+var modDefs = new[] { muscleNecrosis, animalTuberculosis, animalAbasia, sargSyndrome, modToxicDamage, modHairballDamage, modKamikaze };
+// The menu keeps its list of defs until the first of them is gone from the database: an emptied database drops it, the
+// next ask of either menu builds it anew — with the mod's defs among the former ones.
+ListDefs();
+Sequence(DiseaseRulesSubmenu(rockKind));
+Sequence(DiseaseConditionsSubmenu(rockKind));
+ListDefs([.. diseasesBefore, .. modDefs]);
+
+// The kinds: the race of a hybrid carries the mod's component among its comps — the full name of the class compared
+// as a string, the mod's assembly is not referenced (the stand-in's double of the class stands for it); an immune
+// hybrid — the component and the game's mark of immunity to infections; a plain animal; a fleshless hybrid — the mod
+// gives its mechanical ones no age component; a kind with a component of another class.
+var hybridKind = Kind("Hybrid", Part(leg));
+hybridKind.race.Animal = true;
+hybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+var immuneHybridKind = Kind("ImmuneHybrid", Part(leg));
+immuneHybridKind.race.Animal = true;
+immuneHybridKind.race.isImmuneToInfections = true;
+immuneHybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
+var plainKind = Kind("Plain", Part(leg));
+plainKind.race.Animal = true;
+var mechHybridKind = Kind("MechHybrid", Part(leg));
+mechHybridKind.race.IsFlesh = false;
+var otherCompKind = Kind("OtherComp", Part(leg));
+otherCompKind.comps.Add(new CompProperties { compClass = typeof(IncidentWorker_DiseaseAnimal) });
+DefDatabase<ThingDef>.AllDefsListForReading.AddRange([hybridKind, immuneHybridKind, plainKind, mechHybridKind, otherCompKind]);
+
+Check("the mod's way — the four diseases of the age component are applicable to the hybrid kind, each refused with no reason named; none of them to the plain animal, the fleshless hybrid, the humanlike kind, the def without a race", YesNo(
+    Applies(muscleNecrosis, hybridKind), Applies(animalTuberculosis, hybridKind), Applies(animalAbasia, hybridKind), Applies(sargSyndrome, hybridKind),
+    Report(muscleNecrosis, hybridKind).Accepted, Report(muscleNecrosis, hybridKind).Reason is null or "",
+    !Applies(muscleNecrosis, plainKind), !Applies(animalTuberculosis, plainKind), !Applies(animalAbasia, plainKind), !Applies(sargSyndrome, plainKind),
+    !Applies(muscleNecrosis, mechHybridKind), !Applies(animalTuberculosis, mechHybridKind), !Applies(animalAbasia, mechHybridKind), !Applies(sargSyndrome, mechHybridKind),
+    !Applies(muscleNecrosis, humanKind), !Applies(animalTuberculosis, humanKind), !Applies(animalAbasia, humanKind), !Applies(sargSyndrome, humanKind),
+    !Applies(muscleNecrosis, rockKind), !Applies(animalTuberculosis, rockKind), !Applies(animalAbasia, rockKind), !Applies(sargSyndrome, rockKind)),
+    "True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True");
+Check("the rules' submenu for the hybrid kind: the mod's four first, white, the rest gray below — by label", Sequence(DiseaseRulesSubmenu(hybridKind)),
+    "Animal abasia Animal tuberculosis Muscle necrosis Sarg syndrome (Cat flu) (Giver plague) (Hairball damage) (Human flu) (Infection) (Kamikaze) (Leg flu) (Rot) (Toxic buildup) (Toxic damage)");
+Check("the conditions' submenu reads the same", Sequence(DiseaseConditionsSubmenu(hybridKind)),
+    "Animal abasia Animal tuberculosis Muscle necrosis Sarg syndrome (Cat flu) (Giver plague) (Hairball damage) (Human flu) (Infection) (Kamikaze) (Leg flu) (Rot) (Toxic buildup) (Toxic damage)");
+string ModNotice(ThingDef kind, HediffDef disease)
+{
+    var rules = DiseaseRulesSubmenu(kind);
+    var conditions = DiseaseConditionsSubmenu(kind);
+    var i = rules.Item2.IndexOf(disease);
+    var j = conditions.Item2.IndexOf(disease);
+    return $"{(rules.Item1[i] is GrayFloatMenuOption ? "gray" : "white")}/{(rules.Item3[i](kind) is null ? "-" : "!")}/{(conditions.Item1[j] is GrayFloatMenuOption ? "gray" : "white")}/{(conditions.Item3[j](kind) is null ? "-" : "!")}";
+}
+Check("in the submenus the four are white, without a notice, at the hybrid kind; gray, with the notice of the disease at the rule and the condition alike, at the plain kind", YesNo(
+    ModNotice(hybridKind, muscleNecrosis) == "white/-/white/-", ModNotice(hybridKind, animalTuberculosis) == "white/-/white/-", ModNotice(hybridKind, animalAbasia) == "white/-/white/-", ModNotice(hybridKind, sargSyndrome) == "white/-/white/-",
+    ModNotice(plainKind, muscleNecrosis) == "gray/!/gray/!", ModNotice(plainKind, animalTuberculosis) == "gray/!/gray/!", ModNotice(plainKind, animalAbasia) == "gray/!/gray/!", ModNotice(plainKind, sargSyndrome) == "gray/!/gray/!"), "True/True/True/True/True/True/True/True");
+Check("the old form of a rule and a condition by one of the four — the form a save of the earlier versions keeps: no notice where the mod's way is open, the notice of the disease where it is not, «has» and «has not» alike", YesNo(
+    new HediffPriorityRule { hediff = muscleNecrosis }.GetKindWarning(hybridKind) is null, new HediffPriorityRule { hediff = animalTuberculosis }.GetKindWarning(hybridKind) is null, new HediffPriorityRule { hediff = animalAbasia }.GetKindWarning(hybridKind) is null, new HediffPriorityRule { hediff = sargSyndrome }.GetKindWarning(hybridKind) is null,
+    new HediffCondition { hediff = muscleNecrosis }.GetKindWarning(hybridKind) is null, new HediffCondition { hediff = animalTuberculosis }.GetKindWarning(hybridKind) is null, new HediffCondition { hediff = animalAbasia }.GetKindWarning(hybridKind) is null, new HediffCondition { hediff = sargSyndrome }.GetKindWarning(hybridKind) is null,
+    new HediffPriorityRule { hediff = muscleNecrosis }.GetKindWarning(plainKind) == diseaseTip, new HediffPriorityRule { hediff = animalTuberculosis }.GetKindWarning(plainKind) == diseaseTip, new HediffPriorityRule { hediff = animalAbasia }.GetKindWarning(plainKind) == diseaseTip, new HediffPriorityRule { hediff = sargSyndrome }.GetKindWarning(plainKind) == diseaseTip,
+    new HediffCondition { hediff = muscleNecrosis }.GetKindWarning(plainKind) == diseaseTip, new HediffCondition { hediff = animalTuberculosis }.GetKindWarning(plainKind) == diseaseTip, new HediffCondition { hediff = animalAbasia }.GetKindWarning(plainKind) == diseaseTip, new HediffCondition { hediff = sargSyndrome }.GetKindWarning(plainKind) == diseaseTip,
+    new HediffPriorityRule { has = false, hediff = muscleNecrosis }.GetKindWarning(plainKind) == diseaseTip, new HediffPriorityRule { has = false, hediff = sargSyndrome }.GetKindWarning(plainKind) == diseaseTip), "True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True/True");
+Check("the component and the game's mark of immunity to infections together: the four stay white, without a notice — the mod's way asks nothing of the immunity", YesNo(
+    ModNotice(immuneHybridKind, muscleNecrosis) == "white/-/white/-", ModNotice(immuneHybridKind, animalTuberculosis) == "white/-/white/-", ModNotice(immuneHybridKind, animalAbasia) == "white/-/white/-", ModNotice(immuneHybridKind, sargSyndrome) == "white/-/white/-"), "True/True/True/True");
+Check("the mod's three other hediffs with the mark of a sick thought — no way of the mod to them: gray at the hybrid kind and at the plain kind alike", YesNo(
+    !Applies(modToxicDamage, hybridKind), !Applies(modHairballDamage, hybridKind), !Applies(modKamikaze, hybridKind),
+    !Applies(modToxicDamage, plainKind), !Applies(modHairballDamage, plainKind), !Applies(modKamikaze, plainKind)), "True/True/True/True/True/True");
+Check("a kind with a component of another class: the four gray, with the notice — the mod is known by its class's name, not by a component at all", YesNo(
+    ModNotice(otherCompKind, muscleNecrosis) == "gray/!/gray/!", ModNotice(otherCompKind, animalTuberculosis) == "gray/!/gray/!", ModNotice(otherCompKind, animalAbasia) == "gray/!/gray/!", ModNotice(otherCompKind, sargSyndrome) == "gray/!/gray/!"), "True/True/True/True");
+var allGray = "(Animal abasia) (Animal tuberculosis) (Cat flu) (Giver plague) (Hairball damage) (Human flu) (Infection) (Kamikaze) (Leg flu) (Muscle necrosis) (Rot) (Sarg syndrome) (Toxic buildup) (Toxic damage)";
+Check("a kind without the mod's component — plain, humanlike, fleshless: all gray in both submenus, by label", YesNo(
+    Sequence(DiseaseRulesSubmenu(plainKind)) == allGray, Sequence(DiseaseConditionsSubmenu(plainKind)) == allGray,
+    Sequence(DiseaseRulesSubmenu(humanKind)) == allGray, Sequence(DiseaseConditionsSubmenu(humanKind)) == allGray,
+    Sequence(DiseaseRulesSubmenu(mechHybridKind)) == allGray, Sequence(DiseaseConditionsSubmenu(mechHybridKind)) == allGray), "True/True/True/True/True/True");
+if (showImpossibleItemsField is not null)
+{
+    var modSettings = ASMMod.Settings;
+
+    try
+    {
+        var settings = new ASMSettings();
+        showImpossibleItemsField.SetValue(settings, false);
+        ASMMod.Settings = settings;
+        Check("the box unticked: the hybrid kind's submenus hold the four of the mod alone — the mod's way is the kind's only one", YesNo(
+            Sequence(DiseaseRulesSubmenu(hybridKind)) == "Animal abasia Animal tuberculosis Muscle necrosis Sarg syndrome",
+            Sequence(DiseaseConditionsSubmenu(hybridKind)) == "Animal abasia Animal tuberculosis Muscle necrosis Sarg syndrome"), "True/True");
+        var hybridRuleOptions = new List<FloatMenuOption>();
+        new HediffRuleOptionsSource().AddRuleOptions(hybridRuleOptions, RuleBucket.AdultMale, hybridKind, _ => { });
+        var hybridConditionOptions = new List<FloatMenuOption>();
+        source.AddRuleOptions(hybridConditionOptions, SpecialListKind.Protect, hybridKind, _ => { });
+        var plainRuleOptions = new List<FloatMenuOption>();
+        new HediffRuleOptionsSource().AddRuleOptions(plainRuleOptions, RuleBucket.AdultMale, plainKind, _ => { });
+        var plainConditionOptions = new List<FloatMenuOption>();
+        source.AddRuleOptions(plainConditionOptions, SpecialListKind.Protect, plainKind, _ => { });
+        var mechRuleOptions = new List<FloatMenuOption>();
+        new HediffRuleOptionsSource().AddRuleOptions(mechRuleOptions, RuleBucket.AdultMale, mechHybridKind, _ => { });
+        var mechConditionOptions = new List<FloatMenuOption>();
+        source.AddRuleOptions(mechConditionOptions, SpecialListKind.Protect, mechHybridKind, _ => { });
+        Check("the box unticked, a kind the mod's way brings a disease to: the «Disease...» item in both menus, «any disease» on its place as always; a kind no way brings a disease to — plain or fleshless: the item gone, «any disease» in its place", YesNo(
+            Labels(hybridRuleOptions).Contains(ASMKeys.CondAddDisease), Labels(hybridConditionOptions).Contains(ASMKeys.CondAddDisease),
+            Labels(hybridRuleOptions).Contains(ASMKeys.CondGeneralAnyDisease), Labels(hybridConditionOptions).Contains(ASMKeys.CondGeneralAnyDisease),
+            !Labels(plainRuleOptions).Contains(ASMKeys.CondAddDisease), !Labels(plainConditionOptions).Contains(ASMKeys.CondAddDisease),
+            Labels(plainRuleOptions).Contains(ASMKeys.CondGeneralAnyDisease), Labels(plainConditionOptions).Contains(ASMKeys.CondGeneralAnyDisease),
+            !Labels(mechRuleOptions).Contains(ASMKeys.CondAddDisease), Labels(mechRuleOptions).Contains(ASMKeys.CondGeneralAnyDisease),
+            ImpossibleItemsHelper.IsDiseaseSubmenuOffered(hybridKind), !ImpossibleItemsHelper.IsDiseaseSubmenuOffered(plainKind)), "True/True/True/True/True/True/True/True/True/True/True/True");
+        Check("the notice of the row stands whatever the box: none at the hybrid kind, the disease's at the plain kind", YesNo(
+            new DiseasePriorityRule { disease = muscleNecrosis }.GetKindWarning(hybridKind) is null,
+            new DiseaseCondition { disease = muscleNecrosis }.GetKindWarning(hybridKind) is null,
+            new DiseasePriorityRule { disease = muscleNecrosis }.GetKindWarning(plainKind) == diseaseTip,
+            new DiseaseCondition { disease = muscleNecrosis }.GetKindWarning(plainKind) == diseaseTip), "True/True/True/True");
+    }
+    finally
+    {
+        ASMMod.Settings = modSettings;
+    }
+}
+DefDatabase<ThingDef>.AllDefsListForReading.RemoveAll(kind => kind == hybridKind || kind == immuneHybridKind || kind == plainKind || kind == mechHybridKind || kind == otherCompKind);
+ListDefs();
+Sequence(DiseaseRulesSubmenu(rockKind));
+Sequence(DiseaseConditionsSubmenu(rockKind));
+Find.WindowStack.Windows.Clear();
+
 DefDatabase<RecipeDef>.AllDefsListForReading.Clear();
 dogKind.recipes = null;
 birdKind.recipes = null;
