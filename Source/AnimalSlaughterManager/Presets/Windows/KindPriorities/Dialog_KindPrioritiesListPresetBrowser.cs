@@ -43,10 +43,14 @@ public class Dialog_KindPrioritiesListPresetBrowser : Dialog_PresetBrowser
         new PriorityListPreset { Rules = prioritySettings.ToPreset(bucket) },
         folder);
 
-    // A Kind or All preset is read through the bucket chosen in the question, the current one by default.
+    // A Kind or All preset is read through the bucket chosen in the question, the current one by default — a preset
+    // without a single non-empty list is asked all the same, its empty lists are offered. A preset of the window's own
+    // scope is asked with its rules under the title of its list: the player sees what the preset holds (the rule
+    // «Выбор источника загрузки»); the Load takes it whole.
     protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
         entry.scope == PresetScope.Kind ? PresetLoadChoice.ForPriorityListOfKind(PresetRepository.ReadKindSettings(entry, kind), kind, bucket)
         : entry.scope == PresetScope.All ? PresetLoadChoice.ForPriorityList(PresetRepository.ReadAllKindsSettings(entry), kind, bucket)
+        : entry.scope == PresetScope.PriorityList ? PresetLoadChoice.ForOwnList(PresetRepository.ReadPriorityList(entry, kind, bucket, null, true), kind, bucket, PriorityPresetBuckets.GetKey(entry.bucket), kind)
         : null;
 
     protected override bool Apply(PresetEntry entry) => ApplyFrom(entry, new PresetLoadSource());

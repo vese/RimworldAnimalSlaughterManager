@@ -32,6 +32,22 @@ namespace Verse
         }
 
         /// <summary>
+        /// The game's checkbox without a label (Widgets.Checkbox): the stand-in draws nothing and only records the box —
+        /// its rect and whether it was ticked at that moment. A check of the harness that needs a press on it turns the
+        /// flag before the call.
+        /// </summary>
+        public static void Checkbox(float x, float y, ref bool checkOn, float size = 24f, bool disabled = false, Texture2D? texChecked = null, Texture2D? texUnchecked = null, bool paintable = false)
+        {
+            Checks.Add((new Rect(x, y, size, size), checkOn));
+        }
+
+        /// <summary>
+        /// Every unlabeled checkbox drawn since the harness last cleared the list: its rect and whether the box was
+        /// ticked at that moment.
+        /// </summary>
+        public static List<(Rect rect, bool ticked)> Checks { get; } = new();
+
+        /// <summary>
         /// The labels of the buttons the next ButtonText calls press: one click each, then the label is gone.
         /// </summary>
         public static HashSet<string> Clicks { get; } = new();

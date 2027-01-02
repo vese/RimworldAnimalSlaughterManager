@@ -37,6 +37,16 @@ public sealed class PresetLoadRow
     /// <summary>Whether this row's button is on: the source the Load takes.</summary>
     public bool IsChosen { get; internal set; }
 
+    /// <summary>Whether the row has a checkbox of its own: the row is a list the Load takes or leaves — a list of the
+    /// chosen kind's slice (the window of a kind), a kind of an All preset and every list under it (the window of all
+    /// settings). A kind's row with a checkbox may stand with rows under it: the click on its name folds them, the
+    /// checkbox switches the kind and its lists (PresetLoadChoice.ToggleCheck).</summary>
+    public bool IsCheckable { get; internal set; }
+
+    /// <summary>Whether the row's checkbox is on: the list loads. On at the asking for every row with a checkbox — and
+    /// at every switch of the kind in the window of a kind; a list switched off stays as it is.</summary>
+    public bool IsChecked { get; internal set; }
+
     /// <summary>Whether the row has a button of its own: the row is a source of the load — a kind whose slice is read
     /// whole (the kind's window, a special list's window), a bucket of a kind's slice (a list window). A kind's row of
     /// a list window carries no button: the load takes one of its buckets. A row with a button may stand with rows

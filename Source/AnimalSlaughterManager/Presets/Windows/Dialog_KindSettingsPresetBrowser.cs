@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Verse;
 
 namespace ASM;
@@ -27,9 +28,13 @@ public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
     protected override void Save(string name) =>
         PresetRepository.Save(name, PresetScope.Kind, settings.ToPreset(kind));
 
-    // An All preset carries every kind: the Load takes the slice of the kind chosen in the question, the target's own by default.
+    // A Kind preset stands as its kind with the lists under it, an All preset as every kind with the lists of the chosen
+    // one under it: the Load takes the kind chosen in the question by the radio, the target's own by default, and the
+    // lists switched on under it — all of them by default.
     protected override PresetLoadChoice? GetLoadChoice(PresetEntry entry) =>
-        entry.scope == PresetScope.All ? PresetLoadChoice.ForKind(PresetRepository.ReadAllKindsSettings(entry), kind) : null;
+        entry.scope == PresetScope.All ? PresetLoadChoice.ForKind(PresetRepository.ReadAllKindsSettings(entry), kind)
+        : entry.scope == PresetScope.Kind ? PresetLoadChoice.ForKind(PresetRepository.ReadKindSettings(entry, kind), kind)
+        : null;
 
     protected override bool Apply(PresetEntry entry) => ApplyFrom(entry, new PresetLoadSource());
 
@@ -42,9 +47,32 @@ public class Dialog_KindSettingsPresetBrowser : Dialog_PresetBrowser
             return false;
         }
 
-        settings.FromPreset(kd, kind);
+        // A list switched off in the question is left as it is: the slice comes to the settings with the target's own
+        // rules in place of that list, and the whole slice applies as ever — its other lists, preferences and special
+        // lists with it.
+        settings.FromPreset(WithListsKept(kd, source.Buckets), kind);
 
         return true;
+    }
+
+    // The preset's slice with every list switched off replaced by the target's own rules of that list; the slice as it is
+    // where the lists are not chosen (null).
+    private KindPreset WithListsKept(KindPreset kd, IReadOnlyCollection<RuleBucket>? buckets)
+    {
+        if (buckets is null)
+        {
+            return kd;
+        }
+
+        var priorities = new PrioritySettingsPreset();
+        var own = settings.prioritySettings;
+
+        foreach (var bucket in KindPrioritySettings.GetBuckets(kind))
+        {
+            priorities.SetBucket(bucket, buckets.Contains(bucket) ? kd.Priorities.GetBucket(bucket) : own.ToPreset(bucket));
+        }
+
+        return new KindPreset { AnimalDefName = kd.AnimalDefName, Preferences = kd.Preferences, Priorities = priorities, ProtectRules = kd.ProtectRules, ForceCullRules = kd.ForceCullRules };
     }
 
     protected override string? GetRowMark(PresetEntry entry) =>
