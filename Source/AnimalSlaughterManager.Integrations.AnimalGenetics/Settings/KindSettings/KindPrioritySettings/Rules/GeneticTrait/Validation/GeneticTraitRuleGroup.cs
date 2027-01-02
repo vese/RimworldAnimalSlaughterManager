@@ -5,7 +5,7 @@ using System.Linq;
 namespace ASM;
 
 /// <summary>
-/// Genetic trait axis (Specs/validation-rules.md, «Спека 11»): per genetic trait two half-lines of values — «below the threshold»
+/// Genetic trait axis (Specs/validation-rules.md, «Спека 13»): per genetic trait two half-lines of values — «below the threshold»
 /// and «above it»; a value exactly at a threshold is in neither. A rule claims the half-line of its direction
 /// from its own threshold. Rules of different genetic traits are independent: a genetic trait's claims close nothing of another's.
 /// </summary>
