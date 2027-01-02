@@ -19,7 +19,7 @@ namespace Verse
 
 namespace RimWorld
 {
-    public class LifeStageDef
+    public class LifeStageDef : Verse.Def
     {
         public bool reproductive;
 

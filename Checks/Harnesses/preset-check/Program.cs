@@ -185,8 +185,8 @@ var ruleTypes = new[] { typeof(BasePriorityRule).Assembly, typeof(TraitPriorityR
     .ToList();
 string[] Answers() => [.. ruleTypes.Select(t => $"{t.Name}:{Suitability((BasePriorityRule)Activator.CreateInstance(t)!)}")];
 Check($"{ruleTypes.Count} kinds of rule; the pregnancy one alone has a list it does not belong in",
-    string.Join(" | ", Answers().Where(a => !a.EndsWith(":1 1 1 1 1 1"))), "PregnancyPriorityRule:0 0 1 0 0 0");
-Check("every other kind of rule belongs in each of the six lists", Answers().Where(a => !a.StartsWith("PregnancyPriorityRule:")).All(a => a.EndsWith(":1 1 1 1 1 1")), true);
+    string.Join(" | ", Answers().Where(a => !a.EndsWith(":1 1 1 1 1 1"))), "LifeStagePriorityRule:1 0 1 0 1 0 | PregnancyPriorityRule:0 0 1 0 0 0");
+Check("every other kind of rule belongs in each of the six lists", Answers().Where(a => !a.StartsWith("PregnancyPriorityRule:") && !a.StartsWith("LifeStagePriorityRule:")).All(a => a.EndsWith(":1 1 1 1 1 1")), true);
 
 List<BasePriorityRulePreset> WithPregnancy() =>
     [new BondRulePreset(), new PregnancyRulePreset { Has = true }, Disease("Flu"), new PregnancyRulePreset { Has = false }, Training("Tameness")];
