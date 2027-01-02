@@ -22,6 +22,7 @@ unity="$(cygpath -m "$(env_value RIMWORLD_GAME_DIR)")/UnityStubs.dll"
 FILES=(
   "$W/Source/AnimalSlaughterManager/Presets/Windows/Base/Dialog_PresetBrowser.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_KindSettingsPresetBrowser.cs"
+  "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_SettingsPresetBrowser.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Windows/KindPriorities/Dialog_KindPrioritiesListPresetBrowser.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Windows/Dialog_SpecialSettingsListPresetBrowser.cs"
   "$W/Source/AnimalSlaughterManager/Presets/Models/PresetEntry.cs"
