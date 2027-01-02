@@ -1346,7 +1346,9 @@ Console.WriteLine("the disease submenu and the notice about a disease — «Сп
 // The game's ways of a disease by the data of the stand-in: incidents — the disease, the worker (the animal one or
 // another), the parts to affect; the givers of a kind's sets; the two hediffs the infecter of a wound names.
 var catFlu = Def("CatFlu", "cat flu", sick: true);
-var humanFlu = Def("HumanFlu", "human flu", sick: true);
+// the flu of the game — «Flu» of Hediffs_Local_Infections.xml; the probe of the run scenario (disease-mod-path.lua)
+// reads it by this name as its control
+var humanFlu = Def("Flu", "human flu", sick: true);
 var rot = Def("Rot", "rot", sick: true);
 var giverPlague = Def("GiverPlague", "giver plague", sick: true);
 var anInfection = Def("WoundInfection", "infection", sick: true);
@@ -1370,7 +1372,7 @@ IncidentDef Incident(string defName, HediffDef disease, Type worker, BodyPartDef
 
 DefDatabase<IncidentDef>.AllDefsListForReading.AddRange([
     Incident("Disease_CatFlu", catFlu, typeof(IncidentWorker_DiseaseAnimal)),
-    Incident("Disease_HumanFlu", humanFlu, typeof(IncidentWorker)),
+    Incident("Disease_Flu", humanFlu, typeof(IncidentWorker)),
     Incident("Disease_LegFlu", legFlu, typeof(IncidentWorker_DiseaseAnimal), [brain]),
 ]);
 
@@ -1637,6 +1639,26 @@ var modDefs = new[] { muscleNecrosis, animalTuberculosis, animalAbasia, sargSynd
 ListDefs();
 Sequence(DiseaseRulesSubmenu(rockKind));
 Sequence(DiseaseConditionsSubmenu(rockKind));
+
+// A plain animal — of flesh, without the component — stands in the database from here on: the probe's verdict asks
+// of such kinds, and the one without the mod asks of this one with the four defs missing.
+var plainKind = Kind("Plain", Part(leg));
+plainKind.race.Animal = true;
+DefDatabase<ThingDef>.AllDefsListForReading.Add(plainKind);
+
+// The first line of the mod's debug action «Log disease paths» — its verdict — read without the log (the log adds
+// the tag of the helper before it; the scenario compares the line with the tag): the action's
+// lines come from one method of the mod's assembly, the log writes them one by one. The probe of the run scenario
+// with the mod (Checks/lua/disease-mod-path.lua) compares this line whole; here it is compared in the world of this
+// harness, with the game's own name of the control's def.
+string ProbeVerdict() =>
+    ((string[])typeof(ASMMod).Assembly.GetType("ASM.HediffApplicabilityDebugActions")!
+        .GetMethod("GetLines", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!)[0];
+
+// With no mod's def and no kind with the component — the database as without the mod — the verdict is the line the
+// scenario expects without the mod.
+Check("the probe of the run scenario, the database as without the mod: its verdict line is the line the scenario expects without the mod — no def, no kind with the component, no hybrid, every flesh animal with the four missing",
+    ProbeVerdict(), "disease paths: verdict defs 0 | kinds False | mech True | hybrid False | plain True");
 ListDefs([.. diseasesBefore, .. modDefs]);
 
 // The kinds: the race of a hybrid carries the mod's component among its comps — the full name of the class compared
@@ -1650,13 +1672,12 @@ var immuneHybridKind = Kind("ImmuneHybrid", Part(leg));
 immuneHybridKind.race.Animal = true;
 immuneHybridKind.race.isImmuneToInfections = true;
 immuneHybridKind.comps.Add(new CompProperties { compClass = typeof(GeneticRim.CompApplyAgeDiseases) });
-var plainKind = Kind("Plain", Part(leg));
-plainKind.race.Animal = true;
 var mechHybridKind = Kind("MechHybrid", Part(leg));
 mechHybridKind.race.IsFlesh = false;
+mechHybridKind.tradeTags = ["AnimalGeneticMechanoid"];
 var otherCompKind = Kind("OtherComp", Part(leg));
 otherCompKind.comps.Add(new CompProperties { compClass = typeof(IncidentWorker_DiseaseAnimal) });
-DefDatabase<ThingDef>.AllDefsListForReading.AddRange([hybridKind, immuneHybridKind, plainKind, mechHybridKind, otherCompKind]);
+DefDatabase<ThingDef>.AllDefsListForReading.AddRange([hybridKind, immuneHybridKind, mechHybridKind, otherCompKind]);
 
 Check("the mod's way — the four diseases of the age component are applicable to the hybrid kind, each refused with no reason named; none of them to the plain animal, the fleshless hybrid, the humanlike kind, the def without a race", YesNo(
     Applies(muscleNecrosis, hybridKind), Applies(animalTuberculosis, hybridKind), Applies(animalAbasia, hybridKind), Applies(sargSyndrome, hybridKind),
@@ -1699,6 +1720,13 @@ Check("a kind without the mod's component — plain, humanlike, fleshless: all g
     Sequence(DiseaseRulesSubmenu(plainKind)) == allGray, Sequence(DiseaseConditionsSubmenu(plainKind)) == allGray,
     Sequence(DiseaseRulesSubmenu(humanKind)) == allGray, Sequence(DiseaseConditionsSubmenu(humanKind)) == allGray,
     Sequence(DiseaseRulesSubmenu(mechHybridKind)) == allGray, Sequence(DiseaseConditionsSubmenu(mechHybridKind)) == allGray), "True/True/True/True/True/True");
+// The same probe with the mod's defs and the kinds of this section in the database: the four defs found; the hybrid
+// and the immune hybrid with the component — the four without a notice and the flu refused at both —; the plain animal,
+// the fleshless hybrid and the kind with a component of another class — the four refused; the verdict is the line the
+// scenario expects with the mod. A control's name the game does not have, or a verdict asked of one kind only, would
+// not stand here.
+Check("the probe of the run scenario with the mod's defs: its verdict line is the line the scenario expects with the mod — four defs, a kind with the component, no mechanical hybrid with it, the four accepted and the flu refused at every such kind, the four refused at every flesh animal without the component",
+    ProbeVerdict(), "disease paths: verdict defs 4 | kinds True | mech True | hybrid True | plain True");
 if (showImpossibleItemsField is not null)
 {
     var modSettings = ASMMod.Settings;

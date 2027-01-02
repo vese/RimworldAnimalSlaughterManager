@@ -10,18 +10,20 @@
 --   start (1)  the debug game starts playable and is paused at once;
 --   probe  (2)  the mod's debug action ("Actions\Log disease paths") answers, and its verdict line is the expected one
 --               (HediffApplicabilityDebugActions.cs) -- the count of the mod's defs found and every fact of the check
---               as True or False, computed by the mod: the four defs in the database, a kind with the mod's age
---               component, none of the mechanical hybrids with it, the first hybrid of the mod without a notice at the
---               rule and at the condition for the four and the first plain animal with one for each, the human flu a
---               control with a notice at both kinds; without the mod: the verdict line as without the mod -- no def,
---               no kind with the component, no hybrid, the plain animal with the four missing --, then "FAIL run: ..."
---               marks the run red and ends the phases.
+--               as True or False, computed by the mod: the four defs in the database, a flesh kind with the mod's age
+--               component, none of the mechanical hybrids with it, every such kind without a notice at the rule and at
+--               the condition for the four (the flu, "Flu" of the game, a control with a notice at both), every flesh
+--               animal without the component with a notice for each or the def missing; without the mod: the verdict
+--               line as without the mod -- no def, no kind with the component, no hybrid, the four missing at every
+--               flesh animal --, then "FAIL run: ..." marks the run red and ends the phases.
 -- The contract with the action: the verdict comes as one line of its own and is compared whole with "==":
 -- "[ASM] disease paths: verdict defs 4 | kinds True | mech True | hybrid True | plain True" with the mod,
 -- "[ASM] disease paths: verdict defs 0 | kinds False | mech True | hybrid False | plain True" without it.
 -- The other lines of the action -- "disease paths: kinds <a> | immune <b> | mech <c> | mech with comp <d>",
--- "disease paths: hybrid <defName> comp Y | GR_MuscleNecrosis r- c- | ... | HumanFlu r! c!",
--- "disease paths: plain <defName> comp N | GR_MuscleNecrosis r! c! | ... | HumanFlu r! c!" (the mark of the rule and of
+-- "disease paths: hybrid all <n> | the four refused <x> | the control not refused <y>",
+-- "disease paths: plain all <m> | the four not refused <z>" (the counts behind the verdict),
+-- "disease paths: hybrid <defName> comp Y | GR_MuscleNecrosis r- c- | ... | Flu r! c!",
+-- "disease paths: plain <defName> comp N | GR_MuscleNecrosis r! c! | ... | Flu r! c!" (the mark of the rule and of
 -- the condition: "-" no notice, "!" a notice, "?" the def missing; the first hybrid and the first plain animal by
 -- defName, the mod's def names are its own) -- go with the line of the verdict check: a def name is not a line to compare.
 -- What it does not check: the colors of the live submenu's items and the choice of a gray one -- by hand at the review

@@ -13,11 +13,12 @@ namespace ASM;
 /// of the check reads the mod's lines from the log and compares them whole, so the answer of
 /// <see cref="HediffApplicabilityHelper"/> about the diseases of Vanilla Genetics Expanded comes out as lines of the log
 /// with nothing of a map, a world or a def name in the first of them — the verdict: the count of the mod's defs found
-/// and every fact of the check as True or False, the line the scenario compares as a whole. The lines after it tell
-/// the same in detail: how many kinds carry the mod's age component, and what the rule and the condition of each
-/// disease ask of the first hybrid of the mod and of the first plain animal — the notice of the row as a mark: no
-/// notice «-», a notice «!», the def missing «?». Developer menu: ASM / Log disease paths; a developer action only —
-/// nothing of the player's interface.
+/// and every fact of the check as True or False, the line the scenario compares as a whole. The facts are asked of
+/// every kind of flesh the mod's component is on and every flesh animal without it, not of the first of them by name:
+/// the verdict is the same whatever kinds a mod or a save adds. The lines after it tell the same in detail — the counts
+/// behind the verdict, and the marks at the first hybrid and the first plain animal by defName — the notice of the row
+/// as a mark: no notice «-», a notice «!», the def missing «?». Developer menu: ASM / Log disease paths; a developer
+/// action only — nothing of the player's interface.
 /// </summary>
 internal static class HediffApplicabilityDebugActions
 {
@@ -26,51 +27,76 @@ internal static class HediffApplicabilityDebugActions
     private static readonly string[] ModAgeDiseaseDefNames =
         ["GR_MuscleNecrosis", "GR_AnimalTuberculosis", "GR_AnimalAbasia", "GR_SargSyndrome"];
 
-    // The control: a disease of the game no way brings to an animal — its notice at the same kind shows that the rows
-    // ask at all, and the four without one at a hybrid are the mod's work, not a row that asks nothing.
-    private const string ControlDiseaseDefName = "HumanFlu";
+    // The control: the flu of the game — «Flu» of Hediffs_Local_Infections.xml — a disease no way brings to an animal;
+    // its notice at a hybrid shows that the rows ask at all, and the four without one there are the mod's work, not a
+    // row that asks nothing. The name is the game's own: a def the game does not have reads as missing, and the verdict
+    // never turns True.
+    private const string ControlDiseaseDefName = "Flu";
 
     [DebugAction("ASM", "Log disease paths", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.Playing)]
     private static void LogDiseasePaths()
+    {
+        foreach (var line in GetLines())
+        {
+            LogHelper.Message(null, line);
+        }
+    }
+
+    // The lines of the action, the verdict first. The harness of the hediff menus reads them in its own world with the
+    // same names of defs (Checks/Harnesses/hediff-groups-check): the verdict there is the line the scenario expects.
+    internal static string[] GetLines()
     {
         var diseases = ModAgeDiseaseDefNames.Select(name => DefDatabase<HediffDef>.GetNamedSilentFail(name)).ToArray();
         var control = DefDatabase<HediffDef>.GetNamedSilentFail(ControlDiseaseDefName);
         var modKinds = DefDatabase<ThingDef>.AllDefs.Where(HediffApplicabilityHelper.IsModAgeDiseasesKind).ToList();
         var mech = DefDatabase<ThingDef>.AllDefs.Where(IsMechanicalHybrid).ToList();
-        var hybrid = modKinds.OrderBy(kind => kind.defName, StringComparer.Ordinal).FirstOrDefault();
-        var plain = DefDatabase<ThingDef>.AllDefs
-            .Where(kind => kind.race is { Animal: true, IsFlesh: true } && !HediffApplicabilityHelper.IsModAgeDiseasesKind(kind))
-            .OrderBy(kind => kind.defName, StringComparer.Ordinal).FirstOrDefault();
 
-        // The verdict — the line the scenario compares whole: the count of the four defs found; a kind with the mod's
-        // component; no mechanical hybrid with it; the first hybrid — the four without a notice at the rule and at the
-        // condition, the control with one at both; the first plain animal — the four refused at both or their defs
-        // missing, the control refused at both. With the mod: 4, True, True, True, True; without it: 0, False, True,
-        // False, True.
-        LogHelper.Message(null, "disease paths: verdict defs " + diseases.Count(disease => disease != null)
-            + " | kinds " + TrueFalse(modKinds.Count > 0)
-            + " | mech " + TrueFalse(!mech.Any(HediffApplicabilityHelper.IsModAgeDiseasesKind))
-            + " | hybrid " + TrueFalse(hybrid != null && diseases.All(disease => disease != null && IsAccepted(disease, hybrid))
-                && IsRefused(control, hybrid))
-            + " | plain " + TrueFalse(plain != null && diseases.All(disease => disease == null || IsRefused(disease, plain))
-                && IsRefused(control, plain)));
+        // The kinds the rule is about: of flesh — the mod builds its hybrids and paragons so; a fleshless kind with the
+        // component refuses every disease by the rule itself and is not the mod's way. A mechanical hybrid keeps only
+        // the mod's own comp — its race carries no age component.
+        var hybrids = modKinds.Where(IsFleshKind).ToList();
+        var plains = DefDatabase<ThingDef>.AllDefs.Where(kind => IsFleshAnimal(kind) && !HediffApplicabilityHelper.IsModAgeDiseasesKind(kind)).ToList();
+        var hybrid = hybrids.OrderBy(kind => kind.defName, StringComparer.Ordinal).FirstOrDefault();
+        var plain = plains.OrderBy(kind => kind.defName, StringComparer.Ordinal).FirstOrDefault();
+        var fourFound = diseases.All(disease => disease != null);
 
-        // The details of the verdict for the reader of the log: the kinds by the component, then a mark per disease at
-        // the first hybrid by defName and at the first plain animal by defName. The mod builds its hybrids and paragons
-        // of flesh; a mechanical hybrid keeps only the mod's own comp — its race carries no age component.
-        LogHelper.Message(null, $"disease paths: kinds {modKinds.Count} | immune {modKinds.Count(kind => kind.race?.isImmuneToInfections == true)}"
-            + $" | mech {mech.Count} | mech with comp {mech.Count(HediffApplicabilityHelper.IsModAgeDiseasesKind)}");
+        // The verdict — the line the scenario compares whole: the count of the four defs found; a flesh kind with the
+        // mod's component; no mechanical hybrid with it; every such kind — the four without a notice at the rule and at
+        // the condition, the control with one at both; every flesh animal without the component — the four refused at
+        // both or their defs missing. With the mod: 4, True, True, True, True; without it: 0, False, True, False, True.
+        var lines = new List<string>
+        {
+            "disease paths: verdict defs " + diseases.Count(disease => disease != null)
+                + " | kinds " + TrueFalse(hybrids.Count > 0)
+                + " | mech " + TrueFalse(!mech.Any(HediffApplicabilityHelper.IsModAgeDiseasesKind))
+                + " | hybrid " + TrueFalse(hybrids.Count > 0 && fourFound
+                    && hybrids.All(kind => diseases.All(disease => IsAccepted(disease!, kind)) && IsRefused(control, kind)))
+                + " | plain " + TrueFalse(plains.Count > 0 && plains.All(kind => diseases.All(disease => disease == null || IsRefused(disease, kind)))),
+
+            // The details: the kinds by the component, then the counts behind the two verdicts of the kinds.
+            $"disease paths: kinds {modKinds.Count} | immune {modKinds.Count(kind => kind.race?.isImmuneToInfections == true)}"
+                + $" | mech {mech.Count} | mech with comp {mech.Count(HediffApplicabilityHelper.IsModAgeDiseasesKind)}",
+            $"disease paths: hybrid all {hybrids.Count} | the four refused {hybrids.Count(kind => !fourFound || !diseases.All(disease => IsAccepted(disease!, kind)))}"
+                + $" | the control not refused {hybrids.Count(kind => !IsRefused(control, kind))}",
+            $"disease paths: plain all {plains.Count} | the four not refused {plains.Count(kind => !diseases.All(disease => disease == null || IsRefused(disease, kind)))}",
+        };
 
         if (hybrid != null)
         {
-            LogHelper.Message(null, "disease paths: hybrid " + Describe(hybrid));
+            lines.Add("disease paths: hybrid " + Describe(hybrid));
         }
 
         if (plain != null)
         {
-            LogHelper.Message(null, "disease paths: plain " + Describe(plain));
+            lines.Add("disease paths: plain " + Describe(plain));
         }
+
+        return lines.ToArray();
     }
+
+    private static bool IsFleshKind(ThingDef kind) => kind.race is { IsFlesh: true };
+
+    private static bool IsFleshAnimal(ThingDef kind) => kind.race is { Animal: true, IsFlesh: true };
 
     // The questions the windows ask on every redraw of a row — the rule's and the condition's notice about the disease
     // at the kind: the disease accepted (no notice at either) or refused (a notice at both); a missing def is neither.

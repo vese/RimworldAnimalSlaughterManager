@@ -1,7 +1,7 @@
 // Breaks one condition of the hediff-groups code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-hediff.js <worktree> <M1..M138> [--ids|--file]  breaks the line
-//   node mutate-hediff.js <worktree> <M1..M138> --file  prints the worktree-relative file it breaks
+//   node mutate-hediff.js <worktree> <M1..M140> [--ids|--file]  breaks the line
+//   node mutate-hediff.js <worktree> <M1..M140> --file  prints the worktree-relative file it breaks
 const fs = require('fs');
 const path = require('path');
 
@@ -190,7 +190,9 @@ const mutations = {
     M135: [core + 'System/HediffApplicabilityHelper.cs', ['IsModAgeDisease(disease) && IsModAgeDiseasesKind(kind)', 'IsModAgeDiseasesKind(kind)']],
     M136: [core + 'System/HediffApplicabilityHelper.cs', ['["GR_MuscleNecrosis", "GR_AnimalTuberculosis", "GR_AnimalAbasia", "GR_SargSyndrome"]', '["GR_MuscleNecrosis", "GR_AnimalTuberculosis", "GR_AnimalAbasia"]']],
     M137: [core + 'System/HediffApplicabilityHelper.cs', ['|| IsModAgeDisease(disease) && IsModAgeDiseasesKind(kind)', '|| !race.isImmuneToInfections && IsModAgeDisease(disease) && IsModAgeDiseasesKind(kind)']],
-    M138: [core + 'System/HediffApplicabilityHelper.cs', ['hediff.GetKind() == HediffKind.Disease && IsApplicableToKind(hediff, kind)', 'hediff.GetKind() == HediffKind.Disease && !IsApplicableToKind(hediff, kind)']]
+    M138: [core + 'System/HediffApplicabilityHelper.cs', ['hediff.GetKind() == HediffKind.Disease && IsApplicableToKind(hediff, kind)', 'hediff.GetKind() == HediffKind.Disease && !IsApplicableToKind(hediff, kind)']],
+    M139: [core + 'System/HediffApplicabilityDebugActions.cs', ['ControlDiseaseDefName = "Flu";', 'ControlDiseaseDefName = "HumanFlu";']],
+    M140: [core + 'System/HediffApplicabilityDebugActions.cs', ['&& IsRefused(control, kind)))', '&& !IsRefused(control, kind)))']]
 };
 if (id === '--ids') {
     // The ids of the table, for the runner.
@@ -199,7 +201,7 @@ if (id === '--ids') {
 }
 
 if (!root || !mutations[id]) {
-    console.error('usage: node mutate-hediff.js <worktree> <M1..M138> [--file] | --ids');
+    console.error('usage: node mutate-hediff.js <worktree> <M1..M140> [--file] | --ids');
     process.exit(2);
 }
 
