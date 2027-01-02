@@ -24,6 +24,11 @@
 -- guarded by these comparisons and by existence checks: a moved element fails the scenario instead of reading a wrong
 -- one. The sexless parameter skips the sex button and its menu (for a kind without a sex); the test mod set has no
 -- such kind, so that branch has never run.
+-- The force-cull list ("Force slaughter"), drawn below the protection one, gets the same three phases (ASM-0157): addcull
+-- clicks the first "Add rule" after the list's caption and takes the first option; cullrow reads the row it added -- 43 is
+-- the condition button, 44 its label, 45 the replace button, 46 the age button, 47 the sex button, no count field between
+-- the replace and the age buttons (the literals are from a trial layout too); cullreplace opens the replace menu by the
+-- button at 45. The first option of both menus is "No condition"; the row reads "No condition", "Any" and "Any".
 local checks = 0
 local failures = 0
 
@@ -299,3 +304,138 @@ else
 end
 rb.print(checks .. " checks, " .. failures .. " failures")
 return { replace = "done" }
+
+-- @phase addcull
+-- The force-cull list ("Force slaughter") is drawn below the protection one: its add button is the first "Add rule" of the
+-- dialog's layout after the list's caption. The first option of its menu is "No condition" as well, and it adds a row to
+-- that list -- the list of the rule without a count.
+local lay3 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local cullAddButton = nil
+for si, sv in ipairs(lay3.result.surfaces) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        local afterCaption = false
+        for i, el in ipairs(sv.elements) do
+            if el.label == "Force slaughter" then
+                afterCaption = true
+            elseif afterCaption and cullAddButton == nil and el.label == "Add rule" then
+                cullAddButton = el.targetId
+            end
+        end
+    end
+end
+if cullAddButton == nil then
+    failures = failures + 1
+    rb.print("FAIL addcull: no Add rule button of the force-cull list")
+else
+    rb.call("rimworld/set_hover_target", { targetId = cullAddButton, settleMs = 300, durationMs = 60000 })
+    local cullClick = rb.call("rimworld/click_ui_target", { targetId = cullAddButton, timeoutMs = 12000 })
+    local cullOptions = rb.call("rimworld/get_context_menu_options", {})
+    if cullOptions.result.success then
+        checks = checks + 1
+        local cullFirst = cullOptions.result.options[1]
+        if cullFirst ~= nil and cullFirst.label == "No condition" then
+            rb.print("ok addcull: click " .. (cullClick.result.success and "ok" or "FAIL") .. " | options " .. cullOptions.result.optionCount .. " | first: " .. cullFirst.label)
+        else
+            failures = failures + 1
+            rb.print("FAIL addcull: the first option is " .. (cullFirst ~= nil and (cullFirst.label or "") or "nil") .. ", expected No condition")
+        end
+    else
+        failures = failures + 1
+        rb.print("FAIL addcull: no menu: " .. cullOptions.result.message)
+    end
+    rb.call("rimworld/execute_context_menu_option", { optionIndex = 1 })
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+return { addcull = "done" }
+
+-- @phase cullrow
+-- The row the force-cull list got: 43 is the condition button, 44 its label, 45 the replace button, 46 the age button, 47
+-- the sex button -- the literals are from a trial layout, like 25-30 of the protection row, which is drawn first and
+-- does not move them. The row has no count field: the age button stands right after the replace button, and the guard
+-- for that is the age button read at 46.
+local layout3 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local after3 = nil
+for si, sv in ipairs(layout3.result.surfaces) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        after3 = sv.elements
+    end
+end
+if after3 == nil then
+    failures = failures + 1
+    rb.print("FAIL cullrow: no kind settings dialog in the layout")
+else
+    checks = checks + 1
+    if after3[43] ~= nil and after3[46] ~= nil then
+        rb.print("ok cullrow: the row stands at 43-47")
+    else
+        failures = failures + 1
+        rb.print("FAIL cullrow: no condition button at 43 or no age button at 46")
+    end
+    checks = checks + 1
+    if after3[44] ~= nil and (after3[44].label or "") == "No condition" then
+        rb.print("ok cullrow: condition label No condition")
+    else
+        failures = failures + 1
+        rb.print("FAIL cullrow: the label at 44 is " .. (after3[44] ~= nil and (after3[44].label or "") or "nil") .. ", expected No condition")
+    end
+    checks = checks + 1
+    if after3[46] ~= nil and (after3[46].label or "") == "Any" then
+        rb.print("ok cullrow: age button [" .. (after3[46].label or "") .. "]")
+    else
+        failures = failures + 1
+        rb.print("FAIL cullrow: the age button at 46 is " .. (after3[46] ~= nil and (after3[46].label or "") or "nil") .. ", expected Any")
+    end
+    local sexless3 = (params.sexless == true) or (params.sexless == "true")
+    if not sexless3 then
+        checks = checks + 1
+        if after3[47] ~= nil and (after3[47].label or "") == "Any" then
+            rb.print("ok cullrow: sex button [" .. (after3[47].label or "") .. "]")
+        else
+            failures = failures + 1
+            rb.print("FAIL cullrow: the sex button at 47 is " .. (after3[47] ~= nil and (after3[47].label or "") or "nil") .. ", expected Any")
+        end
+    end
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+return { cullrow = "done" }
+
+-- @phase cullreplace
+-- The replace menu of the force-cull row, by its replace button (45), as the replace phase does for the protection row.
+local layout4 = rb.call("rimworld/get_ui_layout", { timeoutMs = 12000 })
+local after4 = nil
+for si, sv in ipairs(layout4.result.surfaces) do
+    if sv.type == "ASM.Dialog_KindSlaughterSettings" then
+        after4 = sv.elements
+    end
+end
+if after4 == nil then
+    failures = failures + 1
+    rb.print("FAIL cullreplace: no kind settings dialog in the layout")
+else
+    checks = checks + 1
+    if after4[45] ~= nil then
+        rb.call("rimworld/set_hover_target", { targetId = after4[45].targetId, settleMs = 300, durationMs = 60000 })
+        local cullReplaceClick = rb.call("rimworld/click_ui_target", { targetId = after4[45].targetId, timeoutMs = 12000 })
+        local cullReplaceMenu = rb.call("rimworld/get_context_menu_options", {})
+        checks = checks + 1
+        if cullReplaceMenu.result.success then
+            checks = checks + 1
+            local cullReplaceFirst = cullReplaceMenu.result.options[1]
+            if cullReplaceFirst ~= nil and cullReplaceFirst.label == "No condition" then
+                rb.print("ok cullreplace: click " .. (cullReplaceClick.result.success and "ok" or "FAIL") .. " | options " .. cullReplaceMenu.result.optionCount .. " | first: " .. cullReplaceFirst.label)
+            else
+                failures = failures + 1
+                rb.print("FAIL cullreplace: the first option is " .. (cullReplaceFirst ~= nil and (cullReplaceFirst.label or "") or "nil") .. ", expected No condition")
+            end
+        else
+            failures = failures + 1
+            rb.print("FAIL cullreplace: no menu: " .. cullReplaceMenu.result.message)
+        end
+        rb.call("rimworld/execute_context_menu_option", { optionIndex = 1 })
+    else
+        failures = failures + 1
+        rb.print("FAIL cullreplace: no replace button at 45")
+    end
+end
+rb.print(checks .. " checks, " .. failures .. " failures")
+return { cullreplace = "done" }

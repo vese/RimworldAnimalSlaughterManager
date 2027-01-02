@@ -3,9 +3,11 @@
 // without one — what such a rule writes back, its file form in the V2 presets (the new one, and the trait one it
 // replaces), whom it matches, and how a replaced condition splits the rule. Then the rules of Specs/special-rules.md that
 // the lists meet outside their own window: the slaughter list with the protection rules (the herd's list is the engine's —
-// «Несколько правил», «Разные полы — разные правила», «Защищённых не бьют», «Защита сильнее»), the kind's slice of a preset
-// («Срез из пресета вида»), the pregnancy entry of the add menus («Пункт «Беременность» меню условий») and the tab's two
-// lists, their add menus and its notices («Общая вкладка»). Not here: the tab's drawing and the
+// «Несколько правил», «Разные полы — разные правила», «Защищённых не бьют», «Защита сильнее» — the last two with the condition
+// without a trait as a force-cull rule too («Правило обязательного забой»)), the kind's slice of a preset («Срез из пресета вида»),
+// the pregnancy entry of the add menus («Пункт «Беременность» меню условий»), the entry without a condition of both lists
+// («Условие без черты»), a marked condition source — a stand-in of the harness («Условие — отдельное правило особых списков») —
+// and the tab's two lists, their add menus and its notices («Общая вкладка»). Not here: the tab's drawing and the
 // open menus — they are the engine's. The game's assembly is a stand-in with
 // the Scribe members the rules reach (asm-stub/ScribeTree.cs); the integration's is a stand-in too.
 //   dotnet run -c Release [-p:AsmDir=...] [-p:GameStub=...] [-p:AtsStub=...]
@@ -67,6 +69,9 @@ RuleConverters.Add<IV2SpecialRuleConverter>(new V2TraitCullRuleConverter());
 RuntimeHelpers.RunClassConstructor(typeof(SpecialSettingsRegistration).TypeHandle);
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitConditionConverter());
 RuleConverters.Add<IV2ConditionConverter>(new V2TraitGeneralConditionConverter());
+// The converter of the marked condition, the stand-in of the harness (the end of the file): before the first file is read —
+// the serializer's cache does not learn a type registered after a serializer was made.
+RuleConverters.Add<IV2ConditionConverter>(new V2MarkedConditionConverter());
 
 SpecialRulesSettings Load(string xml)
 {
@@ -413,6 +418,22 @@ Check("an animal of both a protection and a force-cull rule is not slaughtered",
 Check("without the protection rule it is culled", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle)))), "P1, P2");
 Check("the condition without a trait: an animal of both a protection and a force-cull rule is not slaughtered", Sorted(EngineList(ofBothRules, SettingsOf(Culling(cullNuzzle, keepWithoutTrait)))), "P2");
 
+Console.WriteLine("«Правило обязательного забоя» — the rule of the condition without a trait: every animal of the age group and the sex, whatever the limits");
+// The limits of the herd hold it whole: two females of two, four of four. A force-cull rule of the condition without a trait
+// takes no count — every animal of the rule's age group and sex goes, the protection rules alone hold theirs.
+var cullHerd = new List<Pawn> { Animal(cow, "P1", Gender.Female), Animal(cow, "P2", Gender.Female), Animal(cow, "M1", Gender.Male), Animal(cow, "M2", Gender.Male) };
+var herdLimits = ConfigOf(females: 2, total: 4);
+var cullWithoutTrait = new ConditionCullRule { condition = new UnconditionalCondition() };
+Check("without the rule the limits hold the whole herd", Sorted(EngineList(cullHerd, SettingsOf(new KindSettings()), herdLimits)), "");
+Check("«Любой» and «Любой»: every animal, the limits notwithstanding", Sorted(EngineList(cullHerd, SettingsOf(Culling(cullWithoutTrait)), herdLimits)), "M1, M2, P1, P2");
+cullWithoutTrait.genderScope = GenderScope.Female;
+Check("«Самками»: the females", Sorted(EngineList(cullHerd, SettingsOf(Culling(cullWithoutTrait)), herdLimits)), "P1, P2");
+cullWithoutTrait.genderScope = GenderScope.Male;
+Check("«Самцами»: the males", Sorted(EngineList(cullHerd, SettingsOf(Culling(cullWithoutTrait)), herdLimits)), "M1, M2");
+
+Console.WriteLine("«Защита сильнее» — the protection rule of the condition without a trait against its force-cull rule");
+Check("the animal the protection rule holds stays out of the slaughter list", Sorted(EngineList(cullHerd, SettingsOf(Culling(new ConditionCullRule { condition = new UnconditionalCondition() }, keepWithoutTrait)), herdLimits)), "M1, M2, P2");
+
 Console.WriteLine("«Срез из пресета вида» — a kind's file read as one of the lists");
 // The preset files of the run are in a folder of the temporary ones, of this run alone: another run, or what a fallen
 // one left, keeps its own. The folder goes at the end of the block.
@@ -487,7 +508,7 @@ new ConditionSpecialRulesSource().AddRuleOptions(menuOptions, SpecialListKind.Pr
 menuOptions.Single(option => option.Label == "ASM.CondGeneralPregnancy").action!.Invoke();
 Check("the entry adds a protection rule of the condition pregnant, in its variant has", string.Join(", ", addedByEntry.Select(ShowRule)), "protect[pregnancy:has keep=1 Adult/Female]");
 
-Console.WriteLine("«Условие без черты» — the entry without a condition: the protection list alone");
+Console.WriteLine("«Условие без черты» — the entry without a condition: both lists");
 // The entry of a list's add menu for the kind, as the menu shows it: nothing when the kind gets none, gray or plain.
 string UnconditionalEntry(ThingDef? animalDef, SpecialListKind list)
 {
@@ -499,7 +520,9 @@ string UnconditionalEntry(ThingDef? animalDef, SpecialListKind list)
 Check("a kind with sexes: the entry in the protection list", UnconditionalEntry(cow, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
 Check("no kind: the entry", UnconditionalEntry(null, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
 Check("a kind without a sex: the entry", UnconditionalEntry(lumen, SpecialListKind.Protect), "FloatMenuOption: ASM.CondGeneralUnconditional");
-Check("the force-cull list offers it not", UnconditionalEntry(cow, SpecialListKind.ForceCull), "");
+Check("a kind with sexes: the entry in the force-cull list too", UnconditionalEntry(cow, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralUnconditional");
+Check("no kind: the entry in the force-cull list too", UnconditionalEntry(null, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralUnconditional");
+Check("a kind without a sex: the entry in the force-cull list too", UnconditionalEntry(lumen, SpecialListKind.ForceCull), "FloatMenuOption: ASM.CondGeneralUnconditional");
 
 // The first entry of a list's add menu: what the menu offers before everything else.
 string FirstEntry(ThingDef? animalDef, SpecialListKind list)
@@ -511,13 +534,27 @@ string FirstEntry(ThingDef? animalDef, SpecialListKind list)
 Check("the entry is the first in the add menu of the protection list — a kind with sexes", FirstEntry(cow, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
 Check("the entry is the first in the add menu of the protection list — no kind", FirstEntry(null, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
 Check("the entry is the first in the add menu of the protection list — a kind without a sex", FirstEntry(lumen, SpecialListKind.Protect), "ASM.CondGeneralUnconditional");
-Check("the force-cull list's first entry is another", FirstEntry(cow, SpecialListKind.ForceCull), "ASM.CondGeneralPregnancy");
+Check("the entry is the first in the add menu of the force-cull list too — a kind with sexes", FirstEntry(cow, SpecialListKind.ForceCull), "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the add menu of the force-cull list too — no kind", FirstEntry(null, SpecialListKind.ForceCull), "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the add menu of the force-cull list too — a kind without a sex", FirstEntry(lumen, SpecialListKind.ForceCull), "ASM.CondGeneralUnconditional");
 
 var unconditionalOptions = new List<FloatMenuOption>();
 var addedUnconditional = new List<ISpecialRule>();
 new ConditionSpecialRulesSource().AddRuleOptions(unconditionalOptions, SpecialListKind.Protect, cow, addedUnconditional.AddRange);
 unconditionalOptions.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
 Check("the entry adds a protection rule: «Оставлять» 1, «Любой» — the first of the condition's sexes", string.Join(", ", addedUnconditional.Select(ShowRule)), "protect[unconditional keep=1 Both/Any]");
+
+// In the force-cull list the same entry adds a force-cull rule: no «Оставлять», «Любой» and «Любой».
+var unconditionalCullOptions = new List<FloatMenuOption>();
+var addedUnconditionalCull = new List<ISpecialRule>();
+new ConditionSpecialRulesSource().AddRuleOptions(unconditionalCullOptions, SpecialListKind.ForceCull, cow, addedUnconditionalCull.AddRange);
+unconditionalCullOptions.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
+Check("in the force-cull list it adds a force-cull rule: no «Оставлять», «Любой» and «Любой»", string.Join(", ", addedUnconditionalCull.Select(ShowRule)), "cull[unconditional Both/Any]");
+var unconditionalCullOptionsLumen = new List<FloatMenuOption>();
+var addedUnconditionalCullLumen = new List<ISpecialRule>();
+new ConditionSpecialRulesSource().AddRuleOptions(unconditionalCullOptionsLumen, SpecialListKind.ForceCull, lumen, addedUnconditionalCullLumen.AddRange);
+unconditionalCullOptionsLumen.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
+Check("for a kind without a sex: the same rule", string.Join(", ", addedUnconditionalCullLumen.Select(ShowRule)), "cull[unconditional Both/Any]");
 
 // «Любой»: the rule keeps the first N animals of the kind, whatever their sex.
 var anyPawns = new List<Pawn> { PawnOf(Gender.Male, true), PawnOf(Gender.Female, true), PawnOf(Gender.Male, true) };
@@ -544,9 +581,15 @@ OpenReplaceMenu(toReplace, cow, replacedUnconditional);
 ((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
 Check("a chosen entry takes a copy of the rule — its count, its age and its sex", string.Join(", ", replacedUnconditional.Select(ShowRule)), "protect[unconditional keep=4 Adult/Any]");
 Check("the rule itself is left as it was", ShowRule(toReplace), "protect[trait:has:Nuzzle keep=4 Adult/Any]");
-Check("the replace menu of a force-cull rule's row offers it not", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Contains("ASM.CondGeneralUnconditional"), false);
+Check("the replace menu of a force-cull rule's row offers it too", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Contains("ASM.CondGeneralUnconditional"), true);
 Check("the entry is the first in the replace menu of a protection rule's row", OpenReplaceMenu(toReplace, cow, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
 Check("the entry is the first in the replace menu of a protection rule's row — a kind without a sex", OpenReplaceMenu(toReplace, lumen, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the replace menu of a force-cull rule's row", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
+Check("the entry is the first in the replace menu of a force-cull rule's row — a kind without a sex", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, lumen, []).Split(", ")[0], "ASM.CondGeneralUnconditional");
+var replacedCullUnconditional = new List<ISpecialRule>();
+OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle), ageScope = AgeScope.Young }, cow, replacedCullUnconditional);
+((FloatMenu)Find.WindowStack.Windows[^1]).Options.Single(option => option.Label == "ASM.CondGeneralUnconditional").action!.Invoke();
+Check("a chosen entry takes a copy of the force-cull rule — its age and its sex", string.Join(", ", replacedCullUnconditional.Select(ShowRule)), "cull[unconditional Young/Any]");
 Find.WindowStack.Windows.Clear();
 
 // The label's tip (GetConditionTip): what the condition tells about itself, without the line about the click.
@@ -554,24 +597,24 @@ var unconditionalTip = typeof(ConditionSpecialRulesSource).GetMethod("GetConditi
 Check("the label's tip of the condition without a trait has no line about the click", unconditionalTip, ASMKeys.CondUnconditionalTip.Translate().Resolve());
 Check("and the condition has no variant to click for", new UnconditionalCondition().HasVariant, false);
 
-// A force-cull rule of the condition reaches the force-cull list from a file made by hand or from a save: the list
-// leaves it out when it is read, with a line in the log, and reads the rules next to it as usual.
+// A force-cull rule of the condition is read as any rule of the list — from a file made by hand, from the kind's preset or
+// from a save — with no line in the log, and reads the rules next to it as usual.
 var foreignContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"UnconditionalCondition\" /></Rule><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"DiseaseCondition\"><Has>false</Has><Disease>Flu</Disease></Condition></Rule></Rules></SpecialList>";
 Log.Messages.Clear();
 Log.Errors.Clear();
 var foreignList = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
 foreignList.FromPreset(converter.ToModel(OfContent(foreignContent))!, cow);
-Check("a force-cull rule of the condition without a trait, from a file: left out, the rule next to it read", string.Join(", ", foreignList.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
-Check("with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
+Check("a force-cull rule of the condition without a trait, from a file: read, with the rule next to it", string.Join(", ", foreignList.rules.Select(ShowRule)), "cull[unconditional Both/Any], cull[disease:no:Flu Both/Any]");
+Check("with no line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "0/0");
 var foreignKind = new KindSettings();
 foreignKind.FromPreset(new KindPreset { Priorities = new PrioritySettingsPreset(), ForceCullRules = converter.ToModel(OfContent(foreignContent))!.Rules }, cow);
-Check("the kind's preset: the same", string.Join(", ", foreignKind.specialRules.forceCullRules.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
+Check("the kind's preset: the same", string.Join(", ", foreignKind.specialRules.forceCullRules.rules.Select(ShowRule)), "cull[unconditional Both/Any], cull[disease:no:Flu Both/Any]");
 var foreignSaved = new SpecialRulesSettings();
 foreignSaved.forceCullRules.Add([new ConditionCullRule { condition = new UnconditionalCondition() }, new ConditionCullRule { condition = new DiseaseCondition { has = false, disease = flu } }]);
 Log.Messages.Clear();
 Log.Errors.Clear();
-Check("from a save: the rule is left out too", ShowSettings(Load(Save(foreignSaved)["<save>".Length..^"</save>".Length])), " || cull[disease:no:Flu Both/Any]");
-Check("from a save: with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
+Check("from a save: read too", ShowSettings(Load(Save(foreignSaved)["<save>".Length..^"</save>".Length])), " || cull[unconditional Both/Any], cull[disease:no:Flu Both/Any]");
+Check("from a save: with no line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "0/0");
 
 Console.WriteLine("«Общая вкладка» — the lists of the tab, their add menus and the notices");
 const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -600,7 +643,7 @@ var protectMenu = OpenAddMenu(protectSection);
 var forceCullMenu = OpenAddMenu(forceCullSection);
 Check("the add menu of each list is the available sources' entries, for that list",
     $"{string.Join(",", present.Asked)}/{protectMenu.Contains("Present")}/{protectMenu.Contains("ASM.CondGeneralPregnancy")}/{forceCullMenu.Contains("Present")}/{forceCullMenu.Contains("ASM.CondGeneralPregnancy")}/{protectMenu.Contains("ASM.CondGeneralUnconditional")}/{forceCullMenu.Contains("ASM.CondGeneralUnconditional")}",
-    "Protect,ForceCull/True/True/True/True/True/False");
+    "Protect,ForceCull/True/True/True/True/True/True");
 Check("a tab without a source that has nothing: no notices", NoticesOf(firstTab), "");
 
 // A source whose mod is missing joins after the first tab was built: the lists of the tab built next never ask it.
@@ -611,6 +654,49 @@ OpenAddMenu(tabType.GetField("protectList", hidden)!.GetValue(secondTab)!);
 OpenAddMenu(tabType.GetField("forceCullList", hidden)!.GetValue(secondTab)!);
 Check("a source without content is asked for no entries", string.Join(",", missing.Asked), "");
 Check("and its notice is on the tab, once", NoticesOf(secondTab), "Missing");
+
+Console.WriteLine("«Условие — отдельное правило особых списков» — a source marked IProtectOnlyConditionSource (a stand-in of the harness)");
+// No source of the mod is marked now — the condition without a trait goes to both lists — so the marked side of the contract
+// is asked of a stand-in of the harness: a source marked with the interface, its condition with the flag. Registered after the
+// tab's checks above, so their menus stay the mod's own. The condition's file converter is registered with the mod's ones,
+// at the top of the run.
+ServiceRegistry.Add<IConditionOptionsSource>(new MarkedSource());
+// The marked source's entry of a list's add menu for the kind, as the menu shows it.
+string MarkedEntry(ThingDef? animalDef, SpecialListKind list)
+{
+    var options = new List<FloatMenuOption>();
+    new ConditionSpecialRulesSource().AddRuleOptions(options, list, animalDef!, _ => { });
+    return string.Join(", ", options.Where(option => option.Label.Contains("Marked")).Select(option => $"{option.GetType().Name}: {option.Label}"));
+}
+
+Check("the marked source's entry: in the add menu of the protection list", MarkedEntry(cow, SpecialListKind.Protect), "FloatMenuOption: Marked");
+Check("and not in the add menu of the force-cull list", MarkedEntry(cow, SpecialListKind.ForceCull), "");
+Check("the replace menu of a protection rule's row offers it", OpenReplaceMenu(toReplace, cow, []).Contains("Marked"), true);
+Check("the replace menu of a force-cull rule's row offers it not", OpenReplaceMenu(new ConditionCullRule { condition = HasTrait(nuzzle) }, cow, []).Contains("Marked"), false);
+Find.WindowStack.Windows.Clear();
+
+// The protection list keeps a rule of the marked condition; the force-cull list drops one when it is read — from a file, from
+// the kind's preset or from a save — with a line in the log, and reads the rules next to it as usual.
+var markedProtectContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>Protect</List><Rules><Rule xsi:type=\"ConditionProtect\" KeepCount=\"1\"><Condition xsi:type=\"MarkedCondition\" /></Rule></Rules></SpecialList>";
+var markedProtectList = new SpecialRulesSet<IProtectRule>(SpecialListKind.Protect);
+markedProtectList.FromPreset(converter.ToModel(OfContent(markedProtectContent))!, cow);
+Check("the protection list keeps a rule of the marked condition from a file", string.Join(", ", markedProtectList.rules.Select(ShowRule)), "protect[MarkedCondition keep=1 Both/Any]");
+var markedContent = "<SpecialList xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><List>ForceCull</List><Rules><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"MarkedCondition\" /></Rule><Rule xsi:type=\"ConditionCull\"><Condition xsi:type=\"DiseaseCondition\"><Has>false</Has><Disease>Flu</Disease></Condition></Rule></Rules></SpecialList>";
+Log.Messages.Clear();
+Log.Errors.Clear();
+var markedList = new SpecialRulesSet<ISpecialRule>(SpecialListKind.ForceCull);
+markedList.FromPreset(converter.ToModel(OfContent(markedContent))!, cow);
+Check("a force-cull rule of the marked condition, from a file: left out, the rule next to it read", string.Join(", ", markedList.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
+Check("with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
+var markedKind = new KindSettings();
+markedKind.FromPreset(new KindPreset { Priorities = new PrioritySettingsPreset(), ForceCullRules = converter.ToModel(OfContent(markedContent))!.Rules }, cow);
+Check("the kind's preset: the same", string.Join(", ", markedKind.specialRules.forceCullRules.rules.Select(ShowRule)), "cull[disease:no:Flu Both/Any]");
+var markedSaved = new SpecialRulesSettings();
+markedSaved.forceCullRules.Add([new ConditionCullRule { condition = new MarkedCondition() }, new ConditionCullRule { condition = new DiseaseCondition { has = false, disease = flu } }]);
+Log.Messages.Clear();
+Log.Errors.Clear();
+Check("from a save: left out too", ShowSettings(Load(Save(markedSaved)["<save>".Length..^"</save>".Length])), " || cull[disease:no:Flu Both/Any]");
+Check("from a save: with a line in the log and no error", $"{Log.Messages.Count}/{Log.Errors.Count}", "1/0");
 
 Console.WriteLine($"{checks} checks, {failures} failures");
 return failures;
@@ -634,4 +720,52 @@ sealed class RecordingSource(string name, bool available = true) : ISpecialRules
     }
 
     public bool DrawRowContent(UnityEngine.Rect content, ISpecialRule rule, ThingDef animalDef, Action<IEnumerable<ISpecialRule>> replace) => false;
+}
+
+// A condition source marked IProtectOnlyConditionSource and its condition, with the flag: the contract of the lists for a
+// condition that goes to the protection list alone. No source of the mod is marked now (the condition without a trait
+// goes to both lists), so the harness brings its own — here, with the preset models and the file conversion the
+// lists and the files ask of a condition. Not a part of the mod.
+public sealed class MarkedCondition : SpecialListCondition
+{
+    public override string Label => "Marked";
+
+    public override bool HasVariant => false;
+
+    public override bool IsProtectOnly => true;
+
+    public override bool Matches(Pawn? pawn) => false;
+
+    public override SpecialListCondition Clone() => new MarkedCondition();
+
+    public override SpecialListConditionPreset ToPreset() => new MarkedConditionPreset();
+
+    public override void ExposeData()
+    {
+    }
+}
+
+public sealed class MarkedConditionPreset : SpecialListConditionPreset
+{
+    public override SpecialListCondition ToCondition() => new MarkedCondition();
+}
+
+public sealed class MarkedSource : IConditionOptionsSource, IProtectOnlyConditionSource
+{
+    public void AddConditionOptions(List<FloatMenuOption> options, ThingDef animalDef, Action<SpecialListCondition> addCondition)
+    {
+        options.Add(new FloatMenuOption("Marked", () => addCondition(new MarkedCondition())));
+    }
+}
+
+[System.Xml.Serialization.XmlType("MarkedCondition")]
+public sealed class V2MarkedConditionPreset : V2ConditionPreset
+{
+}
+
+public sealed class V2MarkedConditionConverter : V2ConditionConverter<MarkedConditionPreset, V2MarkedConditionPreset>
+{
+    protected override V2MarkedConditionPreset ToFileModel(MarkedConditionPreset dto) => new();
+
+    protected override MarkedConditionPreset ToDto(V2MarkedConditionPreset file) => new();
 }
