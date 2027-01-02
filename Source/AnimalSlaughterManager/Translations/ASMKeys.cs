@@ -211,6 +211,7 @@ public static class ASMKeys
     public const string SettingUseSlaughterSignalsDesc = "ASM.SettingUseSlaughterSignalsDesc";
     public const string SettingSignalWeightDiseases = "ASM.SettingSignalWeightDiseases";
     public const string SettingSignalWeightDiseasesDesc = "ASM.SettingSignalWeightDiseasesDesc";
+    public const string SettingSignalOffDesc = "ASM.SettingSignalOffDesc";
     public const string SettingSignalWeightTraits = "ASM.AtsSettingSignalWeight";
     public const string SettingSignalWeightTraitsDesc = "ASM.AtsSettingSignalWeightDesc";
     public const string SettingSignalWeightGeneticTraits = "ASM.AgSettingSignalWeight";

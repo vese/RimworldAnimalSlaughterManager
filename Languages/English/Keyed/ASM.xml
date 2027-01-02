@@ -161,6 +161,7 @@
   <ASM.AgSettingSignalWeightDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.AgSettingSignalWeightDesc>
   <ASM.SettingSignalWeightDiseases>Weight of diseases in the slaughter signal</ASM.SettingSignalWeightDiseases>
   <ASM.SettingSignalWeightDiseasesDesc>How much the measurement adds to the animal's signal that orders the animals of one rank. 0 % — no effect; what matters is the ratio of the weights, not their sum. 100 % by default.</ASM.SettingSignalWeightDiseasesDesc>
+  <ASM.SettingSignalOffDesc>Untick to keep the measurement out of the slaughter order — this is the weight 0 %. Ticked again, the weight returns to 100 %.</ASM.SettingSignalOffDesc>
   <ASM.SettingGravshipSettings>Slaughter settings on a gravship flight</ASM.SettingGravshipSettings>
   <ASM.SettingGravshipSettingsDesc>What travels with the gravship along with the auto-slaughter limits: the priority rules, the special rules, the kinds' age and preferences, the common age order and the «Pregnant» modes. Taken from the launch map at launch, applied by the mode at landing. The individual protection travels with the animal itself.</ASM.SettingGravshipSettingsDesc>
   <ASM.GravshipSettingsStay>Stay with each map</ASM.GravshipSettingsStay>

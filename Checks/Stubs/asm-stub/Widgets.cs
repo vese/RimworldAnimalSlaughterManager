@@ -32,6 +32,37 @@ namespace Verse
         }
 
         /// <summary>
+        /// Every checkbox without a label drawn since the harness last cleared the list: its rect, the label of the slider
+        /// of its row (the last one drawn; empty without a slider before it) and whether the box was ticked at that moment.
+        /// </summary>
+        public static List<(Rect rect, string row, bool ticked)> Checks { get; } = new();
+
+        /// <summary>
+        /// The last checkbox without a label drawn: the label of its row's slider and whether the box was ticked; null
+        /// without one — for a harness that holds no reference to the rect of the game.
+        /// </summary>
+        public static (string row, bool ticked)? LastCheck => Checks.Count == 0 ? null : (Checks[Checks.Count - 1].row, Checks[Checks.Count - 1].ticked);
+
+        /// <summary>
+        /// The checkbox of the game without a label (the checkbox of the enabling of a measurement in its weight row).
+        /// Vanilla's signature (checked against 1.7). Nothing is drawn: the rect, the row and the state are remembered
+        /// (Checks), the row is told among what the frame drew (Listing_Standard.Drawn, as "check &lt;label of the row's
+        /// slider&gt;") and the click queued on it — in Listing_Standard.Clicks, by the same line — turns the box, as the
+        /// mouse does in the game on the frame of the click.
+        /// </summary>
+        public static void Checkbox(float x, float y, ref bool checkOn, float size = 24f, bool disabled = false, bool paintable = false, Texture2D? texChecked = null, Texture2D? texUnchecked = null)
+        {
+            string row = Listing_Standard.Sliders.Count == 0 ? "" : Listing_Standard.Sliders[Listing_Standard.Sliders.Count - 1].Label;
+            Checks.Add((new Rect(x, y, size, size), row, checkOn));
+            Listing_Standard.Drawn.Add($"check {row}");
+
+            if (Listing_Standard.Clicks.Remove($"check {row}"))
+            {
+                checkOn = !checkOn;
+            }
+        }
+
+        /// <summary>
         /// The labels of the buttons the next ButtonText calls press: one click each, then the label is gone.
         /// </summary>
         public static HashSet<string> Clicks { get; } = new();
