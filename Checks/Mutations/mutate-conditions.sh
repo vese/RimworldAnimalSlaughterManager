@@ -107,6 +107,9 @@ M31 $S/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/Unconditio
 M32 $S/Settings/KindSettings/SpecialSettings/SpecialRulesSet.cs
 M33 $S/Settings/KindSettings/SpecialSettings/Conditions/Unconditional/UnconditionalCondition.cs
 M34 $S/Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs
+M35 $S/Settings/KindSettings/SpecialSettings/Conditions/DragonGenome/DragonGenomeCondition.cs
+M36 $S/System/DragonGenomeHelper.cs
+M37 $S/System/DragonGenomeHelper.cs
 LIST
 # Every file must be as it was before the run: the restore is checked by content, not by the status lines of git.
 tree_hashes > "$B/after.sha"

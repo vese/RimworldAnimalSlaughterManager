@@ -46,6 +46,7 @@ public static class ASMKeys
     public const string CondGeneralPregnancy = "ASM.CondGeneralPregnancy";
     public const string CondGeneralUnconditional = "ASM.CondGeneralUnconditional";
     public const string CondGeneralBond = "ASM.CondGeneralBond";
+    public const string CondGeneralDragonGenome = "ASM.CondGeneralDragonGenome";
     public const string CondGeneralAnyDisease = "ASM.CondGeneralAnyDisease";
     public const string CondGeneralAnyInjury = "ASM.CondGeneralAnyInjury";
     public const string CondGeneralAnyLastingInjury = "ASM.CondGeneralAnyLastingInjury";
@@ -53,6 +54,8 @@ public static class ASMKeys
     public const string CondGeneralAnyTrait = "ASM.CondGeneralAnyTrait";
     public const string CondBondHas = "ASM.CondBondHas";
     public const string CondBondMissing = "ASM.CondBondMissing";
+    public const string CondDragonGenomeHas = "ASM.CondDragonGenomeHas";
+    public const string CondDragonGenomeMissing = "ASM.CondDragonGenomeMissing";
     public const string CondDiseaseAnyHas = "ASM.CondDiseaseAnyHas";
     public const string CondDiseaseAnyMissing = "ASM.CondDiseaseAnyMissing";
     public const string CondImplantAnyHas = "ASM.CondImplantAnyHas";
@@ -170,6 +173,7 @@ public static class ASMKeys
     public const string PregDefer = "ASM.PregDefer";
     public const string PregNever = "ASM.PregNever";
     public const string PregnancyImpossibleTip = "ASM.PregnancyImpossibleTip";
+    public const string DragonGenomeImpossibleTip = "ASM.DragonGenomeImpossibleTip";
     public const string PresetAllMark = "ASM.PresetAllMark";
     public const string PresetKindMark = "ASM.PresetKindMark";
     public const string PresetPriorityListMark = "ASM.PresetPriorityListMark";

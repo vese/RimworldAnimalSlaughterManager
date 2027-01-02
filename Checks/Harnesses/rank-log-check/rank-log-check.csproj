@@ -8,10 +8,16 @@
     <!-- Only the stand-in for the game's assembly: the mod's assembly is loaded at runtime from the folder given
          on the command line, so one build runs against the assembly before and after a change. -->
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
+    <!-- The stand-in for Vanilla Genetics Expanded: the dragon genome rule and condition (ASM-0136) read the kind's hybrid extension from it; on the 1.7 side the stand-in built for net10. -->
+    <VgeStub Condition="'$(VgeStub)' == '' and '$(TargetFramework)' == 'net10.0'">..\..\Stubs\vge-stub17\bin\$(Configuration)\net10.0\GeneticRim.dll</VgeStub>
+    <VgeStub Condition="'$(VgeStub)' == ''">..\..\Stubs\vge-stub\bin\$(Configuration)\net8.0\GeneticRim.dll</VgeStub>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameStub)</HintPath>
     </Reference>
-  </ItemGroup>
+
+    <Reference Include="GeneticRim">
+      <HintPath>$(VgeStub)</HintPath>
+    </Reference>  </ItemGroup>
 </Project>

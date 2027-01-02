@@ -9,6 +9,9 @@
     <AsmDir Condition="'$(AsmDir)' == ''">..\..\..\1.6\Assemblies</AsmDir>
     <GameStub Condition="'$(GameStub)' == ''">..\..\Stubs\asm-stub\bin\$(Configuration)\net8.0\Assembly-CSharp.dll</GameStub>
     <AtsStub Condition="'$(AtsStub)' == ''">..\..\Stubs\ats-stub\bin\$(Configuration)\net8.0\AnimalTraits.dll</AtsStub>
+    <!-- The stand-in for Vanilla Genetics Expanded: the dragon genome rule and condition (ASM-0136) read the kind's hybrid extension from it; on the 1.7 side the stand-in built for net10. -->
+    <VgeStub Condition="'$(VgeStub)' == '' and '$(TargetFramework)' == 'net10.0'">..\..\Stubs\vge-stub17\bin\$(Configuration)\net10.0\GeneticRim.dll</VgeStub>
+    <VgeStub Condition="'$(VgeStub)' == ''">..\..\Stubs\vge-stub\bin\$(Configuration)\net8.0\GeneticRim.dll</VgeStub>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="AnimalSlaughterManager">
@@ -23,7 +26,10 @@
     <Reference Include="AnimalTraits">
       <HintPath>$(AtsStub)</HintPath>
     </Reference>
-    <!-- The add menu's option the harness builds itself (the pregnancy one) reaches Unity's types: on 1.7 they come from
+
+    <Reference Include="GeneticRim">
+      <HintPath>$(VgeStub)</HintPath>
+    </Reference>    <!-- The add menu's option the harness builds itself (the pregnancy one) reaches Unity's types: on 1.7 they come from
          the game's own UnityStubs.dll, which run-net10.sh passes; on 1.6 from the stand-in. -->
     <Reference Include="UnityStubs" Condition="'$(UnityStubReal)' != ''">
       <HintPath>$(UnityStubReal)</HintPath>

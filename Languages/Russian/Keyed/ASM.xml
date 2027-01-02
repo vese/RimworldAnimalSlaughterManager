@@ -65,6 +65,8 @@
   <ASM.CondUnconditionalTip>Условие выполнено для каждого животного вида: правило держит первых N животных, подходящих под пол и возраст строки, какие бы черты у них ни были</ASM.CondUnconditionalTip>
   <ASM.CondBondHas>С привязанностью</ASM.CondBondHas>
   <ASM.CondBondMissing>Без привязанности</ASM.CondBondMissing>
+  <ASM.CondDragonGenomeHas>С геномом дракона</ASM.CondDragonGenomeHas>
+  <ASM.CondDragonGenomeMissing>Без генома дракона</ASM.CondDragonGenomeMissing>
   <ASM.CondDiseaseAnyHas>Больное</ASM.CondDiseaseAnyHas>
   <ASM.CondDiseaseAnyMissing>Здоровое</ASM.CondDiseaseAnyMissing>
   <ASM.CondInjuryAnyHas>Ранено</ASM.CondInjuryAnyHas>
@@ -173,6 +175,7 @@
   <ASM.CondAddEffect>Эффект...</ASM.CondAddEffect>
   <ASM.CondGeneralPregnancy>Беременность</ASM.CondGeneralPregnancy>
   <ASM.CondGeneralBond>Привязанность</ASM.CondGeneralBond>
+  <ASM.CondGeneralDragonGenome>Геном дракона</ASM.CondGeneralDragonGenome>
   <ASM.CondGeneralAnyDisease>Болезни</ASM.CondGeneralAnyDisease>
   <ASM.CondGeneralAnyInjury>Раны</ASM.CondGeneralAnyInjury>
   <ASM.CondGeneralAnyLastingInjury>Травмы</ASM.CondGeneralAnyLastingInjury>
@@ -213,6 +216,7 @@
   <ASM.TrainingNotApplicableTip>Животных этого вида нельзя обучить этому навыку.</ASM.TrainingNotApplicableTip>
   <ASM.ImplantNotApplicableTip>Животным этого вида нельзя поставить этот имплант.</ASM.ImplantNotApplicableTip>
   <ASM.DiseaseNotApplicableTip>Животные этого вида не болеют этой болезнью.</ASM.DiseaseNotApplicableTip>
+  <ASM.DragonGenomeImpossibleTip>У вида нет генома дракона</ASM.DragonGenomeImpossibleTip>
   <ASM.TrainingSetNotApplicableTip>Животных этого вида нельзя обучить ни одному навыку.</ASM.TrainingSetNotApplicableTip>
   <ASM.TrainingSetCoversAllTip>Животных этого вида нельзя обучить ни одному навыку: правило выполняется у каждого животного этого вида.</ASM.TrainingSetCoversAllTip>
   <ASM.AddSelected>Добавить выбранные ({0})</ASM.AddSelected>

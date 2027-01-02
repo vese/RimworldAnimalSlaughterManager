@@ -1,6 +1,6 @@
 // Breaks one condition of the special-rules code on purpose: a harness that stays green on a broken build is no
 // check. The caller backs the files up and restores them.
-//   node mutate-conditions.js <worktree> <M1..M34>
+//   node mutate-conditions.js <worktree> <M1..M37>
 const fs = require('fs');
 const path = require('path');
 
@@ -20,6 +20,8 @@ const unconditionalSource = core + 'Settings/KindSettings/SpecialSettings/Condit
 const conditionClass = core + 'Settings/KindSettings/SpecialSettings/Conditions/SpecialListCondition.cs';
 const registration = core + 'Settings/KindSettings/SpecialSettings/SpecialSettingsRegistration.cs';
 const conditionSource = tab + 'ConditionSpecialRulesSource.cs';
+const dragonCondition = core + 'Settings/KindSettings/SpecialSettings/Conditions/DragonGenome/DragonGenomeCondition.cs';
+const dragonHelper = core + 'System/DragonGenomeHelper.cs';
 
 // Each mutation: the file and the one line to break (a literal that must be found once, or a regular expression).
 // M4 and M6 break WithConditions, the rules that take a replaced condition's place: they broke ConditionReplacements.cs
@@ -83,6 +85,13 @@ const mutations = {
     // M34 breaks the order of the sources: the entry leaves the first place of the add and replace menus, staying in
     // them (special-conditions-check, the first entries of the add menu of the protection list and of the replace menu).
     M34: [registration, [/^ {8}ServiceRegistry\.Add<IConditionOptionsSource>\(new UnconditionalConditionOptionsSource\(\)\);\r?\n {8}ServiceRegistry\.Add<IConditionOptionsSource>\(new PregnancyConditionOptionsSource\(\)\);\r?\n/m, '        ServiceRegistry.Add<IConditionOptionsSource>(new PregnancyConditionOptionsSource());\n        ServiceRegistry.Add<IConditionOptionsSource>(new UnconditionalConditionOptionsSource());\n']],
+    // M35…M37 (ASM-0136) break the dragon genome condition and its reader (kind-settings.md and special-rules.md, «Геном дракона»):
+    // the condition answers by the other variant; the reader takes every genome for the dragon one; the reader says «yes» to
+    // every kind — the add menus offer the entry to a kind without the genome. special-conditions-check: the matching of the
+    // condition in both lists and the entries of the add menus for a kind with the genome, without it and without a kind.
+    M35: [dragonCondition, ['DragonGenomeHelper.IsDragonGenomeKind(pawn.def) == has;', 'DragonGenomeHelper.IsDragonGenomeKind(pawn.def) != has;']],
+    M36: [dragonHelper, ['genome.defName == DragonGenomeDefName', 'genome.defName != DragonGenomeDefName']],
+    M37: [dragonHelper, [/(if \(kind\.race == animalDef && IsDragonGenomeDef\(kind\)\)\r?\n {12}\{\r?\n {16}return true;\r?\n {12}\}\r?\n {8}\}\r?\n\r?\n {8})return false;/, '$1return true;']]
 };
 
 if (!root || !mutations[id]) {
