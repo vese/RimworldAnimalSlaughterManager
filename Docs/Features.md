@@ -119,7 +119,7 @@ flowchart TB
     CACHE -->|"Recompute при dirty"| B
     B --> S1 --> S2 --> S3 --> S4 --> OUT
     KSX["System/KindSexHelper —<br/>пол и беременность вида<br/>по правилам игры"] -->|"вид без пола: его корзины —<br/>взрослые и молодые, Gender.None"| S2
-    KLS["System/KindLifeStageHelper —<br/>ступени вида, которые выбираются,<br/>по правилам игры"] -.->|"первая с reproductive и после —<br/>выбираемые правила и условия «Ступень жизни»"| S2
+    KLS["System/KindLifeStageHelper —<br/>ступени вида, которые выбираются,<br/>по правилам игры"] -.->|"первая с reproductive и после,<br/>если за ней есть ещё ступени —<br/>правила и условия «Ступень жизни»"| S2
     B -.->|"AddLine · Write"| LOG
     REG["System/ServiceRegistry"] -.->|"реализации контрактов Slaughter/Interfaces/<br/>от интеграций"| SL
 
