@@ -202,7 +202,7 @@
   человекоподобный, не дриада и из плоти, части `diseasePartsToAffect`), гивер вида
   (`RaceProperties.hediffGiverSets`) и пути, открытые всякой плоти — заражение раны
   (`HediffDefOf.WoundInfection`, `ScariaInfection`), токсичное накопление (`HediffDefOf.ToxicBuildup`) и гниение
-  лёгких (`HediffDefOf.LungRot`: вид из плоти с лёгким в теле, животное или человекоподобный); имена этих
+  лёгких (`HediffDefOf.LungRot`: вид из плоти с лёгким в теле, животное или человекоподобный); путь Vanilla Genetics Expanded — компонент возраста `GeneticRim.CompApplyAgeDiseases` в `comps` вида (`ThingDef.comps`, полное имя класса строкой, без ссылки на сборку мода), ответ о нём в живой игре даёт зонд — отладочное действие `HediffApplicabilityDebugActions`; имена этих
   общих путей игра вшила в код, а не в данные, — помощник называет их явно. Пометка вида
   «иммунный к инфекциям» (`RaceProperties.isImmuneToInfections`) закрывает заражение раны, инцидент
   и гниение лёгких; токсичное накопление и гивер — открыты.
